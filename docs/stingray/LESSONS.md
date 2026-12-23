@@ -149,3 +149,8 @@ bug that stops it from sending that request. **Now:** search the client's open i
   must let go of its old channel before asking for the new one, or it blocks itself when every stream is in use.
 - **`pkill -f` over ssh matches the remote shell's own command line** and kills the ssh session. Match by
   process name and check /proc/PID/cmdline instead.
+- **`dim` is a reserved word in BrightScript** (like `run`): a parameter named `dim` breaks the whole file, and
+  brighterscript then reports every function in it as missing. Rename and the hundred errors go.
+- **On Home, a hidden HomeRows holds the focus at start** and passes keys on to the menu, so the menu's
+  `listHasFocus` is false until something focuses it. Don't style menu items from `listHasFocus`; Home marks
+  them itself (`stingrayDim`) when the rows really take the focus.

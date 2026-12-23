@@ -440,6 +440,10 @@ sub displayProgramInfo(itemData as object)
     if isValid(itemData.json.EpisodeTitle)
         m.itemTextExtra.text = itemData.json.EpisodeTitle
     end if
+    ' Stingray: a channel already open on the server says so, and how many are watching
+    if isValidAndNotEmpty(itemData.json.LookupCI("StingrayTunedIn"))
+        m.itemTextExtra.text = itemData.json.LookupCI("StingrayTunedIn")
+    end if
 end sub
 
 sub displayEpisodeInfo(localGlobal as object, itemData as object)

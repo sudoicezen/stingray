@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.5.4 / Stingray Server 0.6.4
+
+- **Home starts with what matters:** Tuned In, Continue Watching, On Now and Next Up come first, then the rest
+  of your Jellyfin home rows. Continue Watching, On Now and Next Up appear even when Jellyfin's home screen
+  settings leave them out.
+- **Tuned In** (with Stingray Server): the channels already open on the server, from any Stingray TV or a
+  Multiview, with what's on and how many are watching ("CNN · 2 watching"), or how long until an unwatched one
+  closes. Choosing one joins it at once, with no new stream. It is on Home and on the Live TV menu entry, and
+  refreshes every 30 seconds. Stingray Server lists them at `GET /Stingray/Live/Open`.
+- **Side menu:** the highlighted entry swells a little and its name slides to the middle. While you're in the
+  rows on the right, the entry they belong to keeps a faint mark.
+
 ## 0.5.3 / Stingray Server 0.6.3
 
 - **Stream takeover.** When every stream the TV service allows is in use, a channel that can't start offers to

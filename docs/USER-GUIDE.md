@@ -18,6 +18,17 @@ Multiview (after you've used it), Watch Together, Search, Switch User and Settin
 
 When a video plays behind the menus, **Now Playing** appears at the top of the menu as another way back.
 
+**Home** starts with the rows you're most likely to want:
+
+1. **Tuned In** (with Stingray Server): channels already open on the server, from any Stingray TV in the
+   house. Each tile says what's on and how many are watching, or how long until an unwatched one closes.
+   Choosing one starts it at once, without using another stream from your TV service.
+2. **Continue Watching**: movies and episodes you've started.
+3. **On Now**: what's on Live TV right now.
+4. **Next Up**: the next episode of shows you're watching.
+
+Then come the rest of your Jellyfin home rows. The **Live TV** menu entry shows Tuned In above On Now.
+
 ## Watching a movie or episode
 
 | Button | What it does |

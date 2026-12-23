@@ -70,6 +70,8 @@ sub init()
     m.heroTask.itemsToLoad = "metaData"
     m.heroTask.observeField("content", "onHeroDetailsLoaded")
     m.focusSettleTimer.observeField("fire", "onFocusSettled")
+    m.tunedInTimer = m.top.findNode("tunedInTimer")
+    m.tunedInTimer.observeField("fire", "onTunedInTimer")
 
     ensureStingrayThemeApplied()
     applyHomeTheme()
@@ -150,9 +152,6 @@ sub applyHomeTheme()
     m.top.getScene().backgroundColor = t.background
     m.top.findNode("sidePanel").color = stingrayColor(t.panel)
     m.top.findNode("brand").color = stingrayColor(t.accent)
-    m.vMenu.focusBitmapBlendColor = stingrayColor(t.accent)
-    m.vMenu.color = stingrayColor(t.subText)
-    m.vMenu.focusedColor = stingrayColor(t.text)
     m.hMenu.focusBitmapBlendColor = stingrayColor(t.accent)
     m.top.findNode("menuBar").color = stingrayColor(t.panel)
     m.top.findNode("heroTitle").color = stingrayColor(t.text)
@@ -206,14 +205,25 @@ sub onFocusSettled()
 end sub
 
 sub focusMenu()
+    dimMenu(false)
     m.menu.setFocus(true)
     setLastFocus(m.menu)
     onMenuFocused()
 end sub
 
+' Stingray: the side menu's entries keep only a faint mark while the rows have the focus
+sub dimMenu(faint as boolean)
+    if not isVerticalLayout() or not isValid(m.vMenu.content) then return
+    for each entry in m.vMenu.content.getChildren(-1, 0)
+        if not entry.hasField("stingrayDim") then entry.addFields({ stingrayDim: faint })
+        if entry.stingrayDim <> faint then entry.stingrayDim = faint
+    end for
+end sub
+
 sub focusRows()
     if not isValid(m.focusRows.content) or m.focusRows.content.getChildCount() = 0 then return
     m.focusRows.setFocus(true)
+    dimMenu(true)
     setLastFocus(m.focusRows)
     onRowItemFocused()
 end sub
@@ -250,10 +260,22 @@ sub showRowsFor(entry)
     name = entry.title
 
     if entry.hasField("stingrayHome") and isValid(m.homeRows.content)
-        ' Home: every row, as in the standard Jellyfin home screen
-        for each row in m.homeRows.content.getChildren(-1, 0)
-            copy = copyRow(row, invalid)
-            if isValid(copy) then content.appendChild(copy)
+        ' Home: every row, as in the standard Jellyfin home screen, with what's playing and what to resume first
+        rows = m.homeRows.content.getChildren(-1, 0)
+        first = [tr("Tuned In"), tr("Continue Watching"), tr("On Now"), tr("Next Up")]
+        for each title in first
+            for each row in rows
+                if isStringEqual(row.title, title)
+                    copy = copyRow(row, invalid)
+                    if isValid(copy) then content.appendChild(copy)
+                end if
+            end for
+        end for
+        for each row in rows
+            if not inArray(first, row.title)
+                copy = copyRow(row, invalid)
+                if isValid(copy) then content.appendChild(copy)
+            end if
         end for
     else if entry.hasField("stingrayLibrary") and isValid(m.homeRows.content)
         library = entry.stingrayLibrary
@@ -266,7 +288,7 @@ sub showRowsFor(entry)
                 if types.count() > 0 then copy = copyRow(row, types)
             else if isStringEqual(title, tr("Next Up"))
                 if collectionType = "tvshows" then copy = copyRow(row, invalid)
-            else if isStringEqual(title, tr("On Now"))
+            else if isStringEqual(title, tr("On Now")) or isStringEqual(title, tr("Tuned In"))
                 if collectionType = "livetv" then copy = copyRow(row, invalid)
             else if isStringEqual(title, `${tr("Recently Added in")} ${name}`) or isStringEqual(title, name)
                 copy = copyRow(row, invalid)
@@ -286,7 +308,7 @@ sub showRowsFor(entry)
     variableWidth = []
     for each row in content.getChildren(-1, 0)
         sizes.push(row.cursorSize)
-        variableWidth.push(isStringEqual(row.title, tr("On Now")))
+        variableWidth.push(isStringEqual(row.title, tr("On Now")) or isStringEqual(row.title, tr("Tuned In")))
     end for
     if sizes.count() > 0
         m.focusRows.rowItemSize = sizes
@@ -413,7 +435,12 @@ sub loadLibraries()
 end sub
 
 ' JFScreen hook called when the screen is displayed by the screen manager
+sub onTunedInTimer()
+    m.homeRows.callFunc("createTunedInRow")
+end sub
+
 sub OnScreenShown()
+    m.tunedInTimer.control = "start"
     applyHomeTheme()
     applyLayout()
     applyLookOptions()
@@ -477,6 +504,7 @@ end sub
 
 ' JFScreen hook called when the screen is hidden by the screen manager
 sub OnScreenHidden()
+    m.tunedInTimer.control = "stop"
     scene = m.top.getScene()
     overhang = scene.findNode("overhang")
     if isValid(overhang)
@@ -797,14 +825,14 @@ sub applyLayout()
     clock = m.top.findNode("kodiClock")
     ' Defaults, changed below by the layouts that differ
     sidePanel.translation = [0, 0]
-    m.vMenu.translation = [30, 170]
+    m.vMenu.translation = [40, 170]
     clock.translation = [1640, 40]
     hero.translation = [100, 110]
 
     if isStringEqual(layoutId, "estuaryright")
         ' Estuary mirrored: menu down the right, rows on the left
         sidePanel.translation = [1520, 0]
-        m.vMenu.translation = [1550, 170]
+        m.vMenu.translation = [1560, 170]
         brand.translation = [1570, 60]
         clock.translation = [60, 40]
         m.focusRows.translation = [60, 150]

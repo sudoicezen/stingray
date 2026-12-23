@@ -352,6 +352,72 @@ function loadLiveTVOnNow() as object
     if not isChainValid(data, "Items") then return results
 
     for each item in data.Items
+        results.push(programHomeData(item))
+    end for
+
+    return results
+end function
+
+' Stingray: channels already open on the server (Stingray Server's shared channels), as "On Now" tiles.
+' Joining one starts at once and uses no new stream. Without the plugin there is nothing to show.
+function loadTunedIn() as object
+    results = []
+    open = getJson(APIRequest("/Stingray/Live/Open"))
+    if type(open) <> "roArray" or open.count() = 0 then return results
+
+    ids = []
+    for each channel in open
+        ids.push(channel.LookupCI("ChannelId"))
+    end for
+    data = api.liveTV.GetPrograms({
+        userId: m.global.session.user.id,
+        channelIds: ids.join(","),
+        isAiring: true,
+        imageTypeLimit: 1,
+        enableImageTypes: `${ImageType.PRIMARY}, ${ImageType.BACKDROP}, ${ImageType.THUMB}`,
+        enableTotalRecordCount: false,
+        fields: "ChannelInfo,ChannelImage,PrimaryImageAspectRatio"
+    })
+    programs = {}
+    if isChainValid(data, "Items")
+        for each item in data.Items
+            channelId = LCase((item.LookupCI("ChannelId") ?? "").Replace("-", ""))
+            if channelId <> "" and not programs.DoesExist(channelId) then programs[channelId] = item
+        end for
+    end if
+
+    ' In the server's order: the most watched first
+    for each channel in open
+        program = programs[LCase(channel.LookupCI("ChannelId"))]
+        if isValid(program)
+            tile = programHomeData(program)
+            json = tile.json
+            json.AddReplace("StingrayTunedIn", tunedInLine(channel))
+            tile.json = json
+            results.push(tile)
+        end if
+    end for
+    return results
+end function
+
+' "Fox 7 · 2 watching", "ABC 24 · recording", "NBC 36 · open 3 more min"
+function tunedInLine(channel as object) as string
+    line = channel.LookupCI("Name") ?? ""
+    watching = channel.LookupCI("Watching") ?? 0
+    if watching = 1
+        line += " · " + tr("1 watching")
+    else if watching > 1
+        line += " · " + Substitute(tr("{0} watching"), watching.toStr())
+    else if channel.LookupCI("Recording") = true
+        line += " · " + tr("recording")
+    else if isValid(channel.LookupCI("ClosesInSeconds"))
+        minutes = Int((channel.LookupCI("ClosesInSeconds") + 59) / 60)
+        line += " · " + Substitute(tr("open {0} more min"), minutes.toStr())
+    end if
+    return line
+end function
+
+function programHomeData(item as object) as object
         tmp = CreateObject("roSGNode", "HomeData")
         imageTags = item.LookupCI("ImageTags")
         isThumbImage = isValidAndNotEmpty(chainLookup(imageTags, ImageType.THUMB))
@@ -384,10 +450,7 @@ function loadLiveTVOnNow() as object
         }
         json.Append(ItemImageFields(item))
         tmp.json = json
-        results.push(tmp)
-    end for
-
-    return results
+        return tmp
 end function
 
 function loadNextUp() as object
@@ -909,6 +972,11 @@ sub loadItems()
 
     if isStringEqual(m.top.itemsToLoad, "onNow")
         m.top.content = loadLiveTVOnNow()
+        return
+    end if
+
+    if isStringEqual(m.top.itemsToLoad, "tunedIn")
+        m.top.content = loadTunedIn()
         return
     end if
 

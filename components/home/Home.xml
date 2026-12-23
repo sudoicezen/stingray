@@ -9,20 +9,18 @@
     <Rectangle id="sidePanel" color="0x05080F" opacity="0.85" width="400" height="1080" />
     <Text id="brand" text="Stingray" font="font:MediumBoldSystemFont" color="0x4FC3F7FF" translation="[50, 60]" />
     <Clock id="kodiClock" translation="[1640, 40]" />
-    <LabelList
+    <!-- Stingray: entries draw their own highlight, which swells and centres the text (KodiSideMenuItem) -->
+    <MarkupList
       id="kodiMenu"
-      translation="[30, 170]"
-      itemSize="[340, 56]"
-      itemSpacing="[0, 4]"
-      numRows="14"
-      font="font:SmallSystemFont"
-      focusedFont="font:SmallBoldSystemFont"
+      translation="[40, 170]"
+      itemComponentName="KodiSideMenuItem"
+      itemSize="[320, 56]"
+      itemSpacing="[0, 8]"
+      numRows="13"
       vertFocusAnimationStyle="floatingFocus"
-      focusBitmapUri="pkg:/images/white.9.png"
-      color="0xDDDDDDFF"
-      focusedColor="0xFFFFFFFF">
+      drawFocusFeedback="false">
       <ContentNode role="content" />
-    </LabelList>
+    </MarkupList>
     <!-- Stingray: horizontal menu used by the Arctic, Aeon Nox and Bingie layouts -->
     <RowList
       id="kodiMenuBar"
@@ -93,6 +91,8 @@
       rowLabelOffset="[[0,20]]" />
     <OptionsSlider id="options" />
     <Timer id="focusSettleTimer" duration="0.8" repeat="false" />
+    <!-- Stingray: keeps the Tuned In row current while Home is on screen -->
+    <Timer id="tunedInTimer" duration="30" repeat="true" />
 
     <Animation id="toggleButtonsAnimation" duration=".7" repeat="false" easeFunction="linear">
       <FloatFieldInterpolator id="buttonsFade" key="[0.0, .6]" keyValue="[1.00, 0.00]" fieldToInterp="buttons.opacity" />

@@ -21,7 +21,7 @@ public partial class StingrayController(LiveMultiviewService live, StreamTakeove
         Version = typeof(Plugin).Assembly.GetName().Version?.ToString(),
         Features = Plugin.Instance?.Configuration.LiveSharedChannels == false
             ? new[] { "immich", "multiview", "multiview-live", "multiview-record" }
-            : new[] { "immich", "multiview", "multiview-live", "multiview-record", "live-shared" },
+            : new[] { "immich", "multiview", "multiview-live", "multiview-record", "live-shared", "live-open" },
         KeepOpenMinutes = ChannelPool.DefaultKeepOpen.TotalMinutes
     });
 
@@ -134,6 +134,30 @@ public partial class StingrayController(LiveMultiviewService live, StreamTakeove
     [HttpGet("Live/Recent")]
     [Authorize]
     public ActionResult Recent() => Ok(live.Pool.Recent(Device()).Select(c => c.ToString("N")));
+
+    /// <summary>
+    /// Every channel open on the server right now, for the "Tuned In" rows: joining one starts at once, with no new stream.
+    /// </summary>
+    /// <returns>Channel ids and names, how many TVs are watching, and whether each is recording or waiting to close.</returns>
+    [HttpGet("Live/Open")]
+    [Authorize]
+    public ActionResult Open()
+    {
+        var now = DateTimeOffset.UtcNow;
+        var open = live.Pool.Channels
+            .Where(c => !c.Ffmpeg.HasExited)
+            .OrderByDescending(c => c.Holders.Count)
+            .ThenBy(c => c.CloseAt ?? DateTimeOffset.MaxValue)
+            .Select(c => new
+            {
+                ChannelId = c.ChannelId.ToString("N"),
+                c.Name,
+                Watching = c.Holders.Keys.Count(k => k.StartsWith("tv:", StringComparison.Ordinal) || k.StartsWith("mv:", StringComparison.Ordinal)),
+                Recording = c.IsRecording,
+                ClosesInSeconds = c.CloseAt is { } at ? Math.Max(0, (int)(at - now).TotalSeconds) : (int?)null
+            });
+        return Ok(open);
+    }
 
     /// <summary>What Dispatcharr reports, for the settings page's Test button.</summary>
     /// <returns>Streams allowed and in use, or an error.</returns>

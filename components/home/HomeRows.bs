@@ -47,6 +47,10 @@ sub init()
     m.LoadOnNowTask = createObject("roSGNode", "LoadItemsTask")
     m.LoadOnNowTask.itemsToLoad = "onNow"
 
+    ' Stingray: channels already open on the server
+    m.LoadTunedInTask = createObject("roSGNode", "LoadItemsTask")
+    m.LoadTunedInTask.itemsToLoad = "tunedIn"
+
     m.LoadFavoritesTask = createObject("roSGNode", "LoadItemsTask")
     m.LoadFavoritesTask.itemsToLoad = "favorites"
 
@@ -103,6 +107,21 @@ sub processUserSections()
         end if
     end for
 
+    ' Stingray: Home always offers what's on, what to resume and what's next, whatever the web settings say
+    m.stingrayExtraSections = []
+    for each wanted in ["resume", "livetv", "nextup"]
+        listed = false
+        for i = 0 to 7
+            if LCase(sessionUser.settings["homesection" + i.toStr()] ?? "none") = wanted then listed = true
+        end for
+        if not listed
+            m.stingrayExtraSections.push(wanted)
+            m.expectedRowCount++
+        end if
+    end for
+    ' ...and the channels already open on the server, when Stingray Server shares them
+    m.expectedRowCount++
+
     ' Add home sections in order based on user settings
     loadedSections = 0
     for i = 0 to 7
@@ -126,6 +145,11 @@ sub processUserSections()
             end if
         end if
     end for
+
+    for each extra in m.stingrayExtraSections
+        if addHomeSection(extra) then loadedSections++
+    end for
+    createTunedInRow()
 
     ' Favorites and My List aren't options in web settings. So if user has useWebSectionArrangement setting checked, add the sections to the bottom
     useWebSectionArrangement = chainLookupReturn(m.global, "session.user.settings.`ui.home.useWebSectionArrangement`", true)
@@ -228,7 +252,7 @@ sub setRowItemSize()
 
     for i = 0 to homeSections.count() - 1
         newSizeArray[i] = isValid(homeSections[i].cursorSize) ? homeSections[i].cursorSize : homeRowItemSizes.WIDE_POSTER
-        variableWidthArray[i] = isStringEqual(homeSections[i].title, tr("On Now"))
+        variableWidthArray[i] = isProgramRow(homeSections[i].title)
     end for
 
     m.top.rowItemSize = newSizeArray
@@ -462,6 +486,56 @@ end function
 
 ' createLiveTVRow: Creates a row displaying the live tv now on section
 '
+' Stingray: rows of programme tiles, each sized to its picture
+function isProgramRow(title as dynamic) as boolean
+    return isStringEqual(title, tr("On Now")) or isStringEqual(title, tr("Tuned In"))
+end function
+
+' Stingray: the channels already open on the server; the row only appears when there are some
+sub createTunedInRow()
+    m.LoadTunedInTask.observeField("content", "updateTunedInItems")
+    m.LoadTunedInTask.control = "RUN"
+end sub
+
+sub updateTunedInItems()
+    m.processedRowCount++
+    itemData = m.LoadTunedInTask.content
+    m.LoadTunedInTask.unobserveField("content")
+    m.LoadTunedInTask.content = []
+    sectionName = tr("Tuned In")
+
+    if not isValidAndNotEmpty(itemData)
+        removeHomeSection(sectionName)
+        return
+    end if
+
+    row = CreateObject("roSGNode", "HomeRow")
+    row.title = sectionName
+    row.imageWidth = homeRowItemSizes.WIDE_POSTER[0]
+    row.cursorSize = homeRowItemSizes.WIDE_POSTER
+    row.usePoster = false
+    for each item in itemData
+        item.usePoster = not isValidAndNotEmpty(item.thumbnailURL) and isValidAndNotEmpty(chainLookup(item, "json.imageURL"))
+        if item.usePoster
+            item.thumbnailURL = item.json.imageURL
+            row.usePoster = true
+            row.imageWidth = homeRowItemSizes.MOVIE_POSTER[0]
+            row.cursorSize = homeRowItemSizes.MOVIE_POSTER
+        end if
+    end for
+    for each item in itemData
+        item.imageWidth = row.imageWidth
+        row.appendChild(item)
+    end for
+
+    if sectionExists(sectionName)
+        m.top.content.replaceChild(row, getSectionIndex(sectionName))
+    else
+        m.top.content.insertChild(row, 0)
+    end if
+    setRowItemSize()
+end sub
+
 sub createLiveTVRow()
     sectionName = tr("On Now")
 

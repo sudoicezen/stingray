@@ -1,0 +1,67 @@
+import "pkg:/source/utils/misc.bs"
+import "pkg:/source/utils/stingrayTheme.bs"
+
+' How far the text sits from the left edge when not highlighted, and how much the highlight swells
+const SIDE_MENU_INSET = 24
+const SIDE_MENU_SWELL = 0.07
+
+sub init()
+    m.body = m.top.findNode("body")
+    m.title = m.top.findNode("title")
+    m.highlight = m.top.findNode("highlight")
+    m.theme = stingrayTheme()
+    m.highlight.blendColor = stingrayColor(m.theme.accent)
+    m.textWidth = 0
+    m.top.width = 300
+    m.top.height = 56
+    layout()
+end sub
+
+sub layout()
+    m.highlight.width = m.top.width
+    m.highlight.height = m.top.height
+    m.title.height = m.top.height
+    m.title.width = m.top.width - SIDE_MENU_INSET
+    m.body.scaleRotateCenter = [m.top.width / 2, m.top.height / 2]
+    measure()
+end sub
+
+sub itemContentChanged()
+    if not isValid(m.top.itemContent) then return
+    m.title.text = m.top.itemContent.title
+    ' Home marks the entries while the rows on the right have the focus
+    if not m.top.itemContent.hasField("stingrayDim") then m.top.itemContent.addFields({ stingrayDim: false })
+    m.top.itemContent.observeFieldScoped("stingrayDim", "focusChanged")
+    measure()
+end sub
+
+' The text's own width, so it can be placed in the middle of the entry
+sub measure()
+    m.title.width = 0
+    m.textWidth = m.title.boundingRect().width
+    available = m.top.width - SIDE_MENU_INSET * 2
+    if m.textWidth > available then m.textWidth = available
+    m.title.width = m.textWidth + 4
+    focusChanged()
+end sub
+
+sub focusChanged()
+    ' p: 0 = plain entry, 1 = highlighted. The highlight follows the cursor as it moves.
+    p = m.top.focusPercent
+    if p < 0 then p = 0
+    if p > 1 then p = 1
+    if isValid(m.top.itemContent) and m.top.itemContent.stingrayDim = true
+        ' The rows on the right have the focus: keep a faint mark on the entry they belong to
+        p = p * 0.6
+        m.highlight.opacity = p * 0.5
+    else
+        m.highlight.opacity = p
+    end if
+
+    centred = (m.top.width - m.textWidth) / 2
+    x = SIDE_MENU_INSET + (centred - SIDE_MENU_INSET) * p
+    m.title.translation = [x, 0]
+    scale = 1 + SIDE_MENU_SWELL * p
+    m.body.scale = [scale, scale]
+    m.title.color = p > 0.5 ? stingrayColor(m.theme.text) : stingrayColor(m.theme.subText)
+end sub

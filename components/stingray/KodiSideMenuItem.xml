@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Stingray: one entry of the side menu. The highlighted entry swells a little and its text slides to the middle. -->
+<component name="KodiSideMenuItem" extends="Group">
+  <children>
+    <Group id="body">
+      <Poster id="highlight" uri="pkg:/images/white.9.png" opacity="0" />
+      <Label id="title" vertAlign="center" font="font:SmallSystemFont" />
+    </Group>
+  </children>
+  <interface>
+    <field id="width" type="float" onChange="layout" />
+    <field id="height" type="float" onChange="layout" />
+    <field id="itemContent" type="node" onChange="itemContentChanged" />
+    <field id="focusPercent" type="float" onChange="focusChanged" />
+    <field id="itemHasFocus" type="boolean" onChange="focusChanged" />
+    <field id="listHasFocus" type="boolean" onChange="focusChanged" />
+  </interface>
+</component>

@@ -12,6 +12,7 @@
     <function name="updateHomeRows" />
     <function name="isFocusOnFavoriteRow" />
     <function name="reloadFavorites" />
+    <function name="createTunedInRow" />
     <function name="loadLibraries" />
   </interface>
 </component>
