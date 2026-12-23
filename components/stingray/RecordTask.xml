@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Stingray: records a Live TV programme, the way Jellyfin's web app does (timer defaults, then a new timer) -->
+<component name="RecordTask" extends="Task">
+  <interface>
+    <field id="programId" type="string" />
+    <field id="result" type="string" />
+  </interface>
+</component>

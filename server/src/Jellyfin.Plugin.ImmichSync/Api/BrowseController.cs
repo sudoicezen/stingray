@@ -18,6 +18,20 @@ public class BrowseController(ImmichClient immich) : ControllerBase
     private static readonly TimeSpan CacheTime = TimeSpan.FromMinutes(5);
     private static readonly ConcurrentDictionary<string, (DateTimeOffset Loaded, IReadOnlyList<ImmichAsset> Assets)> AssetCache = new();
 
+    /// <summary>
+    /// The album share links the admin saved, for any signed-in user. Stingray loads the albums straight
+    /// from Immich with them, so users don't have to type links on a TV remote. A share link is already
+    /// meant to be shared; this only hands it to people who can sign in to this server.
+    /// </summary>
+    /// <returns>The links, one string each.</returns>
+    [HttpGet("Links")]
+    [Authorize]
+    public ActionResult<string[]> GetLinks()
+    {
+        var links = Plugin.Instance?.Configuration.ShareLinks ?? [];
+        return links.Select(l => l.Trim()).Where(l => l.Length > 0).ToArray();
+    }
+
     [HttpGet("Albums")]
     [Authorize]
     public async Task<ActionResult> GetAlbums(CancellationToken cancellationToken)

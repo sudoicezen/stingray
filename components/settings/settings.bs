@@ -1,4 +1,5 @@
 import "pkg:/source/utils/stingrayTheme.bs"
+import "pkg:/source/utils/stingrayPin.bs"
 import "pkg:/source/api/sdk.bs"
 import "pkg:/source/enums/ColorPalette.bs"
 import "pkg:/source/enums/KeyCode.bs"
@@ -299,7 +300,16 @@ sub settingFocused()
         radioContent = CreateObject("roSGNode", "ContentNode")
 
         itemIndex = 0
-        for each item in m.userLocation.peek().children[m.settingsMenu.itemFocused].options
+        options = []
+        options.Append(m.userLocation.peek().children[m.settingsMenu.itemFocused].options)
+        ' Stingray: installed community themes are offered too
+        if isStringEqual(selectedSetting.settingName, "stingray.theme")
+            extra = stingrayExtraThemes()
+            for each id in extra
+                options.push({ title: extra[id].name, id: id })
+            end for
+        end if
+        for each item in options
             listItem = radioContent.CreateChild("ContentNode")
             listItem.title = tr(item.title)
             listItem.id = item.id
@@ -316,11 +326,23 @@ sub settingFocused()
         return
     end if
 
+    if inArray(["menueditor", "themestore", "pineditor"], selectedSetting.type) then return
     print `Unknown setting type ${selectedSetting.type}`
 end sub
 
 sub settingSelected()
     selectedItem = m.userLocation.peek().children[m.settingsMenu.itemFocused]
+
+    ' Stingray: entries that open a screen of their own
+    screens = { menueditor: "MenuEditorScreen", themestore: "ThemeStoreScreen" }
+    if isStringEqual(selectedItem.type, "pineditor")
+        askForPin()
+        return
+    end if
+    if isValid(selectedItem.type) and screens.DoesExist(selectedItem.type)
+        m.global.sceneManager.callFunc("pushScene", CreateObject("roSGNode", screens[selectedItem.type]))
+        return
+    end if
 
     if selectedItem.type <> invalid ' Show setting
         if isStringEqual(selectedItem.type, SettingType.BOOL)
@@ -524,3 +546,35 @@ function onKeyEvent(key as string, press as boolean) as boolean
 
     return false
 end function
+
+' ---- Stingray: profile PIN (Settings > Stingray > Profile PIN) ----
+
+sub askForPin()
+    dialog = CreateObject("roSGNode", "StandardPinPadDialog")
+    dialog.title = tr("Profile PIN")
+    userId = m.global.session.user.id
+    if stingrayPinFor(userId) = ""
+        dialog.message = [tr("Choose a 4-digit PIN. Stingray will ask for it when switching to this profile.")]
+        dialog.buttons = [tr("Save"), tr("Cancel")]
+    else
+        dialog.message = [tr("Enter a new 4-digit PIN, or remove the PIN.")]
+        dialog.buttons = [tr("Save"), tr("Remove PIN"), tr("Cancel")]
+    end if
+    dialog.observeField("buttonSelected", "onPinDialogButton")
+    m.pinDialog = dialog
+    m.top.getScene().dialog = dialog
+end sub
+
+sub onPinDialogButton()
+    dialog = m.pinDialog
+    userId = m.global.session.user.id
+    label = dialog.buttons[dialog.buttonSelected]
+    pin = dialog.pin ?? ""
+    dialog.close = true
+    if label = tr("Save")
+        if Len(pin) <> 4 then return
+        set_setting("stingray.pin." + userId, stingrayPinHash(userId, pin))
+    else if label = tr("Remove PIN")
+        unset_setting("stingray.pin." + userId)
+    end if
+end sub

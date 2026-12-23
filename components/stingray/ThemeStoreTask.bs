@@ -1,0 +1,33 @@
+import "pkg:/source/utils/misc.bs"
+
+const STINGRAY_THEME_INDEX = "https://raw.githubusercontent.com/sudoicezen/stingray/stingray/themes/index.json"
+
+sub init()
+    m.top.functionName = "load"
+end sub
+
+sub load()
+    req = CreateObject("roUrlTransfer")
+    req.SetUrl(STINGRAY_THEME_INDEX)
+    req.SetCertificatesFile("common:/certs/ca-bundle.crt")
+    req.InitClientCertificates()
+    data = ParseJson(req.GetToString() ?? "")
+    list = chainLookupReturn(data, "themes", invalid)
+    if type(list) <> "roArray"
+        m.top.error = "Could not download the theme list. Check the Roku's internet connection."
+        m.top.themes = []
+        return
+    end if
+    ' Only well-formed themes: an id and every colour as #RRGGBB
+    colour = CreateObject("roRegex", "^#[0-9A-Fa-f]{6}$", "")
+    idPattern = CreateObject("roRegex", "^[a-z0-9-]{1,40}$", "")
+    themes = []
+    for each theme in list
+        ok = type(theme) = "roAssociativeArray" and idPattern.IsMatch(theme.id ?? "") and isValidAndNotEmpty(theme.name)
+        for each key in ["background", "panel", "accent", "text", "subText", "dialog", "itemBackground", "progress"]
+            if ok then ok = colour.IsMatch(theme.LookupCI(key) ?? "")
+        end for
+        if ok then themes.push(theme)
+    end for
+    m.top.themes = themes
+end sub

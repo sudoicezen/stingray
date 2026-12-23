@@ -15,7 +15,10 @@ public enum MultiviewLayout
     SideBySide,
 
     /// <summary>The main channel full screen, the second one small in the bottom right corner.</summary>
-    PictureInPicture
+    PictureInPicture,
+
+    /// <summary>Four pictures in a 2x2 grid (three channels leave the last quarter black).</summary>
+    Quad
 }
 
 public sealed record MultiviewSession(Guid Id, string Folder, Process Ffmpeg)
@@ -58,10 +61,25 @@ public sealed class MultiviewService : IDisposable
 
     public string Root => Path.Combine(_paths.TempDirectory, "stingray-multiview");
 
-    public async Task<MultiviewSession> StartAsync(Guid mainChannel, Guid secondChannel, MultiviewLayout layout, bool audioFromSecond, CancellationToken cancellationToken)
+    public async Task<MultiviewSession> StartAsync(IReadOnlyList<Guid> channels, MultiviewLayout layout, int audioFrom, CancellationToken cancellationToken)
     {
-        var main = await GetStreamUrlAsync(mainChannel, cancellationToken).ConfigureAwait(false);
-        var second = await GetStreamUrlAsync(secondChannel, cancellationToken).ConfigureAwait(false);
+        if (channels.Count < 2 || channels.Count > 4)
+        {
+            throw new ArgumentException("Multiview needs two to four channels.", nameof(channels));
+        }
+
+        if (channels.Count > 2)
+        {
+            layout = MultiviewLayout.Quad;
+        }
+
+        var urls = new List<string>();
+        foreach (var channel in channels)
+        {
+            urls.Add(await GetStreamUrlAsync(channel, cancellationToken).ConfigureAwait(false));
+        }
+
+        audioFrom = Math.Clamp(audioFrom, 0, channels.Count - 1);
 
         // Keep at most MaxSessions running: the oldest makes room
         foreach (var old in _sessions.Values.OrderBy(s => s.LastRequest).Take(Math.Max(0, _sessions.Count - MaxSessions + 1)))
@@ -79,7 +97,7 @@ public sealed class MultiviewService : IDisposable
             RedirectStandardError = true,
             CreateNoWindow = true
         };
-        foreach (var argument in BuildArguments(main, second, layout, audioFromSecond, folder))
+        foreach (var argument in BuildArguments(urls, layout, audioFrom, folder))
         {
             start.ArgumentList.Add(argument);
         }
@@ -88,7 +106,7 @@ public sealed class MultiviewService : IDisposable
         var session = new MultiviewSession(id, folder, process);
         _sessions[id] = session;
         _ = DrainLogAsync(session);
-        _logger.LogInformation("Multiview {Id} started: {Main} + {Second}, {Layout}", id, mainChannel, secondChannel, layout);
+        _logger.LogInformation("Multiview {Id} started: {Channels}, {Layout}", id, string.Join(" + ", channels), layout);
 
         // Wait for the first segments, so the TV does not ask for a playlist that is not there yet
         var playlist = Path.Combine(folder, "main.m3u8");
@@ -106,20 +124,36 @@ public sealed class MultiviewService : IDisposable
         throw new InvalidOperationException("The combined stream did not start. One of the channels may be off the air.");
     }
 
-    /// <summary>ffmpeg arguments: two inputs, one 1080p picture, audio from one channel, live HLS out.</summary>
-    public static IReadOnlyList<string> BuildArguments(string main, string second, MultiviewLayout layout, bool audioFromSecond, string folder)
+    /// <summary>ffmpeg arguments: two to four inputs, one 1080p picture, audio from one channel, live HLS out.</summary>
+    public static IReadOnlyList<string> BuildArguments(IReadOnlyList<string> urls, MultiviewLayout layout, int audioFrom, string folder)
     {
         const string Fit = "force_original_aspect_ratio=decrease";
-        var filter = layout == MultiviewLayout.SideBySide
-            ? $"[0:v]scale=960:540:{Fit},pad=960:540:(ow-iw)/2:(oh-ih)/2,setsar=1,fps=30[a];"
-              + $"[1:v]scale=960:540:{Fit},pad=960:540:(ow-iw)/2:(oh-ih)/2,setsar=1,fps=30[b];"
-              + "[a][b]hstack=inputs=2,pad=1920:1080:0:270[v]"
-            : $"[0:v]scale=1920:1080:{Fit},pad=1920:1080:(ow-iw)/2:(oh-ih)/2,setsar=1,fps=30[bg];"
-              + $"[1:v]scale=640:360:{Fit},pad=640:360:(ow-iw)/2:(oh-ih)/2,setsar=1,fps=30[pip];"
-              + "[bg][pip]overlay=main_w-overlay_w-48:main_h-overlay_h-48[v]";
+        static string Tile(int input, int width, int height, string label)
+            => $"[{input}:v]scale={width}:{height}:{Fit},pad={width}:{height}:(ow-iw)/2:(oh-ih)/2,setsar=1,fps=30[{label}];";
+
+        string filter;
+        if (layout == MultiviewLayout.Quad)
+        {
+            // 2x2 grid of 960x540 tiles; with three channels the fourth tile is black
+            filter = string.Concat(Enumerable.Range(0, urls.Count).Select(i => Tile(i, 960, 540, $"t{i}")));
+            if (urls.Count == 3)
+            {
+                filter += "color=c=black:s=960x540:r=30[t3];";
+            }
+
+            filter += "[t0][t1][t2][t3]xstack=inputs=4:layout=0_0|w0_0|0_h0|w0_h0[v]";
+        }
+        else if (layout == MultiviewLayout.SideBySide)
+        {
+            filter = Tile(0, 960, 540, "a") + Tile(1, 960, 540, "b") + "[a][b]hstack=inputs=2,pad=1920:1080:0:270[v]";
+        }
+        else
+        {
+            filter = Tile(0, 1920, 1080, "bg") + Tile(1, 640, 360, "pip") + "[bg][pip]overlay=main_w-overlay_w-48:main_h-overlay_h-48[v]";
+        }
 
         var arguments = new List<string> { "-hide_banner", "-loglevel", "warning" };
-        foreach (var url in new[] { main, second })
+        foreach (var url in urls)
         {
             if (url.StartsWith("http", StringComparison.OrdinalIgnoreCase))
             {
@@ -132,7 +166,7 @@ public sealed class MultiviewService : IDisposable
         arguments.AddRange([
             "-filter_complex", filter,
             "-map", "[v]",
-            "-map", audioFromSecond ? "1:a:0?" : "0:a:0?",
+            "-map", $"{audioFrom}:a:0?",
             "-c:v", "libx264", "-preset", "veryfast", "-tune", "zerolatency", "-pix_fmt", "yuv420p",
             "-profile:v", "high", "-level", "4.1",
             "-b:v", "6000k", "-maxrate", "6000k", "-bufsize", "12000k",

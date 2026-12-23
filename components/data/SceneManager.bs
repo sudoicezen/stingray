@@ -57,6 +57,7 @@ sub pushScene(newGroup)
 
         if newGroup.isSubType("JFScreen")
             newGroup.callFunc("OnScreenShown")
+            updateThemeMusic(newGroup)
         end if
 
         'observe info about new group, set overhang title, etc.
@@ -111,6 +112,7 @@ sub popScene()
 
         if group.isSubType("JFScreen")
             group.callFunc("OnScreenShown")
+            updateThemeMusic(group)
         else
             ' Restore focus
             if group.lastFocus <> invalid
@@ -629,6 +631,7 @@ sub backgroundVideo()
         m.content.appendChild(group)
     end if
 
+    updateThemeMusic(group)
     if group.isSubType("JFScreen")
         group.callFunc("OnScreenShown")
     else if isValid(group.lastFocus)
@@ -668,4 +671,29 @@ end sub
 sub setBackgroundVideoActive(active as boolean)
     m.scene.findNode("bgVideoDim").visible = active
     m.scene.backgroundVideoActive = active
+end sub
+
+' Stingray: theme music follows the screen - on for movie, series and season details, off elsewhere
+sub updateThemeMusic(screen)
+    themeMusic = m.scene.findNode("themeMusic")
+    if not isValid(themeMusic) then return
+    itemId = ""
+    if isValid(screen)
+        if screen.isSubType("MovieDetails") or screen.isSubType("TVSeriesDetails")
+            itemId = chainLookupReturn(screen, "itemContent.id", "")
+        else if screen.isSubType("TVSeasonDetails")
+            itemId = chainLookupReturn(screen, "seasonData.id", "")
+        end if
+    end if
+    themeMusic.itemId = itemId
+end sub
+
+' Stingray: "Multiview" in the home menu starts the last Multiview again
+sub startLastMultiview()
+    saved = ParseJson(chainLookupReturn(m.global.session, "user.settings.`stingray.lastMultiview`", "") ?? "")
+    channels = chainLookupReturn(saved, "channels", invalid)
+    if type(channels) <> "roArray" or channels.count() < 2 then return
+    screen = CreateObject("roSGNode", "MultiviewScreen")
+    pushScene(screen)
+    screen.channels = channels
 end sub

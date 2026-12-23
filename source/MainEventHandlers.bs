@@ -233,6 +233,31 @@ sub onJumpToEvent(msg)
         stopLoadingSpinner()
     end if
 
+    ' Stingray: Watch Together asks to play an item from a given position
+    if isStringEqual(jumpToData.selectiontype, "syncPlayItem")
+        item = ItemMetaData(jumpToData.itemId)
+        if not isValid(item) then return
+        m.global.sceneManager.callFunc("stopBackgroundVideo")
+        m.global.queueManager.callFunc("clear")
+        m.global.queueManager.callFunc("resetShuffle")
+        quickplay.video(item)
+        m.global.queueManager.callFunc("setTopStartingPoint", jumpToData.startTicks)
+        m.global.queueManager.callFunc("playQueue")
+        return
+    end if
+
+    ' Stingray: open an item's details screen by id (used by "What should I watch?")
+    if isStringEqual(jumpToData.selectiontype, "openItem")
+        if isStringEqual(jumpToData.itemType, "Series")
+            CreateSeriesDetailsGroup(jumpToData.itemId)
+        else
+            node = CreateObject("roSGNode", "ContentNode")
+            node.id = jumpToData.itemId
+            CreateMovieDetailsGroup(node)
+        end if
+        return
+    end if
+
     if isStringEqual(jumpToData.selectiontype, "settings")
         startLoadingSpinner()
         m.global.sceneManager.callFunc("settings")

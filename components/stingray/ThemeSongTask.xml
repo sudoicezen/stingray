@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Stingray: finds an item's theme song (inherited from the series for seasons and episodes) -->
+<component name="ThemeSongTask" extends="Task">
+  <interface>
+    <field id="itemId" type="string" />
+    <field id="song" type="assocarray" />
+  </interface>
+</component>

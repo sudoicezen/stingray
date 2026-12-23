@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Stingray: Watch Together (Jellyfin SyncPlay). Lives for the whole app, follows the group's queue and
+     commands, and drives the video player. The Watch Together screen and the player talk to it via "action". -->
+<component name="SyncPlayManager" extends="Group">
+  <children>
+    <Group id="toast" visible="false" translation="[1180, 60]">
+      <Rectangle id="toastBackground" width="680" height="90" color="0x000000CC" />
+      <Rectangle id="toastStripe" width="8" height="90" color="0x12A6DCFF" />
+      <Label id="toastText" translation="[30, 0]" width="630" height="90" vertAlign="center" font="font:SmallSystemFont" color="0xFFFFFFFF" wrap="true" maxLines="2" />
+    </Group>
+    <Timer id="toastTimer" duration="5" />
+    <Timer id="tick" duration="0.25" repeat="true" />
+    <Timer id="commandTimer" />
+  </children>
+  <interface>
+    <!-- in: { type: connect | disconnect | create | join | leave | pause | unpause | seek, name, groupId, positionTicks } -->
+    <field id="action" type="assocarray" alwaysNotify="true" />
+    <!-- out, for the Watch Together screen -->
+    <field id="connected" type="boolean" value="false" />
+    <field id="inGroup" type="boolean" value="false" />
+    <field id="groupName" type="string" />
+    <field id="participants" type="array" />
+    <field id="status" type="string" />
+  </interface>
+</component>

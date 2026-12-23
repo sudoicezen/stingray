@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Stingray: "What should I watch?" - genres, and a random pick matching the filters -->
+<component name="PickerTask" extends="Task">
+  <interface>
+    <field id="mode" type="string" />
+    <field id="kind" type="string" value="movies" />
+    <field id="genre" type="string" />
+    <field id="maxMinutes" type="integer" value="0" />
+    <field id="unwatchedOnly" type="boolean" value="true" />
+    <field id="genres" type="array" />
+    <field id="pick" type="assocarray" />
+  </interface>
+</component>

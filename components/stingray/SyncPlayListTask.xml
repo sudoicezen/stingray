@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Stingray: the Watch Together groups on the server -->
+<component name="SyncPlayListTask" extends="Task">
+  <interface>
+    <field id="groups" type="array" />
+  </interface>
+</component>

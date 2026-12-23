@@ -1,0 +1,89 @@
+import "pkg:/source/utils/misc.bs"
+import "pkg:/source/utils/stingrayTheme.bs"
+
+sub init()
+    m.top.optionsAvailable = false
+    m.top.overhangVisible = false
+    m.list = m.top.findNode("choices")
+    m.status = m.top.findNode("status")
+    t = stingrayTheme()
+    m.top.findNode("background").color = stingrayColor(t.background)
+    m.top.findNode("heading").color = stingrayColor(t.accent)
+    m.top.findNode("intro").color = stingrayColor(t.subText)
+    m.status.color = stingrayColor(t.text)
+    m.list.focusBitmapBlendColor = stingrayColor(t.accent)
+    m.list.color = stingrayColor(t.subText)
+    m.list.focusedColor = stingrayColor(t.text)
+    m.list.observeField("itemSelected", "onChoice")
+
+    m.manager = m.top.getScene().findNode("syncPlay")
+    for each field in ["inGroup", "participants", "groupName", "status", "connected"]
+        m.manager.observeField(field, "refresh")
+    end for
+    m.manager.action = { type: "connect" }
+    m.groups = []
+    loadGroups()
+    refresh()
+    m.list.setFocus(true)
+end sub
+
+sub loadGroups()
+    m.listTask = CreateObject("roSGNode", "SyncPlayListTask")
+    m.listTask.observeField("groups", "onGroups")
+    m.listTask.control = "RUN"
+end sub
+
+sub onGroups()
+    m.groups = m.listTask.groups ?? []
+    refresh()
+end sub
+
+sub refresh()
+    m.choices = []
+    content = CreateObject("roSGNode", "ContentNode")
+    if m.manager.inGroup
+        m.choices.push({ kind: "leave", title: tr("Leave the group") })
+        text = tr("In group") + ": " + m.manager.groupName + Chr(10) + Chr(10)
+        text += tr("Watching together") + ":" + Chr(10) + (m.manager.participants ?? []).Join(Chr(10))
+        text += Chr(10) + Chr(10) + tr("Go back and play anything to start it for everyone.")
+        m.status.text = text
+    else
+        m.choices.push({ kind: "create", title: tr("Create a group") })
+        for each group in m.groups
+            m.choices.push({ kind: "join", title: tr("Join") + " " + group.name, groupId: group.id })
+        end for
+        m.choices.push({ kind: "refresh", title: tr("Look for groups again") })
+        if isValidAndNotEmpty(m.manager.status)
+            m.status.text = m.manager.status
+        else if m.manager.connected
+            m.status.text = iifText(m.groups.count() = 0, tr("No groups yet. Create one, or start one in another Jellyfin app."), tr("Pick a group to join."))
+        else
+            m.status.text = tr("Connecting to the server...")
+        end if
+    end if
+    for each choice in m.choices
+        content.createChild("ContentNode").title = choice.title
+    end for
+    m.list.content = content
+end sub
+
+sub onChoice()
+    choice = m.choices[m.list.itemSelected]
+    if not isValid(choice) then return
+    if choice.kind = "create"
+        name = chainLookupReturn(m.global, "session.user.name", "Stingray")
+        m.manager.action = { type: "create", name: name + "'s group" }
+    else if choice.kind = "join"
+        m.manager.action = { type: "join", groupId: choice.groupId }
+    else if choice.kind = "leave"
+        m.manager.action = { type: "leave" }
+        loadGroups()
+    else if choice.kind = "refresh"
+        loadGroups()
+    end if
+end sub
+
+function iifText(condition as boolean, yes as string, no as string) as string
+    if condition then return yes
+    return no
+end function

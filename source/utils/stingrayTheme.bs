@@ -8,6 +8,25 @@ import "pkg:/source/utils/misc.bs"
 const STINGRAY_DEFAULT_THEME = "estuary"
 
 function stingrayThemes() as object
+    themes = stingrayBuiltInThemes()
+    ' Community themes installed from Settings > Stingray > Get More Themes
+    extra = stingrayExtraThemes()
+    for each id in extra
+        themes[id] = extra[id]
+    end for
+    return themes
+end function
+
+' Installed community themes: { "x-<id>": { name, background, ... } }
+function stingrayExtraThemes() as object
+    text = chainLookupReturn(m.global.session, "user.settings.`stingray.extraThemes`", "")
+    if not isValidAndNotEmpty(text) then return {}
+    data = ParseJson(text)
+    if type(data) <> "roAssociativeArray" then return {}
+    return data
+end function
+
+function stingrayBuiltInThemes() as object
     return {
         estuary: {
             name: "Estuary (Kodi)",
@@ -152,4 +171,78 @@ end function
 
 function stingrayShowClock() as boolean
     return chainLookupReturn(m.global.session, "user.settings.`stingray.clock`", true) <> false
+end function
+
+' ---- Home menu: Stingray's own entries, and the user's order and hidden entries ----
+
+function stingrayMenuExtras() as object
+    return [
+        { key: "immich", title: tr("Photos") },
+        { key: "picker", title: tr("What should I watch?") },
+        { key: "multiview", title: tr("Multiview") },
+        { key: "together", title: tr("Watch Together") },
+        { key: "search", title: tr("Search") },
+        { key: "users", title: tr("Switch User") },
+        { key: "settings", title: tr("Settings") }
+    ]
+end function
+
+' entries: [{ key, title, ... }] in the default order. Returns them in the user's order, without hidden ones.
+' Settings can't be hidden, so the menu can always be changed back.
+function stingrayArrangeMenu(entries as object, includeHidden = false as boolean) as object
+    orderText = chainLookupReturn(m.global.session, "user.settings.`stingray.menuOrder`", "")
+    hiddenText = chainLookupReturn(m.global.session, "user.settings.`stingray.menuHidden`", "")
+    hidden = {}
+    if isValidAndNotEmpty(hiddenText)
+        for each key in hiddenText.Split(",")
+            if key <> "settings" then hidden[key] = true
+        end for
+    end if
+    rank = {}
+    if isValidAndNotEmpty(orderText)
+        i = 0
+        for each key in orderText.Split(",")
+            rank[key] = i
+            i++
+        end for
+    end if
+    ' Entries the saved order doesn't know (a new library, My List) go after the entry they follow by default
+    known = []
+    for each entry in entries
+        if rank.DoesExist(entry.key)
+            entry.rank = rank[entry.key]
+            known.push(entry)
+        end if
+    end for
+    known.SortBy("rank")
+    ordered = []
+    ordered.Append(known)
+    previousKey = ""
+    for each entry in entries
+        if not rank.DoesExist(entry.key)
+            position = 0
+            if previousKey <> ""
+                for i = 0 to ordered.count() - 1
+                    if ordered[i].key = previousKey then position = i + 1
+                end for
+            end if
+            ordered = insertAt(ordered, position, entry)
+        end if
+        previousKey = entry.key
+    end for
+    result = []
+    for each entry in ordered
+        if includeHidden or not hidden.DoesExist(entry.key) then result.push(entry)
+    end for
+    return result
+end function
+
+function insertAt(list as object, position as integer, item as object) as object
+    out = []
+    for i = 0 to list.count() - 1
+        if i = position then out.push(item)
+        out.push(list[i])
+    end for
+    if position >= list.count() then out.push(item)
+    return out
 end function

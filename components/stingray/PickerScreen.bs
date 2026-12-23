@@ -1,0 +1,140 @@
+import "pkg:/source/enums/KeyCode.bs"
+import "pkg:/source/utils/misc.bs"
+import "pkg:/source/utils/stingrayTheme.bs"
+
+sub init()
+    m.top.optionsAvailable = false
+    m.top.overhangVisible = false
+    m.options = m.top.findNode("options")
+    t = stingrayTheme()
+    m.top.findNode("background").color = stingrayColor(t.background)
+    m.top.findNode("panel").color = stingrayColor(t.panel)
+    m.top.findNode("heading").color = stingrayColor(t.accent)
+    m.options.focusBitmapBlendColor = stingrayColor(t.accent)
+    m.options.color = stingrayColor(t.subText)
+    m.options.focusedColor = stingrayColor(t.text)
+    for each id in ["title", "overview"]
+        m.top.findNode(id).color = stingrayColor(t.text)
+    end for
+    m.top.findNode("info").color = stingrayColor(t.accent)
+    m.top.findNode("message").color = stingrayColor(t.subText)
+
+    m.kinds = [{ id: "movies", title: tr("Movies") }, { id: "shows", title: tr("Shows") }, { id: "both", title: tr("Movies and shows") }]
+    m.lengths = [{ minutes: 0, title: tr("Any length") }, { minutes: 90, title: tr("Under 1½ hours") }, { minutes: 120, title: tr("Under 2 hours") }, { minutes: 45, title: tr("Under 45 minutes") }]
+    m.genres = [""]
+    m.kind = 0
+    m.length = 0
+    m.genre = 0
+    m.unwatched = true
+    m.pick = invalid
+
+    m.options.observeField("itemSelected", "onOptionSelected")
+    buildOptions()
+    m.options.setFocus(true)
+
+    m.genreTask = CreateObject("roSGNode", "PickerTask")
+    m.genreTask.mode = "genres"
+    m.genreTask.observeField("genres", "onGenres")
+    m.genreTask.control = "RUN"
+    pickNow()
+end sub
+
+sub onGenres()
+    m.genres = [""]
+    m.genres.Append(m.genreTask.genres ?? [])
+end sub
+
+sub buildOptions()
+    content = CreateObject("roSGNode", "ContentNode")
+    genreName = m.genres[m.genre]
+    if genreName = "" then genreName = tr("Any genre")
+    rows = [
+        tr("Pick something"),
+        m.kinds[m.kind].title,
+        genreName,
+        m.lengths[m.length].title,
+        m.unwatched ? tr("Not watched yet") : tr("Watched or not")
+    ]
+    if isValid(m.pick) then rows.push(tr("Open it"))
+    for each text in rows
+        content.createChild("ContentNode").title = text
+    end for
+    focused = m.options.itemFocused
+    m.options.content = content
+    if focused > 0 and focused < content.getChildCount() then m.options.jumpToItem = focused
+end sub
+
+' OK on a filter moves it to its next value; OK on "Pick something" picks again
+sub onOptionSelected()
+    index = m.options.itemSelected
+    if index = 0
+        pickNow()
+        return
+    else if index = 1
+        m.kind = (m.kind + 1) mod m.kinds.count()
+    else if index = 2
+        m.genre = (m.genre + 1) mod m.genres.count()
+    else if index = 3
+        m.length = (m.length + 1) mod m.lengths.count()
+    else if index = 4
+        m.unwatched = not m.unwatched
+    else if index = 5
+        openPick()
+        return
+    end if
+    buildOptions()
+end sub
+
+sub pickNow()
+    m.top.findNode("message").text = tr("Picking...")
+    m.top.findNode("message").visible = true
+    m.pickTask = CreateObject("roSGNode", "PickerTask")
+    m.pickTask.kind = m.kinds[m.kind].id
+    m.pickTask.genre = m.genres[m.genre]
+    m.pickTask.maxMinutes = m.lengths[m.length].minutes
+    m.pickTask.unwatchedOnly = m.unwatched
+    m.pickTask.observeField("pick", "onPick")
+    m.pickTask.control = "RUN"
+end sub
+
+sub onPick()
+    pick = m.pickTask.pick
+    showing = isValidAndNotEmpty(pick)
+    for each id in ["poster", "title", "info", "overview"]
+        m.top.findNode(id).visible = showing
+    end for
+    m.top.findNode("message").visible = not showing
+    if not showing
+        m.pick = invalid
+        m.top.findNode("backdrop").uri = ""
+        m.top.findNode("message").text = tr("Nothing matches these filters. Try another genre or length.")
+        buildOptions()
+        return
+    end if
+    m.pick = pick
+    m.top.findNode("poster").uri = pick.poster
+    m.top.findNode("backdrop").uri = pick.backdrop
+    m.top.findNode("title").text = pick.name
+    m.top.findNode("info").text = pick.info
+    m.top.findNode("overview").text = pick.overview
+    buildOptions()
+end sub
+
+sub openPick()
+    if not isValid(m.pick) then return
+    m.top.getScene().jumpTo = { selectionType: "openItem", itemId: m.pick.id, itemType: m.pick.type }
+end sub
+
+function onKeyEvent(key as string, press as boolean) as boolean
+    if not press then return false
+    ' Play opens the pick too (its details screen has Play and Resume)
+    if key = KeyCode.PLAY and isValid(m.pick)
+        openPick()
+        return true
+    end if
+    if key = KeyCode.RIGHT and isValid(m.pick)
+        openPick()
+        return true
+    end if
+    return false
+end function

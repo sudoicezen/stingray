@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Stingray: random fanart from the libraries, for the screensaver -->
+<component name="ArtworkTask" extends="Task">
+  <interface>
+    <field id="images" type="array" />
+  </interface>
+</component>

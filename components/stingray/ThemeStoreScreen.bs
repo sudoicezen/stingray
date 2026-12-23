@@ -1,0 +1,96 @@
+import "pkg:/source/utils/config.bs"
+import "pkg:/source/utils/misc.bs"
+import "pkg:/source/utils/stingrayTheme.bs"
+
+sub init()
+    m.top.optionsAvailable = false
+    m.top.overhangVisible = false
+    m.list = m.top.findNode("themes")
+    t = stingrayTheme()
+    m.top.findNode("background").color = stingrayColor(t.background)
+    m.top.findNode("heading").color = stingrayColor(t.accent)
+    m.top.findNode("hint").color = stingrayColor(t.subText)
+    m.top.findNode("description").color = stingrayColor(t.subText)
+    m.top.findNode("message").color = stingrayColor(t.subText)
+    m.list.focusBitmapBlendColor = stingrayColor(t.accent)
+    m.list.color = stingrayColor(t.subText)
+    m.list.focusedColor = stingrayColor(t.text)
+    m.top.findNode("previewBackground").visible = false
+    m.list.observeField("itemFocused", "onFocused")
+    m.list.observeField("itemSelected", "onSelected")
+
+    m.task = CreateObject("roSGNode", "ThemeStoreTask")
+    m.task.observeField("themes", "onThemes")
+    m.task.control = "RUN"
+end sub
+
+sub onThemes()
+    m.themes = m.task.themes ?? []
+    if m.themes.count() = 0
+        m.top.findNode("message").text = m.task.error
+        return
+    end if
+    m.top.findNode("message").visible = false
+    showList()
+    m.list.setFocus(true)
+    onFocused()
+end sub
+
+sub showList()
+    installed = stingrayExtraThemes()
+    current = stingrayThemeId()
+    content = CreateObject("roSGNode", "ContentNode")
+    for each theme in m.themes
+        text = theme.name
+        if current = "x-" + theme.id
+            text += "   (" + tr("in use") + ")"
+        else if installed.DoesExist("x-" + theme.id)
+            text += "   (" + tr("installed") + ")"
+        end if
+        content.createChild("ContentNode").title = text
+    end for
+    focused = m.list.itemFocused
+    m.list.content = content
+    if focused > 0 then m.list.jumpToItem = focused
+end sub
+
+sub onFocused()
+    theme = m.themes[m.list.itemFocused]
+    if not isValid(theme) then return
+    color = function(hex) as string
+        return "0x" + hex.Mid(1) + "FF"
+    end function
+    m.top.findNode("previewBackground").visible = true
+    m.top.findNode("previewBackground").color = color(theme.background)
+    m.top.findNode("previewPanel").color = color(theme.panel)
+    m.top.findNode("previewBrand").color = color(theme.accent)
+    m.top.findNode("previewFocus").color = color(theme.accent)
+    m.top.findNode("previewItem").color = color(theme.text)
+    m.top.findNode("previewItem2").color = color(theme.subText)
+    m.top.findNode("previewCard").color = color(theme.itemBackground)
+    m.top.findNode("previewProgress").color = color(theme.progress)
+    m.top.findNode("previewTitle").color = color(theme.text)
+    m.top.findNode("previewSub").color = color(theme.subText)
+    text = theme.LookupCI("description") ?? ""
+    if isValidAndNotEmpty(theme.LookupCI("author")) then text += "   " + tr("By") + " " + theme.author
+    layoutNames = { estuary: "Estuary", estuaryright: "Estuary Right", embuary: "Embuary", horizon: "Arctic", nox: "Aeon Nox", bingie: "Bingie" }
+    if layoutNames.DoesExist(theme.LookupCI("layout") ?? "") then text += "   •   " + tr("Layout") + ": " + layoutNames[theme.layout]
+    m.top.findNode("description").text = text
+end sub
+
+' Install (kept in the user's settings, so it works offline afterwards) and use it
+sub onSelected()
+    theme = m.themes[m.list.itemSelected]
+    if not isValid(theme) then return
+    installed = stingrayExtraThemes()
+    entry = { name: theme.name }
+    for each key in ["background", "panel", "accent", "text", "subText", "dialog", "itemBackground", "progress"]
+        entry[key] = theme.LookupCI(key)
+    end for
+    installed["x-" + theme.id] = entry
+    set_user_setting("stingray.extraThemes", FormatJson(installed))
+    applyStingrayTheme("x-" + theme.id)
+    layout = theme.LookupCI("layout") ?? ""
+    if inArray(["estuary", "estuaryright", "embuary", "horizon", "nox", "bingie"], layout) then set_user_setting("stingray.layout", layout)
+    showList()
+end sub

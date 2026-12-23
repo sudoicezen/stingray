@@ -36,7 +36,7 @@ sub loadAlbums()
         end if
     end for
     if sources.count() = 0
-        m.top.error = "No albums yet. Choose ""+ Add album link"" and enter an Immich album share link."
+        m.top.error = "No albums yet. A Jellyfin admin can add Immich album links in Dashboard > Plugins > Immich Sync, and they show up here for everyone. You can also add one yourself with ""+ Add album link""."
     else if albums.count() = 0
         m.top.error = "Immich did not answer for any saved link. Check that the links still work in a browser."
     end if
@@ -54,8 +54,11 @@ function userShareLinks() as object
     return links
 end function
 
-' Share links saved in the Immich Sync plugin (one per line in its settings)
+' Share links saved in the Immich Sync plugin. Plugin 0.4+ gives them to every signed-in user;
+' older versions only let admins read the plugin's settings.
 function readShareLinks() as object
+    links = getJson(APIRequest("/ImmichSync/Browse/Links"))
+    if type(links) = "roArray" then return links
     req = APIRequest(`/Plugins/${IMMICH_SYNC_PLUGIN_ID}/Configuration`)
     if not isValid(req) then return []
     config = getJson(req)

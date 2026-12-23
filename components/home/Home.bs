@@ -95,19 +95,30 @@ sub buildMenu()
         nowPlaying.title = tr("Now Playing")
         nowPlaying.addFields({ stingrayNowPlaying: true })
     end if
-    home = content.createChild("ContentNode")
-    home.title = tr("Home")
-    home.addFields({ stingrayHome: true })
+    ' The entries, each with a key; Settings > Stingray > Customise Menu orders and hides them
+    entries = []
+    entries.push({ key: "home", title: tr("Home"), fields: { stingrayHome: true } })
     for each library in m.homeRows.libraries
-        entry = content.createChild("ContentNode")
-        entry.title = library.LookupCI("name")
-        if not isValidAndNotEmpty(entry.title) then entry.title = chainLookupReturn(library, "json.Name", "")
-        entry.addFields({ stingrayLibrary: library })
+        title = library.LookupCI("name")
+        if not isValidAndNotEmpty(title) then title = chainLookupReturn(library, "json.Name", "")
+        entries.push({ key: "lib:" + (library.LookupCI("id") ?? title), title: title, fields: { stingrayLibrary: library } })
     end for
-    for each extra in [{ id: "immich", title: tr("Photos") }, { id: "search", title: tr("Search") }, { id: "settings", title: tr("Settings") }]
-        entry = content.createChild("ContentNode")
-        entry.title = extra.title
-        entry.addFields({ stingrayAction: extra.id })
+    for each extra in stingrayMenuExtras()
+        if extra.key <> "multiview" or isValidAndNotEmpty(chainLookupReturn(m.global.session, "user.settings.`stingray.lastMultiview`", ""))
+            entries.push({ key: extra.key, title: extra.title, fields: { stingrayAction: extra.key } })
+        end if
+    end for
+    ' Every entry, hidden or not, for the menu editor (Settings > Stingray > Customise Menu)
+    all = []
+    for each entry in entries
+        all.push({ key: entry.key, title: entry.title })
+    end for
+    if not m.global.hasField("stingrayMenuEntries") then m.global.addFields({ stingrayMenuEntries: [] })
+    m.global.stingrayMenuEntries = all
+    for each entry in stingrayArrangeMenu(entries)
+        node = content.createChild("ContentNode")
+        node.title = entry.title
+        node.addFields(entry.fields)
     end for
     setMenuContent(content)
 
@@ -289,6 +300,11 @@ sub showRowsFor(entry)
     end if
 
     m.emptyText.visible = content.getChildCount() = 0
+    ' The spotlight only shows something when there are rows to take it from
+    if hasHero()
+        m.top.findNode("hero").visible = content.getChildCount() > 0
+        if content.getChildCount() = 0 then m.backdrop.uri = ""
+    end if
     m.emptyText.text = `${tr("Press OK to open")} ${name}`
 end sub
 
@@ -321,9 +337,20 @@ sub onMenuSelected()
         return
     end if
 
-    if entry.hasField("stingrayAction") and isStringEqual(entry.stingrayAction, "immich")
-        m.global.sceneManager.callFunc("pushScene", CreateObject("roSGNode", "ImmichScreen"))
-        return
+    if entry.hasField("stingrayAction")
+        screens = { immich: "ImmichScreen", picker: "PickerScreen", together: "SyncPlayScreen" }
+        if screens.DoesExist(entry.stingrayAction)
+            m.global.sceneManager.callFunc("pushScene", CreateObject("roSGNode", screens[entry.stingrayAction]))
+            return
+        end if
+        if entry.stingrayAction = "multiview"
+            m.global.sceneManager.callFunc("startLastMultiview")
+            return
+        end if
+        if entry.stingrayAction = "users"
+            m.top.getScene().jumpTo = { selectionType: "switchUser" }
+            return
+        end if
     end if
 
     if entry.hasField("stingrayAction")
@@ -390,6 +417,8 @@ sub OnScreenShown()
     applyHomeTheme()
     applyLayout()
     applyLookOptions()
+    ' The menu may have been changed in Settings (Customise Menu)
+    buildMenu()
     m.focusSettleTimer.control = "start"
     m.homeRows.rowLabelColor = chainLookupReturn(m.global.session, "user.settings.colorHomeRowHeaders", ColorPalette.WHITE)
 
@@ -438,6 +467,11 @@ sub OnScreenShown()
         m.postTask.apiUrl = "/Sessions/Capabilities/Full"
         m.postTask.control = "RUN"
         m.postTask.observeField("responseCode", "postFinished")
+    end if
+
+    ' Stingray: the first key press must already reach the menu
+    if isValid(m.menu.content) and m.menu.content.getChildCount() > 0 and not m.menu.isInFocusChain() and not m.focusRows.isInFocusChain()
+        focusMenu()
     end if
 end sub
 

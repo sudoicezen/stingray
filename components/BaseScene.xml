@@ -9,6 +9,8 @@
     <JFOverhang id="overhang" />
     <AudioMiniPlayer id="audioMiniPlayer" translation="[0, 935]" />
     <Spinner id="spinner" translation="[897, 477]" visible="false" />
+    <ThemeMusic id="themeMusic" />
+    <SyncPlayManager id="syncPlay" />
   </children>
   <interface>
     <function name="setBackgroundImage" />

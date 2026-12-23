@@ -51,6 +51,14 @@ sub Main (args as dynamic) as void
     ' First thing to do is validate the ability to use the API
     if not LoginFlow() then return
 
+    ' Stingray: a profile with a PIN asks for it; a wrong PIN goes back to choosing a user
+    if not stingrayPinCheck()
+        SignOut(false)
+        setUserColors()
+        sceneManager.callFunc("clearScenes")
+        goto app_start
+    end if
+
     ' Set user's chosen colors
     setUserColors()
 
@@ -117,6 +125,13 @@ sub Main (args as dynamic) as void
         end if
 
         if isNodeEvent(msg, "jumpTo")
+            ' Stingray: "Switch User" in the home menu, the same as Change User in the user menu
+            if isStringEqual(chainLookupReturn(msg.getData(), "selectiontype", ""), "switchUser")
+                SignOut(false)
+                setUserColors()
+                sceneManager.callFunc("clearScenes")
+                goto app_start
+            end if
             onJumpToEvent(msg)
         else if isNodeEvent(msg, "closeSidePanel")
             onCloseSidePanelEvent()

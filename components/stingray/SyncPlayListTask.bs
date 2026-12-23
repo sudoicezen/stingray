@@ -1,0 +1,17 @@
+import "pkg:/source/api/baserequest.bs"
+import "pkg:/source/utils/misc.bs"
+
+sub init()
+    m.top.functionName = "load"
+end sub
+
+sub load()
+    result = getJson(APIRequest("/SyncPlay/List"))
+    groups = []
+    if type(result) = "roArray"
+        for each group in result
+            groups.push({ id: group.LookupCI("GroupId"), name: group.LookupCI("GroupName") ?? "", people: group.LookupCI("Participants") ?? [] })
+        end for
+    end if
+    m.top.groups = groups
+end sub

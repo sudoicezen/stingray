@@ -1,0 +1,22 @@
+import "pkg:/source/api/baserequest.bs"
+import "pkg:/source/utils/misc.bs"
+
+sub init()
+    m.top.functionName = "record"
+end sub
+
+sub record()
+    defaults = getJson(APIRequest("/LiveTv/Timers/Defaults", { programId: m.top.programId }))
+    if not isValid(defaults)
+        m.top.result = "error"
+        return
+    end if
+    req = APIRequest("/LiveTv/Timers")
+    req.SetMessagePort(CreateObject("roMessagePort"))
+    req.AddHeader("Content-Type", "application/json")
+    req.AsyncPostFromString(FormatJson(defaults))
+    resp = wait(30000, req.GetMessagePort())
+    code = 0
+    if type(resp) = "roUrlEvent" then code = resp.GetResponseCode()
+    m.top.result = (code >= 200 and code < 300) ? "ok" : "error"
+end sub

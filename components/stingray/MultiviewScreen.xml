@@ -1,17 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Stingray: two live channels at once. The server combines them; the Roku plays one stream.
-     OK: side by side / picture in picture. Play: swap sound. Back: leave. -->
+<!-- Stingray: two to four live channels at once. The server combines them; the Roku plays one stream.
+     OK: layout. Play: sound from the next channel. Up: guide, to add a channel. Rewind: remove the last one. Back: leave. -->
 <component name="MultiviewScreen" extends="JFScreen">
   <children>
     <Rectangle width="1920" height="1080" color="0x000000FF" />
     <Video id="video" width="1920" height="1080" enableUI="false" />
-    <Rectangle id="banner" color="0x000000CC" width="1920" height="110" translation="[0, 970]">
-      <Label id="bannerText" translation="[60, 0]" width="1800" height="110" vertAlign="center" font="font:SmallSystemFont" color="0xFFFFFFFF" wrap="true" />
+    <Rectangle id="banner" color="0x000000CC" width="1920" height="130" translation="[0, 950]">
+      <Label id="bannerText" translation="[60, 0]" width="1800" height="130" vertAlign="center" font="font:SmallSystemFont" color="0xFFFFFFFF" wrap="true" />
     </Rectangle>
-    <Timer id="bannerTimer" duration="6" repeat="false" />
+    <Timer id="bannerTimer" duration="7" repeat="false" />
   </children>
   <interface>
+    <!-- [{ id, title }], two to four channels -->
+    <field id="channels" type="array" onChange="start" />
     <field id="mainChannel" type="node" />
-    <field id="secondChannel" type="node" />
+    <field id="secondChannel" type="node" onChange="onPairSet" />
   </interface>
 </component>

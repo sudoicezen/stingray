@@ -1,0 +1,26 @@
+import "pkg:/source/api/baserequest.bs"
+import "pkg:/source/api/Image.bs"
+import "pkg:/source/utils/misc.bs"
+
+sub init()
+    m.top.functionName = "loadArtwork"
+end sub
+
+sub loadArtwork()
+    params = {
+        userId: m.global.session.user.id,
+        includeItemTypes: "Movie,Series",
+        recursive: true,
+        sortBy: "Random",
+        imageTypes: "Backdrop",
+        fields: "Overview",
+        limit: 60
+    }
+    result = getJson(APIRequest("/Items", params))
+    images = []
+    for each item in chainLookupReturn(result, "Items", [])
+        url = ItemImageURL(item, "Backdrop", { maxWidth: 1920 })
+        if isValidAndNotEmpty(url) then images.push({ url: url, caption: item.LookupCI("Name") ?? "" })
+    end for
+    m.top.images = images
+end sub

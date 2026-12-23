@@ -1,0 +1,45 @@
+import "pkg:/source/utils/misc.bs"
+
+sub init()
+    m.audio = m.top.findNode("audio")
+    m.stopTimer = m.top.findNode("stopTimer")
+    m.stopTimer.observeField("fire", "stopMusic")
+    m.songId = ""
+end sub
+
+sub onItem()
+    if m.top.itemId = ""
+        ' Wait a moment: the next screen may be for the same show, and the song should carry on
+        m.stopTimer.control = "start"
+        return
+    end if
+    m.stopTimer.control = "stop"
+    if chainLookupReturn(m.global.session, "user.settings.`stingray.themeMusic`", true) = false then return
+    ' Never over music the user is playing, or a video behind the menus
+    if isStringEqual(chainLookupReturn(m.global, "audioPlayer.state", ""), "playing") then return
+    if m.top.getScene().backgroundVideoActive = true then return
+    m.task = CreateObject("roSGNode", "ThemeSongTask")
+    m.task.itemId = m.top.itemId
+    m.task.observeField("song", "onSong")
+    m.task.control = "RUN"
+end sub
+
+sub onSong()
+    song = m.task.song
+    if not isValidAndNotEmpty(song.id)
+        stopMusic()
+        return
+    end if
+    if song.id = m.songId and m.audio.state = "playing" then return
+    m.songId = song.id
+    content = CreateObject("roSGNode", "ContentNode")
+    content.url = song.url
+    content.streamFormat = "mp3"
+    m.audio.content = content
+    m.audio.control = "play"
+end sub
+
+sub stopMusic()
+    if m.audio.state = "playing" or m.audio.state = "buffering" then m.audio.control = "stop"
+    m.songId = ""
+end sub

@@ -14,15 +14,37 @@ public class MultiviewController(MultiviewService multiview) : ControllerBase
     [HttpPost]
     [Authorize]
     public async Task<ActionResult> Start(
-        [FromQuery] Guid main, [FromQuery] Guid second, [FromQuery] string layout = "sbs", [FromQuery] string audio = "main")
+        [FromQuery] Guid main,
+        [FromQuery] Guid second,
+        [FromQuery] Guid? third = null,
+        [FromQuery] Guid? fourth = null,
+        [FromQuery] string layout = "sbs",
+        [FromQuery] string audio = "main")
     {
         try
         {
+            var channels = new List<Guid> { main, second };
+            if (third is { } t && t != Guid.Empty)
+            {
+                channels.Add(t);
+            }
+
+            if (fourth is { } f && f != Guid.Empty)
+            {
+                channels.Add(f);
+            }
+
+            // audio: "main" or "second" (as in version 0.3), or the channel's position 0-3
+            var audioFrom = audio switch
+            {
+                "main" => 0,
+                "second" => 1,
+                _ => int.TryParse(audio, out var n) ? n : 0
+            };
             var session = await multiview.StartAsync(
-                main,
-                second,
-                layout == "pip" ? MultiviewLayout.PictureInPicture : MultiviewLayout.SideBySide,
-                audio == "second",
+                channels,
+                layout switch { "pip" => MultiviewLayout.PictureInPicture, "quad" => MultiviewLayout.Quad, _ => MultiviewLayout.SideBySide },
+                audioFrom,
                 HttpContext.RequestAborted).ConfigureAwait(false);
             return Ok(new { session.Id, Url = $"/ImmichSync/Multiview/{session.Id:N}/{Sign(session.Id)}/main.m3u8" });
         }

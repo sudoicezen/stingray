@@ -1,0 +1,60 @@
+import "pkg:/source/api/baserequest.bs"
+import "pkg:/source/api/Image.bs"
+import "pkg:/source/utils/misc.bs"
+
+sub init()
+    m.top.functionName = "runPicker"
+end sub
+
+function itemTypes() as string
+    if m.top.kind = "shows" then return "Series"
+    if m.top.kind = "both" then return "Movie,Series"
+    return "Movie"
+end function
+
+sub runPicker()
+    if m.top.mode = "genres"
+        result = getJson(APIRequest("/Genres", { userId: m.global.session.user.id, includeItemTypes: "Movie,Series", recursive: true, sortBy: "SortName" }))
+        names = []
+        for each genre in chainLookupReturn(result, "Items", [])
+            names.push(genre.LookupCI("Name"))
+        end for
+        m.top.genres = names
+        return
+    end if
+
+    params = {
+        userId: m.global.session.user.id,
+        includeItemTypes: itemTypes(),
+        recursive: true,
+        sortBy: "Random",
+        limit: 50,
+        fields: "Overview,Genres",
+        imageTypes: "Primary"
+    }
+    if m.top.unwatchedOnly then params.isPlayed = false
+    if isValidAndNotEmpty(m.top.genre) then params.genres = m.top.genre
+    result = getJson(APIRequest("/Items", params))
+    pick = {}
+    for each item in chainLookupReturn(result, "Items", [])
+        minutes = Int((item.LookupCI("RunTimeTicks") ?? 0) / 600000000)
+        if m.top.maxMinutes = 0 or (minutes > 0 and minutes <= m.top.maxMinutes)
+            parts = []
+            if isValid(item.LookupCI("ProductionYear")) then parts.push(item.ProductionYear.toStr())
+            if minutes > 0 then parts.push(`${minutes} min`)
+            if isValidAndNotEmpty(item.LookupCI("OfficialRating")) then parts.push(item.OfficialRating)
+            if isValid(item.LookupCI("CommunityRating")) then parts.push(`★ ${Int(item.CommunityRating * 10) / 10}`)
+            pick = {
+                id: item.Id,
+                type: item.Type,
+                name: item.Name,
+                info: parts.Join("   •   "),
+                overview: item.LookupCI("Overview") ?? "",
+                poster: ItemImageURL(item, "Primary", { maxHeight: 600 }),
+                backdrop: ItemImageURL(item, "Backdrop", { maxWidth: 1920 })
+            }
+            exit for
+        end if
+    end for
+    m.top.pick = pick
+end sub

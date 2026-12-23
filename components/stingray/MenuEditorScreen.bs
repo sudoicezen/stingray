@@ -1,0 +1,137 @@
+import "pkg:/source/enums/KeyCode.bs"
+import "pkg:/source/utils/config.bs"
+import "pkg:/source/utils/misc.bs"
+import "pkg:/source/utils/stingrayTheme.bs"
+
+sub init()
+    m.top.optionsAvailable = false
+    m.top.overhangVisible = false
+    m.list = m.top.findNode("entries")
+    t = stingrayTheme()
+    m.top.findNode("background").color = stingrayColor(t.background)
+    m.top.findNode("heading").color = stingrayColor(t.accent)
+    m.top.findNode("hint").color = stingrayColor(t.subText)
+    m.list.focusBitmapBlendColor = stingrayColor(t.accent)
+    m.list.color = stingrayColor(t.subText)
+    m.list.focusedColor = stingrayColor(t.text)
+    m.moving = -1
+    m.entries = []
+    m.list.observeField("itemSelected", "toggleHidden")
+    m.list.observeField("itemFocused", "onFocusMoved")
+    m.redrawing = false
+
+    m.task = CreateObject("roSGNode", "UserViewsTask")
+    m.task.observeField("libraries", "onLibraries")
+    m.task.control = "RUN"
+end sub
+
+sub onLibraries()
+    ' The home menu's own list (it includes My List), else the libraries from the server
+    entries = chainLookupReturn(m.global, "stingrayMenuEntries", invalid)
+    if type(entries) <> "roArray" or entries.count() = 0
+        entries = [{ key: "home", title: tr("Home") }]
+        for each library in m.task.libraries ?? []
+            entries.push({ key: "lib:" + library.id, title: library.name })
+        end for
+        entries.Append(stingrayMenuExtras())
+    end if
+
+    ' Same order as the home menu, hidden entries included
+    hidden = {}
+    for each key in (chainLookupReturn(m.global.session, "user.settings.`stingray.menuHidden`", "") ?? "").Split(",")
+        if key <> "" then hidden[key] = true
+    end for
+    ordered = stingrayArrangeMenu(entries, true)
+    for each entry in ordered
+        entry.hidden = hidden.DoesExist(entry.key)
+    end for
+    m.entries = ordered
+    show()
+    m.list.setFocus(true)
+end sub
+
+sub show()
+    content = CreateObject("roSGNode", "ContentNode")
+    for i = 0 to m.entries.count() - 1
+        entry = m.entries[i]
+        text = entry.title
+        if entry.hidden then text += "   (" + tr("hidden") + ")"
+        if i = m.moving then text = ">>  " + text + "   (" + tr("moving") + ")"
+        content.createChild("ContentNode").title = text
+    end for
+    focused = m.list.itemFocused
+    m.redrawing = true
+    m.list.content = content
+    if focused >= 0 and focused < m.entries.count() then m.list.jumpToItem = focused
+    m.redrawing = false
+end sub
+
+' While an entry is picked up, it travels with the highlight
+sub onFocusMoved()
+    if m.redrawing or m.moving < 0 then return
+    target = m.list.itemFocused
+    if target = m.moving or target < 0 or target >= m.entries.count() then return
+    entry = m.entries[m.moving]
+    rest = []
+    for i = 0 to m.entries.count() - 1
+        if i <> m.moving then rest.push(m.entries[i])
+    end for
+    m.entries = insertAt(rest, target, entry)
+    m.moving = target
+    show()
+end sub
+
+sub toggleHidden()
+    ' OK while moving puts the entry down
+    if m.moving >= 0
+        m.moving = -1
+        save()
+        show()
+        return
+    end if
+    entry = m.entries[m.list.itemSelected]
+    if entry.key = "settings" then return ' always shown, so the menu can be changed back
+    entry.hidden = not entry.hidden
+    save()
+    show()
+end sub
+
+sub save()
+    order = []
+    hidden = []
+    for each entry in m.entries
+        order.push(entry.key)
+        if entry.hidden then hidden.push(entry.key)
+    end for
+    set_user_setting("stingray.menuOrder", order.Join(","))
+    set_user_setting("stingray.menuHidden", hidden.Join(","))
+end sub
+
+function onKeyEvent(key as string, press as boolean) as boolean
+    if not press then return false
+    if key = KeyCode.PLAY
+        if m.moving >= 0
+            m.moving = -1
+            save()
+            show()
+            m.list.setFocus(true)
+        else
+            m.moving = m.list.itemFocused
+            show()
+        end if
+        return true
+    end if
+    if (key = KeyCode.BACK or key = KeyCode.OK) and m.moving >= 0
+        m.moving = -1
+        save()
+        show()
+        m.list.setFocus(true)
+        return true
+    end if
+    return false
+end function
+
+function iif(condition as boolean, yes as dynamic, no as dynamic) as dynamic
+    if condition then return yes
+    return no
+end function

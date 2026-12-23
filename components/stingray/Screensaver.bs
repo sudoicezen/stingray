@@ -1,0 +1,74 @@
+import "pkg:/source/utils/misc.bs"
+
+sub init()
+    m.images = []
+    m.index = -1
+    m.showingA = false
+    m.imageA = m.top.findNode("imageA")
+    m.imageB = m.top.findNode("imageB")
+    m.caption = m.top.findNode("caption")
+    m.fade = m.top.findNode("fade")
+    m.nextTimer = m.top.findNode("nextTimer")
+    m.nextTimer.observeField("fire", "showNext")
+end sub
+
+sub start()
+    if m.top.mode = "photos"
+        m.task = CreateObject("roSGNode", "ImmichTask")
+        m.task.observeField("albums", "onPhotos")
+    else
+        m.task = CreateObject("roSGNode", "ArtworkTask")
+        m.task.observeField("images", "onArtwork")
+    end if
+    m.task.control = "RUN"
+end sub
+
+sub onPhotos()
+    images = []
+    for each album in m.task.albums ?? []
+        for each item in album.items
+            if item.type = "IMAGE" then images.push({ url: item.preview, caption: album.name })
+        end for
+    end for
+    useImages(images)
+end sub
+
+sub onArtwork()
+    useImages(m.task.images ?? [])
+end sub
+
+sub useImages(images as object)
+    ' Shuffle, so every start shows something different
+    for i = images.count() - 1 to 1 step -1
+        j = Rnd(i + 1) - 1
+        swap = images[i]
+        images[i] = images[j]
+        images[j] = swap
+    end for
+    m.images = images
+    showNext()
+    m.nextTimer.control = "start"
+end sub
+
+sub showNext()
+    if m.images.count() = 0 then return
+    m.index = (m.index + 1) mod m.images.count()
+    image = m.images[m.index]
+    ' Load into the hidden poster, then cross-fade to it
+    m.showingA = not m.showingA
+    incoming = m.showingA ? m.imageA : m.imageB
+    outgoing = m.showingA ? m.imageB : m.imageA
+    incoming.uri = image.url
+    m.top.findNode("fadeIn").fieldToInterp = incoming.id + ".opacity"
+    m.top.findNode("fadeOut").fieldToInterp = outgoing.id + ".opacity"
+    m.caption.text = image.caption
+    m.fade.control = "start"
+end sub
+
+function onKeyEvent(key as string, press as boolean) as boolean
+    if press
+        m.nextTimer.control = "stop"
+        m.top.closed = true
+    end if
+    return true
+end function

@@ -5,6 +5,59 @@ import "pkg:/source/utils/misc.bs"
 sub init()
     m.top.backgroundURI = ""
     m.spinner = m.top.findNode("spinner")
+
+    ' Stingray: screensaver after a while without a key press
+    m.deviceInfo = CreateObject("roDeviceInfo")
+    m.idleTimer = CreateObject("roSGNode", "Timer")
+    m.idleTimer.duration = 15
+    m.idleTimer.repeat = true
+    m.idleTimer.observeField("fire", "checkIdle")
+    m.idleTimer.control = "start"
+end sub
+
+' ---- Stingray: screensaver ----
+
+sub checkIdle()
+    if isValid(m.screensaver) then return
+    settings = chainLookupReturn(m.global, "session.user.settings", invalid)
+    if not isValid(settings) or not isValid(m.global.session.user.id) then return
+    mode = settings["stingray.screensaver"] ?? "artwork"
+    if mode = "off" then return
+    minutes = val((settings["stingray.screensaverDelay"] ?? "5").toStr())
+    if minutes < 1 then minutes = 5
+    if m.deviceInfo.TimeSinceLastKeypress() < minutes * 60 then return
+
+    ' Not over video, dialogs or the photo viewer
+    if m.top.backgroundVideoActive = true or isValid(m.top.dialog) then return
+    active = m.global.sceneManager.callFunc("getActiveScene")
+    if isValid(active)
+        for each busy in ["VideoPlayerView", "MultiviewScreen", "ImmichViewer"]
+            if active.isSubType(busy) then return
+        end for
+    end if
+
+    ' Remember the focused node, to give focus back when the screensaver closes
+    node = m.top
+    while true
+        child = node.focusedChild
+        if not isValid(child) or child.isSameNode(node) then exit while
+        node = child
+    end while
+    m.focusBeforeScreensaver = node
+
+    m.screensaver = CreateObject("roSGNode", "Screensaver")
+    m.screensaver.observeField("closed", "closeScreensaver")
+    m.top.appendChild(m.screensaver)
+    m.screensaver.mode = mode
+    m.screensaver.setFocus(true)
+end sub
+
+sub closeScreensaver()
+    if not isValid(m.screensaver) then return
+    m.top.removeChild(m.screensaver)
+    m.screensaver = invalid
+    if isValid(m.focusBeforeScreensaver) then m.focusBeforeScreensaver.setFocus(true)
+    m.focusBeforeScreensaver = invalid
 end sub
 
 ' Triggered when the isLoading boolean component field is changed

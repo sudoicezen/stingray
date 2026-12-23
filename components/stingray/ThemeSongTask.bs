@@ -1,0 +1,18 @@
+import "pkg:/source/api/baserequest.bs"
+import "pkg:/source/utils/misc.bs"
+
+sub init()
+    m.top.functionName = "find"
+end sub
+
+sub find()
+    result = getJson(APIRequest(`/Items/${m.top.itemId}/ThemeSongs`, { userId: m.global.session.user.id, inheritFromParent: true }))
+    items = chainLookupReturn(result, "Items", [])
+    if type(items) <> "roArray" or items.count() = 0
+        m.top.song = { id: "" }
+        return
+    end if
+    songId = items[0].Id
+    ' The server sends it as MP3 (converting if needed), which every Roku plays
+    m.top.song = { id: songId, url: buildURL(`/Audio/${songId}/stream.mp3`, { api_key: m.global.session.user.authToken }) }
+end sub

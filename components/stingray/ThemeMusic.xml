@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Stingray: plays the theme song of the movie or show on screen (Settings > Stingray > Theme Music).
+     The scene manager sets itemId whenever the screen changes; "" stops the music. -->
+<component name="ThemeMusic" extends="Group">
+  <children>
+    <Audio id="audio" />
+    <Timer id="stopTimer" duration="0.8" />
+  </children>
+  <interface>
+    <field id="itemId" type="string" onChange="onItem" />
+  </interface>
+</component>

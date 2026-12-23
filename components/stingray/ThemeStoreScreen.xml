@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Stingray: Settings > Stingray > Get More Themes. Community themes from the Stingray repository. -->
+<component name="ThemeStoreScreen" extends="JFScreen">
+  <children>
+    <Rectangle id="background" width="1920" height="1080" color="0x000000FF" />
+    <Label id="heading" text="Get More Themes" font="font:MediumBoldSystemFont" translation="[100, 60]" />
+    <Label id="hint" translation="[100, 120]" width="1700" font="font:SmallSystemFont"
+      text="OK: install and use the theme.   Make your own: see themes/README.md in the Stingray project on GitHub." />
+    <LabelList
+      id="themes"
+      translation="[100, 220]"
+      itemSize="[700, 60]"
+      itemSpacing="[0, 4]"
+      numRows="12"
+      font="font:SmallSystemFont"
+      focusedFont="font:SmallBoldSystemFont"
+      vertFocusAnimationStyle="floatingFocus"
+      focusBitmapUri="pkg:/images/white.9.png" />
+    <!-- Preview of the highlighted theme -->
+    <Rectangle id="previewBackground" translation="[900, 220]" width="900" height="520">
+      <Rectangle id="previewPanel" width="260" height="520" />
+      <Label id="previewBrand" text="Stingray" translation="[30, 30]" font="font:SmallBoldSystemFont" />
+      <Rectangle id="previewFocus" translation="[20, 110]" width="220" height="50" />
+      <Label id="previewItem" text="Movies" translation="[36, 116]" font="font:SmallSystemFont" />
+      <Label id="previewItem2" text="Shows" translation="[36, 176]" font="font:SmallSystemFont" />
+      <Rectangle id="previewCard" translation="[300, 110]" width="260" height="160" />
+      <Rectangle id="previewProgress" translation="[300, 262]" width="120" height="8" />
+      <Label id="previewTitle" text="Title" translation="[300, 290]" font="font:SmallBoldSystemFont" />
+      <Label id="previewSub" text="2024  •  PG-13" translation="[300, 330]" font="font:SmallestSystemFont" />
+    </Rectangle>
+    <Label id="description" translation="[900, 770]" width="900" font="font:SmallSystemFont" wrap="true" />
+    <Label id="message" translation="[100, 300]" width="1700" font="font:MediumSystemFont" wrap="true" text="Downloading the theme list..." />
+  </children>
+</component>

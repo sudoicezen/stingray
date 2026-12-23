@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Stingray: downloads the community theme list from the Stingray repository -->
+<component name="ThemeStoreTask" extends="Task">
+  <interface>
+    <field id="themes" type="array" />
+    <field id="error" type="string" />
+  </interface>
+</component>

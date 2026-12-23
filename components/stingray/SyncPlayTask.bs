@@ -1,0 +1,307 @@
+import "pkg:/source/api/baserequest.bs"
+import "pkg:/source/utils/misc.bs"
+import "pkg:/source/utils/stingraySyncTime.bs"
+
+' A minimal RFC 6455 client over roStreamSocket (plain TCP: the server's http address is needed),
+' following Jellyfin 12.4's own behaviour (see docs/stingray/research/08-syncplay.md).
+
+sub init()
+    m.top.functionName = "runSyncPlay"
+end sub
+
+sub runSyncPlay()
+    m.port = CreateObject("roMessagePort")
+    m.top.observeField("post", m.port)
+    m.top.observeField("stop", m.port)
+    m.top.observeField("burst", m.port)
+    m.samples = []
+    m.syncCount = 0
+    m.nextSync = 0
+    m.nextKeepAlive = 0
+    m.keepAliveEvery = 30000
+
+    if not connectSocket() then return
+    m.top.connected = true
+
+    while true
+        msg = wait(250, m.port)
+        if type(msg) = "roSocketEvent"
+            if not readSocket()
+                m.top.connected = false
+                m.top.error = "The connection to the server closed."
+                return
+            end if
+        else if type(msg) = "roSGNodeEvent"
+            field = msg.getField()
+            if field = "stop"
+                closeSocket()
+                m.top.connected = false
+                return
+            else if field = "post"
+                request = msg.getData()
+                if isValid(request) then postSyncPlay(request.path, request.body ?? "")
+            else if field = "burst"
+                m.syncCount = 0
+                m.nextSync = 0
+            end if
+        end if
+
+        now = syncNowMs()
+        if m.nextKeepAlive > 0 and now >= m.nextKeepAlive
+            sendText("{""MessageType"":""KeepAlive""}")
+            m.nextKeepAlive = now + m.keepAliveEvery
+        end if
+        if now >= m.nextSync
+            measureTime()
+            ' Every second for the first four, then every minute (as jellyfin-web does)
+            m.nextSync = syncNowMs() + iifNumber(m.syncCount < 4, 1000, 60000)
+        end if
+    end while
+end sub
+
+function iifNumber(condition as boolean, yes as dynamic, no as dynamic) as dynamic
+    if condition then return yes
+    return no
+end function
+
+' ---- Socket ----
+
+function connectSocket() as boolean
+    url = get_url()
+    re = CreateObject("roRegex", "^(https?)://([^/:]+)(?::(\d+))?(/.*)?$", "i")
+    parts = re.Match(url ?? "")
+    if parts.count() < 3
+        m.top.error = "Unknown server address."
+        return false
+    end if
+    if LCase(parts[1]) = "https"
+        m.top.error = "Watch Together needs the server's plain http address (for example http://192.168.1.10:8096). Roku can't open secure WebSockets."
+        return false
+    end if
+    host = parts[2]
+    portNumber = 80
+    if parts.count() > 3 and parts[3] <> "" then portNumber = Val(parts[3])
+    basePath = ""
+    if parts.count() > 4 and isValid(parts[4]) then basePath = parts[4]
+    if Right(basePath, 1) = "/" then basePath = Left(basePath, Len(basePath) - 1)
+
+    address = CreateObject("roSocketAddress")
+    address.SetHostName(host)
+    address.SetPort(portNumber)
+    m.socket = CreateObject("roStreamSocket")
+    m.socket.SetSendToAddress(address)
+    if not m.socket.Connect()
+        m.top.error = "Could not connect to the server for Watch Together."
+        return false
+    end if
+
+    key = CreateObject("roByteArray")
+    for i = 0 to 15
+        key.push(Rnd(256) - 1)
+    end for
+    request = "GET " + basePath + "/socket HTTP/1.1" + Chr(13) + Chr(10)
+    request += "Host: " + host + ":" + portNumber.toStr() + Chr(13) + Chr(10)
+    request += "Upgrade: websocket" + Chr(13) + Chr(10)
+    request += "Connection: Upgrade" + Chr(13) + Chr(10)
+    request += "Sec-WebSocket-Version: 13" + Chr(13) + Chr(10)
+    request += "Sec-WebSocket-Key: " + key.ToBase64String() + Chr(13) + Chr(10)
+    ' The same Authorization as every HTTP call, so the socket and the requests are one session
+    request += "Authorization: " + buildAuthHeader() + Chr(13) + Chr(10)
+    request += Chr(13) + Chr(10)
+    m.socket.SendStr(request)
+
+    ' Read the handshake answer (blocking, up to 10 seconds)
+    m.buffer = CreateObject("roByteArray")
+    deadline = syncNowMs() + 10000
+    headerEnd = -1
+    while headerEnd < 0 and syncNowMs() < deadline
+        if not receiveInto(m.buffer, true) then exit while
+        headerEnd = findHeaderEnd(m.buffer)
+    end while
+    if headerEnd < 0
+        m.top.error = "The server did not accept the Watch Together connection."
+        return false
+    end if
+    header = sliceBytes(m.buffer, 0, headerEnd).ToAsciiString()
+    if Instr(1, header, " 101 ") = 0
+        m.top.error = "The server refused the Watch Together connection: " + header.Split(Chr(13))[0]
+        return false
+    end if
+    m.buffer = sliceBytes(m.buffer, headerEnd + 4, m.buffer.count() - headerEnd - 4)
+
+    m.socket.SetMessagePort(m.port)
+    m.socket.NotifyReadable(true)
+    parseFrames()
+    return true
+end function
+
+' Appends what the socket has to buf. blocking: wait for at least some data.
+function receiveInto(buf as object, blocking as boolean) as boolean
+    if blocking
+        timeout = syncNowMs() + 2000
+        while m.socket.GetCountRcvBuf() = 0 and syncNowMs() < timeout and m.socket.IsConnected()
+            sleep(20)
+        end while
+    end if
+    count = m.socket.GetCountRcvBuf()
+    if count = 0 then return m.socket.IsConnected()
+    chunk = CreateObject("roByteArray")
+    chunk[count - 1] = 0
+    received = m.socket.Receive(chunk, 0, count)
+    if received <= 0 then return false
+    for i = 0 to received - 1
+        buf.push(chunk[i])
+    end for
+    return true
+end function
+
+function readSocket() as boolean
+    if not m.socket.IsConnected() then return false
+    if not receiveInto(m.buffer, false) then return false
+    parseFrames()
+    return true
+end function
+
+function findHeaderEnd(buf as object) as integer
+    for i = 0 to buf.count() - 4
+        if buf[i] = 13 and buf[i + 1] = 10 and buf[i + 2] = 13 and buf[i + 3] = 10 then return i
+    end for
+    return -1
+end function
+
+function sliceBytes(buf as object, start as integer, length as integer) as object
+    out = CreateObject("roByteArray")
+    for i = start to start + length - 1
+        out.push(buf[i])
+    end for
+    return out
+end function
+
+' Takes every complete frame out of the buffer. Server frames are never masked or compressed.
+sub parseFrames()
+    while m.buffer.count() >= 2
+        final = (m.buffer[0] and &h80) <> 0
+        opcode = m.buffer[0] and &h0F
+        length = m.buffer[1] and &h7F
+        headerLength = 2
+        if length = 126
+            if m.buffer.count() < 4 then return
+            length = m.buffer[2] * 256 + m.buffer[3]
+            headerLength = 4
+        else if length = 127
+            if m.buffer.count() < 10 then return
+            length = 0
+            for i = 2 to 9
+                length = length * 256 + m.buffer[i]
+            end for
+            headerLength = 10
+        end if
+        if m.buffer.count() < headerLength + length then return
+        payload = sliceBytes(m.buffer, headerLength, length)
+        m.buffer = sliceBytes(m.buffer, headerLength + length, m.buffer.count() - headerLength - length)
+
+        if opcode = 1 or opcode = 0
+            ' Text, possibly in continuation frames
+            m.textSoFar = (m.textSoFar ?? "") + payload.ToAsciiString()
+            if final
+                handleMessage(m.textSoFar)
+                m.textSoFar = ""
+            end if
+        else if opcode = 8
+            closeSocket()
+            return
+        end if
+        ' 0x9 ping is never sent by Jellyfin; 0xA pong (sent every 2 minutes) is ignored
+    end while
+end sub
+
+sub handleMessage(text as string)
+    message = ParseJson(text)
+    if not isValid(message) then return
+    messageType = message.LookupCI("MessageType") ?? ""
+    if messageType = "ForceKeepAlive"
+        timeout = message.LookupCI("Data") ?? 60
+        m.keepAliveEvery = timeout * 500
+        sendText("{""MessageType"":""KeepAlive""}")
+        m.nextKeepAlive = syncNowMs() + m.keepAliveEvery
+    else if messageType = "SyncPlayGroupUpdate" or messageType = "SyncPlayCommand"
+        m.top.event = { messageType: messageType, data: message.LookupCI("Data") }
+    end if
+end sub
+
+' One masked text frame (clients must mask)
+sub sendText(text as string)
+    if not isValid(m.socket) or not m.socket.IsConnected() then return
+    payload = CreateObject("roByteArray")
+    payload.FromAsciiString(text)
+    frame = CreateObject("roByteArray")
+    frame.push(&h81)
+    length = payload.count()
+    if length < 126
+        frame.push(&h80 or length)
+    else
+        frame.push(&h80 or 126)
+        frame.push(Int(length / 256))
+        frame.push(length mod 256)
+    end if
+    mask = []
+    for i = 0 to 3
+        mask.push(Rnd(256) - 1)
+        frame.push(mask[i])
+    end for
+    for i = 0 to length - 1
+        a = payload[i]
+        b = mask[i mod 4]
+        frame.push((a or b) - (a and b)) ' xor
+    end for
+    m.socket.Send(frame, 0, frame.count())
+end sub
+
+sub closeSocket()
+    if not isValid(m.socket) then return
+    if m.socket.IsConnected()
+        frame = CreateObject("roByteArray")
+        frame.push(&h88)
+        frame.push(&h80)
+        for i = 0 to 3
+            frame.push(0)
+        end for
+        m.socket.Send(frame, 0, frame.count())
+    end if
+    m.socket.Close()
+    m.socket = invalid
+end sub
+
+' ---- Clock and requests ----
+
+' GET /GetUtcTime, as jellyfin-web: keep the last 8 samples and use the one with the lowest delay
+sub measureTime()
+    t0 = syncNowMs()
+    result = getJson(APIRequest("/GetUtcTime"))
+    t3 = syncNowMs()
+    if not isValid(result) then return
+    t1 = syncIsoToMs(result.LookupCI("RequestReceptionTime") ?? "")
+    t2 = syncIsoToMs(result.LookupCI("ResponseTransmissionTime") ?? "")
+    if t1 = 0 or t2 = 0 then return
+    sample = { offset: ((t1 - t0) + (t2 - t3)) / 2, delay: (t3 - t0) - (t2 - t1) }
+    m.samples.push(sample)
+    if m.samples.count() > 8 then m.samples.shift()
+    best = m.samples[0]
+    for each s in m.samples
+        if s.delay < best.delay then best = s
+    end for
+    m.top.offsetMs = best.offset
+    m.top.pingMs = Int(best.delay / 2)
+    m.syncCount++
+    if m.syncCount >= 1 then m.top.timeSynced = true
+    if m.top.inGroup then postSyncPlay("Ping", `{"Ping":${Int(best.delay / 2)}}`)
+end sub
+
+sub postSyncPlay(path as string, body as string)
+    req = APIRequest("/SyncPlay/" + path)
+    if not isValid(req) then return
+    req.SetMessagePort(CreateObject("roMessagePort"))
+    req.AddHeader("Content-Type", "application/json")
+    req.AsyncPostFromString(body)
+    wait(10000, req.GetMessagePort())
+end sub

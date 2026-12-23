@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Stingray: full-screen slideshow shown after a while without a key press (Settings > Stingray > Screensaver).
+     Any key closes it. -->
+<component name="Screensaver" extends="Group">
+  <children>
+    <Rectangle width="1920" height="1080" color="0x000000FF" />
+    <Poster id="imageA" width="1920" height="1080" loadDisplayMode="scaleToFit" loadWidth="1920" loadHeight="1080" opacity="0" />
+    <Poster id="imageB" width="1920" height="1080" loadDisplayMode="scaleToFit" loadWidth="1920" loadHeight="1080" opacity="0" />
+    <Rectangle id="shade" width="1920" height="200" translation="[0, 880]" color="0x00000088" />
+    <Clock id="clock" translation="[80, 930]" />
+    <Label id="caption" translation="[700, 950]" width="1140" horizAlign="right" font="font:MediumSystemFont" color="0xDDDDDDFF" />
+    <Animation id="fade" duration="1.5" easeFunction="linear">
+      <FloatFieldInterpolator id="fadeIn" key="[0.0, 1.0]" keyValue="[0.0, 1.0]" fieldToInterp="imageA.opacity" />
+      <FloatFieldInterpolator id="fadeOut" key="[0.0, 1.0]" keyValue="[1.0, 0.0]" fieldToInterp="imageB.opacity" />
+    </Animation>
+    <Timer id="nextTimer" duration="10" repeat="true" />
+  </children>
+  <interface>
+    <field id="mode" type="string" onChange="start" />
+    <field id="closed" type="boolean" alwaysNotify="true" />
+  </interface>
+</component>

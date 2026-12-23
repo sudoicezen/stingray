@@ -1,0 +1,15 @@
+import "pkg:/source/api/baserequest.bs"
+import "pkg:/source/utils/misc.bs"
+
+sub init()
+    m.top.functionName = "load"
+end sub
+
+sub load()
+    result = getJson(APIRequest("/UserViews", { userId: m.global.session.user.id }))
+    libraries = []
+    for each view in chainLookupReturn(result, "Items", [])
+        libraries.push({ id: view.Id, name: view.Name })
+    end for
+    m.top.libraries = libraries
+end sub

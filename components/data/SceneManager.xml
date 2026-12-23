@@ -30,5 +30,6 @@
     <field id="returnData" type="assocarray" />
     <field id="dataReturned" type="boolean" />
     <field id="currentSpeed" type="float" value="1.0" />
+      <function name="startLastMultiview" />
   </interface>
 </component>

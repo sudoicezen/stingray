@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Stingray: "What should I watch?" Filters on the left (OK changes one), a random pick on the right. -->
+<component name="PickerScreen" extends="JFScreen">
+  <children>
+    <Rectangle id="background" width="1920" height="1080" color="0x000000FF" />
+    <Poster id="backdrop" width="1920" height="1080" loadDisplayMode="scaleToZoom" opacity="0.35" />
+    <Rectangle id="panel" width="560" height="1080" color="0x101318FF" opacity="0.92" />
+    <Label id="heading" text="What should I watch?" font="font:MediumBoldSystemFont" translation="[50, 60]" width="480" wrap="true" />
+    <LabelList
+      id="options"
+      translation="[30, 200]"
+      itemSize="[500, 64]"
+      itemSpacing="[0, 6]"
+      numRows="8"
+      font="font:SmallSystemFont"
+      focusedFont="font:SmallBoldSystemFont"
+      vertFocusAnimationStyle="floatingFocus"
+      focusBitmapUri="pkg:/images/white.9.png" />
+    <Poster id="poster" translation="[620, 140]" width="400" height="600" loadDisplayMode="scaleToFit" />
+    <Label id="title" translation="[1070, 140]" width="780" font="font:LargeBoldSystemFont" wrap="true" maxLines="2" />
+    <Label id="info" translation="[1070, 300]" width="780" font="font:SmallSystemFont" />
+    <Label id="overview" translation="[1070, 360]" width="780" font="font:SmallSystemFont" wrap="true" maxLines="9" lineSpacing="6" />
+    <Label id="message" translation="[620, 480]" width="1200" font="font:MediumSystemFont" wrap="true" />
+  </children>
+</component>

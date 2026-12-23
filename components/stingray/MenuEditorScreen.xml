@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Stingray: Settings > Stingray > Customise Menu. OK shows or hides an entry, Play picks it up to move it. -->
+<component name="MenuEditorScreen" extends="JFScreen">
+  <children>
+    <Rectangle id="background" width="1920" height="1080" color="0x000000FF" />
+    <Label id="heading" text="Customise Menu" font="font:MediumBoldSystemFont" translation="[100, 60]" />
+    <Label id="hint" translation="[100, 120]" width="1700" font="font:SmallSystemFont" wrap="true"
+      text="OK: show or hide.   Play: pick up an entry, move it with Up/Down, Play again to put it down.   Back: done." />
+    <LabelList
+      id="entries"
+      translation="[100, 220]"
+      itemSize="[900, 60]"
+      itemSpacing="[0, 4]"
+      numRows="13"
+      font="font:SmallSystemFont"
+      focusedFont="font:SmallBoldSystemFont"
+      vertFocusAnimationStyle="floatingFocus"
+      focusBitmapUri="pkg:/images/white.9.png" />
+  </children>
+</component>

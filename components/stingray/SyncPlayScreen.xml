@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Stingray: Watch Together (Jellyfin SyncPlay) - create, join or leave a group -->
+<component name="SyncPlayScreen" extends="JFScreen">
+  <children>
+    <Rectangle id="background" width="1920" height="1080" color="0x000000FF" />
+    <Label id="heading" text="Watch Together" font="font:MediumBoldSystemFont" translation="[100, 60]" />
+    <Label id="intro" translation="[100, 130]" width="1720" font="font:SmallSystemFont" wrap="true"
+      text="Watch in sync with other Jellyfin apps (web, phones, TVs). Create or join a group, then play anything: everyone in the group watches it together, and Play, Pause and skips are shared." />
+    <LabelList
+      id="choices"
+      translation="[100, 300]"
+      itemSize="[800, 64]"
+      itemSpacing="[0, 6]"
+      numRows="9"
+      font="font:SmallSystemFont"
+      focusedFont="font:SmallBoldSystemFont"
+      vertFocusAnimationStyle="floatingFocus"
+      focusBitmapUri="pkg:/images/white.9.png" />
+    <Label id="status" translation="[1000, 300]" width="820" font="font:SmallSystemFont" wrap="true" />
+  </children>
+</component>

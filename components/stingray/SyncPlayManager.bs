@@ -1,0 +1,280 @@
+import "pkg:/source/utils/misc.bs"
+import "pkg:/source/utils/stingraySyncTime.bs"
+import "pkg:/source/utils/stingrayTheme.bs"
+
+sub init()
+    m.top.observeField("action", "onAction")
+    m.tick = m.top.findNode("tick")
+    m.tick.observeField("fire", "onTick")
+    m.commandTimer = m.top.findNode("commandTimer")
+    m.commandTimer.observeField("fire", "runPendingCommand")
+    m.toastTimer = m.top.findNode("toastTimer")
+    m.toastTimer.observeField("fire", "hideToast")
+    resetGroup()
+end sub
+
+sub resetGroup()
+    m.playlistItemId = ""
+    m.itemId = ""
+    m.enabledAt = 0
+    m.lastQueueUpdate = 0
+    m.awaitingReady = false
+    m.readyAfterSeek = false
+    m.pending = invalid
+    m.top.inGroup = false
+    m.top.groupName = ""
+    m.top.participants = []
+    if m.global.hasField("stingraySyncPlay") then m.global.stingraySyncPlay = false
+end sub
+
+' ---- Requests from the screen and the player ----
+
+sub onAction()
+    action = m.top.action
+    if not isValid(action) then return
+    kind = action.type
+    if kind = "connect"
+        connect()
+    else if kind = "disconnect"
+        if m.top.inGroup then post("Leave", "")
+        if isValid(m.task) then m.task.stop = true
+    else if kind = "create"
+        connect()
+        post("New", FormatJson({ "GroupName": action.name }))
+    else if kind = "join"
+        connect()
+        post("Join", `{"GroupId":"${action.groupId}"}`)
+    else if kind = "leave"
+        post("Leave", "")
+    else if kind = "pause"
+        pauseVideo()
+        post("Pause", "")
+    else if kind = "unpause"
+        post("Unpause", "")
+    else if kind = "seek"
+        post("Seek", `{"PositionTicks":${action.positionTicks}}`)
+    end if
+end sub
+
+sub connect()
+    if isValid(m.task) and m.task.connected then return
+    if not m.global.hasField("stingraySyncPlay") then m.global.addFields({ stingraySyncPlay: false })
+    m.task = CreateObject("roSGNode", "SyncPlayTask")
+    m.task.observeField("event", "onEvent")
+    m.task.observeField("connected", "onConnected")
+    m.task.observeField("error", "onTaskError")
+    m.task.control = "RUN"
+    m.tick.control = "start"
+end sub
+
+sub onConnected()
+    m.top.connected = m.task.connected
+    if not m.task.connected and m.top.inGroup
+        resetGroup()
+        toast(tr("Watch Together disconnected"))
+    end if
+end sub
+
+sub onTaskError()
+    m.top.status = m.task.error
+end sub
+
+sub post(path as string, body as string)
+    if not isValid(m.task) then return
+    m.task.post = { path: path, body: body }
+end sub
+
+' ---- What the server sends ----
+
+sub onEvent()
+    event = m.task.event
+    if event.messageType = "SyncPlayGroupUpdate"
+        onGroupUpdate(event.data)
+    else if event.messageType = "SyncPlayCommand"
+        onCommand(event.data)
+    end if
+end sub
+
+sub onGroupUpdate(update)
+    kind = update.LookupCI("Type") ?? ""
+    data = update.LookupCI("Data")
+    if kind = "GroupJoined"
+        m.top.inGroup = true
+        m.top.groupName = data.LookupCI("GroupName") ?? ""
+        m.top.participants = data.LookupCI("Participants") ?? []
+        m.enabledAt = syncIsoToMs(data.LookupCI("LastUpdatedAt") ?? "")
+        m.global.stingraySyncPlay = true
+        m.task.inGroup = true
+        m.task.burst = true
+        toast(tr("Joined") + " " + m.top.groupName)
+    else if kind = "UserJoined" or kind = "UserLeft"
+        people = m.top.participants ?? []
+        if kind = "UserJoined"
+            people.push(data)
+            toast(data + " " + tr("joined"))
+        else
+            kept = []
+            for each person in people
+                if person <> data then kept.push(person)
+            end for
+            people = kept
+            toast(data + " " + tr("left"))
+        end if
+        m.top.participants = people
+    else if kind = "GroupLeft" or kind = "NotInGroup"
+        if m.top.inGroup then toast(tr("Left Watch Together"))
+        resetGroup()
+        m.task.inGroup = false
+    else if kind = "GroupDoesNotExist"
+        toast(tr("That group no longer exists"))
+    else if kind = "LibraryAccessDenied"
+        toast(tr("Someone in the group can't see this item"))
+    else if kind = "PlayQueue"
+        onPlayQueue(data)
+    end if
+end sub
+
+sub onPlayQueue(queue)
+    updated = syncIsoToMs(queue.LookupCI("LastUpdate") ?? "")
+    if updated <= m.lastQueueUpdate then return
+    m.lastQueueUpdate = updated
+    reason = queue.LookupCI("Reason") ?? ""
+    if not inArray(["NewPlaylist", "SetCurrentItem", "NextItem", "PreviousItem", "RemoveItems"], reason) then return
+    playlist = queue.LookupCI("Playlist") ?? []
+    index = queue.LookupCI("PlayingItemIndex") ?? -1
+    if index < 0 or index >= playlist.count() then return
+    entry = playlist[index]
+    if reason = "RemoveItems" and entry.PlaylistItemId = m.playlistItemId then return
+    m.playlistItemId = entry.LookupCI("PlaylistItemId")
+    m.itemId = LCase(entry.LookupCI("ItemId"))
+    startTicks = queue.LookupCI("StartPositionTicks") ?? 0
+
+    video = getVideo()
+    if isValid(video) and LCase(video.videoId ?? "") = m.itemId
+        ' Already playing it (we started it): go to the group's position, pause, report ready
+        video.seek = startTicks / 10000000
+        pauseVideo()
+        m.readyAfterSeek = true
+    else
+        m.awaitingReady = true
+        m.top.getScene().jumpTo = { selectionType: "syncPlayItem", itemId: m.itemId, startTicks: startTicks }
+    end if
+end sub
+
+sub onCommand(command)
+    emitted = syncIsoToMs(command.LookupCI("EmittedAt") ?? "")
+    if emitted < m.enabledAt then return
+    kind = command.LookupCI("Command") ?? ""
+    if kind <> "Stop" and command.LookupCI("PlaylistItemId") <> m.playlistItemId then return
+    m.pending = {
+        kind: kind,
+        whenServer: syncIsoToMs(command.LookupCI("When") ?? ""),
+        positionTicks: command.LookupCI("PositionTicks") ?? 0
+    }
+    delay = m.pending.whenServer - serverNowMs()
+    m.commandTimer.control = "stop"
+    if delay > 20
+        m.commandTimer.duration = delay / 1000
+        m.commandTimer.control = "start"
+    else
+        runPendingCommand()
+    end if
+end sub
+
+sub runPendingCommand()
+    command = m.pending
+    m.pending = invalid
+    if not isValid(command) then return
+    video = getVideo()
+    if command.kind = "Stop"
+        if isValid(video) then video.control = "stop"
+        return
+    end if
+    if not isValid(video) then return
+    target = command.positionTicks / 10000000
+    late = (serverNowMs() - command.whenServer) / 1000
+    if command.kind = "Unpause"
+        if late > 0.05 then target += late
+        if Abs(video.position - target) > 0.4 then video.seek = target
+        video.control = "resume"
+    else if command.kind = "Pause"
+        pauseVideo()
+        if Abs(video.position - target) > 0.4 then video.seek = target
+    else if command.kind = "Seek"
+        video.seek = target
+        pauseVideo()
+        m.readyAfterSeek = true
+    end if
+end sub
+
+' ---- Watching the player ----
+
+sub onTick()
+    if not m.top.inGroup then return
+    video = getVideo()
+    if not isValid(video) then return
+    state = LCase(video.state ?? "")
+
+    ' A video the group asked for has started: pause it and tell the server we're ready
+    if m.awaitingReady and LCase(video.videoId ?? "") = m.itemId and state = "playing"
+        pauseVideo()
+        m.awaitingReady = false
+        m.readyAfterSeek = true
+        return
+    end if
+    if m.readyAfterSeek and (state = "paused" or state = "playing")
+        m.readyAfterSeek = false
+        sendReady(video)
+        return
+    end if
+
+    ' The user started something else themselves: it becomes the group's video
+    videoId = LCase(video.videoId ?? "")
+    if not m.awaitingReady and videoId <> "" and videoId <> m.itemId and state = "playing" and not isLive()
+        m.itemId = videoId
+        post("SetNewQueue", `{"PlayingQueue":["${videoId}"],"PlayingItemPosition":0,"StartPositionTicks":${Int(video.position) * 10000000&}}`)
+    end if
+end sub
+
+sub sendReady(video)
+    body = `{"When":"${syncMsToIso(serverNowMs())}","PositionTicks":${Int(video.position * 1000) * 10000&},"IsPlaying":false,"PlaylistItemId":"${m.playlistItemId}"}`
+    post("Ready", body)
+end sub
+
+function isLive() as boolean
+    item = m.global.queueManager.callFunc("getCurrentItem")
+    return inArray(["tvchannel", "program"], LCase(chainLookupReturn(item, "type", "")))
+end function
+
+function getVideo() as dynamic
+    active = m.global.sceneManager.callFunc("getActiveScene")
+    if isValid(active) and active.isSubType("VideoPlayerView") then return active
+    layer = m.top.getScene().findNode("bgVideoLayer")
+    if isValid(layer) and layer.getChildCount() > 0 then return layer.getChild(0)
+    return invalid
+end function
+
+sub pauseVideo()
+    video = getVideo()
+    if isValid(video) and LCase(video.state ?? "") <> "paused" then video.control = "pause"
+end sub
+
+function serverNowMs() as double
+    offset = 0
+    if isValid(m.task) then offset = m.task.offsetMs
+    return syncNowMs() + offset
+end function
+
+' ---- Notices ----
+
+sub toast(text as string)
+    m.top.findNode("toastStripe").color = stingrayColor(stingrayTheme().accent)
+    m.top.findNode("toastText").text = text
+    m.top.findNode("toast").visible = true
+    m.toastTimer.control = "stop"
+    m.toastTimer.control = "start"
+end sub
+
+sub hideToast()
+    m.top.findNode("toast").visible = false
+end sub

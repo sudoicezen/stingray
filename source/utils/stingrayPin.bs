@@ -1,0 +1,47 @@
+import "pkg:/source/utils/config.bs"
+import "pkg:/source/utils/misc.bs"
+
+' Stingray profile PINs. A PIN is kept on this Roku only, as a SHA-256 hash of user id and PIN, in the
+' app-wide settings ("stingray.pin.<userId>"). It guards switching to a profile in Stingray; it is not
+' a Jellyfin password.
+
+function stingrayPinHash(userId as string, pin as string) as string
+    bytes = CreateObject("roByteArray")
+    bytes.FromAsciiString(userId + ":" + pin)
+    digest = CreateObject("roEVPDigest")
+    digest.Setup("sha256")
+    return digest.Process(bytes)
+end function
+
+function stingrayPinFor(userId as string) as string
+    return get_setting("stingray.pin." + userId, "") ?? ""
+end function
+
+' Main thread: asks for the PIN of the user who just signed in, if that profile has one (three tries)
+function stingrayPinCheck() as boolean
+    userId = chainLookupReturn(m.global, "session.user.id", "")
+    if not isValidAndNotEmpty(userId) then return true
+    saved = stingrayPinFor(userId)
+    if saved = "" then return true
+
+    port = CreateObject("roMessagePort")
+    for attempt = 1 to 3
+        dialog = CreateObject("roSGNode", "StandardPinPadDialog")
+        dialog.title = tr("Enter PIN")
+        message = [chainLookupReturn(m.global, "session.user.name", "")]
+        if attempt > 1 then message.push(tr("Wrong PIN. Try again."))
+        dialog.message = message
+        dialog.buttons = [tr("OK"), tr("Cancel")]
+        dialog.observeField("buttonSelected", port)
+        dialog.observeField("wasClosed", port)
+        m.scene.dialog = dialog
+        msg = wait(0, port)
+        pressed = dialog.buttonSelected
+        pin = dialog.pin ?? ""
+        dialog.close = true
+        if type(msg) = "roSGNodeEvent" and msg.getField() = "wasClosed" then return false
+        if pressed <> 0 then return false
+        if stingrayPinHash(userId, pin) = saved then return true
+    end for
+    return false
+end function

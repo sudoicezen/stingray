@@ -1,11 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Stingray: asks the Jellyfin server (Immich Sync plugin 0.3+) to combine two live channels into one stream -->
+<!-- Stingray: asks the Jellyfin server (Immich Sync plugin 0.4+ for more than two) to combine two to four live channels into one stream -->
 <component name="MultiviewTask" extends="Task">
   <interface>
-    <field id="mainChannel" type="string" />
-    <field id="secondChannel" type="string" />
+    <field id="channelIds" type="array" />
     <field id="layout" type="string" value="sbs" />
-    <field id="audio" type="string" value="main" />
+    <field id="audio" type="string" value="0" />
     <field id="stopId" type="string" />
     <field id="result" type="assocarray" />
   </interface>

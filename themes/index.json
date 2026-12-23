@@ -1,0 +1,56 @@
+{
+  "version": 1,
+  "themes": [
+    {
+      "id": "solarized",
+      "name": "Solarized Dark",
+      "author": "Stingray",
+      "description": "Ethan Schoonover's Solarized palette, dark variant.",
+      "background": "#002B36", "panel": "#073642", "accent": "#B58900", "text": "#FDF6E3", "subText": "#93A1A1",
+      "dialog": "#073642", "itemBackground": "#073642", "progress": "#B58900"
+    },
+    {
+      "id": "gruvbox",
+      "name": "Gruvbox",
+      "author": "Stingray",
+      "description": "Warm retro browns with an orange highlight.",
+      "background": "#1D2021", "panel": "#282828", "accent": "#FE8019", "text": "#FBF1C7", "subText": "#A89984",
+      "dialog": "#282828", "itemBackground": "#32302F", "progress": "#FE8019"
+    },
+    {
+      "id": "tokyonight",
+      "name": "Tokyo Night",
+      "author": "Stingray",
+      "description": "Deep blue night with a soft violet-blue highlight.",
+      "background": "#16161E", "panel": "#1A1B26", "accent": "#7AA2F7", "text": "#C0CAF5", "subText": "#7982A9",
+      "dialog": "#1A1B26", "itemBackground": "#24283B", "progress": "#7AA2F7"
+    },
+    {
+      "id": "matrix",
+      "name": "Matrix",
+      "author": "Stingray",
+      "description": "Black and terminal green.",
+      "background": "#000000", "panel": "#020A02", "accent": "#00C853", "text": "#D0FFD8", "subText": "#5FA36B",
+      "dialog": "#031203", "itemBackground": "#041804", "progress": "#00C853",
+      "layout": "estuary"
+    },
+    {
+      "id": "cinema",
+      "name": "Cinema Red Carpet",
+      "author": "Stingray",
+      "description": "Velvet red and gold, with the Bingie spotlight layout.",
+      "background": "#14060A", "panel": "#22090F", "accent": "#D4AF37", "text": "#FFF8E7", "subText": "#BFA7A0",
+      "dialog": "#22090F", "itemBackground": "#2B0D14", "progress": "#D4AF37",
+      "layout": "bingie"
+    },
+    {
+      "id": "arctic-white",
+      "name": "Arctic Ice",
+      "author": "Stingray",
+      "description": "Cold slate and ice blue, with the Arctic layout.",
+      "background": "#0E141B", "panel": "#16202B", "accent": "#9AD9FF", "text": "#F2F8FC", "subText": "#8FA3B5",
+      "dialog": "#16202B", "itemBackground": "#1C2835", "progress": "#9AD9FF",
+      "layout": "horizon"
+    }
+  ]
+}

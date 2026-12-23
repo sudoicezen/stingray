@@ -135,6 +135,91 @@
         "settingName": "stingray.customAccent",
         "type": "colorgrid",
         "default": "#12A6DC"
+      },
+      {
+        "title": "Get More Themes",
+        "description": "Download themes made by the Stingray community. A downloaded theme appears under Theme.",
+        "type": "themestore"
+      },
+      {
+        "title": "Customise Menu",
+        "description": "Choose which entries the home menu shows, and their order.",
+        "type": "menueditor"
+      },
+      {
+        "title": "Screensaver",
+        "description": "What to show after a while without a key press. Photos uses your Immich albums (Photos in the menu). Roku's own screensaver may start first if it is set to a shorter time.",
+        "settingName": "stingray.screensaver",
+        "type": "radio",
+        "default": "artwork",
+        "options": [
+          {
+            "title": "Library artwork",
+            "id": "artwork"
+          },
+          {
+            "title": "Photos",
+            "id": "photos"
+          },
+          {
+            "title": "Off",
+            "id": "off"
+          }
+        ]
+      },
+      {
+        "title": "Screensaver Delay",
+        "description": "Minutes without a key press before the screensaver starts. Not shown while a video plays.",
+        "settingName": "stingray.screensaverDelay",
+        "type": "radio",
+        "default": "5",
+        "options": [
+          {
+            "title": "2 minutes",
+            "id": "2"
+          },
+          {
+            "title": "5 minutes",
+            "id": "5"
+          },
+          {
+            "title": "10 minutes",
+            "id": "10"
+          },
+          {
+            "title": "15 minutes",
+            "id": "15"
+          }
+        ]
+      },
+      {
+        "title": "Theme Music",
+        "description": "Play a show's or movie's theme song quietly on its details screen, as Kodi does (when the server has one).",
+        "settingName": "stingray.themeMusic",
+        "type": "bool",
+        "default": "true"
+      },
+      {
+        "title": "Channel Left/Right",
+        "description": "Which channels Left/Right step through while watching Live TV.",
+        "settingName": "stingray.channelStep",
+        "type": "radio",
+        "default": "all",
+        "options": [
+          {
+            "title": "All channels",
+            "id": "all"
+          },
+          {
+            "title": "Favourites only",
+            "id": "favorites"
+          }
+        ]
+      },
+      {
+        "title": "Profile PIN",
+        "description": "A 4-digit PIN Stingray asks for when switching to your profile (Switch User in the menu). Kept on this Roku only.",
+        "type": "pineditor"
       }
     ]
   },

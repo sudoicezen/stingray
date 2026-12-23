@@ -109,6 +109,12 @@ sub init()
     m.bufferStuckTimer = m.top.findNode("bufferStuckTimer")
     m.buffer100Count = 0
     m.channelBannerShown = false
+    ' Stingray: the sleep timer is checked every 20 seconds by whichever player is running
+    m.sleepTimer = CreateObject("roSGNode", "Timer")
+    m.sleepTimer.duration = 20
+    m.sleepTimer.repeat = true
+    m.sleepTimer.observeField("fire", "checkSleepTimer")
+    m.sleepTimer.control = "start"
     m.top.observeField("state", "onState")
     m.top.observeField("content", "onContentChange")
     m.top.observeField("selectedSubtitle", "onSubtitleChange")
@@ -533,6 +539,12 @@ sub onOSDAction()
 
     if action = "hide"
         handleHideAction(false)
+        return
+    end if
+
+    ' Stingray: the play/pause button in Watch Together goes to the group
+    if action = "videoplaypause" and syncPlayActive()
+        syncPlayAction(LCase(m.top.state) = "playing" ? { type: "pause" } : { type: "unpause" })
         return
     end if
 
@@ -1510,6 +1522,7 @@ end sub
 sub onState(msg)
     if LCase(m.top.state) = "playing" and not m.channelBannerShown and isLiveTvPlaying()
         m.channelBannerShown = true
+        rememberChannel(currentChannelId())
         showChannelBanner(currentChannelId())
     end if
     ' Roku only holds off the screensaver for video it is showing, so a stream without
@@ -2204,10 +2217,40 @@ function onKeyEvent(key as string, press as boolean) as boolean
         end if
     end if
 
-    ' Stingray: on a live channel, Left/Right (or Channel Up/Down) change channel, like a cable box
-    if isLiveTvPlaying() and not m.osd.visible and not m.osd.isSeeking and inArray([KeyCode.LEFT, KeyCode.RIGHT, "channelup", "channeldown"], key)
-        stepChannel(inArray([KeyCode.RIGHT, "channelup"], key) ? 1 : -1)
-        return true
+    ' Stingray: in Watch Together, Play/Pause and skipping go to the whole group
+    if syncPlayActive() and not m.osd.isSeeking
+        if key = KeyCode.PLAY
+            syncPlayAction(LCase(m.top.state) = "playing" ? { type: "pause" } : { type: "unpause" })
+            return true
+        end if
+        skips = { left: -10, right: 10, rewind: -30, fastforward: 30 }
+        if skips.DoesExist(key) and not m.osd.visible
+            target = m.top.position + skips[key]
+            if target < 0 then target = 0
+            syncPlayAction({ type: "seek", positionTicks: Int(target) * 10000000& })
+            return true
+        end if
+    end if
+
+    ' Stingray: on a live channel, like a cable box: Left/Right (or Channel Up/Down) change channel,
+    ' Replay goes back to the last channel, Rewind sets the sleep timer, Fast Forward records the programme
+    if isLiveTvPlaying() and not m.osd.visible and not m.osd.isSeeking
+        if inArray([KeyCode.LEFT, KeyCode.RIGHT, "channelup", "channeldown"], key)
+            stepChannel(inArray([KeyCode.RIGHT, "channelup"], key) ? 1 : -1)
+            return true
+        end if
+        if key = KeyCode.REPLAY
+            goToLastChannel()
+            return true
+        end if
+        if key = KeyCode.REWIND
+            cycleSleepTimer()
+            return true
+        end if
+        if key = KeyCode.FASTFORWRD
+            recordCurrentProgram()
+            return true
+        end if
     end if
 
     ' Handle keypresses for video seeking
@@ -2791,12 +2834,117 @@ end sub
 sub onChannelInfo()
     info = m.channelInfoTask.info
     if not isValid(info) then return
+    m.channelInfo = info
     name = info.name
     if isValidAndNotEmpty(info.number) then name = `${info.number}   ${name}`
     if name <> "" then m.top.findNode("channelBannerName").text = name
     program = info.program
     if isValidAndNotEmpty(info.ends) then program += `   •   ${tr("until")} ${info.ends}`
+    if sleepMinutesLeft() > 0 then program += `   •   ${tr("Sleep in")} ${sleepMinutesLeft()} min`
     m.top.findNode("channelBannerProgram").text = program
+end sub
+
+' A short message in the banner (sleep timer, recording), without reloading the channel details
+sub showBannerMessage(text as string)
+    banner = m.top.findNode("channelBanner")
+    m.top.findNode("channelBannerStripe").color = stingrayColor(stingrayTheme().accent)
+    m.top.findNode("channelBannerProgram").text = text
+    if isValid(m.channelInfo) and m.top.findNode("channelBannerName").text = ""
+        m.top.findNode("channelBannerName").text = m.channelInfo.name
+    end if
+    banner.visible = not m.top.isBackground
+    timer = m.top.findNode("channelBannerTimer")
+    timer.observeField("fire", "hideChannelBanner")
+    timer.control = "stop"
+    timer.control = "start"
+end sub
+
+' ---- Stingray: last channel, sleep timer and recording ----
+
+' The channel now playing and the one before it are kept app-wide, because each channel gets a new player
+sub rememberChannel(channelId as string)
+    if not m.global.hasField("stingrayChannel") then m.global.addFields({ stingrayChannel: "", stingrayLastChannel: "", stingraySleepAt: 0 })
+    if isStringEqual(m.global.stingrayChannel, channelId) then return
+    if isValidAndNotEmpty(m.global.stingrayChannel) then m.global.stingrayLastChannel = m.global.stingrayChannel
+    m.global.stingrayChannel = channelId
+end sub
+
+sub goToLastChannel()
+    lastChannel = chainLookupReturn(m.global, "stingrayLastChannel", "")
+    if not isValidAndNotEmpty(lastChannel)
+        showBannerMessage(tr("No previous channel yet"))
+        return
+    end if
+    m.channelTargetId = lastChannel
+    m.channelStep = 0
+    if isValidAndNotEmpty(m.channelList)
+        doChannelStep()
+    else
+        stepChannel(0)
+    end if
+end sub
+
+' Off -> 30 -> 60 -> 90 -> 120 minutes -> off
+sub cycleSleepTimer()
+    if not m.global.hasField("stingraySleepAt") then m.global.addFields({ stingrayChannel: "", stingrayLastChannel: "", stingraySleepAt: 0 })
+    left = sleepMinutesLeft()
+    steps = [30, 60, 90, 120]
+    nextMinutes = 0
+    for each minutes in steps
+        if left < minutes - 1
+            nextMinutes = minutes
+            exit for
+        end if
+    end for
+    if nextMinutes = 0
+        m.global.stingraySleepAt = 0
+        showBannerMessage(tr("Sleep timer off"))
+    else
+        now = CreateObject("roDateTime").AsSeconds()
+        m.global.stingraySleepAt = now + nextMinutes * 60
+        showBannerMessage(`${tr("Sleep in")} ${nextMinutes} min   •   ${tr("Rewind again to change")}`)
+    end if
+end sub
+
+function sleepMinutesLeft() as integer
+    sleepAt = chainLookupReturn(m.global, "stingraySleepAt", 0)
+    if sleepAt = 0 then return 0
+    left = sleepAt - CreateObject("roDateTime").AsSeconds()
+    if left <= 0 then return 0
+    return Int((left + 59) / 60)
+end function
+
+' Checked by a timer in every player: stops playback when the sleep timer runs out
+sub checkSleepTimer()
+    sleepAt = chainLookupReturn(m.global, "stingraySleepAt", 0)
+    if sleepAt = 0 or CreateObject("roDateTime").AsSeconds() < sleepAt then return
+    m.global.stingraySleepAt = 0
+    if m.top.isBackground
+        m.global.sceneManager.callFunc("stopBackgroundVideo")
+    else
+        m.top.control = VideoControl.STOP
+    end if
+end sub
+
+sub recordCurrentProgram()
+    programId = chainLookupReturn(m.channelInfo, "programId", "")
+    if not isValidAndNotEmpty(programId)
+        showBannerMessage(tr("No programme information to record"))
+        return
+    end if
+    m.recordTask = CreateObject("roSGNode", "RecordTask")
+    m.recordTask.programId = programId
+    m.recordTask.observeField("result", "onRecordResult")
+    m.recordTask.control = TaskControl.RUN
+    showBannerMessage(tr("Scheduling recording..."))
+end sub
+
+sub onRecordResult()
+    if m.recordTask.result = "ok"
+        showBannerMessage(`${tr("Recording")}: ${chainLookupReturn(m.channelInfo, "program", "")}`)
+    else
+        showBannerMessage(tr("Could not record this programme. Is DVR set up in Jellyfin?"))
+    end if
 end sub
 
 sub hideChannelBanner()
@@ -2829,10 +2977,31 @@ end sub
 sub onChannelListForStep()
     m.channelList = m.channelListTask.channels
     m.channelListTask = invalid
+    ' Settings > Stingray > Channel Left/Right: favourites only (all channels if there are no favourites)
+    if chainLookupReturn(m.global.session, "user.settings.`stingray.channelStep`", "all") = "favorites" and isValidAndNotEmpty(m.channelList)
+        favorites = []
+        for each channel in m.channelList
+            if chainLookupReturn(channel, "json.UserData.IsFavorite", false) = true then favorites.push(channel)
+        end for
+        if favorites.count() > 0 and not isValidAndNotEmpty(m.channelTargetId) then m.channelList = favorites
+    end if
     if isValidAndNotEmpty(m.channelList) then doChannelStep()
 end sub
 
 sub doChannelStep()
+    ' Replay: straight to the last channel
+    if isValidAndNotEmpty(m.channelTargetId)
+        targetId = m.channelTargetId
+        m.channelTargetId = ""
+        for each channel in m.channelList
+            if isStringEqual(channel.id, targetId)
+                showChannelBanner(channel.id, channel.title)
+                m.top.getScene().jumpTo = { selectiontype: "playbackSelectedItem", selectedItem: channel.clone(false) }
+                return
+            end if
+        end for
+        return
+    end if
     count = m.channelList.count()
     current = currentChannelId()
     index = -1
@@ -2949,4 +3118,15 @@ sub hideExtrasInBackground()
             child.visible = false
         end if
     end for
+end sub
+
+' ---- Stingray: Watch Together ----
+
+function syncPlayActive() as boolean
+    return chainLookupReturn(m.global, "stingraySyncPlay", false) = true and not isLiveTvPlaying()
+end function
+
+sub syncPlayAction(action as object)
+    manager = m.top.getScene().findNode("syncPlay")
+    if isValid(manager) then manager.action = action
 end sub

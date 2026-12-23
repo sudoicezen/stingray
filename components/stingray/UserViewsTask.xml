@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Stingray: the user's libraries (for the menu editor) -->
+<component name="UserViewsTask" extends="Task">
+  <interface>
+    <field id="libraries" type="array" />
+  </interface>
+</component>
