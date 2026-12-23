@@ -12,6 +12,7 @@ node_modules/
 # Eclipse
 .buildpath
 .project
-.settingsnode_modules/
+.settings
+node_modules/
 out/
 build/
