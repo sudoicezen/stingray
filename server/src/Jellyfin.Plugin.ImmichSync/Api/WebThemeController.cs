@@ -13,9 +13,15 @@ public class WebThemeController : ControllerBase
     /// <summary>The stylesheet for the theme chosen in the plugin's settings.</summary>
     /// <returns>CSS.</returns>
     [HttpGet("theme.css")]
-    public ActionResult Theme()
+    public ActionResult Theme([FromQuery] string? theme = null)
     {
         var config = Plugin.Instance!.Configuration;
+        // ?theme=ember previews another theme (for the settings page and testing); the saved one otherwise
+        if (theme is not null && WebTheme.Themes.ContainsKey(theme))
+        {
+            return Content(WebTheme.Css(WebTheme.Colours(theme, config.WebThemeAccent)), "text/css; charset=utf-8");
+        }
+
         Response.Headers.CacheControl = "public, max-age=86400";
         return Content(WebTheme.Css(WebTheme.Colours(config.WebTheme, config.WebThemeAccent)), "text/css; charset=utf-8");
     }

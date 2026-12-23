@@ -56,12 +56,15 @@ public static partial class WebTheme
         return string.Create(CultureInfo.InvariantCulture, $"rgba({r}, {g}, {b}, {alpha})");
     }
 
-    /// <summary>The stylesheet. Only colours and gentle shapes: nothing is hidden or moved, so nothing can go missing.</summary>
+    /// <summary>The stylesheet. Colours, shapes and highlights only: nothing is hidden or moved, so nothing can go missing.</summary>
     public static string Css(WebThemeColours c)
     {
-        var accentSoft = Rgba(c.Accent, 0.22);
-        var accentLine = Rgba(c.Accent, 0.55);
-        var panelGlass = Rgba(c.Panel, 0.92);
+        var accentSoft = Rgba(c.Accent, 0.18);
+        var accentMid = Rgba(c.Accent, 0.35);
+        var accentLine = Rgba(c.Accent, 0.6);
+        var accentGlow = Rgba(c.Accent, 0.14);
+        var panelGlass = Rgba(c.Panel, 0.94);
+        var shade = Rgba(c.Background, 0.88);
         return $$"""
 /* Stingray for Jellyfin's web app: theme "{{c.Name}}". Served by the Stingray Server plugin. */
 :root {
@@ -69,57 +72,108 @@ public static partial class WebTheme
   --stingray-panel: {{c.Panel}};
   --stingray-accent: {{c.Accent}};
   --stingray-accent-soft: {{accentSoft}};
+  --stingray-accent-mid: {{accentMid}};
   --stingray-accent-line: {{accentLine}};
   --stingray-text: {{c.Text}};
   --stingray-subtext: {{c.SubText}};
 }
 
-/* Page and panels */
-html, body, .backgroundContainer, .dashboardDocument .mainAnimatedPage, .skinBody { background-color: var(--stingray-bg) !important; }
-.backgroundContainer.withBackdrop { background-color: {{Rgba(c.Background, 0.86)}} !important; }
-body, .skinHeader, .itemDetailPage, .detailPageContent { color: var(--stingray-text); }
-.skinHeader, .skinHeader-withBackground, .skinHeader.semiTransparent { background-color: {{panelGlass}} !important; }
-.mainDrawer, .mainDrawer-scrollContainer, .dialog, .formDialogHeader, .formDialogFooter, .actionSheet, .actionSheetContent,
-.MuiDrawer-paper, .MuiPaper-root, .MuiAppBar-root { background-color: var(--stingray-panel) !important; color: var(--stingray-text) !important; }
+/* Page: the TV's dark backdrop with a soft glow of the accent, as on Stingray's home screen */
+html, body, .skinBody { background: var(--stingray-bg) !important; }
+.backgroundContainer, .mainAnimatedPages, .skinBody {
+  background:
+    radial-gradient(1200px 700px at 0% 0%, {{accentGlow}}, transparent 65%),
+    radial-gradient(900px 600px at 100% 100%, {{Rgba(c.Accent, 0.07)}}, transparent 60%),
+    linear-gradient(180deg, var(--stingray-panel) 0%, var(--stingray-bg) 45%) fixed !important;
+}
+.backgroundContainer.withBackdrop { background: {{shade}} !important; }
+body { color: var(--stingray-text); }
 .fieldDescription, .secondaryText, .cardText-secondary, .listItemBodyText-secondary, .itemMiscInfo, .sectionTitle-sub { color: var(--stingray-subtext) !important; }
 
-/* Side menu: the current page as in the TV's menu */
-.navMenuOption { border-radius: 0.5em; margin: 0.1em 0.4em; }
-.navMenuOption-selected, .navMenuOption:hover, .Mui-selected { background-color: var(--stingray-accent-soft) !important; color: var(--stingray-text) !important; }
-.navMenuOption-selected .navMenuOptionIcon, .Mui-selected .MuiListItemIcon-root { color: var(--stingray-accent) !important; }
+/* Header: a solid panel with an accent line, the current page in the accent */
+.skinHeader, .skinHeader.semiTransparent, .skinHeader-withBackground, .MuiAppBar-root {
+  background: {{panelGlass}} !important;
+  border-bottom: 2px solid var(--stingray-accent) !important;
+  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.45) !important;
+}
+.headerButton.MuiButton-root, .headerTabs .emby-tab-button { border-radius: 0.6em !important; color: var(--stingray-text) !important; }
+.headerButton.MuiButton-root:hover, .headerButton.MuiButton-root:focus-visible { background: var(--stingray-accent-soft) !important; }
+.headerButton.MuiButton-root.Mui-selected, .headerButton.MuiButton-root[aria-current="page"], .emby-tab-button-active {
+  color: var(--stingray-accent) !important;
+  box-shadow: inset 0 -3px 0 var(--stingray-accent) !important;
+}
+.headerButton .MuiSvgIcon-root, .headerButton .material-icons { color: var(--stingray-accent); }
+.MuiPaper-root, .MuiMenu-paper, .MuiDrawer-paper, .mainDrawer, .dialog, .actionSheet, .actionSheetContent, .formDialogHeader, .formDialogFooter {
+  background-color: var(--stingray-panel) !important;
+  color: var(--stingray-text) !important;
+}
+.MuiMenuItem-root:hover, .MuiMenuItem-root.Mui-selected, .MuiListItemButton-root.Mui-selected, .navMenuOption-selected, .navMenuOption:hover {
+  background-color: var(--stingray-accent-soft) !important;
+}
+.MuiListItemButton-root.Mui-selected .MuiListItemIcon-root, .navMenuOption-selected .navMenuOptionIcon { color: var(--stingray-accent) !important; }
+.navMenuOption { border-radius: 0.6em; margin: 0.1em 0.4em; }
 
-/* Headings and links */
-.sectionTitle, .sectionTitle a, h1, h2, .pageTitle { color: var(--stingray-text); }
-.sectionTitle-cards > .sectionTitleTextButton:hover, a:not(.emby-button):hover { color: var(--stingray-accent) !important; }
+/* Row titles: the accent bar of the TV's menu */
+.sectionTitle, .sectionTitle-cards {
+  border-left: 4px solid var(--stingray-accent);
+  padding-left: 0.6em !important;
+  margin-left: 0 !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.02em;
+  color: var(--stingray-text) !important;
+}
+/* A title that carries the page's own left gap keeps it, with the bar inside it */
+.sectionTitle.padded-left { margin-left: 3.3% !important; }
+.sectionTitleTextButton { background: transparent !important; border: 0 !important; }
+.sectionTitleTextButton:hover .sectionTitle, a.sectionTitleTextButton:hover, .sectionTitleTextButton:hover .material-icons { color: var(--stingray-accent) !important; }
 
-/* Accent: buttons, tabs, progress, ticks, sliders */
-.button-submit, .emby-button.raised.button-submit, .MuiButton-containedPrimary { background-color: var(--stingray-accent) !important; color: #fff !important; }
-.emby-tab-button-active, .emby-tab-button.emby-button-foreground:focus, .emby-tab-button:hover { color: var(--stingray-accent) !important; }
-.emby-tab-button-active { box-shadow: inset 0 -3px 0 var(--stingray-accent); }
+/* Posters: rounded, lifted, with the TV's highlight ring */
+.cardScalable, .cardImageContainer, .cardContent, .cardOverlayContainer, .blurhash-canvas { border-radius: 0.8em !important; }
+.cardScalable { box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45); transition: transform 0.15s ease, box-shadow 0.15s ease; }
+.card:hover .cardScalable, .card:focus .cardScalable, .card.show-focus:focus .cardScalable {
+  transform: translateY(-4px);
+  box-shadow: 0 0 0 3px var(--stingray-accent), 0 10px 28px rgba(0, 0, 0, 0.6) !important;
+}
+.cardText-first, .cardText-first a { color: var(--stingray-text) !important; }
+.card:hover .cardText-first, .card:hover .cardText-first a { color: var(--stingray-accent) !important; }
+.cardOverlayFab-primary, .cardOverlayButton-hover:hover { background-color: var(--stingray-accent) !important; color: #fff !important; }
+/* Tiles without a picture (Live TV, channels): the panel with the icon in the accent, not a flat colour */
+.defaultCardBackground, .defaultCardBackground1, .defaultCardBackground2, .defaultCardBackground3, .defaultCardBackground4, .defaultCardBackground5 {
+  background: linear-gradient(135deg, var(--stingray-panel), var(--stingray-bg)) !important;
+}
+.cardImageIcon { color: var(--stingray-accent) !important; opacity: 0.9; }
+
+/* Accent: progress, counts, ticks, sliders, focus */
 .itemProgressBarForeground, .playbackProgress > div, .MuiLinearProgress-bar { background-color: var(--stingray-accent) !important; }
-.playedIndicator, .countIndicator, .indicator.countIndicator { background-color: var(--stingray-accent) !important; }
+.countIndicator, .playedIndicator, .indicator.countIndicator { background-color: var(--stingray-accent) !important; }
 .emby-checkbox:checked + span + .checkboxOutline, .emby-checkbox:checked + .checkboxLabel + .checkboxOutline { background-color: var(--stingray-accent) !important; border-color: var(--stingray-accent) !important; }
-.emby-slider::-webkit-slider-thumb { background: var(--stingray-accent) !important; }
+.emby-slider::-webkit-slider-thumb, .osdPositionSlider::-webkit-slider-thumb { background: var(--stingray-accent) !important; }
 .emby-slider::-moz-range-thumb { background: var(--stingray-accent) !important; }
 .emby-slider-background-lower, .mdl-slider-background-lower { background-color: var(--stingray-accent) !important; }
 .emby-input:focus, .emby-textarea:focus, .emby-select-withcolor:focus { border-color: var(--stingray-accent) !important; box-shadow: 0 0 0 1px var(--stingray-accent); }
-.paper-icon-button-light:hover:not(:disabled), .btnPlay:hover { color: var(--stingray-accent) !important; }
+.paper-icon-button-light:hover:not(:disabled), .emby-scrollbuttons-button:hover { color: var(--stingray-accent) !important; }
+a:not(.emby-button):not(.cardImageContainer):hover { color: var(--stingray-accent); }
 
-/* Posters: rounded, with the TV's highlight frame */
-.cardScalable, .cardImageContainer, .cardContent, .listItemImage { border-radius: 0.6em; }
-.card:focus .cardBox, .card:hover .cardBox .cardScalable, .card.show-focus:focus .cardBox { box-shadow: 0 0 0 3px var(--stingray-accent) !important; border-radius: 0.65em; }
-.cardOverlayContainer { border-radius: 0.6em; }
-.cardOverlayButton-hover:hover, .cardOverlayFab-primary { background-color: var(--stingray-accent) !important; }
-.listItem:hover, .listItem:focus { background-color: var(--stingray-accent-soft) !important; }
-
-/* Details page: title in the accent, like the TV's details screen */
-.itemName.infoText.parentNameLast, .detailPagePrimaryContainer .itemName { color: var(--stingray-text); }
+/* Buttons: outlined panels that fill with the accent, like the TV's buttons */
+.emby-button.raised:not(.button-submit), .MuiButton-outlined {
+  background: var(--stingray-panel) !important;
+  border: 1px solid var(--stingray-accent-line) !important;
+  border-radius: 0.6em !important;
+  color: var(--stingray-text) !important;
+}
+.emby-button.raised:not(.button-submit):hover, .emby-button.raised:not(.button-submit):focus { background: var(--stingray-accent-mid) !important; }
+.button-submit, .emby-button.raised.button-submit, .MuiButton-containedPrimary { background: var(--stingray-accent) !important; color: #fff !important; border-radius: 0.6em !important; }
 .detailButton:hover .detailButton-content, .detailButton:focus .detailButton-content { background-color: var(--stingray-accent-soft) !important; color: var(--stingray-accent) !important; }
-.itemDetailPage .itemMiscInfo-primary .starRatingContainer .material-icons { color: var(--stingray-accent) !important; }
 
-/* Video player's on-screen controls */
-.videoOsdBottom .osdTextContainer, .videoOsdBottom .osdTimeText { color: var(--stingray-text); }
-.osdPositionSlider::-webkit-slider-thumb { background: var(--stingray-accent) !important; }
+/* Lists and the details page */
+.listItem { border-radius: 0.6em; }
+.listItem:hover, .listItem:focus { background-color: var(--stingray-accent-soft) !important; }
+.detailPagePrimaryContainer .itemName, .itemName.infoText { color: var(--stingray-text); }
+.detailPageContent .sectionTitle { border-left-color: var(--stingray-accent); }
+.itemMiscInfo .starRatingContainer .material-icons, .starIcon { color: var(--stingray-accent) !important; }
+
+/* Video player's controls */
+.videoOsdBottom { background: linear-gradient(0deg, {{Rgba(c.Background, 0.9)}}, transparent) !important; }
 
 /* Scrollbars */
 ::-webkit-scrollbar-thumb { background: var(--stingray-accent-line); border-radius: 6px; }

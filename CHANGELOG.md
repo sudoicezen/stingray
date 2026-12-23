@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.9.2 / Stingray Server 0.12.3
+
+- **Web app look, redone.** The first version only changed colours, and Estuary's are close to Jellyfin's own, so it
+  looked unchanged. Now: a soft glow of the accent behind the page, an accent line under the header and the current
+  page in the accent, row titles with the TV menu's accent bar, rounded posters that lift with an accent ring,
+  picture-less tiles (Live TV, channels) as dark panels with the icon in the accent, outlined buttons that fill
+  with the accent, and accent progress bars, counts and scrollbars. Checked in a browser against Jellyfin 10.11.
+- `GET /Stingray/Web/theme.css?theme=ember` previews another theme without changing the setting.
+
 ## 0.9.1 / Stingray Server 0.12.2
 
 - **Fix:** clicking Stingray Server under Dashboard > Plugins opened the status page instead of the settings.

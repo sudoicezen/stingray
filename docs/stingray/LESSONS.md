@@ -215,3 +215,9 @@ bug that stops it from sending that request. **Now:** search the client's open i
 - **Jellyfin opens a plugin's first page that is in the dashboard menu** (`findBestConfigurationPage` in
   jellyfin-web prefers `EnableInMainMenu`). With a settings page and a status page, put both in the menu and list
   the settings first, or the plugin's settings can't be reached from the plugin list.
+
+- **Look at a theme before shipping it.** Estuary's colours are a few shades from Jellyfin's own, so the first web
+  theme "did nothing". A throwaway Playwright container (signed in as the test account, the stylesheet swapped in
+  with `context.route`) shows the real page in seconds, without restarting Jellyfin.
+- **Jellyfin 10.11's header and menus are MUI components** (`MuiAppBar-root`, `headerButton MuiButton-root`,
+  `MuiMenuItem-root`); style those as well as the older `skinHeader`/`emby-*` classes.

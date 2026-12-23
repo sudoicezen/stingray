@@ -50,3 +50,20 @@ public class WebThemeTests
         Assert.Contains("--stingray-bg: #2E3440;", css);
     }
 }
+
+public class WebThemeOutput
+{
+    // Writes each theme's stylesheet to the temp folder, for previews in a browser
+    [Fact]
+    public void WritesStylesheets()
+    {
+        var dir = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "webtheme");
+        System.IO.Directory.CreateDirectory(dir);
+        foreach (var theme in WebTheme.Themes.Keys)
+        {
+            System.IO.File.WriteAllText(System.IO.Path.Combine(dir, theme + ".css"), WebTheme.Css(WebTheme.Colours(theme, "#E91E63")));
+        }
+
+        Assert.True(System.IO.File.Exists(System.IO.Path.Combine(dir, "estuary.css")));
+    }
+}
