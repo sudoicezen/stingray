@@ -33,6 +33,18 @@ public class PluginConfiguration : BasePluginConfiguration
     /// <summary>Gets or sets the most channels kept open while nobody watches them.</summary>
     public int LiveMaxIdleChannels { get; set; } = 4;
 
+    /// <summary>Gets or sets a value indicating whether viewers may take over a stream when all are in use.</summary>
+    public bool TakeoverEnabled { get; set; } = true;
+
+    /// <summary>Gets or sets a value indicating whether streams administrators are watching are never taken over.</summary>
+    public bool TakeoverProtectAdmins { get; set; } = true;
+
+    /// <summary>Gets or sets a value indicating whether other apps' streams may be stopped through Dispatcharr (never an administrator's).</summary>
+    public bool TakeoverOtherApps { get; set; } = true;
+
+    /// <summary>Gets or sets a value indicating whether Stingray asks before taking a stream over.</summary>
+    public bool TakeoverConfirm { get; set; } = true;
+
     /// <summary>Gets or sets Dispatcharr's address (optional), e.g. http://host:9191.</summary>
     public string DispatcharrUrl { get; set; } = string.Empty;
 

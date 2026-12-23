@@ -8,8 +8,16 @@ end sub
 
 sub doRequest()
     if m.top.action = "heartbeat"
-        req = APIRequest("/Stingray/Live/Heartbeat", { channel: m.top.channelId })
-        if isValid(req) then postVoid(req)
+        result = post("/Stingray/Live/Heartbeat", { channel: m.top.channelId }, 30000)
+        if result.code = 410 then m.top.takenOver = result.body.LookupCI("Message") ?? "Someone else took over this channel."
+    else if m.top.action = "takeover"
+        ' Waits until the TV service has the stream back
+        result = post("/Stingray/Live/Takeover", { target: m.top.target }, 60000)
+        if result.code < 200 or result.code >= 300
+            m.top.error = result.body.LookupCI("Error") ?? "The stream could not be taken over."
+        else
+            m.top.error = ""
+        end if
     else if m.top.action = "recent"
         req = APIRequest("/Stingray/Live/Recent")
         result = invalid
@@ -18,3 +26,16 @@ sub doRequest()
     end if
     m.top.done = true
 end sub
+
+function post(path as string, params as object, timeoutMs as integer) as object
+    req = APIRequest(path, params)
+    if not isValid(req) then return { code: 0, body: {} }
+    port = CreateObject("roMessagePort")
+    req.SetMessagePort(port)
+    req.RetainBodyOnError(true)
+    req.AddHeader("Content-Type", "application/json")
+    req.AsyncPostFromString("")
+    msg = wait(timeoutMs, port)
+    if type(msg) <> "roUrlEvent" then return { code: 0, body: {} }
+    return { code: msg.GetResponseCode(), body: ParseJson(msg.GetString()) ?? {} }
+end function

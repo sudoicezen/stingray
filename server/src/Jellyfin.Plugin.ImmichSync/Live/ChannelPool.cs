@@ -10,7 +10,17 @@ using Microsoft.Extensions.Logging;
 namespace Jellyfin.Plugin.ImmichSync.Live;
 
 /// <summary>A channel that didn't start (source busy, off the air, or the TV service out of streams).</summary>
-public class ChannelUnavailableException(string message) : InvalidOperationException(message);
+public class ChannelUnavailableException(string message, bool outOfStreams = false) : InvalidOperationException(message)
+{
+    /// <summary>Gets a value indicating whether every stream the TV service allows is in use (a takeover may help).</summary>
+    public bool OutOfStreams { get; } = outOfStreams;
+}
+
+/// <summary>Who holds a channel, for the list of streams in use and takeovers.</summary>
+/// <param name="UserName">The Jellyfin user.</param>
+/// <param name="DeviceName">The TV's name.</param>
+/// <param name="IsAdmin">Whether the user is a Jellyfin administrator.</param>
+public sealed record Viewer(string UserName, string DeviceName, bool IsAdmin);
 
 /// <summary>Someone using a pooled channel: a TV watching it, a Multiview showing it, or a recording.</summary>
 public sealed class ChannelHolder
@@ -22,6 +32,9 @@ public sealed class ChannelHolder
 
     /// <summary>Gets a value indicating whether the hold ends by itself when not renewed (a TV watching) or only when released.</summary>
     public bool Expires { get; init; }
+
+    /// <summary>Gets who it is (unknown for recordings).</summary>
+    public Viewer? Who { get; init; }
 }
 
 /// <summary>One live channel, copied once from the TV source with a rolling buffer, shared by everyone watching it.</summary>
@@ -73,6 +86,7 @@ public sealed class ChannelPool : IDisposable
 
     private readonly ConcurrentDictionary<Guid, PooledChannel> _channels = new();
     private readonly ConcurrentDictionary<string, List<Guid>> _history = new();
+    private readonly ConcurrentDictionary<string, string> _takenOver = new();
     private readonly MultiviewService _multiview;
     private readonly ILibraryManager _libraryManager;
     private readonly IMediaEncoder _mediaEncoder;
@@ -132,7 +146,7 @@ public sealed class ChannelPool : IDisposable
     /// <param name="expires">Whether the hold lapses when not renewed (a TV watching).</param>
     /// <param name="cancellationToken">Cancels the wait.</param>
     /// <returns>The running channel.</returns>
-    public async Task<PooledChannel> AcquireAsync(Guid channelId, string holder, TimeSpan keepOpen, bool expires, CancellationToken cancellationToken)
+    public async Task<PooledChannel> AcquireAsync(Guid channelId, string holder, TimeSpan keepOpen, bool expires, CancellationToken cancellationToken, Viewer? who = null)
     {
         for (var attempt = 0; ; attempt++)
         {
@@ -145,7 +159,7 @@ public sealed class ChannelPool : IDisposable
 
             channel ??= await StartChannelAsync(channelId, cancellationToken).ConfigureAwait(false);
 
-            channel.Holders[holder] = new ChannelHolder { KeepOpen = keepOpen, Expires = expires };
+            channel.Holders[holder] = new ChannelHolder { KeepOpen = keepOpen, Expires = expires, Who = who };
             channel.CloseAt = null;
 
             if (await WaitReadyAsync(channel, cancellationToken).ConfigureAwait(false))
@@ -202,6 +216,23 @@ public sealed class ChannelPool : IDisposable
             }
         }
     }
+
+    /// <summary>
+    /// Closes a channel for someone else (a takeover): the TVs watching it are told why at their next heartbeat.
+    /// </summary>
+    public void TakeOver(PooledChannel channel, string message)
+    {
+        foreach (var key in channel.Holders.Keys.Where(k => k.StartsWith("tv:", StringComparison.Ordinal)))
+        {
+            _takenOver[key[3..]] = message;
+        }
+
+        channel.Holders.Clear();
+        Close(channel, "taken over");
+    }
+
+    /// <summary>Why this TV's channel was taken over, once (then forgotten).</summary>
+    public string? TakenOver(string device) => _takenOver.TryRemove(device, out var message) ? message : null;
 
     /// <summary>Notes that a TV watched a channel, for its Left/Right order (its own channels only).</summary>
     public void Remember(string device, Guid channelId)
@@ -374,7 +405,7 @@ public sealed class ChannelPool : IDisposable
 
                 if (!CloseOldestIdle("making room for " + name))
                 {
-                    throw new ChannelUnavailableException($"All of your TV service's streams are in use, so {name} can't start. Stop watching a channel on another TV and try again.");
+                    throw new ChannelUnavailableException($"All of your TV service's streams are in use, so {name} can't start. Stop watching a channel on another TV and try again.", outOfStreams: true);
                 }
 
                 // Dispatcharr may keep the source open a few seconds after its last viewer leaves

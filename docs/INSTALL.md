@@ -99,6 +99,12 @@ free, and closes channels nobody watches when the service runs out, so another T
 Without it, Stingray tries the channel and, if it doesn't start, closes an idle channel and tries once more.
 Leave Jellyfin's own tuner limit as it is: Dispatcharr already enforces your provider's.
 
+**When every stream is in use**, a Stingray TV can offer to take one over. Four settings, all on by default:
+let viewers take over a stream; never take over a stream an administrator is watching; also offer other
+apps' streams (stopped through Dispatcharr, which needs an administrator's key; never a stream an
+administrator is watching in Jellyfin, whatever the setting above); ask before taking over. Recordings and
+Multiviews are never taken over. Stingray Server logs every takeover ("CNN was taken over by ...").
+
 ### Recording
 
 Multiview records into **Jellyfin's own recording folder** (Dashboard > Live TV > DVR > Recording path).

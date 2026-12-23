@@ -65,6 +65,15 @@ With the Stingray Server plugin, live channels are shared between every Stingray
   app, needs a stream). If no stream can be freed, the TV says so instead of trying for minutes.
 
 Other Jellyfin apps tune channels as usual. Without the plugin, Live TV plays the usual Jellyfin way.
+
+#### When every stream is in use
+
+If a channel can't start because every stream your TV service allows is being watched, Stingray lists the
+streams in use and offers the ones you may take over, for example **CNN - Guest Room (Sam)**. Pick one,
+confirm, and your channel starts in its place a few seconds later. The TV that was watching it stops and
+says who took it over. What may be taken over is set by the server's administrator: by default anyone may,
+but never a stream an administrator is watching, a recording or a Multiview. With Dispatcharr linked, other
+apps' streams (Plex, Jellyfin's own apps) can be offered too; their viewers just see the stream end.
 The Sleep timer button is also in the playback controls of movies and episodes.
 
 ### Multiview (two to four channels)

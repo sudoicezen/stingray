@@ -879,9 +879,9 @@ sub onPlaybackErrorButtonSelected(msg)
     sourceNode.close = true
 end sub
 
-sub showPlaybackErrorDialog(errorMessage as string)
+sub showPlaybackErrorDialog(errorMessage as string, title = "" as string)
     dialog = createObject("roSGNode", "Dialog")
-    dialog.title = tr("Error During Playback")
+    dialog.title = title <> "" ? title : tr("Error During Playback")
     dialog.buttons = [tr("OK")]
     dialog.message = errorMessage
     dialog.observeField("buttonSelected", "onPlaybackErrorButtonSelected")
@@ -911,6 +911,8 @@ sub onVideoContentLoaded()
 
     ' Stingray: a shared channel that couldn't start (TV service out of streams, channel off the air)
     if isValidAndNotEmpty(chainLookupReturn(videoContent[0], "stingrayError", ""))
+        ' Every stream in use: offer to take one over (if the server allows any)
+        if showTakeoverChoice(videoContent[0]) then return
         showPlaybackErrorDialog(videoContent[0].stingrayError)
         return
     end if
@@ -3326,8 +3328,108 @@ sub sendSharedHeartbeat()
     task = CreateObject("roSGNode", "StingrayLiveTask")
     task.action = "heartbeat"
     task.channelId = m.top.videoId
+    task.observeField("takenOver", "onChannelTakenOver")
     task.control = "RUN"
     m.heartbeatTask = task
+end sub
+
+' Someone on another TV took this channel's stream (every stream was in use): stop and say who
+sub onChannelTakenOver(msg)
+    message = msg.getData()
+    if not isValidAndNotEmpty(message) then return
+    stopSharedHeartbeat()
+    m.top.control = VideoControl.STOP
+    showPlaybackErrorDialog(message, tr("Channel taken over"))
+end sub
+
+' ---- Stingray: taking over a stream when every stream is in use ----
+
+function showTakeoverChoice(video as object) as boolean
+    streams = chainLookupReturn(video, "stingrayStreams", [])
+    m.takeoverStreams = []
+    buttons = []
+    others = 0
+    for each stream in streams
+        if stream.LookupCI("CanTakeOver") = true
+            m.takeoverStreams.push(stream)
+            buttons.push(`${stream.LookupCI("Channel")}  -  ${stream.LookupCI("Who")}`)
+        else
+            others += 1
+        end if
+    end for
+    if m.takeoverStreams.count() = 0 then return false
+    m.takeoverConfirm = chainLookupReturn(video, "stingrayConfirm", true) = true
+    buttons.push(tr("Cancel"))
+    text = video.stingrayError + Chr(10) + Chr(10) + tr("Take over one of these streams?")
+    if others > 0 then text += " " + `(${others} ${tr("more can't be: administrators, recordings or Multiviews.")})`
+    dialog = createObject("roSGNode", "Dialog")
+    dialog.title = tr("All streams in use")
+    dialog.message = text
+    dialog.buttons = buttons
+    dialog.observeField("buttonSelected", "onTakeoverPicked")
+    dialog.observeField("wasClosed", "onTakeoverClosed")
+    m.top.getScene().dialog = dialog
+    return true
+end function
+
+sub onTakeoverPicked(msg)
+    dialog = msg.getRoSGNode()
+    index = msg.getData()
+    if index < 0 or index >= m.takeoverStreams.count()
+        ' Cancel: as after a playback error, back to where the channel was chosen
+        dialog.close = true
+        return
+    end if
+    m.takeoverChoice = m.takeoverStreams[index]
+    m.takeoverKeepPlayer = true
+    dialog.unobserveField("wasClosed")
+    dialog.close = true
+    if m.takeoverConfirm
+        confirm = createObject("roSGNode", "Dialog")
+        confirm.title = tr("Take over this stream?")
+        confirm.message = `${m.takeoverChoice.LookupCI("Channel")}  -  ${m.takeoverChoice.LookupCI("Who")}` + Chr(10) + Chr(10) + tr("Whoever is watching it will be told who took it over.")
+        confirm.buttons = [tr("Take over"), tr("Cancel")]
+        confirm.observeField("buttonSelected", "onTakeoverConfirmed")
+        confirm.observeField("wasClosed", "onTakeoverClosed")
+        m.top.getScene().dialog = confirm
+    else
+        runTakeover()
+    end if
+end sub
+
+sub onTakeoverConfirmed(msg)
+    dialog = msg.getRoSGNode()
+    if msg.getData() <> 0
+        dialog.close = true
+        return
+    end if
+    dialog.unobserveField("wasClosed")
+    dialog.close = true
+    runTakeover()
+end sub
+
+' Cancelled: leave the player, as after a playback error
+sub onTakeoverClosed(msg)
+    onPlaybackErrorDialogClosed(msg)
+end sub
+
+sub runTakeover()
+    showBannerMessage(`${tr("Taking over")} ${m.takeoverChoice.LookupCI("Channel")}...`)
+    m.takeoverTask = CreateObject("roSGNode", "StingrayLiveTask")
+    m.takeoverTask.action = "takeover"
+    m.takeoverTask.target = m.takeoverChoice.LookupCI("Id")
+    m.takeoverTask.observeField("done", "onTakeoverDone")
+    m.takeoverTask.control = "RUN"
+end sub
+
+sub onTakeoverDone()
+    if isValidAndNotEmpty(m.takeoverTask.error)
+        showPlaybackErrorDialog(m.takeoverTask.error)
+        return
+    end if
+    ' The stream is free: tune the channel again
+    m.LoadMetaDataTask.observeField("content", "onVideoContentLoaded")
+    m.LoadMetaDataTask.control = TaskControl.RUN
 end sub
 
 sub stopSharedHeartbeat()

@@ -10,7 +10,7 @@ namespace Jellyfin.Plugin.ImmichSync.Api;
 /// <summary>What Stingray Server adds for the Stingray app.</summary>
 [ApiController]
 [Route("Stingray")]
-public partial class StingrayController(LiveMultiviewService live) : ControllerBase
+public partial class StingrayController(LiveMultiviewService live, StreamTakeover takeover) : ControllerBase
 {
     /// <summary>The extras this server offers. Stingray hides the ones it doesn't list.</summary>
     /// <returns>Version and feature names.</returns>
@@ -46,8 +46,10 @@ public partial class StingrayController(LiveMultiviewService live) : ControllerB
         var keepOpen = keep > 0 ? TimeSpan.FromMinutes(Math.Min(keep, 240)) : ChannelPool.DefaultKeepOpen;
         try
         {
-            var pooled = await live.Pool.AcquireAsync(channel, holder, keepOpen, expires: true, HttpContext.RequestAborted).ConfigureAwait(false);
+            // Like a cable box: this TV's previous channel is let go first (it stays open for its keep-open time,
+            // unless the stream is needed), so a TV never blocks itself when every stream is in use
             live.Pool.ReleaseAll(holder, except: channel);
+            var pooled = await live.Pool.AcquireAsync(channel, holder, keepOpen, expires: true, HttpContext.RequestAborted, Requester()).ConfigureAwait(false);
             live.Pool.Remember(device, channel);
             // Start a few seconds behind live (the TV starts near the beginning of a long live playlist)
             var newest = ChannelPool.NewestSegment(pooled.Folder);
@@ -60,10 +62,32 @@ public partial class StingrayController(LiveMultiviewService live) : ControllerB
                 Recent = live.Pool.Recent(device).Select(c => c.ToString("N"))
             });
         }
+        catch (ChannelUnavailableException ex) when (ex.OutOfStreams && StreamTakeover.Enabled)
+        {
+            // Every stream is in use: offer the ones that may be taken over
+            var streams = await takeover.ListAsync(HttpContext.RequestAborted).ConfigureAwait(false);
+            return Conflict(new
+            {
+                Error = ex.Message,
+                Confirm = Plugin.Instance?.Configuration.TakeoverConfirm != false,
+                Streams = streams
+            });
+        }
         catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
         {
             return BadRequest(new { Error = ex.Message });
         }
+    }
+
+    /// <summary>Takes over a stream in use (from the list a refused channel came with), so a new channel can start.</summary>
+    /// <param name="target">The stream's id from that list.</param>
+    /// <returns>Nothing, or why not.</returns>
+    [HttpPost("Live/Takeover")]
+    [Authorize]
+    public async Task<ActionResult> TakeOver([FromQuery] string target)
+    {
+        var problem = await takeover.TakeOverAsync(target, Requester(), HttpContext.RequestAborted).ConfigureAwait(false);
+        return problem is null ? NoContent() : BadRequest(new { Error = problem });
     }
 
     /// <summary>Still watching (sent every 20 seconds, paused or not).</summary>
@@ -72,6 +96,12 @@ public partial class StingrayController(LiveMultiviewService live) : ControllerB
     [Authorize]
     public ActionResult Heartbeat([FromQuery] Guid channel)
     {
+        // This TV's channel was taken over by someone else: say so (once)
+        if (live.Pool.TakenOver(Device()) is { } message)
+        {
+            return StatusCode(410, new { Message = message });
+        }
+
         var holder = "tv:" + Device();
         if (live.Pool.Touch(channel, holder))
         {
@@ -145,6 +175,11 @@ public partial class StingrayController(LiveMultiviewService live) : ControllerB
     private static string LiveUrl(Guid channel) =>
         $"/Stingray/Live/{channel:N}/{StreamLinks.Sign(Plugin.Instance!.Configuration.StreamSecret, "pool", channel)}/index.m3u8";
 
+    private Viewer Requester() => takeover.ViewerOf(
+        Guid.TryParse(User.FindFirst("Jellyfin-UserId")?.Value, out var id) ? id : Guid.Empty,
+        User.FindFirst(System.Security.Claims.ClaimTypes.Name)?.Value,
+        User.FindFirst("Jellyfin-Device")?.Value);
+
     private string Device() =>
         User.FindFirst("Jellyfin-DeviceId")?.Value ?? HttpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
 
@@ -166,7 +201,8 @@ public partial class StingrayController(LiveMultiviewService live) : ControllerB
                 list,
                 layout switch { "pip" => MultiviewLayout.PictureInPicture, "quad" => MultiviewLayout.Quad, _ => MultiviewLayout.SideBySide },
                 audio,
-                HttpContext.RequestAborted).ConfigureAwait(false);
+                HttpContext.RequestAborted,
+                Requester()).ConfigureAwait(false);
             return Ok(Describe(session));
         }
         catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or FormatException)

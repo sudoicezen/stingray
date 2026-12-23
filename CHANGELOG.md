@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.5.3 / Stingray Server 0.6.3
+
+- **Stream takeover.** When every stream the TV service allows is in use, a channel that can't start offers to
+  take one over: a channel another Stingray TV is watching, or (with Dispatcharr linked) another app's stream,
+  which Stingray Server stops through Dispatcharr. After an "Are you sure?" the channel starts in the freed
+  stream. A Stingray TV that loses its channel stops and says who took it over (at its next heartbeat, within
+  20 seconds). Recordings and Multiviews are never taken over.
+- Four settings in Stingray Server (Live TV > When every stream is in use): let viewers take over a stream (on),
+  never take over a stream an administrator is watching (on), also offer other apps' streams through
+  Dispatcharr (on; never an administrator's in Jellyfin, whatever the settings), ask before taking over (on).
+- A TV changing channel lets go of its previous channel first (like a cable box), so it never blocks itself
+  when every stream is in use.
+- Stingray tells Jellyfin the TV's name from Roku settings (for example "Living room") instead of its model, so
+  Jellyfin's dashboard and takeover messages say which TV it is.
+- Dispatcharr's channel names are read from `channel_name`.
+
 ## 0.5.2 / Stingray Server 0.6.2
 
 - Multiview: when a channel you add can't start (for example all of the TV service's streams are in use), the

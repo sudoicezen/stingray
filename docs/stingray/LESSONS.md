@@ -142,3 +142,10 @@ bug that stops it from sending that request. **Now:** search the client's open i
   recent channels until the order was kept in `m.global.stingraySurf` (0.5.1).
 - **The user gives addresses the way their setup knows them**, e.g. a Docker container name. Fill in a missing
   scheme and the service's usual port rather than failing quietly, and log the result of a settings check.
+- **Takeover (0.6.3).** Tested with three TVs plus the test user driven through the API: an administrator's
+  streams were never offered; another Stingray TV's was taken over and that TV was told at its next heartbeat;
+  another app's stream was stopped through Dispatcharr (`POST /proxy/ts/stop/<id>`, administrator key) and the
+  new channel started. Dispatcharr's stats name the channel `channel_name`, not `name`. A TV switching channel
+  must let go of its old channel before asking for the new one, or it blocks itself when every stream is in use.
+- **`pkill -f` over ssh matches the remote shell's own command line** and kills the ssh session. Match by
+  process name and check /proc/PID/cmdline instead.

@@ -18,6 +18,7 @@ public class ServiceRegistrator : IPluginServiceRegistrator
         serviceCollection.AddSingleton<DispatcharrClient>();
         serviceCollection.AddHostedService<DispatcharrCheck>();
         serviceCollection.AddSingleton<ChannelPool>();
+        serviceCollection.AddSingleton<StreamTakeover>();
         serviceCollection.AddSingleton<LiveMultiviewService>();
     }
 }

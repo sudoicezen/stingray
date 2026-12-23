@@ -94,7 +94,7 @@ public sealed class LiveMultiviewService : IDisposable
 
     public ChannelPool Pool => _pool;
 
-    public async Task<LiveSession> StartOrUpdateAsync(Guid? sessionId, IReadOnlyList<Guid> channels, MultiviewLayout layout, int audioFrom, CancellationToken cancellationToken)
+    public async Task<LiveSession> StartOrUpdateAsync(Guid? sessionId, IReadOnlyList<Guid> channels, MultiviewLayout layout, int audioFrom, CancellationToken cancellationToken, Viewer? who = null)
     {
         if (channels.Count < 2 || channels.Count > 4)
         {
@@ -146,7 +146,7 @@ public sealed class LiveMultiviewService : IDisposable
             {
                 try
                 {
-                    await _pool.AcquireAsync(c, session.Holder, keep, expires: false, cancellationToken).ConfigureAwait(false);
+                    await _pool.AcquireAsync(c, session.Holder, keep, expires: false, cancellationToken, who).ConfigureAwait(false);
                     return (Channel: c, Error: (string?)null);
                 }
                 catch (InvalidOperationException ex)

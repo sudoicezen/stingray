@@ -2,9 +2,15 @@
 <!-- Stingray: small requests about shared live channels (Stingray Server): heartbeat while watching, recent channels -->
 <component name="StingrayLiveTask" extends="Task">
   <interface>
-    <!-- heartbeat | recent -->
+    <!-- heartbeat | recent | takeover -->
     <field id="action" type="string" />
     <field id="channelId" type="string" />
+    <!-- takeover: the stream to take over (from the list a refused channel came with) -->
+    <field id="target" type="string" />
+    <!-- heartbeat: set when this TV's channel was taken over by someone else (the reason) -->
+    <field id="takenOver" type="string" />
+    <!-- takeover: why it failed, empty when done -->
+    <field id="error" type="string" />
     <!-- recent: this TV's channels still open, most recent first -->
     <field id="recent" type="array" />
     <field id="done" type="boolean" alwaysNotify="true" />

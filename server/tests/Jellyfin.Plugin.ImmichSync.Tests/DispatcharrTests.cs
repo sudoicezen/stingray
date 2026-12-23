@@ -13,7 +13,7 @@ public class DispatcharrTests
         return DispatcharrClient.Parse(a.RootElement, s.RootElement);
     }
 
-    private const string TwoLive = """{"live":{"channels":[{"channel_id":"AAAAAAAA-0000-0000-0000-000000000001"},{"channel_id":"aaaaaaaa-0000-0000-0000-000000000002"}],"count":2}}""";
+    private const string TwoLive = """{"live":{"channels":[{"channel_id":"AAAAAAAA-0000-0000-0000-000000000001","channel_name":"TLC"},{"channel_id":"aaaaaaaa-0000-0000-0000-000000000002","name":"CNN"}],"count":2}}""";
 
     [Fact]
     public void AddsUpActiveProfilesAndCountsLiveChannels()
@@ -25,6 +25,8 @@ public class DispatcharrTests
         Assert.Equal(2, status.InUse);
         Assert.Equal(3, status.Free);
         Assert.Contains("aaaaaaaa-0000-0000-0000-000000000001", status.LiveChannels);
+        Assert.Equal("TLC", status.Names["aaaaaaaa-0000-0000-0000-000000000001"]);
+        Assert.Equal("CNN", status.Names["aaaaaaaa-0000-0000-0000-000000000002"]);
     }
 
     [Fact]

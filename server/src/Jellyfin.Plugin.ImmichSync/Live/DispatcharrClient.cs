@@ -11,6 +11,9 @@ namespace Jellyfin.Plugin.ImmichSync.Live;
 /// <param name="LiveChannels">Dispatcharr's ids of the channels playing now (joining one costs no stream).</param>
 public sealed record DispatcharrStatus(int? Limit, int InUse, IReadOnlySet<string> LiveChannels)
 {
+    /// <summary>Gets the names of the channels playing now, by Dispatcharr channel id.</summary>
+    public IReadOnlyDictionary<string, string> Names { get; init; } = new Dictionary<string, string>();
+
     public int? Free => Limit is { } limit ? Math.Max(0, limit - InUse) : null;
 }
 
@@ -132,6 +135,32 @@ public sealed partial class DispatcharrClient(IHttpClientFactory httpClientFacto
         }
     }
 
+    /// <summary>Stops a channel in Dispatcharr (a takeover of another app's stream). Needs an administrator's key.</summary>
+    /// <returns>Whether Dispatcharr accepted.</returns>
+    public async Task<bool> StopChannelAsync(string dispatcharrChannelId, CancellationToken cancellationToken)
+    {
+        try
+        {
+            using var client = httpClientFactory.CreateClient();
+            client.Timeout = TimeSpan.FromSeconds(10);
+            using var request = new HttpRequestMessage(HttpMethod.Post, $"{BaseUrl}/proxy/ts/stop/{Uri.EscapeDataString(dispatcharrChannelId)}");
+            request.Headers.Add("X-API-Key", ApiKey);
+            using var response = await client.SendAsync(request, cancellationToken).ConfigureAwait(false);
+            logger.LogInformation("Dispatcharr: stopping channel {Channel} answered {Code}", dispatcharrChannelId, (int)response.StatusCode);
+            _cached = null;
+            return response.IsSuccessStatusCode;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or InvalidOperationException or UriFormatException)
+        {
+            logger.LogWarning("Dispatcharr: stopping channel {Channel} failed: {Message}", dispatcharrChannelId, ex.Message);
+            return false;
+        }
+    }
+
+    /// <summary>Dispatcharr's channel id in a stream address, or null.</summary>
+    public static string? ChannelIdOf(string? url) =>
+        url is not null && DispatcharrChannel().Match(url) is { Success: true } match ? match.Groups[1].Value.ToLowerInvariant() : null;
+
     /// <summary>Works out the limit and use from Dispatcharr's answers (public for tests).</summary>
     public static DispatcharrStatus Parse(JsonElement accounts, JsonElement stats)
     {
@@ -168,6 +197,7 @@ public sealed partial class DispatcharrClient(IHttpClientFactory httpClientFacto
         }
 
         var live = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var names = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         var inUse = 0;
         if (stats.TryGetProperty("live", out var liveStats) && liveStats.TryGetProperty("channels", out var channels) && channels.ValueKind == JsonValueKind.Array)
         {
@@ -176,12 +206,18 @@ public sealed partial class DispatcharrClient(IHttpClientFactory httpClientFacto
                 inUse++;
                 if (channel.TryGetProperty("channel_id", out var id) && id.ValueKind == JsonValueKind.String)
                 {
-                    live.Add(id.GetString()!.ToLowerInvariant());
+                    var key = id.GetString()!.ToLowerInvariant();
+                    live.Add(key);
+                    // Dispatcharr calls it channel_name (name in older versions)
+                    if ((channel.TryGetProperty("channel_name", out var name) || channel.TryGetProperty("name", out name)) && name.ValueKind == JsonValueKind.String)
+                    {
+                        names[key] = name.GetString()!;
+                    }
                 }
             }
         }
 
-        return new DispatcharrStatus(limit, inUse, live);
+        return new DispatcharrStatus(limit, inUse, live) { Names = names };
     }
 
     private async Task<JsonDocument> GetJsonAsync(string path, CancellationToken cancellationToken)

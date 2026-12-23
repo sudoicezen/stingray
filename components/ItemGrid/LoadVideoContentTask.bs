@@ -786,8 +786,11 @@ function playSharedChannel(video as object) as boolean
         m.global.stingrayLiveShared = "no"
         return false
     end if
-    if code = 400 and isValidAndNotEmpty(body.LookupCI("Error"))
+    if (code = 400 or code = 409) and isValidAndNotEmpty(body.LookupCI("Error"))
         video.stingrayError = body.LookupCI("Error")
+        ' 409: every stream is in use; these are the ones in use, some of which may be taken over
+        video.stingrayStreams = body.LookupCI("Streams") ?? []
+        video.stingrayConfirm = body.LookupCI("Confirm") <> false
         video.content = invalid
         return true
     end if

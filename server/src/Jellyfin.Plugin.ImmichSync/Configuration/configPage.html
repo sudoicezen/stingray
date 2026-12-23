@@ -48,6 +48,21 @@
         <input id="LiveMaxIdle" type="number" min="0" max="50" is="emby-input" label="Most channels kept open while nobody watches them" />
         <div class="fieldDescription">Each open channel uses one of your TV service's streams.</div>
       </div>
+      <h3>When every stream is in use</h3>
+      <p>Your TV service allows only so many streams at once. When they are all in use, a Stingray TV that tunes a new channel can offer to take one over. The TVs that lose their channel are told who took it. Recordings and Multiviews are never taken over.</p>
+      <div class="checkboxContainer">
+        <label><input id="TakeoverEnabled" type="checkbox" is="emby-checkbox" /><span>Let viewers take over a stream</span></label>
+      </div>
+      <div class="checkboxContainer">
+        <label><input id="TakeoverProtectAdmins" type="checkbox" is="emby-checkbox" /><span>Never take over a stream an administrator is watching</span></label>
+      </div>
+      <div class="checkboxContainer">
+        <label><input id="TakeoverOtherApps" type="checkbox" is="emby-checkbox" /><span>Also offer other apps' streams (Plex, Jellyfin's own apps...), stopped through Dispatcharr</span></label>
+        <div class="fieldDescription">Needs Dispatcharr linked below. Never a stream an administrator is watching in Jellyfin, whatever the setting above. Their viewers just see the stream end.</div>
+      </div>
+      <div class="checkboxContainer">
+        <label><input id="TakeoverConfirm" type="checkbox" is="emby-checkbox" /><span>Ask before taking a stream over</span></label>
+      </div>
       <h2>Dispatcharr (optional)</h2>
       <p>If your channels come through <a href="https://github.com/Dispatcharr/Dispatcharr" target="_blank" rel="noopener">Dispatcharr</a>, Stingray Server can read how many streams your TV service allows and how many are in use. It then doesn't try channels that can't start, and closes channels nobody is watching when another TV (any app) needs a stream.</p>
       <div class="inputContainer">
@@ -112,6 +127,10 @@
           field('LiveShared').checked = config.LiveSharedChannels !== false;
           field('LiveKeep').value = config.LiveKeepOpenMinutes == null ? 5 : config.LiveKeepOpenMinutes;
           field('LiveMaxIdle').value = config.LiveMaxIdleChannels == null ? 4 : config.LiveMaxIdleChannels;
+          field('TakeoverEnabled').checked = config.TakeoverEnabled !== false;
+          field('TakeoverProtectAdmins').checked = config.TakeoverProtectAdmins !== false;
+          field('TakeoverOtherApps').checked = config.TakeoverOtherApps !== false;
+          field('TakeoverConfirm').checked = config.TakeoverConfirm !== false;
           field('DispatcharrUrl').value = config.DispatcharrUrl || '';
           field('DispatcharrApiKey').value = config.DispatcharrApiKey || '';
           Dashboard.hideLoadingMsg();
@@ -143,6 +162,10 @@
           config.LiveKeepOpenMinutes = isNaN(keep) ? 5 : keep;
           var idle = parseInt(field('LiveMaxIdle').value, 10);
           config.LiveMaxIdleChannels = isNaN(idle) ? 4 : idle;
+          config.TakeoverEnabled = field('TakeoverEnabled').checked;
+          config.TakeoverProtectAdmins = field('TakeoverProtectAdmins').checked;
+          config.TakeoverOtherApps = field('TakeoverOtherApps').checked;
+          config.TakeoverConfirm = field('TakeoverConfirm').checked;
           config.DispatcharrUrl = field('DispatcharrUrl').value.trim();
           config.DispatcharrApiKey = field('DispatcharrApiKey').value.trim();
           return ApiClient.updatePluginConfiguration(id, config).then(function (result) {

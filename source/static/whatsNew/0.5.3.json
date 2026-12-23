@@ -1,0 +1,14 @@
+[
+  {
+    "description": "Live TV: when every stream is in use, take one over (settings in Stingray Server; never an administrator's)",
+    "author": ""
+  },
+  {
+    "description": "A TV whose channel is taken over is told who took it",
+    "author": ""
+  },
+  {
+    "description": "Stingray now tells Jellyfin this TV's name from Roku settings (e.g. Living room)",
+    "author": ""
+  }
+]
