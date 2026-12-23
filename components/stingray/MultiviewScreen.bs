@@ -213,12 +213,12 @@ sub showControls()
     m.controlActions = []
     labels = []
     m.controlActions.push("full")
-    labels.push(tr("Watch full screen"))
+    labels.push(tr("Full screen"))
     m.controlActions.push("change")
-    labels.push(tr("Change channel"))
+    labels.push(tr("Change"))
     if m.selected <> m.audio
         m.controlActions.push("sound")
-        labels.push(tr("Sound from this"))
+        labels.push(tr("Sound"))
     end if
     if m.mode = "live"
         m.controlActions.push("record")
@@ -230,7 +230,7 @@ sub showControls()
     end if
     if channels.count() < 4
         m.controlActions.push("add")
-        labels.push(tr("Add a channel"))
+        labels.push(tr("Add channel"))
     end if
     if channels.count() = 2
         m.controlActions.push("layout")

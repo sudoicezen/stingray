@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.1
+
+- Multiview: the channel menu fits on screen; the last option was cut off (shorter labels, no bullets,
+  slightly smaller buttons).
+
 ## 0.4.0 (app) / Stingray Server 0.5.0 (plugin)
 
 - **The server plugin is now "Stingray Server"** (formerly Immich Sync). Same plugin and settings; the

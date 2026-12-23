@@ -24,7 +24,10 @@
     <Group id="controls" visible="false" translation="[0, 900]">
       <Rectangle id="controlsBackground" width="1920" height="180" color="0x000000CC" />
       <Label id="controlsTitle" translation="[80, 18]" width="1760" font="font:SmallSystemFont" color="0xDDDDDDFF" />
-      <ButtonGroup id="controlButtons" translation="[80, 70]" layoutDirection="horiz" itemSpacings="[16]" />
+      <!-- Compact, so all options (up to eight) fit on one line -->
+      <ButtonGroup id="controlButtons" translation="[60, 70]" layoutDirection="horiz" itemSpacings="[8]"
+        minWidth="120" maxWidth="300" buttonHeight="64" iconUri="" focusedIconUri=""
+        textFont="font:SmallSystemFont" focusedTextFont="font:SmallBoldSystemFont" />
     </Group>
   </children>
   <interface>
