@@ -13,6 +13,7 @@
     <function name="isFocusOnFavoriteRow" />
     <function name="reloadFavorites" />
     <function name="createTunedInRow" />
+    <function name="refreshStingrayRows" />
     <function name="loadLibraries" />
   </interface>
 </component>

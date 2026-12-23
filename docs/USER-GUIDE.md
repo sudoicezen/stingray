@@ -87,6 +87,15 @@ but never a stream an administrator is watching, a recording or a Multiview. Wit
 apps' streams (Plex, Jellyfin's own apps) can be offered too; their viewers just see the stream end.
 The Sleep timer button is also in the playback controls of movies and episodes.
 
+### Game Day and Multiview presets
+
+- **Game Day** (Home and the Live TV entry): sports on now or starting soon, from the guide. OK on a game tunes it.
+  When two or more are on at once, the first tile, **Watch N at once**, opens up to four in Multiview (with Stingray
+  Server). Settings > Stingray > Live TV > Game Day turns it off or changes how far ahead it looks.
+- **Multiview presets:** in Multiview, OK, then **Save**, and give the line-up a name. It appears on the Live TV
+  entry under **Multiview Presets**, on every TV you use; OK starts it. Delete presets in Settings > Stingray >
+  Live TV > Multiview Presets.
+
 ### Reminders, alerts and Start Over (with Stingray Server)
 
 - **Remind Me:** in the guide, highlight a programme still to come, press OK for its details, then **Remind Me**.

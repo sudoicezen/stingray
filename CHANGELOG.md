@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.10.0 / Stingray Server 0.13.0
+
+- **Game Day:** a row of sports on now or starting in the next few hours, from the guide's sports tags, one per
+  channel, those on now first. On Home (after On Now) and on the Live TV entry. With Stingray Server and two or more
+  games on at once, the first tile, "Watch N at once", opens them in Multiview (up to four, side by side or a grid).
+  Works without the plugin too (just the games). Settings > Stingray > Live TV > Game Day and Game Day Hours Ahead
+  (1, 3, 6 or 12).
+- **Multiview presets:** Save in Multiview's menu names the line-up (channels, layout and whose sound). Presets are
+  kept by Stingray Server per person, so every TV has them, and appear on the Live TV entry under Multiview
+  Presets: OK starts one. Settings > Stingray > Live TV > Multiview Presets deletes them. Up to 20 per person.
+- Game Day and the presets reload when you come back to Home.
+
 ## 0.9.2 / Stingray Server 0.12.3
 
 - **Web app look, redone.** The first version only changed colours, and Estuary's are close to Jellyfin's own, so it

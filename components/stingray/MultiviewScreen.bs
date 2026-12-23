@@ -256,6 +256,11 @@ sub showControls()
         m.controlActions.push("layout")
         labels.push(iifText(m.layout = "sbs", tr("Picture in picture"), tr("Side by side")))
     end if
+    ' Save this line-up as a preset (Stingray Server keeps them, for every TV)
+    if m.mode = "live" and inArray(m.global.stingrayFeatures ?? [], "multiview-presets")
+        m.controlActions.push("save")
+        labels.push(tr("Save"))
+    end if
     m.controlActions.push("exit")
     labels.push(tr("Exit"))
 
@@ -307,6 +312,8 @@ sub onControlSelected()
         start()
     else if action = "record"
         toggleRecording(channels[m.selected])
+    else if action = "save"
+        askPresetName()
     else if action = "exit"
         m.global.sceneManager.callFunc("popScene")
     end if
@@ -780,5 +787,51 @@ sub onRecordResult()
         showBanner(result.error, true)
     else if isValidAndNotEmpty(result.LookupCI("File"))
         showBanner(`${tr("Recording")} ${channel.title} ${tr("from the start of the buffer")}   •   ${result.LookupCI("Folder")}`, true)
+    end if
+end sub
+
+' ---- Stingray: saving the line-up as a preset ----
+
+sub askPresetName()
+    names = []
+    for each channel in m.top.channels
+        names.push(channel.title)
+    end for
+    dialog = CreateObject("roSGNode", "StandardKeyboardDialog")
+    dialog.title = tr("Name this line-up")
+    dialog.message = [names.join(" · ")]
+    dialog.text = names.join(" + ").left(40)
+    dialog.buttons = [tr("Save"), tr("Cancel")]
+    dialog.observeField("buttonSelected", "onPresetName")
+    m.presetDialog = dialog
+    m.top.getScene().dialog = dialog
+end sub
+
+sub onPresetName()
+    dialog = m.presetDialog
+    name = dialog.text.Trim()
+    save = dialog.buttonSelected = 0
+    dialog.close = true
+    m.presetDialog = invalid
+    focusScreen()
+    if not save or name = "" then return
+    channels = []
+    for each channel in m.top.channels
+        channels.push({ Id: channel.id, Title: channel.title })
+    end for
+    task = CreateObject("roSGNode", "StingrayPostTask")
+    task.path = "/Stingray/Multiview/Presets"
+    task.body = FormatJson({ Name: name, Channels: channels, Layout: m.layout, Audio: m.audio })
+    task.observeField("done", "onPresetSaved")
+    task.control = "RUN"
+    m.presetTask = task
+    m.presetName = name
+end sub
+
+sub onPresetSaved()
+    if m.presetTask.ok
+        showBanner(tr("Saved") + ": " + m.presetName + ". " + tr("It's under Live TV > Multiview Presets."), true)
+    else
+        showBanner(chainLookupReturn(m.presetTask.result, "Message", tr("Couldn't save the line-up.")), true)
     end if
 end sub

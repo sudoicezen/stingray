@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Stingray: one GET to Stingray Server that answers with a list -->
+<component name="StingrayListTask" extends="Task">
+  <interface>
+    <field id="path" type="string" />
+    <field id="items" type="array" />
+    <field id="done" type="boolean" alwaysNotify="true" />
+  </interface>
+</component>

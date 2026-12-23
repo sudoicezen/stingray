@@ -1,0 +1,12 @@
+import "pkg:/source/api/baserequest.bs"
+import "pkg:/source/utils/misc.bs"
+
+sub init()
+    m.top.functionName = "fetch"
+end sub
+
+sub fetch()
+    reply = getJson(APIRequest(m.top.path))
+    if type(reply) = "roArray" then m.top.items = reply else m.top.items = []
+    m.top.done = true
+end sub

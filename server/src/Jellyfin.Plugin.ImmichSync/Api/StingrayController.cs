@@ -25,7 +25,7 @@ public partial class StingrayController(LiveMultiviewService live, StreamTakeove
 
     private static string[] Features()
     {
-        var features = new List<string> { "immich", "multiview", "multiview-live", "multiview-record" };
+        var features = new List<string> { "immich", "multiview", "multiview-live", "multiview-record", "multiview-presets" };
         var config = Plugin.Instance?.Configuration;
         if (config?.LiveSharedChannels != false)
         {

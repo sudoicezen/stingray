@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Stingray: one POST of JSON (or DELETE) to Stingray Server -->
+<component name="StingrayPostTask" extends="Task">
+  <interface>
+    <field id="path" type="string" />
+    <field id="body" type="string" />
+    <field id="method" type="string" value="POST" />
+    <field id="result" type="assocarray" />
+    <field id="ok" type="boolean" />
+    <field id="done" type="boolean" alwaysNotify="true" />
+  </interface>
+</component>

@@ -228,6 +228,18 @@ sub itemContentChanged()
         return
     end if
 
+    ' Stingray: a Multiview tile (Game Day's "watch at once", a saved preset)
+    if itemDataType = "stingraymultiview"
+        m.itemText.text = itemData.name
+        m.itemPoster.uri = "pkg:/images/stingray-multiview-tile.png"
+        names = []
+        for each channel in chainLookupReturn(itemData, "stingrayMultiview.channels", [])
+            names.push(channel.title)
+        end for
+        m.itemTextExtra.text = names.join(" · ")
+        return
+    end if
+
     ' Stingray: On This Day (Immich)
     if itemDataType = "stingrayphoto"
         m.itemText.text = itemData.name

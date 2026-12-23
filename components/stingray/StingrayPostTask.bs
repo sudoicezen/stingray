@@ -1,0 +1,18 @@
+import "pkg:/source/api/baserequest.bs"
+import "pkg:/source/utils/misc.bs"
+
+sub init()
+    m.top.functionName = "send"
+end sub
+
+sub send()
+    req = APIRequest(m.top.path)
+    if m.top.method = "DELETE"
+        m.top.ok = deleteVoid(req)
+    else
+        reply = postJson(req, m.top.body ?? "")
+        m.top.ok = type(reply) = "roAssociativeArray" and not isValid(reply.LookupCI("Message"))
+        if type(reply) = "roAssociativeArray" then m.top.result = reply
+    end if
+    m.top.done = true
+end sub

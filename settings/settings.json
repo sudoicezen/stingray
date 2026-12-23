@@ -394,6 +394,43 @@
             "title": "Reminders and Alerts",
             "description": "With Stingray Server: keyword alerts (for example a team's name: you're told when a matching programme starts) and the reminders you've set in the guide.",
             "type": "livealerts"
+          },
+          {
+            "title": "Game Day",
+            "description": "A Home and Live TV row of sports on now or starting soon, from the guide. With Stingray Server, the first tile watches up to four games at once in Multiview.",
+            "settingName": "stingray.gameDay",
+            "type": "bool",
+            "default": "true"
+          },
+          {
+            "title": "Game Day Hours Ahead",
+            "description": "How far ahead Game Day looks for games.",
+            "settingName": "stingray.gameDayHours",
+            "type": "radio",
+            "default": "3",
+            "options": [
+              {
+                "title": "1 hours",
+                "id": "1"
+              },
+              {
+                "title": "3 hours",
+                "id": "3"
+              },
+              {
+                "title": "6 hours",
+                "id": "6"
+              },
+              {
+                "title": "12 hours",
+                "id": "12"
+              }
+            ]
+          },
+          {
+            "title": "Multiview Presets",
+            "description": "The Multiview line-ups you've saved (Save in Multiview's menu); delete them here.",
+            "type": "mvpresets"
           }
         ]
       },

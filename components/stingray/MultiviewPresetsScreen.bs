@@ -1,0 +1,71 @@
+import "pkg:/source/enums/KeyCode.bs"
+import "pkg:/source/utils/misc.bs"
+import "pkg:/source/utils/stingrayTheme.bs"
+
+sub init()
+    m.top.optionsAvailable = false
+    m.top.overhangVisible = false
+    t = stingrayTheme()
+    m.top.findNode("background").color = stingrayColor(t.background)
+    m.top.findNode("heading").color = stingrayColor(t.accent)
+    m.top.findNode("intro").color = stingrayColor(t.subText)
+    m.list = m.top.findNode("list")
+    m.list.color = stingrayColor(t.subText)
+    m.list.focusedColor = stingrayColor(t.text)
+    m.list.focusBitmapBlendColor = stingrayColor(t.accent)
+    m.list.observeField("itemSelected", "onSelected")
+    m.presets = []
+    load()
+end sub
+
+sub OnScreenShown()
+    m.list.setFocus(true)
+end sub
+
+sub load()
+    m.loadTask = CreateObject("roSGNode", "StingrayListTask")
+    m.loadTask.path = "/Stingray/Multiview/Presets"
+    m.loadTask.observeField("done", "onLoaded")
+    m.loadTask.control = "RUN"
+end sub
+
+sub onLoaded()
+    m.presets = m.loadTask.items
+    content = CreateObject("roSGNode", "ContentNode")
+    for each preset in m.presets
+        names = []
+        for each channel in preset.LookupCI("Channels") ?? []
+            names.push(channel.LookupCI("Title") ?? "")
+        end for
+        content.createChild("ContentNode").title = `${preset.LookupCI("Name")}  ·  ${names.join(", ")}      (${tr("OK deletes it")})`
+    end for
+    content.createChild("ContentNode").title = tr("Back")
+    m.list.content = content
+end sub
+
+sub onSelected()
+    index = m.list.itemSelected
+    if index >= m.presets.count()
+        m.global.sceneManager.callFunc("popScene")
+        return
+    end if
+    task = CreateObject("roSGNode", "StingrayPostTask")
+    task.method = "DELETE"
+    task.path = "/Stingray/Multiview/Presets/" + (m.presets[index].LookupCI("Id") ?? "")
+    task.observeField("done", "onDeleted")
+    task.control = "RUN"
+    m.deleteTask = task
+end sub
+
+sub onDeleted()
+    load()
+end sub
+
+function onKeyEvent(key as string, press as boolean) as boolean
+    if not press then return false
+    if key = KeyCode.BACK
+        m.global.sceneManager.callFunc("popScene")
+        return true
+    end if
+    return false
+end function

@@ -31,5 +31,6 @@
     <field id="dataReturned" type="boolean" />
     <field id="currentSpeed" type="float" value="1.0" />
       <function name="startLastMultiview" />
+      <function name="startMultiview" />
   </interface>
 </component>

@@ -267,7 +267,7 @@ sub showRowsFor(entry)
     if entry.hasField("stingrayHome") and isValid(m.homeRows.content)
         ' Home: every row, as in the standard Jellyfin home screen, with what's playing and what to resume first
         rows = m.homeRows.content.getChildren(-1, 0)
-        first = [tr("Tuned In"), tr("Continue Watching"), tr("On Now"), tr("Next Up")]
+        first = [tr("Tuned In"), tr("Continue Watching"), tr("On Now"), tr("Game Day"), tr("Next Up")]
         for each title in first
             for each row in rows
                 if isStringEqual(row.title, title)
@@ -293,7 +293,7 @@ sub showRowsFor(entry)
                 if types.count() > 0 then copy = copyRow(row, types)
             else if isStringEqual(title, tr("Next Up"))
                 if collectionType = "tvshows" then copy = copyRow(row, invalid)
-            else if isStringEqual(title, tr("On Now")) or isStringEqual(title, tr("Tuned In"))
+            else if inArray([tr("On Now"), tr("Tuned In"), tr("Game Day"), tr("Multiview Presets")], title)
                 if collectionType = "livetv" then copy = copyRow(row, invalid)
             else if isStringEqual(title, `${tr("Recently Added in")} ${name}`) or isStringEqual(title, name)
                 copy = copyRow(row, invalid)
@@ -313,7 +313,7 @@ sub showRowsFor(entry)
     variableWidth = []
     for each row in content.getChildren(-1, 0)
         sizes.push(row.cursorSize)
-        variableWidth.push(isStringEqual(row.title, tr("On Now")) or isStringEqual(row.title, tr("Tuned In")))
+        variableWidth.push(inArray([tr("On Now"), tr("Tuned In"), tr("Game Day")], row.title))
     end for
     if sizes.count() > 0
         m.focusRows.rowItemSize = sizes
@@ -460,6 +460,8 @@ end sub
 
 sub OnScreenShown()
     m.tunedInTimer.control = "start"
+    if m.shownBefore = true then m.homeRows.callFunc("refreshStingrayRows")
+    m.shownBefore = true
     checkServerFeatures()
     applyHomeTheme()
     applyLayout()

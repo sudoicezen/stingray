@@ -689,6 +689,17 @@ sub updateThemeMusic(screen)
 end sub
 
 ' Stingray: "Multiview" in the home menu starts the last Multiview again
+' Stingray: a Multiview from a tile (Game Day, a preset): { channels: [{ id, title }], layout, audio }
+sub startMultiview(setup as object)
+    channels = chainLookupReturn(setup, "channels", invalid)
+    if type(channels) <> "roArray" or channels.count() < 2 then return
+    screen = CreateObject("roSGNode", "MultiviewScreen")
+    pushScene(screen)
+    screen.startAudio = chainLookupReturn(setup, "audio", 0)
+    screen.startLayout = chainLookupReturn(setup, "layout", "sbs")
+    screen.channels = channels
+end sub
+
 sub startLastMultiview()
     saved = ParseJson(chainLookupReturn(m.global.session, "user.settings.`stingray.lastMultiview`", "") ?? "")
     channels = chainLookupReturn(saved, "channels", invalid)

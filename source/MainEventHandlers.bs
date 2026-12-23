@@ -827,7 +827,11 @@ sub onSelectedItemEvent(msg)
             if isStringEqual(type(selectedItemType), "rostring") then selectedItemType = LCase(selectedItemType)
         end if
 
-        if isStringEqual(selectedItemType, "stingrayphoto")
+        if isStringEqual(selectedItemType, "stingraymultiview")
+            ' Stingray: Game Day's "watch at once", or a saved preset
+            stopLoadingSpinner()
+            m.global.sceneManager.callFunc("startMultiview", selectedItem.stingrayMultiview)
+        else if isStringEqual(selectedItemType, "stingrayphoto")
             ' Stingray: On This Day on Home
             stopLoadingSpinner()
             openStingrayPhoto(selectedItem)
@@ -1467,6 +1471,11 @@ end sub
 sub onItemSelectedEvent(msg)
     startLoadingSpinner()
     node = getMsgPicker(msg)
+    if isStringEqual(node.type, "StingrayMultiview")
+        stopLoadingSpinner()
+        m.global.sceneManager.callFunc("startMultiview", node.stingrayMultiview)
+        return
+    end if
     if isStringEqual(node.type, "StingrayPhoto")
         stopLoadingSpinner()
         openStingrayPhoto(node)

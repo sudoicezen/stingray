@@ -221,3 +221,7 @@ bug that stops it from sending that request. **Now:** search the client's open i
   with `context.route`) shows the real page in seconds, without restarting Jellyfin.
 - **Jellyfin 10.11's header and menus are MUI components** (`MuiAppBar-root`, `headerButton MuiButton-root`,
   `MuiMenuItem-root`); style those as well as the older `skinHeader`/`emby-*` classes.
+- **On the sign-in screen, closing the user name keyboard moves focus to the password box by itself.** Pressing Down
+  then lands on "Save Credentials" and ticks it. Go straight to Select for the password.
+- **Home doesn't rebuild the rows on screen while you're in them** (so the highlight never jumps); new tiles show
+  once you move to the menu and back. A refresh has to update the hidden rows and let that happen.

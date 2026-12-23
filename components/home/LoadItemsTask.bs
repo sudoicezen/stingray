@@ -358,6 +358,91 @@ function loadLiveTVOnNow() as object
     return results
 end function
 
+' Stingray: Game Day. Sports on now or starting in the next few hours (the guide's sports tags), one per channel,
+' those on now first. With Stingray Server and two or more on now, the first tile puts up to four into Multiview.
+function loadGameDay() as object
+    results = []
+    if chainLookupReturn(m.global.session, "user.settings.`stingray.gameDay`", true) = false then return results
+    hours = val((chainLookupReturn(m.global.session, "user.settings.`stingray.gameDayHours`", "3") ?? "3").toStr())
+    if hours < 1 then hours = 3
+    now = CreateObject("roDateTime")
+    later = CreateObject("roDateTime")
+    later.FromSeconds(now.AsSeconds() + hours * 3600)
+    data = api.liveTV.GetPrograms({
+        userId: m.global.session.user.id,
+        isSports: true,
+        minEndDate: now.ToISOString(),
+        maxStartDate: later.ToISOString(),
+        sortBy: "StartDate",
+        limit: 200,
+        imageTypeLimit: 1,
+        enableImageTypes: `${ImageType.PRIMARY}, ${ImageType.BACKDROP}, ${ImageType.THUMB}`,
+        enableTotalRecordCount: false,
+        fields: "ChannelInfo,ChannelImage,PrimaryImageAspectRatio"
+    })
+    if not isChainValid(data, "Items") then return results
+
+    seen = {}
+    onNow = []
+    soon = []
+    nowSeconds = now.AsSeconds()
+    for each item in data.Items
+        channelId = item.LookupCI("ChannelId") ?? ""
+        if channelId <> "" and not seen.DoesExist(channelId)
+            seen[channelId] = true
+            start = CreateObject("roDateTime")
+            start.FromISO8601String(item.LookupCI("StartDate") ?? "")
+            if start.AsSeconds() <= nowSeconds then onNow.push(item) else soon.push(item)
+        end if
+    end for
+
+    if onNow.count() >= 2 and inArray(m.global.stingrayFeatures ?? [], "multiview-live")
+        games = []
+        for each item in onNow
+            if games.count() < 4 then games.push({ id: item.LookupCI("ChannelId"), title: item.LookupCI("ChannelName") ?? item.LookupCI("Name") ?? "" })
+        end for
+        tile = CreateObject("roSGNode", "HomeData")
+        tile.json = { id: "stingray-games", name: Substitute(tr("Watch {0} at once"), games.count().toStr()), Type: "StingrayMultiview" }
+        tile.type = "StingrayMultiview"
+        tile.name = tile.json.name
+        tile.addField("stingrayMultiview", "assocarray", false)
+        tile.stingrayMultiview = { channels: games, layout: games.count() > 2 ? "quad" : "sbs", audio: 0 }
+        tile.addField("FHDItemWidth", "float", false)
+        tile.FHDItemWidth = 300
+        results.push(tile)
+    end if
+    for each item in onNow
+        results.push(programHomeData(item))
+    end for
+    for each item in soon
+        results.push(programHomeData(item))
+    end for
+    return results
+end function
+
+' Stingray: saved Multiview line-ups (Stingray Server), one tile each
+function loadPresets() as object
+    results = []
+    presets = getJson(APIRequest("/Stingray/Multiview/Presets"))
+    if type(presets) <> "roArray" then return results
+    for each preset in presets
+        channels = []
+        names = []
+        for each channel in preset.LookupCI("Channels") ?? []
+            channels.push({ id: channel.LookupCI("Id"), title: channel.LookupCI("Title") ?? "" })
+            names.push(channel.LookupCI("Title") ?? "")
+        end for
+        tile = CreateObject("roSGNode", "HomeData")
+        tile.json = { id: "stingray-preset-" + (preset.LookupCI("Id") ?? ""), name: preset.LookupCI("Name") ?? "", Type: "StingrayMultiview", StingrayDetail: names.join(" · ") }
+        tile.type = "StingrayMultiview"
+        tile.name = tile.json.name
+        tile.addField("stingrayMultiview", "assocarray", false)
+        tile.stingrayMultiview = { channels: channels, layout: preset.LookupCI("Layout") ?? "sbs", audio: preset.LookupCI("Audio") ?? 0 }
+        results.push(tile)
+    end for
+    return results
+end function
+
 ' Stingray: channels already open on the server (Stingray Server's shared channels), as "On Now" tiles.
 ' Joining one starts at once and uses no new stream. Without the plugin there is nothing to show.
 function loadTunedIn() as object
@@ -1028,6 +1113,16 @@ sub loadItems()
 
     if isStringEqual(m.top.itemsToLoad, "onThisDay")
         m.top.content = loadOnThisDay()
+        return
+    end if
+
+    if isStringEqual(m.top.itemsToLoad, "gameDay")
+        m.top.content = loadGameDay()
+        return
+    end if
+
+    if isStringEqual(m.top.itemsToLoad, "presets")
+        m.top.content = loadPresets()
         return
     end if
 
