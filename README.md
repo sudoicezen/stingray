@@ -31,10 +31,17 @@ All of it is set under **Settings > Stingray**.
 - gives Stingray the album links, and a browsing API;
 - runs Multiview (ffmpeg on the server combines two live channels into one HLS stream).
 
-Build and test it with `server/build.sh` (needs Docker). Copy `server/artifacts/ImmichSync` into
-Jellyfin's `plugins` folder and restart Jellyfin.
+Install it from the Releases page (see [docs/INSTALL.md](docs/INSTALL.md)), or build and test it with
+`server/build.sh` (needs Docker), copy `server/artifacts/ImmichSync` into Jellyfin's `plugins` folder
+and restart Jellyfin.
 
-## Building and installing the app
+## Installing
+
+The easiest way: download `stingray.zip` from the
+[Releases page](https://github.com/sudoicezen/stingray/releases) and follow
+[docs/INSTALL.md](docs/INSTALL.md), which needs only a web browser.
+
+## Building and installing with the scripts
 
 Stingray is installed by sideloading, which needs a Roku in
 [developer mode](https://developer.roku.com/docs/developer-program/getting-started/developer-setup.md).

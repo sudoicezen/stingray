@@ -1,0 +1,61 @@
+# Installing Stingray by hand
+
+You can install Stingray without the scripts, with only a web browser. You need:
+
+- a Roku on the same network as your computer;
+- a Jellyfin server the Roku can reach;
+- `stingray.zip` from the [Releases page](https://github.com/sudoicezen/stingray/releases)
+  (or build it yourself, see the README).
+
+## 1. Turn on developer mode on the Roku
+
+Roku only installs apps from outside its store in developer mode. You do this once per Roku.
+
+1. With the Roku remote, press **Home** three times, **Up** twice, then **Right, Left, Right, Left, Right**.
+2. The Developer Settings screen opens. Note the address it shows (for example `http://192.168.1.50`).
+3. Choose **Enable installer and restart**, accept the developer agreement, and set a password.
+   The user name is always `rokudev`.
+4. The Roku restarts.
+
+If you have lost the address: **Settings > Network > About** shows the Roku's IP address.
+
+## 2. Upload the app
+
+1. On a computer on the same network, open the Roku's address in a web browser, for example
+   `http://192.168.1.50`.
+2. Sign in with user name `rokudev` and the password you set.
+3. On the **Development Application Installer** page, click **Upload**, pick `stingray.zip`,
+   then click **Install with zip**.
+4. When the page says the install worked, Stingray opens on the TV.
+
+Stingray now appears in the Roku's app list with its blue stingray logo, next to the official
+Jellyfin app (which it does not replace).
+
+## 3. Sign in
+
+1. Stingray asks for your server. Pick it from the list, or type its address, for example
+   `192.168.1.10:8096` or `https://jellyfin.example.com`.
+2. Sign in with your user name and password, or choose **Quick Connect** and approve the code
+   from Jellyfin in a browser (your profile picture > Quick Connect).
+
+## Updating and removing
+
+- **Update:** upload the newer `stingray.zip` the same way; the button now reads **Replace with zip**.
+  Your sign-in and settings are kept.
+- **Remove:** on the installer page click **Delete**, or remove it from the Roku's app list.
+- A Roku holds **one** developer app at a time: installing another one replaces Stingray.
+- Developer apps don't update themselves. Turning developer mode off removes Stingray.
+
+## Optional: the server plugin
+
+The Photos section and Multiview need the "Immich Sync" plugin on your Jellyfin server (Jellyfin 12.4).
+The rest of Stingray works without it.
+
+1. Download `ImmichSync.zip` from the Releases page and unzip it.
+2. Put `Jellyfin.Plugin.ImmichSync.dll` in a folder `plugins/ImmichSync` inside Jellyfin's config folder
+   (for Docker, the folder you mounted as `/config`). Create the folder if needed.
+3. Restart Jellyfin.
+4. In Jellyfin go to **Dashboard > Plugins > Immich Sync** and paste one or more Immich album share links.
+   Photos then shows those albums in Stingray. Only Jellyfin administrators can see them for now.
+
+Multiview needs Live TV set up in Jellyfin; it uses ffmpeg on the server to combine two channels.
