@@ -7,6 +7,9 @@
       translation="[820, 0]"
       maskSize="[1220,700]" />
 
+    <!-- Stingray: panel behind the Kodi-style List view -->
+    <Rectangle id="kodiListPanel" visible="false" color="0x1A1E26FF" opacity="0.9" translation="[80, 0]" width="840" height="1080" />
+
     <LibraryItemGrid
       id="itemGrid"
       itemComponentName="GridItemSmall"

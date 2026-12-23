@@ -1,0 +1,19 @@
+import "pkg:/source/api/Image.bs"
+import "pkg:/source/utils/misc.bs"
+
+' Stingray: Kodi-style fanart behind a details screen, darkened so text stays readable.
+' Seasons and episodes use their series' fanart. Hidden while a video plays behind the menus.
+sub stingrayShowFanart(screen as object, item as object)
+    fanart = screen.findNode("stingrayFanart")
+    if not isValid(fanart)
+        fanart = CreateObject("roSGNode", "Poster")
+        fanart.id = "stingrayFanart"
+        fanart.width = 1920
+        fanart.height = 1080
+        fanart.loadDisplayMode = "scaleToZoom"
+        fanart.opacity = 0.3
+        screen.insertChild(fanart, 0)
+    end if
+    fanart.uri = ItemImageURL(item, "Backdrop", { maxWidth: 1920, maxHeight: 1080 })
+    fanart.visible = not screen.getScene().backgroundVideoActive
+end sub

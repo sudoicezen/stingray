@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Stingray: one thumbnail in the Immich grid; videos get a play mark -->
+<component name="ImmichItem" extends="Group">
+  <children>
+    <Rectangle id="frame" color="0x000000FF" />
+    <Poster id="thumb" loadDisplayMode="scaleToZoom" />
+    <Rectangle id="badge" color="0x000000AA" width="56" height="56" visible="false">
+      <Poster id="badgeIcon" uri="pkg:/images/icons/36px/play.png" width="36" height="36" translation="[10, 10]" />
+    </Rectangle>
+  </children>
+  <interface>
+    <field id="width" type="float" onChange="layout" />
+    <field id="height" type="float" onChange="layout" />
+    <field id="itemContent" type="node" onChange="itemContentChanged" />
+    <field id="focusPercent" type="float" onChange="focusChanged" />
+    <field id="gridHasFocus" type="boolean" onChange="focusChanged" />
+  </interface>
+</component>

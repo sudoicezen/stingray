@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Stingray: full-screen Immich photo and video viewer. Left/Right: previous/next.
+     Play: slideshow (photos) or play/pause (videos). Back: return to the grid. -->
+<component name="ImmichViewer" extends="JFScreen">
+  <children>
+    <Rectangle width="1920" height="1080" color="0x000000FF" />
+    <Poster id="photo" width="1920" height="1080" loadDisplayMode="scaleToFit" loadWidth="1920" loadHeight="1080" />
+    <Video id="video" width="1920" height="1080" visible="false" enableUI="false" />
+    <Rectangle id="infoBar" color="0x000000AA" width="1920" height="90" translation="[0, 990]">
+      <Label id="info" translation="[60, 0]" width="1800" height="90" vertAlign="center" font="font:SmallSystemFont" color="0xFFFFFFFF" />
+    </Rectangle>
+    <Timer id="slideshowTimer" duration="5" repeat="true" />
+    <Timer id="infoTimer" duration="4" repeat="false" />
+  </children>
+  <interface>
+    <field id="items" type="array" />
+    <field id="index" type="integer" value="-1" alwaysNotify="true" />
+  </interface>
+</component>

@@ -1,0 +1,100 @@
+import "pkg:/source/enums/KeyCode.bs"
+import "pkg:/source/utils/misc.bs"
+
+sub init()
+    m.top.optionsAvailable = false
+    m.top.overhangVisible = false
+    m.video = m.top.findNode("video")
+    m.banner = m.top.findNode("banner")
+    m.bannerText = m.top.findNode("bannerText")
+    m.bannerTimer = m.top.findNode("bannerTimer")
+    m.bannerTimer.observeField("fire", "hideBanner")
+    m.layout = "sbs"
+    m.audio = "main"
+    m.sessionId = ""
+    m.task = CreateObject("roSGNode", "MultiviewTask")
+    m.task.observeField("result", "onStarted")
+    m.top.observeField("secondChannel", "start")
+    m.top.setFocus(true)
+end sub
+
+function channelName(channel) as string
+    return channel.LookupCI("title") ?? chainLookupReturn(channel, "json.Name", "")
+end function
+
+sub start()
+    if not isValid(m.top.mainChannel) or not isValid(m.top.secondChannel) then return
+    showBanner(tr("Starting Multiview") + ": " + channelName(m.top.mainChannel) + " + " + channelName(m.top.secondChannel) + "...", false)
+    m.video.control = "stop"
+    m.task.control = "STOP"
+    m.task.stopId = m.sessionId
+    m.task.mainChannel = m.top.mainChannel.id
+    m.task.secondChannel = m.top.secondChannel.id
+    m.task.layout = m.layout
+    m.task.audio = m.audio
+    m.task.control = "RUN"
+end sub
+
+sub onStarted()
+    result = m.task.result
+    if isValidAndNotEmpty(result.LookupCI("error"))
+        showBanner(result.error + "  " + tr("Press Back to return."), false)
+        return
+    end if
+    m.sessionId = result.id
+    content = CreateObject("roSGNode", "ContentNode")
+    content.url = result.url
+    content.streamFormat = "hls"
+    content.live = true
+    m.video.content = content
+    m.video.control = "play"
+
+    layoutName = m.layout = "sbs" ? tr("Side by side") : tr("Picture in picture")
+    soundFrom = m.audio = "main" ? channelName(m.top.mainChannel) : channelName(m.top.secondChannel)
+    showBanner(`${layoutName}   •   ${tr("Sound")}: ${soundFrom}   •   OK: ${tr("layout")}   Play: ${tr("swap sound")}   Back: ${tr("exit")}`, true)
+end sub
+
+sub showBanner(text as string, autoHide as boolean)
+    m.bannerText.text = text
+    m.banner.visible = true
+    if autoHide then m.bannerTimer.control = "start"
+end sub
+
+sub hideBanner()
+    m.banner.visible = false
+end sub
+
+sub OnScreenHidden()
+    m.video.control = "stop"
+    ' Tell the server to stop combining (it also stops by itself when nobody asks for the stream)
+    if m.sessionId <> ""
+        stopper = CreateObject("roSGNode", "MultiviewTask")
+        stopper.stopId = m.sessionId
+        stopper.control = "RUN"
+        m.stopper = stopper
+        m.sessionId = ""
+    end if
+end sub
+
+function onKeyEvent(key as string, press as boolean) as boolean
+    if not press then return false
+    if key = KeyCode.OK
+        m.layout = m.layout = "sbs" ? "pip" : "sbs"
+        start()
+        return true
+    end if
+    if key = KeyCode.PLAY
+        m.audio = m.audio = "main" ? "second" : "main"
+        start()
+        return true
+    end if
+    if key = KeyCode.UP or key = KeyCode.DOWN
+        m.banner.visible = not m.banner.visible
+        return true
+    end if
+    if key = KeyCode.BACK
+        m.global.sceneManager.callFunc("popScene")
+        return true
+    end if
+    return false
+end function

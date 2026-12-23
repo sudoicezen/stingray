@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Stingray: Immich albums, Kodi style. Albums on the left, the album's photos and videos on the right. -->
+<component name="ImmichScreen" extends="JFScreen">
+  <children>
+    <Rectangle id="background" width="1920" height="1080" color="0x000000FF" />
+    <Rectangle id="panel" width="460" height="1080" color="0x101318FF" />
+    <Label id="heading" text="Photos" font="font:MediumBoldSystemFont" translation="[50, 60]" />
+    <LabelList
+      id="albumList"
+      translation="[30, 160]"
+      itemSize="[400, 64]"
+      itemSpacing="[0, 4]"
+      numRows="13"
+      font="font:SmallSystemFont"
+      focusedFont="font:SmallBoldSystemFont"
+      vertFocusAnimationStyle="floatingFocus"
+      focusBitmapUri="pkg:/images/white.9.png" />
+    <Label id="albumTitle" translation="[500, 50]" width="1360" font="font:MediumBoldSystemFont" />
+    <Label id="itemInfo" translation="[500, 105]" width="1360" font="font:SmallSystemFont" />
+    <MarkupGrid
+      id="grid"
+      translation="[500, 170]"
+      itemComponentName="ImmichItem"
+      numColumns="5"
+      numRows="4"
+      itemSize="[260, 200]"
+      itemSpacing="[12, 12]"
+      vertFocusAnimationStyle="floatingFocus"
+      focusBitmapUri="pkg:/images/white.9.png"
+      drawFocusFeedbackOnTop="false" />
+    <Label id="message" translation="[500, 480]" width="1300" wrap="true" font="font:MediumSystemFont" text="Loading albums from Immich..." />
+  </children>
+  <interface>
+    <field id="albums" type="array" />
+  </interface>
+</component>

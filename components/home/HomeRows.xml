@@ -3,6 +3,12 @@
   <interface>
     <field id="selectedItem" type="node" alwaysNotify="true" />
     <field id="quickPlayNode" type="node" />
+    <!-- Stingray: the libraries go to the side menu instead of a row of tiles -->
+    <field id="libraries" type="nodearray" />
+    <!-- Stingray: set when this hidden list gets a key press, so Home can move focus to the menu -->
+    <field id="redirectFocus" type="boolean" alwaysNotify="true" />
+    <!-- the key that arrived while this hidden list had focus, so Home can still act on it -->
+    <field id="redirectKey" type="string" alwaysNotify="true" />
     <function name="updateHomeRows" />
     <function name="isFocusOnFavoriteRow" />
     <function name="reloadFavorites" />

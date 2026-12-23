@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Stingray: loads Immich albums straight from Immich, using the share links saved in the
+     Immich Sync plugin's settings (readable by Jellyfin admins) -->
+<component name="ImmichTask" extends="Task">
+  <interface>
+    <field id="albums" type="array" />
+    <field id="error" type="string" />
+  </interface>
+</component>

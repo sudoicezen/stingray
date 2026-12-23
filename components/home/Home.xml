@@ -1,9 +1,67 @@
 <?xml version="1.0" encoding="utf-8"?>
 <component name="Home" extends="JFScreen">
   <children>
-    <Poster id="backdrop" loadDisplayMode="scaleToZoom" width="1920" height="1200" />
+    <!-- Stingray: Kodi-style home. Artwork of the highlighted item fills the screen, menu on the left. -->
+    <Poster id="backdrop" loadDisplayMode="scaleToZoom" width="1920" height="1080" />
+    <Rectangle id="dim" color="0x000000" opacity="0.6" width="1920" height="1080" />
+    <!-- Stingray: panel behind the horizontal menu (drawn under the title and clock) -->
+    <Rectangle id="menuBar" visible="false" color="0x05080FFF" opacity="0.85" width="1920" height="110" />
+    <Rectangle id="sidePanel" color="0x05080F" opacity="0.85" width="400" height="1080" />
+    <Text id="brand" text="Stingray" font="font:MediumBoldSystemFont" color="0x4FC3F7FF" translation="[50, 60]" />
+    <Clock id="kodiClock" translation="[1640, 40]" />
+    <LabelList
+      id="kodiMenu"
+      translation="[30, 170]"
+      itemSize="[340, 56]"
+      itemSpacing="[0, 4]"
+      numRows="14"
+      font="font:SmallSystemFont"
+      focusedFont="font:SmallBoldSystemFont"
+      vertFocusAnimationStyle="floatingFocus"
+      focusBitmapUri="pkg:/images/white.9.png"
+      color="0xDDDDDDFF"
+      focusedColor="0xFFFFFFFF">
+      <ContentNode role="content" />
+    </LabelList>
+    <!-- Stingray: horizontal menu used by the Arctic, Aeon Nox and Bingie layouts -->
+    <RowList
+      id="kodiMenuBar"
+      visible="false"
+      itemComponentName="KodiMenuItem"
+      numRows="1"
+      itemSize="[1760, 64]"
+      rowItemSize="[[220, 64]]"
+      rowItemSpacing="[[10, 0]]"
+      showRowLabel="[false]"
+      rowFocusAnimationStyle="floatingFocus"
+      drawFocusFeedbackOnTop="false"
+      focusBitmapUri="pkg:/images/white.9.png" />
 
-    <LayoutGroup id="buttons" translation="[100, 100]" layoutDirection="horiz" horizAlignment="left" itemSpacings="[25]">
+    <!-- Stingray: Bingie-style spotlight for the highlighted item -->
+    <Group id="hero" visible="false" translation="[100, 110]">
+      <Poster id="heroLogo" width="620" height="200" loadDisplayMode="scaleToFit" loadWidth="620" loadHeight="200" />
+      <Label id="heroTitle" width="1100" height="200" vertAlign="bottom" font="font:LargeBoldSystemFont" wrap="true" maxLines="2" />
+      <Label id="heroInfo" translation="[0, 220]" width="1100" font="font:SmallSystemFont" />
+      <Label id="heroOverview" translation="[0, 270]" width="1000" font="font:SmallSystemFont" wrap="true" maxLines="4" lineSpacing="6" />
+    </Group>
+
+    <!-- Stingray: rows for whatever is highlighted in the menu (HomeRows still loads the data, hidden) -->
+    <RowList
+      id="focusRows"
+      translation="[440, 150]"
+      itemComponentName="HomeItem"
+      itemSize="[1480, 330]"
+      itemSpacing="[0, 105]"
+      rowItemSpacing="[[20, 0]]"
+      numRows="2"
+      showRowLabel="true"
+      showRowCounter="[true]"
+      rowLabelOffset="[[0, 20]]"
+      vertFocusAnimationStyle="fixedFocus"
+      rowFocusAnimationStyle="floatingFocus" />
+    <Text id="emptyText" font="font:MediumSystemFont" color="0xBBBBBBFF" translation="[440, 480]" width="1400" visible="false" />
+
+    <LayoutGroup id="buttons" visible="false" translation="[100, 100]" layoutDirection="horiz" horizAlignment="left" itemSpacings="[25]">
       <TextButton
         id="searchButton"
         iconSide="left"
@@ -30,11 +88,12 @@
       id="homeRows"
       showRowLabel="true"
       vertFocusAnimationStyle="fixedFocus"
-      rowFocusAnimationStyle="fixedFocusWrap"
+      rowFocusAnimationStyle="floatingFocus"
       itemComponentName="HomeItem"
       numRows="2"
       rowLabelOffset="[[0,20]]" />
     <OptionsSlider id="options" />
+    <Timer id="focusSettleTimer" duration="0.8" repeat="false" />
 
     <Animation id="toggleButtonsAnimation" duration=".7" repeat="false" easeFunction="linear">
       <FloatFieldInterpolator id="buttonsFade" key="[0.0, .6]" keyValue="[1.00, 0.00]" fieldToInterp="buttons.opacity" />

@@ -17,6 +17,10 @@
     <field id="showID" type="string" />
     <field id="lastFocus" type="node" />
     <field id="returnOnStop" type="boolean" value="false" />
+    <!-- Stingray: true while the video plays behind the menus -->
+    <field id="isBackground" type="boolean" value="false" onChange="onIsBackgroundChanged" />
+    <!-- Stingray: set when something new is about to play in place of this background video -->
+    <field id="isBeingReplaced" type="boolean" value="false" />
 
     <field id="transcodeParams" type="assocarray" />
     <field id="transcodeAvailable" type="boolean" value="false" />

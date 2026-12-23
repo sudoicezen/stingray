@@ -2,6 +2,9 @@
 <component name="BaseScene" extends="Scene">
   <children>
     <Poster id="imageBackground" uri="" opacity=".2" width="1920" height="1080" />
+    <!-- Stingray: a video playing behind the menus lives here, under a dimmer -->
+    <Group id="bgVideoLayer" />
+    <Rectangle id="bgVideoDim" color="0x000000" opacity="0.55" width="1920" height="1080" visible="false" />
     <Group id="content" />
     <JFOverhang id="overhang" />
     <AudioMiniPlayer id="audioMiniPlayer" translation="[0, 935]" />
@@ -12,6 +15,7 @@
     <field id="disableRemote" type="boolean" value="false" onchange="disableRemoteChanged" />
     <field id="isLoading" type="boolean" value="false" onchange="isLoadingChanged" />
     <field id="exit" type="boolean" alwaysNotify="true" />
+    <field id="backgroundVideoActive" type="boolean" value="false" />
     <field id="jumpTo" type="assocarray" alwaysNotify="true" onChange="onJumpToChange" />
   </interface>
 </component>

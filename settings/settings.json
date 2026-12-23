@@ -1,5 +1,76 @@
 [
   {
+    "title": "Stingray",
+    "description": "Stingray's look and layout.",
+    "children": [
+      {
+        "title": "Home Layout",
+        "description": "How the home screen is arranged, after popular Kodi skins. Estuary: menu down the left. Arctic: menu bar across the top. Aeon Nox: menu band across the lower screen over the artwork. Bingie: Netflix-style spotlight at the top with rows below.",
+        "settingName": "stingray.layout",
+        "type": "radio",
+        "default": "estuary",
+        "options": [
+          {
+            "title": "Estuary",
+            "id": "estuary"
+          },
+          {
+            "title": "Arctic",
+            "id": "horizon"
+          },
+          {
+            "title": "Aeon Nox",
+            "id": "nox"
+          },
+          {
+            "title": "Bingie",
+            "id": "bingie"
+          }
+        ]
+      },
+      {
+        "title": "Theme",
+        "description": "Colours for the whole app. Picking a theme replaces any colours set under User Interface > Colors.",
+        "settingName": "stingray.theme",
+        "type": "radio",
+        "default": "estuary",
+        "options": [
+          {
+            "title": "Estuary (Kodi)",
+            "id": "estuary"
+          },
+          {
+            "title": "Ocean",
+            "id": "ocean"
+          },
+          {
+            "title": "Ember",
+            "id": "ember"
+          },
+          {
+            "title": "Forest",
+            "id": "forest"
+          },
+          {
+            "title": "Jellyfin Classic",
+            "id": "classic"
+          },
+          {
+            "title": "Custom (pick a highlight colour)",
+            "id": "custom"
+          }
+        ]
+      },
+      {
+        "title": "Custom Theme Colour",
+        "description": "The highlight colour of the Custom theme. Pick Custom under Theme to use it.",
+        "settingName": "stingray.customAccent",
+        "type": "colorgrid",
+        "default": "#12A6DC"
+      }
+    ]
+  },
+  {
     "title": "Global",
     "description": "Global settings that affect everyone that uses this Roku device.",
     "children": [

@@ -1,0 +1,46 @@
+import "pkg:/source/api/baserequest.bs"
+import "pkg:/source/utils/misc.bs"
+
+sub init()
+    m.top.functionName = "runMultiview"
+end sub
+
+sub runMultiview()
+    ' Stop an earlier combined stream first (also used on its own when leaving Multiview)
+    if isValidAndNotEmpty(m.top.stopId)
+        req = APIRequest(`/ImmichSync/Multiview/${m.top.stopId}`)
+        if isValid(req) then deleteVoid(req)
+        m.top.stopId = ""
+    end if
+    if not isValidAndNotEmpty(m.top.mainChannel) then return
+
+    req = APIRequest("/ImmichSync/Multiview", {
+        main: m.top.mainChannel,
+        second: m.top.secondChannel,
+        layout: m.top.layout,
+        audio: m.top.audio
+    })
+    if not isValid(req)
+        m.top.result = { error: "No server connection." }
+        return
+    end if
+    ' Starting takes a few seconds: the server waits for the first pieces of the combined stream
+    req.SetMessagePort(CreateObject("roMessagePort"))
+    req.AddHeader("Content-Type", "application/json")
+    req.RetainBodyOnError(true)
+    req.AsyncPostFromString("")
+    msg = wait(45000, req.GetMessagePort())
+    if type(msg) <> "roUrlEvent"
+        m.top.result = { error: "The server did not answer in time." }
+        return
+    end if
+    code = msg.GetResponseCode()
+    body = ParseJson(msg.GetString()) ?? {}
+    if code = 404
+        m.top.result = { error: "Multiview needs version 0.3 of the Immich Sync plugin on the Jellyfin server." }
+    else if code < 200 or code >= 300
+        m.top.result = { error: body.LookupCI("Error") ?? `The server answered with error ${code}.` }
+    else
+        m.top.result = { id: body.LookupCI("Id"), url: get_url() + body.LookupCI("Url") }
+    end if
+end sub

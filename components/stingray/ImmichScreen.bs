@@ -1,0 +1,134 @@
+import "pkg:/source/enums/KeyCode.bs"
+import "pkg:/source/utils/misc.bs"
+import "pkg:/source/utils/stingrayTheme.bs"
+
+sub init()
+    m.top.optionsAvailable = false
+    m.top.overhangVisible = false
+    m.albumList = m.top.findNode("albumList")
+    m.grid = m.top.findNode("grid")
+    m.message = m.top.findNode("message")
+    m.albumTitle = m.top.findNode("albumTitle")
+    m.itemInfo = m.top.findNode("itemInfo")
+
+    t = stingrayTheme()
+    m.top.findNode("background").color = stingrayColor(t.background)
+    m.top.findNode("panel").color = stingrayColor(t.panel)
+    m.top.findNode("heading").color = stingrayColor(t.accent)
+    m.albumList.focusBitmapBlendColor = stingrayColor(t.accent)
+    m.albumList.color = stingrayColor(t.subText)
+    m.albumList.focusedColor = stingrayColor(t.text)
+    m.grid.focusBitmapBlendColor = stingrayColor(t.accent)
+    m.albumTitle.color = stingrayColor(t.text)
+    m.itemInfo.color = stingrayColor(t.subText)
+    m.message.color = stingrayColor(t.subText)
+
+    m.albumList.observeField("itemFocused", "onAlbumFocused")
+    m.albumList.observeField("itemSelected", "focusGrid")
+    m.grid.observeField("itemFocused", "onItemFocused")
+    m.grid.observeField("itemSelected", "onItemSelected")
+
+    m.task = CreateObject("roSGNode", "ImmichTask")
+    m.task.observeField("albums", "onAlbumsLoaded")
+    m.task.control = "RUN"
+    m.top.setFocus(true)
+end sub
+
+sub onAlbumsLoaded()
+    albums = m.task.albums
+    m.top.albums = albums
+    if not isValidAndNotEmpty(albums)
+        m.message.text = m.task.error
+        return
+    end if
+    m.message.visible = false
+
+    content = CreateObject("roSGNode", "ContentNode")
+    for each album in albums
+        entry = content.createChild("ContentNode")
+        entry.title = album.name
+    end for
+    m.albumList.content = content
+    m.albumList.setFocus(true)
+    onAlbumFocused()
+end sub
+
+sub onAlbumFocused()
+    albums = m.top.albums
+    if not isValidAndNotEmpty(albums) then return
+    album = albums[m.albumList.itemFocused]
+    if not isValid(album) then return
+    m.currentAlbum = album
+
+    content = CreateObject("roSGNode", "ContentNode")
+    for each item in album.items
+        node = content.createChild("ContentNode")
+        node.HDPosterUrl = item.thumb
+        node.addFields({ immichType: item.type })
+    end for
+    m.grid.content = content
+
+    photos = 0
+    for each item in album.items
+        if item.type = "IMAGE" then photos++
+    end for
+    m.albumTitle.text = album.name
+    m.itemInfo.text = `${photos} ${tr("photos")}  •  ${album.items.count() - photos} ${tr("videos")}`
+end sub
+
+sub onItemFocused()
+    if not isValid(m.currentAlbum) then return
+    item = m.currentAlbum.items[m.grid.itemFocused]
+    if not isValid(item) then return
+    m.itemInfo.text = formatImmichDate(item.date) + iifText(item.type = "VIDEO", "   •   " + tr("Video"), "")
+end sub
+
+sub focusGrid()
+    if isValid(m.grid.content) and m.grid.content.getChildCount() > 0
+        m.grid.setFocus(true)
+        onItemFocused()
+    end if
+end sub
+
+sub onItemSelected()
+    viewer = CreateObject("roSGNode", "ImmichViewer")
+    viewer.items = m.currentAlbum.items
+    viewer.index = m.grid.itemSelected
+    viewer.observeField("index", "onViewerMoved")
+    m.global.sceneManager.callFunc("pushScene", viewer)
+end sub
+
+' Keep the grid on whatever the viewer shows, so Back returns to it
+sub onViewerMoved(msg)
+    m.grid.jumpToItem = msg.getData()
+end sub
+
+function iifText(condition as boolean, yes as string, no as string) as string
+    if condition then return yes
+    return no
+end function
+
+' "2024-05-06T07:08:09" -> "6 May 2024, 07:08"
+function formatImmichDate(text as string) as string
+    if Len(text) < 16 then return text
+    months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+    month = Val(Mid(text, 6, 2))
+    if month < 1 or month > 12 then return text
+    return `${Val(Mid(text, 9, 2))} ${months[month - 1]} ${Left(text, 4)}, ${Mid(text, 12, 5)}`
+end function
+
+function onKeyEvent(key as string, press as boolean) as boolean
+    if not press then return false
+    if key = KeyCode.RIGHT and m.albumList.hasFocus()
+        focusGrid()
+        return true
+    end if
+    ' Left from the first column, or Back, goes from the grid to the album list
+    if m.grid.isInFocusChain() and isValid(m.albumList.content)
+        if key = KeyCode.BACK or (key = KeyCode.LEFT and m.grid.itemFocused mod m.grid.numColumns = 0)
+            m.albumList.setFocus(true)
+            return true
+        end if
+    end if
+    return false
+end function

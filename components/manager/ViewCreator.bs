@@ -13,6 +13,7 @@ const STILL_WATCHING_POPUP_TIMER_SECONDS = 60
 
 ' Play Audio
 sub CreateAudioPlayerView(showAudioPlayerView = false as boolean)
+    m.global.sceneManager.callFunc("stopBackgroundVideo")
     currentItem = m.global.queueManager.callFunc("getCurrentItem")
     if not isValid(currentItem)
         stopLoadingSpinner()
@@ -56,6 +57,7 @@ end sub
 
 ' Play Video
 sub CreateVideoPlayerView()
+    m.global.sceneManager.callFunc("stopBackgroundVideo")
     m.playbackData = {}
     m.selectedSubtitle = {}
 
@@ -100,6 +102,12 @@ sub CreateVideoPlayerView()
     m.getPlaybackInfoTask.observeField("data", "onPlaybackInfoLoaded")
 
     m.global.sceneManager.callFunc("pushScene", m.view)
+
+    ' The previous item finished behind the menus: keep the next one there too
+    if m.startNextInBackground = true
+        m.startNextInBackground = false
+        m.global.sceneManager.callFunc("backgroundVideo")
+    end if
 end sub
 
 ' -----------------
@@ -367,6 +375,30 @@ end sub
 sub onStateChange()
     ' Ignore errors, they are handled inside VideoPlayerView.bs
     if m.view.errorCode <> 0
+        return
+    end if
+
+    ' Stingray: a video playing behind the menus that ends or stops is simply removed
+    if m.view.isBackground
+        ' Being replaced by something new: the queue already holds the new item, leave it alone
+        if m.view.isBeingReplaced then return
+
+        ' Finished behind the menus with more in the queue (next episode): play it, still behind the menus
+        if LCase(m.view.state) = "finished" and m.global.queueManager.callFunc("getPosition") < m.global.queueManager.callFunc("getCount") - 1
+            m.startNextInBackground = true
+            m.global.queueManager.callFunc("moveForward")
+            m.global.queueManager.callFunc("playQueue")
+            return
+        end if
+
+        if inArray(["finished", "stopped"], LCase(m.view.state))
+            m.global.queueManager.callFunc("clear")
+            if isValid(m.voiceInputTask)
+                m.voiceInputTask.nowPlayingData = { title: string.EMPTY, contentType: string.EMPTY }
+                m.voiceInputTask.control = TaskControl.STOP
+            end if
+            m.global.sceneManager.callFunc("clearBackgroundVideo")
+        end if
         return
     end if
 

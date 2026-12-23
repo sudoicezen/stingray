@@ -812,6 +812,10 @@ sub onPlaybackErrorDialogClosed(msg)
     sourceNode.unobserveField("buttonSelected")
     sourceNode.unobserveField("wasClosed")
 
+    if m.top.isBackground
+        m.global.sceneManager.callFunc("clearBackgroundVideo")
+        return
+    end if
     m.global.sceneManager.callFunc("popScene")
 end sub
 
@@ -1396,6 +1400,8 @@ end sub
 
 ' When Video Player state changes
 sub onPositionChanged()
+    ' Stingray: extras that appear later (Skip Intro, Next Up) stay hidden behind the menus
+    if m.top.isBackground then hideExtrasInBackground()
     if not m.playbackTestComplete
         if m.attemptDirectPlaySetting
             if not m.isTranscoded
@@ -2201,6 +2207,12 @@ function onKeyEvent(key as string, press as boolean) as boolean
 
     ' Handle remaining keypresses for when we are not currently seeking.
     if not m.osd.isSeeking
+        ' Stingray: Up on a live channel opens the guide over the bottom of the picture
+        if key = KeyCode.UP and isLiveTvPlaying()
+            showGuideOverlay()
+            return true
+        end if
+
         if key = KeyCode.DOWN or key = KeyCode.UP
             if not m.LoadMetaDataTask.isIntro
                 ' Don't allow user to open menu prior to video loading
@@ -2257,7 +2269,8 @@ function onKeyEvent(key as string, press as boolean) as boolean
     end if
 
     if key = KeyCode.BACK and m.osd.visible
-        handleHideAction(true)
+        ' Stingray: closing the controls leaves a paused video paused, so a second Back can stop it
+        handleHideAction(false)
         return true
     end if
 
@@ -2268,6 +2281,13 @@ function onKeyEvent(key as string, press as boolean) as boolean
                 m.mediaSegmentDismissed[m.currentSegmentType] = true
             end if
             hideSegmentSkipButton()
+            return true
+        end if
+
+        ' Stingray: while playing, Back keeps the video going behind the menus. Paused + Back stops it.
+        ' Live streams re-buffer often, so buffering counts as playing here
+        if inArray(["playing", "buffering"], LCase(m.top.state)) and not m.LoadMetaDataTask.isIntro
+            m.global.sceneManager.callFunc("backgroundVideo")
             return true
         end if
 
@@ -2708,4 +2728,105 @@ sub onVoiceCommand()
         skipCurrentSegment()
         return
     end if
+end sub
+
+' ---- Stingray: TV guide over the bottom of a live channel ----
+
+function isLiveTvPlaying() as boolean
+    currentItem = m.global.queueManager.callFunc("getCurrentItem")
+    ' Channels started from "On Now" are queued as programs (with the channel's id)
+    return inArray([ItemType.TVCHANNEL, ItemType.PROGRAM], LCase(chainLookupReturn(currentItem, "type", "")))
+end function
+
+sub showGuideOverlay()
+    if isValid(m.guideOverlay) then return
+    if m.osd.visible then handleHideAction(false)
+
+    m.guideOverlay = createObject("roSGNode", "Schedule")
+    m.guideOverlay.overlayMode = true
+    currentItem = m.global.queueManager.callFunc("getCurrentItem")
+    channelId = chainLookupReturn(currentItem, "json.ChannelId", "")
+    if not isValidAndNotEmpty(channelId) then channelId = chainLookupReturn(currentItem, "id", "")
+    m.guideOverlay.focusChannelId = channelId
+    m.guideOverlay.observeField("watchChannel", "onGuideChannelSelected")
+    m.guideOverlay.observeField("closeRequested", "hideGuideOverlay")
+    m.guideOverlay.observeField("multiviewChannel", "onMultiviewRequested")
+    m.top.appendChild(m.guideOverlay)
+    m.guideOverlay.lastFocus.setFocus(true)
+end sub
+
+sub hideGuideOverlay()
+    if not isValid(m.guideOverlay) then return
+    m.guideOverlay.unobserveField("watchChannel")
+    m.guideOverlay.unobserveField("closeRequested")
+    m.guideOverlay.unobserveField("multiviewChannel")
+    m.guideOverlay.callFunc("dispose")
+    m.top.removeChild(m.guideOverlay)
+    m.guideOverlay = invalid
+    m.top.setFocus(true)
+end sub
+
+sub onGuideChannelSelected()
+    if not isValid(m.guideOverlay) or not isValid(m.guideOverlay.watchChannel) then return
+    channel = m.guideOverlay.watchChannel.clone(false)
+    hideGuideOverlay()
+
+    ' Same channel: just close the guide
+    currentItem = m.global.queueManager.callFunc("getCurrentItem")
+    if isStringEqual(chainLookupReturn(currentItem, "id", ""), channel.id) then return
+
+    ' Stop this player and start the new channel (handled in MainEventHandlers)
+    m.top.getScene().jumpTo = { selectiontype: "playbackSelectedItem", selectedItem: channel }
+end sub
+
+' Stingray: behind the menus the player shows only the picture. Its own extras (buffering spinner,
+' title, controls) are hidden and come back as they were when it returns to full screen.
+sub onIsBackgroundChanged()
+    if m.top.isBackground
+        m.visibleBeforeBackground = []
+        hideExtrasInBackground()
+    else if isValid(m.visibleBeforeBackground)
+        for each child in m.visibleBeforeBackground
+            child.visible = true
+        end for
+        m.visibleBeforeBackground = invalid
+    end if
+end sub
+
+' Stingray: * in the guide overlay - stop this channel and watch it together with the chosen one
+sub onMultiviewRequested()
+    if not isValid(m.guideOverlay) or not isValid(m.guideOverlay.multiviewChannel) then return
+    second = m.guideOverlay.multiviewChannel.clone(false)
+    hideGuideOverlay()
+
+    currentItem = m.global.queueManager.callFunc("getCurrentItem")
+    main = CreateObject("roSGNode", "ContentNode")
+    mainId = chainLookupReturn(currentItem, "json.ChannelId", "")
+    if not isValidAndNotEmpty(mainId) then mainId = chainLookupReturn(currentItem, "id", "")
+    main.id = mainId
+    main.title = chainLookupReturn(currentItem, "json.ChannelName", chainLookupReturn(currentItem, "title", tr("Channel")))
+    if isStringEqual(main.id, second.id) then return
+
+    ' Stop this player the way Back does, then swap it for the Multiview screen
+    m.LoadMetaDataTask.unobserveField("content")
+    m.LoadMetaDataTask.control = TaskControl.STOP
+    m.global.queueManager.callFunc("clear")
+    m.top.control = VideoControl.STOP
+    m.global.sceneManager.callFunc("popScene")
+
+    screen = CreateObject("roSGNode", "MultiviewScreen")
+    screen.mainChannel = main
+    screen.secondChannel = second
+    m.global.sceneManager.callFunc("pushScene", screen)
+end sub
+
+sub hideExtrasInBackground()
+    if not isValid(m.visibleBeforeBackground) then m.visibleBeforeBackground = []
+    for each child in m.top.getChildren(-1, 0)
+        ' Only on-screen nodes have "visible" (the player also has Timers and Animations)
+        if child.isSubType("Group") and child.visible
+            m.visibleBeforeBackground.push(child)
+            child.visible = false
+        end if
+    end for
 end sub

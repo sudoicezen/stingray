@@ -207,7 +207,8 @@ sub registerOverhangData(group)
     end if
 
     if group.isSubType("Home")
-        m.overhang.isVisible = true
+        ' Stingray: the home screen draws its own clock and menu, so no top bar
+        m.overhang.visible = false
         return
     end if
 
@@ -605,3 +606,66 @@ end sub
 function isDialogOpen() as boolean
     return isValid(m.scene.dialog)
 end function
+
+' ---- Stingray: video that keeps playing behind the menus ----
+
+' Moves the playing video out of the screen stack into the background layer and shows the screen before it
+sub backgroundVideo()
+    video = m.groups.peek()
+    if not isValid(video) or not video.isSubType("VideoPlayerView") then return
+    if m.groups.count() < 2 then return
+
+    m.groups.pop()
+    video.isBackground = true
+    m.scene.findNode("bgVideoLayer").appendChild(video)
+    setBackgroundVideoActive(true)
+
+    group = m.groups.peek()
+    registerOverhangData(group)
+    group.visible = true
+    if m.content.getChildCount() > 0
+        m.content.replaceChild(group, 0)
+    else
+        m.content.appendChild(group)
+    end if
+
+    if group.isSubType("JFScreen")
+        group.callFunc("OnScreenShown")
+    else if isValid(group.lastFocus)
+        group.lastFocus.setFocus(true)
+    else
+        group.setFocus(true)
+    end if
+end sub
+
+' Brings the background video back to full screen on top of the current screen
+sub foregroundVideo()
+    video = m.scene.findNode("bgVideoLayer").getChild(0)
+    if not isValid(video) then return
+    video.isBackground = false
+    setBackgroundVideoActive(false)
+    pushScene(video)
+    video.setFocus(true)
+end sub
+
+' Stops the background video, e.g. because something else is about to play
+sub stopBackgroundVideo()
+    video = m.scene.findNode("bgVideoLayer").getChild(0)
+    if not isValid(video) then return
+    ' The queue already holds what plays next; the stopped video must not clear it
+    video.isBeingReplaced = true
+    video.control = "stop"
+    clearBackgroundVideo()
+end sub
+
+' Removes the background video (it has finished, stopped or failed)
+sub clearBackgroundVideo()
+    layer = m.scene.findNode("bgVideoLayer")
+    layer.removeChildrenIndex(layer.getChildCount(), 0)
+    setBackgroundVideoActive(false)
+end sub
+
+sub setBackgroundVideoActive(active as boolean)
+    m.scene.findNode("bgVideoDim").visible = active
+    m.scene.backgroundVideoActive = active
+end sub

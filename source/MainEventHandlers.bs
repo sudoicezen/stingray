@@ -302,6 +302,15 @@ sub openPlaybackSelectedItem(selectedItem as object)
     if not isValidAndNotEmpty(selectedItemType) then return
     selectedItemType = LCase(selectedItemType)
 
+    ' Stingray: switching channel from the guide overlay plays the new channel straight away
+    if isStringEqual(selectedItemType, ItemType.TVCHANNEL)
+        m.global.queueManager.callFunc("setForceTranscode", PlaybackMethod.PLAYNORMALLY)
+        m.global.queueManager.callFunc("clear")
+        m.global.queueManager.callFunc("push", selectedItem)
+        m.global.queueManager.callFunc("playQueue")
+        return
+    end if
+
     if inArray([ItemType.MOVIE, ItemType.EPISODE, ItemType.RECORDING], selectedItemType)
         CreateMovieDetailsGroup(selectedItem)
     else if isStringEqual(selectedItemType, ItemType.SERIES)
@@ -859,9 +868,24 @@ sub onSelectedItemEvent(msg)
             sceneNode = msg.getRoSGNode()
 
             if sceneNode.isSubType("VisualLibraryScene")
+                ' Hand the viewer a plain list of the loaded photos, as playing an album does,
+                ' starting at the selected one. Videos in the same grid are skipped.
+                photos = []
+                photoIndex = 0
+                gridContent = selectedItem.getParent()
+                if isValid(gridContent)
+                    for each gridItem in gridContent.getChildren(-1, 0)
+                        if isStringEqual(gridItem.type, ItemType.PHOTO)
+                            if isStringEqual(gridItem.id, selectedItem.id) then photoIndex = photos.count()
+                            photos.push({ id: gridItem.id })
+                        end if
+                    end for
+                end if
+                if photos.count() = 0 then photos.push({ id: selectedItem.id })
+
                 photoPlayer = CreateObject("roSgNode", "PhotoDetails")
-                photoPlayer.itemsNode = sceneNode.lastFocus
-                photoPlayer.itemIndex = sceneNode.lastFocus.itemFocused
+                photoPlayer.itemsArray = photos
+                photoPlayer.itemIndex = photoIndex
                 m.global.sceneManager.callfunc("pushScene", photoPlayer)
             end if
 
@@ -1525,6 +1549,9 @@ sub onStateEvent(msg)
     if not isChainValid(node, "state") then return
 
     if handlePendingPlaybackSelectedItemState(node) then return
+
+    ' Stingray: playback behind the menus is cleaned up by ViewCreator.onStateChange
+    if node.hasField("isBackground") and node.isBackground then return
 
     if isStringEqual(node.state, "finished")
         if isStringEqual(node.selectedItemType, ItemType.TVCHANNEL)

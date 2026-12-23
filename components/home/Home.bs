@@ -1,3 +1,4 @@
+import "pkg:/source/utils/stingrayTheme.bs"
 import "pkg:/source/api/baserequest.bs"
 import "pkg:/source/api/Image.bs"
 import "pkg:/source/enums/AnimationControl.bs"
@@ -35,6 +36,320 @@ sub init()
     m.buttonsMove = m.top.findNode("buttonsMove")
 
     setButtonColors()
+
+    ' Stingray: Kodi-style side menu and full-screen artwork
+    m.menu = m.top.findNode("kodiMenu")
+    m.menu.focusBitmapBlendColor = chainLookupReturn(m.global.session, "user.settings.colorCursor", ColorPalette.HIGHLIGHT)
+    m.menu.observeField("itemSelected", "onMenuSelected")
+    m.menu.observeField("itemFocused", "onMenuFocused")
+    m.backdrop = m.top.findNode("backdrop")
+    m.vMenu = m.menu
+    m.hMenu = m.top.findNode("kodiMenuBar")
+    m.hMenu.observeField("rowItemFocused", "onMenuFocused")
+    m.hMenu.observeField("rowItemSelected", "onMenuSelected")
+    m.layout = ""
+    m.menuBuilt = false
+    m.homeRows.observeField("libraries", "buildMenu")
+    ' HomeRows keeps loading every row; focusRows shows the ones for the highlighted menu entry
+    m.homeRows.visible = false
+    m.homeRows.observeField("rowItemSize", "onHomeRowsChanged")
+    ' Rows are added, replaced and removed one at a time as they load
+    if isValid(m.homeRows.content) then m.homeRows.content.observeField("change", "onHomeRowsChanged")
+    m.focusRows = m.top.findNode("focusRows")
+    m.focusRows.focusBitmapBlendColor = m.menu.focusBitmapBlendColor
+    m.focusRows.observeField("rowItemFocused", "onRowItemFocused")
+    m.focusRows.observeField("rowItemSelected", "onFocusRowSelected")
+    m.emptyText = m.top.findNode("emptyText")
+    ' The hidden HomeRows must never take the focus (other parts of the app try to give it focus)
+    m.homeRows.focusable = false
+    m.homeRows.observeField("redirectKey", "onRedirectedKey")
+    ' Other code gives the hidden rows focus while the screen opens; take it back once that is over
+    m.focusSettleTimer = m.top.findNode("focusSettleTimer")
+    ' Bingie spotlight: rows do not carry plots, so the highlighted item's details are fetched
+    m.heroTask = CreateObject("roSGNode", "LoadItemsTask")
+    m.heroTask.itemsToLoad = "metaData"
+    m.heroTask.observeField("content", "onHeroDetailsLoaded")
+    m.focusSettleTimer.observeField("fire", "onFocusSettled")
+
+    ensureStingrayThemeApplied()
+    applyHomeTheme()
+    applyLayout()
+
+    ' Let a video playing behind the menus show through
+    m.top.getScene().observeField("backgroundVideoActive", "onBackgroundVideoChanged")
+    onBackgroundVideoChanged()
+end sub
+
+' Stingray: fills the side menu with the user's libraries, then Search and Settings
+sub buildMenu()
+    if not isValid(m.homeRows.libraries) then return
+    focusedTitle = invalid
+    focusedEntry = menuEntryAt(menuFocusIndex())
+    if isValid(focusedEntry) then focusedTitle = focusedEntry.title
+
+    content = CreateObject("roSGNode", "ContentNode")
+    ' Something is playing behind the menus: offer a way back to it at the top
+    if m.top.getScene().backgroundVideoActive
+        nowPlaying = content.createChild("ContentNode")
+        nowPlaying.title = tr("Now Playing")
+        nowPlaying.addFields({ stingrayNowPlaying: true })
+    end if
+    home = content.createChild("ContentNode")
+    home.title = tr("Home")
+    home.addFields({ stingrayHome: true })
+    for each library in m.homeRows.libraries
+        entry = content.createChild("ContentNode")
+        entry.title = library.LookupCI("name")
+        if not isValidAndNotEmpty(entry.title) then entry.title = chainLookupReturn(library, "json.Name", "")
+        entry.addFields({ stingrayLibrary: library })
+    end for
+    for each extra in [{ id: "immich", title: tr("Photos") }, { id: "search", title: tr("Search") }, { id: "settings", title: tr("Settings") }]
+        entry = content.createChild("ContentNode")
+        entry.title = extra.title
+        entry.addFields({ stingrayAction: extra.id })
+    end for
+    setMenuContent(content)
+
+    ' Keep the highlight on the same entry when the menu is rebuilt
+    if isValid(focusedTitle)
+        for i = 0 to content.getChildCount() - 1
+            if isStringEqual(content.getChild(i).title, focusedTitle)
+                menuJumpTo(i)
+                exit for
+            end if
+        end for
+    end if
+
+    ' Start on the menu, like Kodi. The hidden HomeRows must never keep the focus.
+    if not m.menuBuilt
+        m.menuBuilt = true
+        if not m.focusRows.isInFocusChain() then focusMenu()
+    end if
+end sub
+
+sub onBackgroundVideoChanged()
+    active = m.top.getScene().backgroundVideoActive
+    m.backdrop.visible = not active
+    m.top.findNode("dim").visible = not active
+    buildMenu()
+end sub
+
+' Stingray: colours of the home screen come from the current theme
+sub applyHomeTheme()
+    t = stingrayTheme()
+    m.top.getScene().backgroundColor = t.background
+    m.top.findNode("sidePanel").color = stingrayColor(t.panel)
+    m.top.findNode("brand").color = stingrayColor(t.accent)
+    m.vMenu.focusBitmapBlendColor = stingrayColor(t.accent)
+    m.vMenu.color = stingrayColor(t.subText)
+    m.vMenu.focusedColor = stingrayColor(t.text)
+    m.hMenu.focusBitmapBlendColor = stingrayColor(t.accent)
+    m.top.findNode("menuBar").color = stingrayColor(t.panel)
+    m.top.findNode("heroTitle").color = stingrayColor(t.text)
+    m.top.findNode("heroInfo").color = stingrayColor(t.accent)
+    m.top.findNode("heroOverview").color = stingrayColor(t.text)
+    m.focusRows.focusBitmapBlendColor = stingrayColor(t.accent)
+    m.focusRows.rowLabelColor = stingrayColor(t.text)
+    m.emptyText.color = stingrayColor(t.subText)
+end sub
+
+' A key reached the hidden rows: move focus to the menu, then do what the key means there
+sub onRedirectedKey()
+    key = m.homeRows.redirectKey
+    focusMenu()
+    if isStringEqual(key, menuToRowsKey())
+        focusRows()
+    else if inArray([KeyCode.UP, KeyCode.DOWN, KeyCode.LEFT, KeyCode.RIGHT], key)
+        ' Move the highlight one step along the menu
+        index = menuFocusIndex()
+        entries = menuEntries()
+        if isValid(index) and isValid(entries)
+            forward = (isStringEqual(m.layout, "estuary") and key = KeyCode.DOWN) or (not isStringEqual(m.layout, "estuary") and key = KeyCode.RIGHT)
+            backward = (isStringEqual(m.layout, "estuary") and key = KeyCode.UP) or (not isStringEqual(m.layout, "estuary") and key = KeyCode.LEFT)
+            if forward and index + 1 < entries.getChildCount() then menuJumpTo(index + 1)
+            if backward and index > 0 then menuJumpTo(index - 1)
+        end if
+    else if isStringEqual(key, KeyCode.OK)
+        onMenuSelected()
+    end if
+end sub
+
+function menuToRowsKey() as string
+    if inArray(["horizon", "bingie"], m.layout) then return KeyCode.DOWN
+    if isStringEqual(m.layout, "nox") then return KeyCode.UP
+    return KeyCode.RIGHT
+end function
+
+sub onFocusSettled()
+    if not m.menu.isInFocusChain() and not m.focusRows.isInFocusChain() then focusMenu()
+end sub
+
+sub focusMenu()
+    m.menu.setFocus(true)
+    setLastFocus(m.menu)
+    onMenuFocused()
+end sub
+
+sub focusRows()
+    if not isValid(m.focusRows.content) or m.focusRows.content.getChildCount() = 0 then return
+    m.focusRows.setFocus(true)
+    setLastFocus(m.focusRows)
+    onRowItemFocused()
+end sub
+
+' Item types that belong to each kind of library, for filtering Continue Watching
+function typesForLibrary(collectionType as string) as object
+    if collectionType = "movies" then return ["movie"]
+    if collectionType = "tvshows" then return ["episode", "series", "season"]
+    if collectionType = "homevideos" then return ["video", "photo"]
+    if collectionType = "music" then return ["audio", "musicalbum"]
+    if collectionType = "musicvideos" then return ["musicvideo"]
+    return []
+end function
+
+' Copies a home row, keeping only items whose type is in types (all items when types is invalid)
+function copyRow(row as object, types as dynamic) as dynamic
+    copy = CreateObject("roSGNode", "HomeRow")
+    copy.title = row.title
+    copy.cursorSize = row.cursorSize
+    copy.imageWidth = row.imageWidth
+    for each item in row.getChildren(-1, 0)
+        if not isValid(types) or inArray(types, LCase(item.LookupCI("type") ?? ""))
+            copy.appendChild(item.clone(true))
+        end if
+    end for
+    if copy.getChildCount() = 0 then return invalid
+    return copy
+end function
+
+' Stingray: fills the right side with the rows that belong to the highlighted menu entry
+sub showRowsFor(entry)
+    m.currentEntry = entry
+    content = CreateObject("roSGNode", "ContentNode")
+    name = entry.title
+
+    if entry.hasField("stingrayHome") and isValid(m.homeRows.content)
+        ' Home: every row, as in the standard Jellyfin home screen
+        for each row in m.homeRows.content.getChildren(-1, 0)
+            copy = copyRow(row, invalid)
+            if isValid(copy) then content.appendChild(copy)
+        end for
+    else if entry.hasField("stingrayLibrary") and isValid(m.homeRows.content)
+        library = entry.stingrayLibrary
+        collectionType = LCase(library.LookupCI("collectionType") ?? "")
+        for each row in m.homeRows.content.getChildren(-1, 0)
+            title = row.title
+            copy = invalid
+            if isStringEqual(title, tr("Continue Watching"))
+                types = typesForLibrary(collectionType)
+                if types.count() > 0 then copy = copyRow(row, types)
+            else if isStringEqual(title, tr("Next Up"))
+                if collectionType = "tvshows" then copy = copyRow(row, invalid)
+            else if isStringEqual(title, tr("On Now"))
+                if collectionType = "livetv" then copy = copyRow(row, invalid)
+            else if isStringEqual(title, `${tr("Recently Added in")} ${name}`) or isStringEqual(title, name)
+                copy = copyRow(row, invalid)
+            end if
+            if isValid(copy) then content.appendChild(copy)
+        end for
+    end if
+
+    ' Aeon Nox shows one widget row per menu entry, so Down always leads back to the menu
+    if isStringEqual(m.layout, "nox")
+        while content.getChildCount() > 1
+            content.removeChildIndex(content.getChildCount() - 1)
+        end while
+    end if
+
+    sizes = []
+    variableWidth = []
+    for each row in content.getChildren(-1, 0)
+        sizes.push(row.cursorSize)
+        variableWidth.push(isStringEqual(row.title, tr("On Now")))
+    end for
+    if sizes.count() > 0
+        m.focusRows.rowItemSize = sizes
+        m.focusRows.variableWidthItems = variableWidth
+    end if
+    m.focusRows.content = content
+
+    ' Bingie: the spotlight always shows something, starting with the first item on offer
+    if isStringEqual(m.layout, "bingie") and content.getChildCount() > 0 and not m.focusRows.isInFocusChain()
+        showBackdropFor(content.getChild(0).getChild(0))
+    end if
+
+    m.emptyText.visible = content.getChildCount() = 0
+    m.emptyText.text = `${tr("Press OK to open")} ${name}`
+end sub
+
+' HomeRows finished loading or refreshing a row: refresh the right side unless the user is in it
+sub onHomeRowsChanged()
+    if not isValid(m.currentEntry) or m.focusRows.isInFocusChain() then return
+    showRowsFor(m.currentEntry)
+end sub
+
+sub onFocusRowSelected()
+    selected = m.focusRows.rowItemSelected
+    item = m.focusRows.content.getChild(selected[0]).getChild(selected[1])
+    if not isValid(item) then return
+    m.homeRows.selectedItem = item
+    m.homeRows.selectedItem = invalid
+end sub
+
+sub onMenuSelected()
+    entry = menuEntryAt(menuSelectedIndex())
+    if not isValid(entry) then entry = menuEntryAt(menuFocusIndex())
+    if not isValid(entry) then return
+
+    if entry.hasField("stingrayHome")
+        focusRows()
+        return
+    end if
+
+    if entry.hasField("stingrayNowPlaying")
+        m.global.sceneManager.callFunc("foregroundVideo")
+        return
+    end if
+
+    if entry.hasField("stingrayAction") and isStringEqual(entry.stingrayAction, "immich")
+        m.global.sceneManager.callFunc("pushScene", CreateObject("roSGNode", "ImmichScreen"))
+        return
+    end if
+
+    if entry.hasField("stingrayAction")
+        m.top.getScene().jumpTo = { selectionType: entry.stingrayAction }
+        return
+    end if
+
+    m.homeRows.selectedItem = entry.stingrayLibrary
+    m.homeRows.selectedItem = invalid
+end sub
+
+sub onMenuFocused()
+    entry = menuEntryAt(menuFocusIndex())
+    if not isValid(entry) then return
+    showRowsFor(entry)
+    if not entry.hasField("stingrayLibrary") or isStringEqual(m.layout, "bingie") then return
+    showBackdropFor(entry.stingrayLibrary, true)
+end sub
+
+sub onRowItemFocused()
+    if not m.focusRows.hasFocus() then return
+    focused = m.focusRows.rowItemFocused
+    if not isValidAndNotEmpty(focused) or not isValid(m.focusRows.content) then return
+    row = m.focusRows.content.getChild(focused[0])
+    if not isValid(row) then return
+    showBackdropFor(row.getChild(focused[1]))
+end sub
+
+sub showBackdropFor(item, backdropOnly = false as boolean)
+    ' Libraries (backdropOnly) never replace the spotlight; only real items do
+    if isStringEqual(m.layout, "bingie") and not backdropOnly then updateHero(item)
+    if not isValid(item) or not isValid(item.LookupCI("json")) then return
+    ' Library cards have their name painted on them, so libraries only use a real backdrop
+    imageTypes = backdropOnly ? ["Backdrop"] : ["Backdrop", "Primary"]
+    url = FirstItemImageURL(item.json, imageTypes, { maxWidth: 1920, maxHeight: 1080 })
+    if isValidAndNotEmpty(url) then m.backdrop.uri = url
 end sub
 
 sub refresh()
@@ -62,12 +377,15 @@ end sub
 
 ' JFScreen hook called when the screen is displayed by the screen manager
 sub OnScreenShown()
+    applyHomeTheme()
+    applyLayout()
+    m.focusSettleTimer.control = "start"
     m.homeRows.rowLabelColor = chainLookupReturn(m.global.session, "user.settings.colorHomeRowHeaders", ColorPalette.WHITE)
 
     scene = m.top.getScene()
     overhang = scene.findNode("overhang")
     if isValid(overhang)
-        overhang.visible = true
+        overhang.visible = false
         overhang.title = ""
         ' Users without a profile picture get the placeholder
         userImageTag = chainLookup(m.global.session, "user.PrimaryImageTag")
@@ -78,6 +396,9 @@ sub OnScreenShown()
         end if
         overhang.currentUser = m.global.session.user.name
     end if
+
+    ' Stingray: the hidden HomeRows is never a place to return to
+    if isValid(m.top.lastFocus) and isStringEqual(m.top.lastFocus.id, "homeRows") then m.top.lastFocus = m.menu
 
     if isValid(m.top.lastFocus)
         if LCase(m.top.lastFocus.id) = "overhang"
@@ -253,86 +574,64 @@ end function
 function onKeyEvent(key as string, press as boolean) as boolean
     if not press then return false
 
-    if m.buttons.isInFocusChain()
-        if isStringEqual(key, KeyCode.REPLAY)
-            if not audioMiniPlayerIsVisibleInScene() then return true
-            m.searchButton.focus = false
-            m.settingsButton.focus = false
-        end if
+    ' If focus ended up anywhere but the menu or the rows (e.g. on the screen itself), start from the menu
+    if not m.menu.isInFocusChain() and not m.focusRows.isInFocusChain() and not m.buttons.isInFocusChain()
+        focusMenu()
+        return true
+    end if
 
-        if isStringEqual(key, KeyCode.OK)
-            if m.searchButton.hasFocus()
-                m.top.getScene().jumpTo = {
-                    selectionType: "search"
-                }
-                return true
-            end if
+    ' Stingray: which key moves from the menu to the rows, and back, depends on the layout
+    toRows = KeyCode.RIGHT
+    toMenu = KeyCode.LEFT
+    if inArray(["horizon", "bingie"], m.layout)
+        toRows = KeyCode.DOWN
+        toMenu = KeyCode.UP
+    else if isStringEqual(m.layout, "nox")
+        toRows = KeyCode.UP
+        toMenu = KeyCode.DOWN
+    end if
 
-            if m.settingsButton.hasFocus()
-                m.top.getScene().jumpTo = {
-                    selectionType: "settings"
-                }
-                return true
-            end if
-        end if
-
-        if isStringEqual(key, KeyCode.DOWN)
-            m.searchButton.focus = false
-            m.settingsButton.focus = false
-            m.homeRows.setfocus(true)
-            setLastFocus(m.homeRows)
+    if m.menu.isInFocusChain()
+        if isStringEqual(key, toRows)
+            focusRows()
             return true
         end if
-
-        if isStringEqual(key, KeyCode.RIGHT)
-            if m.searchButton.hasFocus()
-                m.searchButton.focus = false
-                m.settingsButton.focus = true
-                m.settingsButton.setfocus(true)
-                setLastFocus(m.settingsButton)
-                return true
-            end if
-
-            if m.settingsButton.hasFocus()
-                m.settingsButton.focus = false
-                scene = m.top.getScene()
-                if not isValid(scene) then return false
-
-                overhang = scene.findNode("overhang")
-                if not isValid(overhang) then return false
-
-                overhang.callFunc("highlightUser")
-                overhang.setfocus(true)
-                setLastFocus(overhang)
-                return true
-
-            end if
+        if isStringEqual(key, KeyCode.OPTIONS) then return true
+        if isStringEqual(key, KeyCode.BACK)
+            m.global.sceneManager.callFunc("optionDialog", "confirmexit", tr("Confirm Exit"), [tr("Are you sure you want to exit Stingray?")], [tr("No, Cancel"), tr("Yes")], {})
+            return true
         end if
-
-        if isStringEqual(key, KeyCode.LEFT)
-            if m.settingsButton.hasFocus()
-                m.searchButton.focus = true
-                m.settingsButton.focus = false
-                m.searchButton.setfocus(true)
-                setLastFocus(m.searchButton)
-                return true
-            end if
-        end if
-
+        ' Arrow keys past the ends of the menu do nothing
+        if inArray([KeyCode.UP, KeyCode.DOWN, KeyCode.LEFT, KeyCode.RIGHT], key) then return true
         return false
+    end if
+
+    if isStringEqual(key, toMenu)
+        focusMenu()
+        return true
+    end if
+
+    if isStringEqual(key, KeyCode.PLAY) and m.focusRows.hasFocus()
+        focused = m.focusRows.rowItemFocused
+        item = m.focusRows.content.getChild(focused[0]).getChild(focused[1])
+        if isValid(item) then m.homeRows.quickPlayNode = item
+        return true
     end if
 
     ' If the user hit back and is not on the first item of the row,
     ' assume they want to go to the first item of the row.
     ' Otherwise, they are exiting the app.
     if isStringEqual(key, KeyCode.BACK)
-        rowItemFocused = chainLookupReturn(m.homeRows, "rowItemFocused", [0, 0])
+        rowItemFocused = chainLookupReturn(m.focusRows, "rowItemFocused", [0, 0])
         if isNumber(rowItemFocused[1])
             if rowItemFocused[1] > 0
-                m.homeRows.jumpToRowItem = [rowItemFocused[0], 0]
+                m.focusRows.jumpToRowItem = [rowItemFocused[0], 0]
                 return true
             end if
         end if
+        ' Stingray: Back from the rows goes to the menu; Back on the menu leaves the app
+        focusMenu()
+        return true
     end if
 
     if isStringEqual(key, KeyCode.OPTIONS)
@@ -362,17 +661,7 @@ function onKeyEvent(key as string, press as boolean) as boolean
         end if
     end if
 
-    if isStringEqual(key, KeyCode.UP)
-        ' In case the user pressed up rapidly and the focused row wasn't able to update in time
-        if m.buttons.opacity < 1
-            toggleButtonsVisibility(true)
-        end if
-
-        m.searchButton.focus = true
-        m.searchButton.setfocus(true)
-        setLastFocus(m.searchButton)
-        return true
-    end if
+    if inArray([KeyCode.UP, KeyCode.DOWN, KeyCode.LEFT, KeyCode.RIGHT], key) then return true
 
     return false
 end function
@@ -386,4 +675,171 @@ sub onMetaDataLoaded()
 
     m.loadItemsTask1.itemId = focusedItem.LookupCI("id")
     m.loadItemsTask1.control = TaskControl.RUN
+end sub
+
+
+' ---- Stingray: menu helpers (vertical LabelList for Estuary, one-row RowList for the others) ----
+
+function menuEntries() as dynamic
+    if isStringEqual(m.layout, "estuary") or m.layout = "" then return m.vMenu.content
+    if not isValid(m.hMenu.content) then return invalid
+    return m.hMenu.content.getChild(0)
+end function
+
+function menuEntryAt(index as dynamic) as dynamic
+    entries = menuEntries()
+    if not isValid(entries) or not isValid(index) or index < 0 then return invalid
+    return entries.getChild(index)
+end function
+
+function menuFocusIndex() as dynamic
+    if isStringEqual(m.layout, "estuary") or m.layout = "" then return m.vMenu.itemFocused
+    focused = m.hMenu.rowItemFocused
+    if not isValidAndNotEmpty(focused) then return invalid
+    return focused[1]
+end function
+
+function menuSelectedIndex() as dynamic
+    if isStringEqual(m.layout, "estuary") then return m.vMenu.itemSelected
+    selected = m.hMenu.rowItemSelected
+    if not isValidAndNotEmpty(selected) then return invalid
+    return selected[1]
+end function
+
+sub setMenuContent(entries as object)
+    if isStringEqual(m.layout, "estuary")
+        m.vMenu.content = entries
+        return
+    end if
+    root = CreateObject("roSGNode", "ContentNode")
+    root.appendChild(entries)
+    m.hMenu.content = root
+end sub
+
+sub menuJumpTo(index as integer)
+    if isStringEqual(m.layout, "estuary")
+        m.vMenu.jumpToItem = index
+    else
+        m.hMenu.jumpToRowItem = [0, index]
+    end if
+end sub
+
+' ---- Stingray: home layouts after popular Kodi skins ----
+sub applyLayout()
+    layoutId = stingrayLayoutId()
+    if isStringEqual(layoutId, m.layout) then return
+    hadFocus = isValid(m.menu) and m.menu.isInFocusChain()
+    m.layout = layoutId
+
+    vertical = isStringEqual(layoutId, "estuary")
+    m.menu = vertical ? m.vMenu : m.hMenu
+    m.vMenu.visible = vertical
+    m.hMenu.visible = not vertical
+    m.top.findNode("sidePanel").visible = vertical
+    menuBar = m.top.findNode("menuBar")
+    menuBar.visible = not vertical
+    hero = m.top.findNode("hero")
+    hero.visible = isStringEqual(layoutId, "bingie")
+    brand = m.top.findNode("brand")
+    brand.visible = not isStringEqual(layoutId, "bingie")
+    m.top.findNode("kodiClock").visible = not isStringEqual(layoutId, "bingie")
+    dimmer = m.top.findNode("dim")
+
+    if vertical
+        ' Estuary: menu down the left, rows on the right
+        brand.translation = [50, 60]
+        m.focusRows.translation = [440, 150]
+        m.focusRows.itemSize = [1480, 330]
+        m.focusRows.numRows = 2
+        m.emptyText.translation = [440, 480]
+        dimmer.opacity = 0.6
+    else if isStringEqual(layoutId, "horizon")
+        ' Arctic Horizon / Zephyr: menu bar across the top, large rows below
+        brand.translation = [80, 34]
+        menuBar.translation = [0, 0]
+        menuBar.height = 190
+        m.hMenu.translation = [70, 104]
+        m.focusRows.translation = [80, 250]
+        m.focusRows.itemSize = [1840, 330]
+        m.focusRows.numRows = 2
+        m.emptyText.translation = [80, 480]
+        dimmer.opacity = 0.6
+    else if isStringEqual(layoutId, "nox")
+        ' Aeon Nox / Confluence: artwork fills the screen, one widget row above a menu band
+        brand.translation = [80, 40]
+        menuBar.translation = [0, 790]
+        menuBar.height = 120
+        m.hMenu.translation = [70, 818]
+        m.focusRows.translation = [80, 380]
+        m.focusRows.itemSize = [1840, 330]
+        m.focusRows.numRows = 1
+        m.emptyText.translation = [80, 560]
+        dimmer.opacity = 0.35
+    else
+        ' Bingie (Netflix style): spotlight at the top, menu bar along the very top, rows below
+        menuBar.translation = [0, 0]
+        menuBar.height = 90
+        m.hMenu.translation = [70, 14]
+        m.focusRows.translation = [100, 600]
+        m.focusRows.itemSize = [1820, 330]
+        m.focusRows.numRows = 2
+        m.emptyText.translation = [100, 700]
+        dimmer.opacity = 0.45
+    end if
+
+    ' Move the entries into the menu this layout uses
+    if isValid(m.homeRows.libraries)
+        m.menuBuilt = true
+        buildMenu()
+    end if
+    ' The screen remembers the last focused node; it must be the menu this layout shows
+    if isValid(m.top.lastFocus) and (m.top.lastFocus.isSameNode(m.vMenu) or m.top.lastFocus.isSameNode(m.hMenu))
+        m.top.lastFocus = m.menu
+    end if
+    if hadFocus then focusMenu()
+end sub
+
+' Bingie spotlight: logo (or title), a details line and the plot of the highlighted item
+sub updateHero(item)
+    data = chainLookupReturn(item, "json", invalid)
+    if not isValid(data) then return
+    logo = m.top.findNode("heroLogo")
+    title = m.top.findNode("heroTitle")
+    logoUrl = ItemImageURL(data, "Logo", { maxWidth: 620, maxHeight: 200 })
+    logo.uri = logoUrl
+    logo.visible = isValidAndNotEmpty(logoUrl)
+    title.visible = not logo.visible
+    name = data.LookupCI("SeriesName") ?? data.LookupCI("Name") ?? ""
+    title.text = name
+
+    parts = []
+    if isValid(data.LookupCI("ProductionYear")) then parts.push(data.ProductionYear.toStr())
+    if isValidAndNotEmpty(data.LookupCI("OfficialRating")) then parts.push(data.OfficialRating)
+    if isStringEqual(LCase(data.LookupCI("Type") ?? ""), "episode")
+        parts.push(`S${data.LookupCI("ParentIndexNumber") ?? "?"} E${data.LookupCI("IndexNumber") ?? "?"}  ${data.LookupCI("Name") ?? ""}`)
+    end if
+    if isValid(data.LookupCI("CommunityRating")) then parts.push(`${tr("Rating")} ${Int(data.CommunityRating * 10) / 10}`)
+    info = ""
+    for each part in parts
+        if info <> "" then info = info + "   •   "
+        info = info + part
+    end for
+    m.top.findNode("heroInfo").text = info
+    overview = data.LookupCI("Overview") ?? ""
+    m.top.findNode("heroOverview").text = overview
+    if overview = "" and isValidAndNotEmpty(data.LookupCI("Id"))
+        m.heroItemId = data.Id
+        m.heroTask.control = "STOP"
+        m.heroTask.itemId = data.Id
+        m.heroTask.control = "RUN"
+    end if
+end sub
+
+sub onHeroDetailsLoaded()
+    content = m.heroTask.content
+    if not isValidAndNotEmpty(content) then return
+    details = chainLookupReturn(content[0], "json", invalid)
+    ' Ignore answers for an item the user has already moved past
+    if not isValid(details) or not isStringEqual(details.LookupCI("Id") ?? "", m.heroItemId ?? "") then return
+    m.top.findNode("heroOverview").text = details.LookupCI("Overview") ?? ""
 end sub

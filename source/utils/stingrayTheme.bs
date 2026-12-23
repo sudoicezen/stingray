@@ -1,0 +1,109 @@
+import "pkg:/source/utils/config.bs"
+import "pkg:/source/utils/misc.bs"
+
+' Stingray themes. A theme is a set of colours: picking one writes the app's own colour
+' settings (so every existing screen follows it) and gives Stingray's screens their palette.
+' Colours are "#RRGGBB". Use stingrayColor() where a node needs 0xRRGGBBAA.
+
+const STINGRAY_DEFAULT_THEME = "estuary"
+
+function stingrayThemes() as object
+    return {
+        estuary: {
+            name: "Estuary (Kodi)",
+            background: "#101318", panel: "#1A1E26", accent: "#12A6DC", text: "#FFFFFF", subText: "#9AA3AE",
+            dialog: "#1A1E26", itemBackground: "#1A1E26", progress: "#12A6DC"
+        },
+        ocean: {
+            name: "Ocean",
+            background: "#000A14", panel: "#05080F", accent: "#4FC3F7", text: "#FFFFFF", subText: "#8FA6B8",
+            dialog: "#06121E", itemBackground: "#06121E", progress: "#4FC3F7"
+        },
+        ember: {
+            name: "Ember",
+            background: "#120A06", panel: "#1C110B", accent: "#FF7A1A", text: "#FFFFFF", subText: "#B39C8C",
+            dialog: "#1C110B", itemBackground: "#1C110B", progress: "#FF7A1A"
+        },
+        forest: {
+            name: "Forest",
+            background: "#07110A", panel: "#0E1A12", accent: "#5CC46A", text: "#FFFFFF", subText: "#93A897",
+            dialog: "#0E1A12", itemBackground: "#0E1A12", progress: "#5CC46A"
+        },
+        custom: {
+            name: "Custom",
+            background: "#101318", panel: "#1A1E26", accent: stingrayCustomAccent(), text: "#FFFFFF", subText: "#9AA3AE",
+            dialog: "#1A1E26", itemBackground: "#1A1E26", progress: stingrayCustomAccent()
+        },
+        classic: {
+            name: "Jellyfin Classic",
+            background: "#000018", panel: "#101420", accent: "#FF6666", text: "#FFFFFF", subText: "#777777",
+            dialog: "#000033", itemBackground: "#000033", progress: "#6867FF"
+        }
+    }
+end function
+
+function stingrayCustomAccent() as string
+    accent = chainLookupReturn(m.global.session, "user.settings.`stingray.customAccent`", "#12A6DC")
+    if not isValidAndNotEmpty(accent) then accent = "#12A6DC"
+    ' colour grid values may carry alpha (#RRGGBBAA); themes use #RRGGBB
+    return accent.left(7)
+end function
+
+function stingrayThemeId() as string
+    themeId = chainLookupReturn(m.global.session, "user.settings.`stingray.theme`", STINGRAY_DEFAULT_THEME)
+    if not isValidAndNotEmpty(themeId) or not stingrayThemes().DoesExist(themeId) then themeId = STINGRAY_DEFAULT_THEME
+    return themeId
+end function
+
+function stingrayTheme() as object
+    return stingrayThemes()[stingrayThemeId()]
+end function
+
+' "#RRGGBB" -> "0xRRGGBBAA"
+function stingrayColor(hex as string, alpha = "FF" as string) as string
+    return "0x" + hex.Replace("#", "") + alpha
+end function
+
+' Writes the theme into the app's colour settings. Overwrites colours the user set by hand.
+sub applyStingrayTheme(themeId as string)
+    themes = stingrayThemes()
+    if not themes.DoesExist(themeId) then themeId = STINGRAY_DEFAULT_THEME
+    t = themes[themeId]
+
+    colours = {
+        colorBackground: t.background,
+        colorCursor: t.accent,
+        colorText: t.text,
+        colorSubText: t.subText,
+        colorDialogBackground: t.dialog,
+        colorDialogBorderLine: t.accent,
+        colorDialogBoldText: t.accent,
+        colorWhatsNewAuthor: t.accent,
+        colorPlayedCheckmarkBackground: t.accent,
+        colorHomeRowHeaders: t.text,
+        colorHomeRowItemBackground: t.itemBackground,
+        colorHomeRowItemProgress: t.progress,
+        colorHomeRowItemTitle: t.text,
+        colorHomeRowItemSubtitle: t.subText
+    }
+    for each key in colours
+        set_user_setting(key, colours[key])
+    end for
+    set_user_setting("stingray.theme", themeId)
+    set_user_setting("stingray.themeApplied", themeId)
+end sub
+
+' Applies the chosen theme once, e.g. on the first start after installing or after a theme change elsewhere
+sub ensureStingrayThemeApplied()
+    themeId = stingrayThemeId()
+    if not isStringEqual(chainLookupReturn(m.global.session, "user.settings.`stingray.themeApplied`", ""), themeId)
+        applyStingrayTheme(themeId)
+    end if
+end sub
+
+' Home screen layouts, after popular Kodi skins
+function stingrayLayoutId() as string
+    layoutId = chainLookupReturn(m.global.session, "user.settings.`stingray.layout`", "estuary")
+    if not inArray(["estuary", "horizon", "nox", "bingie"], layoutId) then layoutId = "estuary"
+    return layoutId
+end function

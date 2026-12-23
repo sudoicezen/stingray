@@ -1,0 +1,36 @@
+import "pkg:/source/utils/misc.bs"
+import "pkg:/source/utils/stingrayTheme.bs"
+
+sub init()
+    m.frame = m.top.findNode("frame")
+    m.thumb = m.top.findNode("thumb")
+    m.badge = m.top.findNode("badge")
+    m.accent = stingrayColor(stingrayTheme().accent)
+end sub
+
+' The highlighted tile gets a frame in the theme colour (the grid's own highlight is hidden under the photo)
+sub focusChanged()
+    focused = m.top.focusPercent > 0.5 and m.top.gridHasFocus
+    m.frame.color = focused ? m.accent : "0x000000FF"
+    inset = focused ? 6 : 0
+    m.thumb.translation = [inset, inset]
+    m.thumb.width = m.top.width - 2 * inset
+    m.thumb.height = m.top.height - 2 * inset
+end sub
+
+sub layout()
+    for each node in [m.frame, m.thumb]
+        node.width = m.top.width
+        node.height = m.top.height
+    end for
+    m.thumb.loadWidth = m.top.width
+    m.thumb.loadHeight = m.top.height
+    m.badge.translation = [m.top.width - 66, m.top.height - 66]
+end sub
+
+sub itemContentChanged()
+    item = m.top.itemContent
+    if not isValid(item) then return
+    m.thumb.uri = item.HDPosterUrl
+    m.badge.visible = isStringEqual(item.LookupCI("immichType") ?? "", "VIDEO")
+end sub

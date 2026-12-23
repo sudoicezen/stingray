@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <component name="MovieDetails" extends="JFScreen">
   <children>
-    <LayoutGroup id="container" layoutDirection="vert" itemSpacings="[30]" translation="[100, 320]">
+    <LayoutGroup id="container" layoutDirection="vert" itemSpacings="[30]" translation="[580, 300]">
       <LayoutGroup id="infoGroup" layoutDirection="horiz" horizAlignment="left" itemSpacings="[20]">
         <Text id="releaseYear" font="font:SmallestSystemFont" />
         <Text id="aired" font="font:SmallestSystemFont" />
@@ -27,14 +27,14 @@
 
       <LayoutGroup id="infoGroup" layoutDirection="horiz" horizAlignment="left" itemSpacings="[50]">
         <LayoutGroup layoutDirection="vert" itemSpacings="[30]">
-          <Text id="overview" wrap="true" maxLines="8" width="1000" />
+          <Text id="overview" wrap="true" maxLines="7" width="640" />
           <Text
             id="director"
             font="font:SmallestSystemFont"
             color="#aaaaaa"
             wrap="true"
             maxLines="2"
-            width="1000"
+            width="640"
             ellipsisText="..." />
 
           <LayoutGroup layoutDirection="vert" itemSpacings="[0]">
@@ -42,15 +42,15 @@
               <Text id="rotationWarning" font="font:smallestboldSystemFont" vertAlign="top" color="#eeeeee" />
             </LayoutGroup>
             <LayoutGroup layoutDirection="horiz" horizAlignment="left">
-              <ScrollingText id="video_codec" vertAlign="bottom" height="39" maxwidth="990" font="font:SmallestSystemFont" color="#aaaaaa" />
+              <ScrollingText id="video_codec" vertAlign="bottom" height="39" maxwidth="600" font="font:SmallestSystemFont" color="#aaaaaa" />
               <Text id="video_codec_count" font="font:smallestSystemFont" vertAlign="top" color="#aaaaaa" />
             </LayoutGroup>
             <LayoutGroup layoutDirection="horiz" horizAlignment="left">
-              <ScrollingText id="audio_codec" vertAlign="bottom" height="39" maxwidth="990" font="font:SmallestSystemFont" color="#aaaaaa" />
+              <ScrollingText id="audio_codec" vertAlign="bottom" height="39" maxwidth="600" font="font:SmallestSystemFont" color="#aaaaaa" />
               <Text id="audio_codec_count" font="font:smallestSystemFont" vertAlign="top" color="#aaaaaa" />
             </LayoutGroup>
             <LayoutGroup layoutDirection="horiz" horizAlignment="left">
-              <ScrollingText id="subtitle_codec" vertAlign="bottom" height="39" maxwidth="990" font="font:SmallestSystemFont" color="#aaaaaa" />
+              <ScrollingText id="subtitle_codec" vertAlign="bottom" height="39" maxwidth="600" font="font:SmallestSystemFont" color="#aaaaaa" />
               <Text id="subtitle_codec_count" font="font:smallestSystemFont" vertAlign="top" color="#aaaaaa" />
             </LayoutGroup>
           </LayoutGroup>
@@ -61,28 +61,28 @@
           itemComponentName="MovieDetailButton"
           focusFootprintBitmapUri=""
           itemSpacing="[0, 10]"
-          itemSize="[600, 75]"
+          itemSize="[520, 75]"
           numRows="6"
           vertFocusAnimationStyle="floatingFocus">
           <ContentNode role="content">
-            <ButtonData id="play-button" focus="true" text="Play" AUDIO_GUIDE_SUFFIX="Play" iconSide="left" fontSize="35" padding="35" icon="pkg:/images/icons/36px/play.png" height="75" width="600" />
+            <ButtonData id="play-button" focus="true" text="Play" AUDIO_GUIDE_SUFFIX="Play" iconSide="left" fontSize="35" padding="35" icon="pkg:/images/icons/36px/play.png" height="75" width="520" />
             <!-- Dynamically inserted/removed by updatePlayButtons() based on playback progress -->
-            <ButtonData id="play-from-beginning-button" text="Play from beginning" AUDIO_GUIDE_SUFFIX="Play from beginning" iconSide="left" fontSize="35" padding="35" icon="pkg:/images/icons/36px/play_from_beginning.png" height="75" width="600" />
-            <ButtonData id="part-button" iconSide="left" fontSize="35" padding="35" icon="pkg:/images/icons/36px/puzzle.png" height="75" width="600" />
-            <ButtonData id="options-button" text="Options" AUDIO_GUIDE_SUFFIX="Options" iconSide="left" fontSize="35" padding="35" icon="pkg:/images/icons/36px/options.png" height="75" width="600" />
-            <ButtonData id="trailer-button" text="Play Trailer" AUDIO_GUIDE_SUFFIX="Play Trailer" iconSide="left" fontSize="35" padding="35" icon="pkg:/images/icons/36px/trailer.png" height="75" width="600" />
-            <ButtonData id="mylist-button" text="Add To My List" AUDIO_GUIDE_SUFFIX="Add To My List" iconSide="left" fontSize="35" padding="35" icon="pkg:/images/icons/36px/addToMyList.png" height="75" width="600" />
-            <ButtonData id="playlist-button" text="Add To Playlist" AUDIO_GUIDE_SUFFIX="Add To Playlist" iconSide="left" fontSize="35" padding="35" icon="pkg:/images/icons/36px/plus.png" height="75" width="600" />
-            <ButtonData id="watched-button" text="Watched" AUDIO_GUIDE_SUFFIX="Watched" iconSide="left" fontSize="35" padding="35" icon="pkg:/images/icons/36px/check.png" height="75" width="600" />
-            <ButtonData id="favorite-button" text="Favorite" AUDIO_GUIDE_SUFFIX="Favorite" iconSide="left" fontSize="35" padding="35" icon="pkg:/images/icons/36px/heart.png" height="75" width="600" />
-            <ButtonData id="editSubtitlesButton" text="Manage Subtitles" AUDIO_GUIDE_SUFFIX="Manage Subtitles" iconSide="left" fontSize="35" padding="35" icon="pkg:/images/icons/36px/cc.png" height="75" width="600" />
-            <ButtonData id="goToSeriesButton" text="Go To Series" AUDIO_GUIDE_SUFFIX="Go To Series" iconSide="left" fontSize="35" padding="35" icon="pkg:/images/icons/36px/tv.png" height="75" width="600" />
-            <ButtonData id="goToSeasonButton" text="Go To Season" AUDIO_GUIDE_SUFFIX="Go To Season" iconSide="left" fontSize="35" padding="35" icon="pkg:/images/icons/36px/numberList.png" height="75" width="600" />
+            <ButtonData id="play-from-beginning-button" text="Play from beginning" AUDIO_GUIDE_SUFFIX="Play from beginning" iconSide="left" fontSize="35" padding="35" icon="pkg:/images/icons/36px/play_from_beginning.png" height="75" width="520" />
+            <ButtonData id="part-button" iconSide="left" fontSize="35" padding="35" icon="pkg:/images/icons/36px/puzzle.png" height="75" width="520" />
+            <ButtonData id="options-button" text="Options" AUDIO_GUIDE_SUFFIX="Options" iconSide="left" fontSize="35" padding="35" icon="pkg:/images/icons/36px/options.png" height="75" width="520" />
+            <ButtonData id="trailer-button" text="Play Trailer" AUDIO_GUIDE_SUFFIX="Play Trailer" iconSide="left" fontSize="35" padding="35" icon="pkg:/images/icons/36px/trailer.png" height="75" width="520" />
+            <ButtonData id="mylist-button" text="Add To My List" AUDIO_GUIDE_SUFFIX="Add To My List" iconSide="left" fontSize="35" padding="35" icon="pkg:/images/icons/36px/addToMyList.png" height="75" width="520" />
+            <ButtonData id="playlist-button" text="Add To Playlist" AUDIO_GUIDE_SUFFIX="Add To Playlist" iconSide="left" fontSize="35" padding="35" icon="pkg:/images/icons/36px/plus.png" height="75" width="520" />
+            <ButtonData id="watched-button" text="Watched" AUDIO_GUIDE_SUFFIX="Watched" iconSide="left" fontSize="35" padding="35" icon="pkg:/images/icons/36px/check.png" height="75" width="520" />
+            <ButtonData id="favorite-button" text="Favorite" AUDIO_GUIDE_SUFFIX="Favorite" iconSide="left" fontSize="35" padding="35" icon="pkg:/images/icons/36px/heart.png" height="75" width="520" />
+            <ButtonData id="editSubtitlesButton" text="Manage Subtitles" AUDIO_GUIDE_SUFFIX="Manage Subtitles" iconSide="left" fontSize="35" padding="35" icon="pkg:/images/icons/36px/cc.png" height="75" width="520" />
+            <ButtonData id="goToSeriesButton" text="Go To Series" AUDIO_GUIDE_SUFFIX="Go To Series" iconSide="left" fontSize="35" padding="35" icon="pkg:/images/icons/36px/tv.png" height="75" width="520" />
+            <ButtonData id="goToSeasonButton" text="Go To Season" AUDIO_GUIDE_SUFFIX="Go To Season" iconSide="left" fontSize="35" padding="35" icon="pkg:/images/icons/36px/numberList.png" height="75" width="520" />
           </ContentNode>
           <Rectangle
             id="scrollBar"
             width="6"
-            translation="[620, 0]">
+            translation="[540, 0]">
             <Rectangle
               id="thumb"
               height="100"

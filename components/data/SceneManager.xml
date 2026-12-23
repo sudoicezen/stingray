@@ -22,6 +22,10 @@
     <function name="keyboardDialog" />
     <function name="deleteSceneAtIndex" />
     <function name="getSceneCount" />
+    <function name="backgroundVideo" />
+    <function name="foregroundVideo" />
+    <function name="stopBackgroundVideo" />
+    <function name="clearBackgroundVideo" />
     <field id="currentUser" type="string" onChange="updateUser" />
     <field id="returnData" type="assocarray" />
     <field id="dataReturned" type="boolean" />

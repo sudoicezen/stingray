@@ -1,3 +1,4 @@
+import "pkg:/source/utils/stingrayTheme.bs"
 import "pkg:/source/api/sdk.bs"
 import "pkg:/source/enums/ColorPalette.bs"
 import "pkg:/source/enums/KeyCode.bs"
@@ -109,6 +110,12 @@ sub onColorSelected()
     set_user_setting(selectedSetting.settingName, selectedColor ?? ColorPalette.VIEWBACKGROUND)
 
     ' Apply settings to items already loaded so user doesn't need to close the channel to see the changes
+
+    ' Stingray: a new custom colour takes effect at once when the Custom theme is in use
+    if isStringEqual(selectedSetting.settingName, "stingray.customAccent") and isStringEqual(stingrayThemeId(), "custom")
+        applyStingrayTheme("custom")
+        m.settingsMenu.focusBitmapBlendColor = stingrayTheme().accent
+    end if
 
     ' Apply global background color
     if isStringEqual(selectedSetting.settingName, "colorBackground")
@@ -411,6 +418,14 @@ sub radioSettingChanged()
         end if
 
         scene.callFunc("setBackgroundImage", selectedBackgroundImage)
+    end if
+
+    ' Stingray: a theme sets all the colour settings at once and recolours the screen behind
+    if isStringEqual(selectedSetting.settingName, "stingray.theme")
+        applyStingrayTheme(m.radioSetting.content.getChild(m.radioSetting.checkedItem).id)
+        m.top.getScene().backgroundColor = stingrayTheme().background
+        m.radioSetting.focusBitmapBlendColor = stingrayTheme().accent
+        m.settingsMenu.focusBitmapBlendColor = stingrayTheme().accent
     end if
 
     if isStringEqual(selectedSetting.settingName, "playback.media.forceTranscode")

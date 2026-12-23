@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Stingray: one entry of a horizontal (Aeon Nox / Arctic / Bingie style) home menu -->
+<component name="KodiMenuItem" extends="Group">
+  <children>
+    <Label id="title" horizAlign="center" vertAlign="center" font="font:MediumSystemFont" />
+  </children>
+  <interface>
+    <field id="width" type="float" onChange="layout" />
+    <field id="height" type="float" onChange="layout" />
+    <field id="itemContent" type="node" onChange="itemContentChanged" />
+    <field id="focusPercent" type="float" onChange="focusChanged" />
+    <field id="rowListHasFocus" type="boolean" onChange="focusChanged" />
+  </interface>
+</component>

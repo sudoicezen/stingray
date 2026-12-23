@@ -1,3 +1,4 @@
+import "pkg:/source/utils/stingrayFanart.bs"
 import "pkg:/source/api/baserequest.bs"
 import "pkg:/source/api/Image.bs"
 import "pkg:/source/api/sdk.bs"
@@ -190,6 +191,7 @@ sub updateSeason()
 end sub
 
 sub populateOnScreenText()
+    stingrayShowFanart(m.top, m.top.seasonData.json)
     setFieldText("title", m.top.seasonData.json.name)
     setFieldText("subtitle", m.top.seasonData.json.LookupCI("SeriesName"))
 

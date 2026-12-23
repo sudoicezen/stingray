@@ -1,3 +1,4 @@
+import "pkg:/source/utils/stingrayTheme.bs"
 import "pkg:/source/enums/ColorPalette.bs"
 import "pkg:/source/enums/KeyCode.bs"
 import "pkg:/source/enums/String.bs"
@@ -237,6 +238,11 @@ sub onChannelListLoaded()
 
     m.LoadChannelsTask.channels = []
 
+    ' Stingray: start on the channel that is playing
+    if m.top.overlayMode and m.channelIndex.DoesExist(m.top.focusChannelId)
+        m.scheduleGrid.jumpToChannel = m.channelIndex[m.top.focusChannelId]
+    end if
+
     m.channelScheduleLoadedCount = 0
     loadScheduleBatch()
 end sub
@@ -473,8 +479,9 @@ sub onProgramDetailsLoaded()
 end sub
 
 sub onProgramSelected()
-    ' If there is no program data - view the channel
-    if m.detailsPane.programDetails = invalid
+    ' If there is no program data - view the channel.
+    ' Stingray: in the overlay, picking anything in a row switches to that channel.
+    if m.top.overlayMode or m.detailsPane.programDetails = invalid
         m.top.watchChannel = m.scheduleGrid.content.GetChild(m.scheduleGrid.programFocusedDetails.focusChannelIndex)
         return
     end if
@@ -642,6 +649,18 @@ function onKeyEvent(key as string, press as boolean) as boolean
     detailsGrp = m.top.findNode("detailsPane")
     gridGrp = m.top.findNode("scheduleGrid")
 
+    if isStringEqual(key, KeyCode.BACK) and m.top.overlayMode
+        m.top.closeRequested = true
+        return true
+    end if
+
+    ' Stingray: Play on a channel in the overlay starts Multiview with it
+    ' (* is taken by Roku's own options panel while a video is on screen)
+    if isStringEqual(key, KeyCode.PLAY) and m.top.overlayMode and isValid(m.top.focusedChannel)
+        m.top.multiviewChannel = m.top.focusedChannel
+        return true
+    end if
+
     if isStringEqual(key, KeyCode.BACK)
         if detailsGrp.isInFocusChain()
             focusProgramDetails(false)
@@ -660,3 +679,25 @@ function onKeyEvent(key as string, press as boolean) as boolean
 
     return false
 end function
+
+' Stingray: overlay layout. The grid takes the bottom of the screen; the channel keeps playing above.
+sub onOverlayModeChanged()
+    if not m.top.overlayMode then return
+    t = stingrayTheme()
+    background = m.top.findNode("guideBackground")
+    background.translation = [0, 600]
+    background.height = 480
+    background.color = stingrayColor(t.panel)
+    background.opacity = 0.93
+    m.detailsPane.visible = false
+    m.scheduleGrid.translation = [0, 690]
+    m.scheduleGrid.numRows = 4
+    m.scheduleGrid.focusBitmapBlendColor = stingrayColor(t.accent)
+
+    hint = CreateObject("roSGNode", "Label")
+    hint.text = tr("OK: switch channel     Play: watch both (Multiview)     Back: close")
+    hint.font = "font:SmallestSystemFont"
+    hint.color = stingrayColor(t.subText)
+    hint.translation = [60, 1030]
+    m.top.appendChild(hint)
+end sub

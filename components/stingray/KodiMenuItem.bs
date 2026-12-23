@@ -1,0 +1,25 @@
+import "pkg:/source/utils/misc.bs"
+import "pkg:/source/utils/stingrayTheme.bs"
+
+sub init()
+    m.title = m.top.findNode("title")
+    m.theme = stingrayTheme()
+    ' Same size as the menu bar's items until the RowList sets width/height
+    m.title.width = 220
+    m.title.height = 64
+    focusChanged()
+end sub
+
+sub layout()
+    m.title.width = m.top.width
+    m.title.height = m.top.height
+end sub
+
+sub itemContentChanged()
+    if isValid(m.top.itemContent) then m.title.text = m.top.itemContent.title
+end sub
+
+sub focusChanged()
+    focused = m.top.focusPercent > 0.5 and m.top.rowListHasFocus
+    m.title.color = focused ? stingrayColor(m.theme.text) : stingrayColor(m.theme.subText)
+end sub

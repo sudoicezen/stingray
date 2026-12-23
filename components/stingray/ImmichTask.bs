@@ -1,0 +1,114 @@
+import "pkg:/source/api/baserequest.bs"
+import "pkg:/source/utils/misc.bs"
+
+const IMMICH_SYNC_PLUGIN_ID = "7c0c6a1e-52a4-4d0b-9a43-6f3b0d6f5c1d"
+const IMMICH_PAGE_SIZE = 1000
+
+sub init()
+    m.top.functionName = "loadAlbums"
+end sub
+
+sub loadAlbums()
+    links = readShareLinks()
+    if links.count() = 0
+        m.top.error = "No Immich albums yet. Add an album share link in Jellyfin: Dashboard > Plugins > Immich Sync. (Only a Jellyfin admin can read those settings.)"
+        m.top.albums = []
+        return
+    end if
+
+    albums = []
+    for each text in links
+        link = parseShareLink(text)
+        if isValid(link)
+            album = loadAlbum(link)
+            if isValid(album) then albums.push(album)
+        end if
+    end for
+    if albums.count() = 0 then m.top.error = "Immich did not answer for any saved link. Check that the links still work in a browser."
+    m.top.albums = albums
+end sub
+
+' Share links saved in the Immich Sync plugin (one per line in its settings)
+function readShareLinks() as object
+    req = APIRequest(`/Plugins/${IMMICH_SYNC_PLUGIN_ID}/Configuration`)
+    if not isValid(req) then return []
+    config = getJson(req)
+    links = chainLookupReturn(config, "ShareLinks", [])
+    if type(links) <> "roArray" then return []
+    return links
+end function
+
+' https://host/share/KEY or https://host/s/SLUG -> { server, query }
+function parseShareLink(text as string) as dynamic
+    re = CreateObject("roRegex", "^\s*(https?://[^/\s]+(?:/[^\s]*?)?)/(share|s)/([^/?#\s]+)", "i")
+    match = re.Match(text)
+    if match.count() < 4 then return invalid
+    parameter = LCase(match[2]) = "share" ? "key" : "slug"
+    return { server: match[1], query: parameter + "=" + match[3] }
+end function
+
+function newRequest(url as string) as object
+    req = CreateObject("roUrlTransfer")
+    req.SetUrl(url)
+    if LCase(url.left(8)) = "https://"
+        req.SetCertificatesFile("common:/certs/ca-bundle.crt")
+        req.InitClientCertificates()
+    end if
+    req.AddHeader("Accept", "application/json")
+    return req
+end function
+
+function loadAlbum(link as object) as dynamic
+    api = link.server + "/api/"
+    shared = ParseJson(newRequest(api + "shared-links/me?" + link.query).GetToString() ?? "")
+    album = chainLookupReturn(shared, "album", invalid)
+    if not isValid(album) then return invalid
+
+    ' Every asset in the album, page by page
+    raw = []
+    page = 1
+    while page > 0
+        ' Written by hand: FormatJson lowercases keys ("albumids"), which Immich ignores
+        body = `{"albumIds":["${album.id}"],"page":${page},"size":${IMMICH_PAGE_SIZE}}`
+        port = CreateObject("roMessagePort")
+        req = newRequest(api + "search/metadata?" + link.query)
+        req.AddHeader("Content-Type", "application/json")
+        req.SetMessagePort(port)
+        req.RetainBodyOnError(true)
+        result = invalid
+        if req.AsyncPostFromString(body)
+            msg = wait(30000, port)
+            ' Immich answers this POST with 201
+            if type(msg) = "roUrlEvent" and msg.GetResponseCode() >= 200 and msg.GetResponseCode() < 300 then result = ParseJson(msg.GetString())
+        end if
+        items = chainLookupReturn(result, "assets.items", [])
+        raw.Append(items)
+        nextPage = chainLookupReturn(result, "assets.nextPage", invalid)
+        page = isValidAndNotEmpty(nextPage) ? val(nextPage) : 0
+    end while
+
+    ' The moving half of a live photo and hidden items are not shown, as in Immich
+    liveParts = {}
+    for each asset in raw
+        if isValidAndNotEmpty(asset.livePhotoVideoId) then liveParts[asset.livePhotoVideoId] = true
+    end for
+
+    items = []
+    for each asset in raw
+        visibility = asset.LookupCI("visibility") ?? ""
+        if not liveParts.DoesExist(asset.id) and visibility <> "hidden" and visibility <> "locked" and (asset.type = "IMAGE" or asset.type = "VIDEO")
+            item = {
+                id: asset.id,
+                type: asset.type,
+                date: (asset.LookupCI("localDateTime") ?? "").left(19),
+                thumb: `${api}assets/${asset.id}/thumbnail?size=thumbnail&${link.query}`,
+                preview: `${api}assets/${asset.id}/thumbnail?size=preview&${link.query}`
+            }
+            if asset.type = "VIDEO" then item.video = `${api}assets/${asset.id}/video/playback?${link.query}`
+            items.push(item)
+        end if
+    end for
+    items.SortBy("date", "r")
+
+    return { name: album.albumName, items: items }
+end function

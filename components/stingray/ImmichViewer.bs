@@ -1,0 +1,118 @@
+import "pkg:/source/enums/KeyCode.bs"
+import "pkg:/source/utils/misc.bs"
+
+sub init()
+    m.top.optionsAvailable = false
+    m.top.overhangVisible = false
+    m.photo = m.top.findNode("photo")
+    m.video = m.top.findNode("video")
+    m.info = m.top.findNode("info")
+    m.infoBar = m.top.findNode("infoBar")
+    m.slideshowTimer = m.top.findNode("slideshowTimer")
+    m.slideshowTimer.observeField("fire", "onSlideshowTick")
+    m.infoTimer = m.top.findNode("infoTimer")
+    m.infoTimer.observeField("fire", "hideInfo")
+    m.video.observeField("state", "onVideoState")
+    m.slideshow = false
+    m.shown = -1
+    m.top.observeField("index", "show")
+    m.top.setFocus(true)
+end sub
+
+sub show()
+    items = m.top.items
+    index = m.top.index
+    if not isValidAndNotEmpty(items) or index < 0 or index >= items.count() then return
+    if index = m.shown then return
+    m.shown = index
+    item = items[index]
+
+    m.video.control = "stop"
+    if item.type = "VIDEO"
+        m.photo.visible = false
+        m.video.visible = true
+        content = CreateObject("roSGNode", "ContentNode")
+        content.url = item.video
+        content.streamFormat = "mp4"
+        content.title = item.date
+        m.video.content = content
+        m.video.control = "play"
+    else
+        m.video.visible = false
+        m.video.content = invalid
+        m.photo.visible = true
+        m.photo.uri = item.preview
+    end if
+
+    label = `${index + 1} / ${items.count()}   •   ${item.date.Replace("T", "  ")}`
+    if m.slideshow then label = label + "   •   " + tr("Slideshow")
+    m.info.text = label
+    m.infoBar.visible = true
+    m.infoTimer.control = "start"
+end sub
+
+sub hideInfo()
+    m.infoBar.visible = false
+end sub
+
+sub move(delta as integer)
+    count = m.top.items.count()
+    if count = 0 then return
+    m.top.index = (m.top.index + delta + count) mod count
+end sub
+
+sub onSlideshowTick()
+    ' A video in the slideshow plays to the end before moving on
+    if m.video.visible and m.video.state = "playing" then return
+    move(1)
+end sub
+
+sub onVideoState()
+    if m.video.state = "finished" and m.slideshow then move(1)
+end sub
+
+sub OnScreenHidden()
+    m.slideshowTimer.control = "stop"
+    m.video.control = "stop"
+end sub
+
+function onKeyEvent(key as string, press as boolean) as boolean
+    if not press then return false
+
+    if key = KeyCode.RIGHT or key = KeyCode.FASTFORWRD
+        move(1)
+        return true
+    end if
+    if key = KeyCode.LEFT or key = KeyCode.REWIND
+        move(-1)
+        return true
+    end if
+
+    if key = KeyCode.PLAY or key = KeyCode.OK
+        if m.video.visible and key = KeyCode.OK or (m.video.visible and not m.slideshow)
+            ' Videos: play/pause
+            if m.video.state = "playing" then m.video.control = "pause" else m.video.control = "resume"
+            return true
+        end if
+        m.slideshow = not m.slideshow
+        m.slideshowTimer.control = m.slideshow ? "start" : "stop"
+        m.info.text = m.slideshow ? tr("Slideshow on") : tr("Slideshow off")
+        m.infoBar.visible = true
+        m.infoTimer.control = "start"
+        return true
+    end if
+
+    if key = KeyCode.UP or key = KeyCode.DOWN
+        m.infoBar.visible = not m.infoBar.visible
+        return true
+    end if
+
+    if key = KeyCode.BACK
+        m.slideshowTimer.control = "stop"
+        m.video.control = "stop"
+        m.global.sceneManager.callFunc("popScene")
+        return true
+    end if
+
+    return false
+end function

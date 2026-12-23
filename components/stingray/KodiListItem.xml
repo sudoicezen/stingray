@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Stingray: one row of the Kodi-style List view: title on the left, year on the right -->
+<component name="KodiListItem" extends="Group">
+  <children>
+    <Rectangle id="bar" visible="false" />
+    <Label id="title" translation="[24, 0]" vertAlign="center" font="font:SmallSystemFont" />
+    <Label id="year" horizAlign="right" vertAlign="center" font="font:SmallestSystemFont" />
+    <Poster id="watched" uri="pkg:/images/icons/check_white.png" width="28" height="28" visible="false" />
+  </children>
+  <interface>
+    <field id="width" type="float" onChange="layout" />
+    <field id="height" type="float" onChange="layout" />
+    <field id="itemContent" type="node" onChange="itemContentChanged" />
+    <field id="itemHasFocus" type="boolean" onChange="focusChanged" />
+  </interface>
+</component>

@@ -1,0 +1,47 @@
+import "pkg:/source/utils/misc.bs"
+import "pkg:/source/utils/stingrayTheme.bs"
+
+sub init()
+    m.title = m.top.findNode("title")
+    m.year = m.top.findNode("year")
+    m.watched = m.top.findNode("watched")
+    m.bar = m.top.findNode("bar")
+    m.theme = stingrayTheme()
+    m.title.font.size = 30
+    focusChanged()
+end sub
+
+sub layout()
+    width = m.top.width
+    height = m.top.height
+    m.bar.width = width
+    m.bar.height = height
+    m.title.width = width - 200
+    m.title.height = height
+    m.year.width = 140
+    m.year.height = height
+    m.year.translation = [width - 164, 0]
+    m.watched.translation = [width - 200, (height - 28) / 2]
+end sub
+
+sub itemContentChanged()
+    item = m.top.itemContent
+    if not isValid(item) then return
+    m.title.text = item.LookupCI("title") ?? ""
+    if not isValidAndNotEmpty(m.title.text) then m.title.text = chainLookupReturn(item, "json.Name", "")
+    year = chainLookupReturn(item, "json.ProductionYear", invalid)
+    m.year.text = isValid(year) ? year.toStr() : ""
+    m.watched.visible = chainLookupReturn(item, "json.UserData.Played", false)
+end sub
+
+sub focusChanged()
+    m.bar.color = stingrayColor(m.theme.accent)
+    m.bar.visible = m.top.itemHasFocus
+    if m.top.itemHasFocus
+        m.title.color = stingrayColor(m.theme.text)
+        m.year.color = stingrayColor(m.theme.text)
+    else
+        m.title.color = stingrayColor(m.theme.text, "DD")
+        m.year.color = stingrayColor(m.theme.subText)
+    end if
+end sub

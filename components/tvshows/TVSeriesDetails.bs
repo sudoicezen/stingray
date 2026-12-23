@@ -1,3 +1,4 @@
+import "pkg:/source/utils/stingrayFanart.bs"
 import "pkg:/source/constants/HomeRowItemSizes.bs"
 import "pkg:/source/enums/AnimationControl.bs"
 import "pkg:/source/enums/ColorPalette.bs"
@@ -177,6 +178,7 @@ sub itemContentChanged()
     ' Updates video metadata
     item = m.top.itemContent
     itemData = item.json
+    stingrayShowFanart(m.top, itemData)
 
     ' Post image may change. We need to again watch load status
     m.tvshowPoster.observeFieldscoped("loadStatus", "onPosterLoadStatusChanged")

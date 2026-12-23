@@ -1,3 +1,4 @@
+import "pkg:/source/utils/stingrayTheme.bs"
 import "pkg:/source/api/Image.bs"
 import "pkg:/source/utils/config.bs"
 import "pkg:/source/utils/misc.bs"
@@ -265,12 +266,24 @@ sub setBackdropImage(itemData as object)
     movieBackdrop.translation = "[0,0]"
     movieBackdrop.width = "1920"
     movieBackdrop.height = "1080"
-    movieBackdrop.opacity = .3
+    movieBackdrop.opacity = .35
     movieBackdrop.uri = FirstItemImageURL(itemData, [ImageType.BACKDROP, ImageType.PRIMARY], { maxWidth: 1920, maxHeight: 1080 }, false)
 
     if not isValid(m.top.findNode("movieBackdrop"))
         m.top.insertChild(movieBackdrop, 1)
     end if
+
+    m.top.getScene().observeField("backgroundVideoActive", "onBackgroundVideoChanged")
+    onBackgroundVideoChanged()
+end sub
+
+' Stingray: hide the black background and artwork so a video playing behind the menus shows through
+sub onBackgroundVideoChanged()
+    active = m.top.getScene().backgroundVideoActive
+    for each id in ["movieBackground", "movieBackdrop"]
+        node = m.top.findNode(id)
+        if isValid(node) then node.visible = not active
+    end for
 end sub
 
 sub onLogoImageURIChange()
@@ -285,7 +298,7 @@ sub onLogoImageURIChange()
     end if
     movieLogo.id = "movieLogo"
     movieLogo.loadDisplayMode = "scaleToFit"
-    movieLogo.translation = [100, 25]
+    movieLogo.translation = [580, 40]
     movieLogo.width = "500"
     movieLogo.height = "250"
     movieLogo.uri = m.top.logoImageURI
@@ -317,7 +330,7 @@ sub setLogoImage(itemData as object)
     end if
     movieLogo.id = "movieLogo"
     movieLogo.loadDisplayMode = "scaleToFit"
-    movieLogo.translation = [100, 25]
+    movieLogo.translation = [580, 40]
     movieLogo.width = "500"
     movieLogo.height = "250"
     movieLogo.uri = logoURL
@@ -336,8 +349,8 @@ sub addTextMovieTitle(itemData as object)
     movieTitle.font = "font:LargeSystemFont"
     movieTitle.font.size = 70
     movieTitle.text = itemData.name
-    movieTitle.translation = [100, 210]
-    movieTitle.width = 1700
+    movieTitle.translation = [580, 170]
+    movieTitle.width = 1240
 
     if not isValid(m.top.findNode("movieTitle"))
         m.top.insertChild(movieTitle, 1)
@@ -384,6 +397,7 @@ sub itemContentChanged()
     end if
 
     setBackdropImage(itemData)
+    setKodiPoster(itemData)
     setLogoImage(itemData)
 
     ' Set default video source if user hasn't selected one yet
@@ -476,7 +490,8 @@ sub itemContentChanged()
             lastPlayed = `Last Played: ${lastPlayedDate.AsDateString("short-month-no-weekday")}`
         end if
     end if
-    setFieldText("lastPlayed", lastPlayed)
+    ' Stingray: not shown; the info line ran into the buttons
+    setFieldText("lastPlayed", string.EMPTY)
 
     aired = m.top.findNode("aired")
 
@@ -1116,4 +1131,39 @@ sub updatePlayButtons(itemData as object)
             end for
         end if
     end if
+end sub
+
+' Stingray: Kodi Info-style poster on the left. Episodes show their series poster.
+sub setKodiPoster(itemData as object)
+    t = stingrayTheme()
+
+    panel = m.top.findNode("kodiPosterPanel")
+    if not isValid(panel)
+        panel = createObject("roSGNode", "Rectangle")
+        panel.id = "kodiPosterPanel"
+        panel.translation = [0, 0]
+        panel.width = 540
+        panel.height = 1080
+        panel.opacity = 0.7
+        m.top.insertChild(panel, 2)
+    end if
+    panel.color = stingrayColor(t.panel)
+
+    poster = m.top.findNode("kodiPoster")
+    if not isValid(poster)
+        poster = createObject("roSGNode", "Poster")
+        poster.id = "kodiPoster"
+        poster.translation = [80, 120]
+        poster.width = 380
+        poster.height = 570
+        poster.loadDisplayMode = "scaleToFit"
+        m.top.insertChild(poster, 3)
+    end if
+
+    if inArray(["episode", "season"], LCase(itemData.LookupCI("type") ?? ""))
+        url = InheritedItemImageURL(itemData, ImageType.PRIMARY, { maxWidth: 380, maxHeight: 570 })
+    else
+        url = ItemImageURL(itemData, ImageType.PRIMARY, { maxWidth: 380, maxHeight: 570 })
+    end if
+    poster.uri = url
 end sub
