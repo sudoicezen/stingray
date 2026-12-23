@@ -19,7 +19,10 @@ public class ServiceRegistrator : IPluginServiceRegistrator
         serviceCollection.AddSingleton<Seerr.SeerrClient>();
         serviceCollection.AddSingleton<Seerr.SeerrNotices>();
         serviceCollection.AddSingleton<Remote.RemoteService>();
+        serviceCollection.AddSingleton<Live.ReminderService>();
         serviceCollection.AddHostedService<DispatcharrCheck>();
+        serviceCollection.AddHostedService<Web.WebThemeBranding>();
+        serviceCollection.AddSingleton<MediaBrowser.Controller.MediaSegments.IMediaSegmentProvider, Segments.ComskipSegmentProvider>();
         serviceCollection.AddSingleton<ChannelPool>();
         serviceCollection.AddSingleton<StreamTakeover>();
         serviceCollection.AddSingleton<LiveMultiviewService>();

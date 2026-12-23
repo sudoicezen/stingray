@@ -1,0 +1,18 @@
+[
+  {
+    "description": "Remind Me in the TV guide: a box over whatever you're watching when the programme starts, with Watch now",
+    "author": ""
+  },
+  {
+    "description": "Keyword alerts: be told when a programme with a team's name (or any word) starts. Settings > Stingray > Live TV > Reminders and Alerts",
+    "author": ""
+  },
+  {
+    "description": "Start Over on a live channel: watch the programme from its beginning, as far back as the server kept it",
+    "author": ""
+  },
+  {
+    "description": "Stingray Server can give Jellyfin's web app the Stingray look, and read Comskip's advert lists",
+    "author": ""
+  }
+]

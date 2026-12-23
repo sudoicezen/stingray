@@ -87,6 +87,18 @@ but never a stream an administrator is watching, a recording or a Multiview. Wit
 apps' streams (Plex, Jellyfin's own apps) can be offered too; their viewers just see the stream end.
 The Sleep timer button is also in the playback controls of movies and episodes.
 
+### Reminders, alerts and Start Over (with Stingray Server)
+
+- **Remind Me:** in the guide, highlight a programme still to come, press OK for its details, then **Remind Me**.
+  When it starts, a box appears over whatever you're watching: **Watch now** or **Dismiss**.
+- **Keyword alerts:** Settings > Stingray > Live TV > Reminders and Alerts > Add a keyword alert. When a programme
+  with that word or phrase in its name starts on any channel, the same box appears. The screen also lists your
+  reminders; OK on one cancels it.
+- **Start Over:** while watching a channel, open the playback controls and choose **Start Over** (the curved arrow)
+  to watch the programme from its beginning. The server keeps the last 30 minutes of each open channel (its
+  administrator can keep more), so a programme that began longer ago starts as far back as it can. Choose it again
+  to go back to live.
+
 ### Multiview (two to four channels)
 
 Start it with the **Multiview** button in the playback controls of a live channel (or Play in the guide).

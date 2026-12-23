@@ -372,6 +372,26 @@ public sealed class ChannelPool : IDisposable
         File.Exists(Path.Combine(folder, "index.m3u8")) && Directory.GetFiles(folder, "*.ts").Length >= 2;
 
     /// <summary>The playlist's newest segment number, or -1.</summary>
+    /// <summary>
+    /// The segments kept for a channel, oldest first, with roughly when each began: a segment's file is finished
+    /// when its last write happens, so it began one segment length before that.
+    /// </summary>
+    public static List<(int Number, DateTime StartUtc)> SegmentTimes(string folder)
+    {
+        var segments = new List<(int Number, DateTime StartUtc)>();
+        foreach (var file in Directory.EnumerateFiles(folder, "seg*.ts"))
+        {
+            var name = Path.GetFileNameWithoutExtension(file);
+            if (int.TryParse(name.AsSpan(3), NumberStyles.None, CultureInfo.InvariantCulture, out var number))
+            {
+                segments.Add((number, File.GetLastWriteTimeUtc(file).AddSeconds(-SegmentSeconds)));
+            }
+        }
+
+        segments.Sort((a, b) => a.Number.CompareTo(b.Number));
+        return segments;
+    }
+
     public static int NewestSegment(string folder)
     {
         var newest = -1;

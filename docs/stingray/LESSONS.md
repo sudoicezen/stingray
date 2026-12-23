@@ -200,3 +200,15 @@ bug that stops it from sending that request. **Now:** search the client's open i
   different masks; compare all eight and expect one to match exactly.
 - **Test as the test account where watching changes progress,** and untick "Save Credentials" so its password
   isn't stored on the TV.
+- **Jellyfin's SDK assemblies aren't available to the tests at run time** (they're referenced build-only). Put logic
+  worth testing in classes with no Jellyfin types (the EDL reader, the QR encoder, keyword matching).
+- **`IMediaSegmentProvider` in Jellyfin 10.11 has `CleanupExtractedData` too;** read the interface from the SDK
+  version actually referenced, not from memory.
+- **A CSS `@import` only works before every other rule,** so a managed block in Jellyfin's Custom CSS goes first.
+- **Hand-wired focus code doesn't grow:** the guide's three buttons each had their own Left/Right cases. A list of
+  the buttons showing, with one move function, takes any number.
+- **Check the TVs in one step and restart in another.** A check in the same command as the restart can't stop it.
+- **Per-person notices must be per TV too.** Reminders and alerts were handed to whichever of a person's TVs asked
+  first, so the TV they were watching could miss it. Track "told" per device.
+- **Test notices on the test account.** An alert set on the user's own account popped up on the TV they were
+  watching.

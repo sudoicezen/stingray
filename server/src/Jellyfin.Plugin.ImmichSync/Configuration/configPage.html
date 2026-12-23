@@ -2,7 +2,7 @@
 <html lang="en">
 <head><meta charset="utf-8"><title>Stingray Server</title></head>
 <body>
-<div id="ImmichSyncConfigPage" data-role="page" class="page type-interior pluginConfigurationPage" data-require="emby-input,emby-button,emby-checkbox">
+<div id="ImmichSyncConfigPage" data-role="page" class="page type-interior pluginConfigurationPage" data-require="emby-input,emby-button,emby-checkbox,emby-select">
   <div data-role="content"><div class="content-primary">
     <h1>Stingray Server</h1>
     <p>The server side of the Stingray Roku app. Stingray works without it; with it, Stingray shows these Immich albums to everyone and gets the full Multiview.</p>
@@ -59,6 +59,24 @@
         <input id="LiveMaxIdle" type="number" min="0" max="50" is="emby-input" label="Most channels kept open while nobody watches them" />
         <div class="fieldDescription">Each open channel uses one of your TV service's streams.</div>
       </div>
+      <h3>Reminders and alerts</h3>
+      <div class="checkboxContainer checkboxContainer-withDescription">
+        <label><input id="RemindersEnabled" type="checkbox" is="emby-checkbox" /><span>Programme reminders (Remind Me in the TV guide)</span></label>
+      </div>
+      <div class="checkboxContainer checkboxContainer-withDescription">
+        <label><input id="AlertsEnabled" type="checkbox" is="emby-checkbox" /><span>Keyword alerts (for example "Lakers": the TV says when a programme with it in its name starts)</span></label>
+      </div>
+      <div class="inputContainer">
+        <input id="ReminderLeadMinutes" type="number" min="0" max="30" is="emby-input" label="Minutes before the start to tell the TV (0 to 30)" />
+      </div>
+      <div class="inputContainer">
+        <input id="AlertsMaxKeywords" type="number" min="1" max="100" is="emby-input" label="Most keyword alerts per person" />
+      </div>
+      <h3>Advert markers (Comskip)</h3>
+      <div class="checkboxContainer checkboxContainer-withDescription">
+        <label><input id="ComskipMarkers" type="checkbox" is="emby-checkbox" /><span>Turn Comskip's .edl files beside recordings into advert markers</span></label>
+        <div class="fieldDescription">Stingray Server doesn't run Comskip: run it yourself (for example in its own container, on the recordings folder) so each recording gets a .edl file beside it. Jellyfin reads the markers when it scans media segments (Scheduled Tasks). The apps then skip adverts or offer to (Settings &gt; Playback &gt; Media Segment Actions &gt; Commercial Segments). Without .edl files this does nothing.</div>
+      </div>
       <h3>When every stream is in use</h3>
       <p>Your TV service allows only so many streams at once. When they are all in use, a Stingray TV that tunes a new channel can offer to take one over. The TVs that lose their channel are told who took it. Recordings and Multiviews are never taken over.</p>
       <div class="checkboxContainer">
@@ -86,6 +104,32 @@
       </div>
       <div><button is="emby-button" type="button" id="DispatcharrTest" class="raised"><span>Test the Dispatcharr link</span></button></div>
       <div id="DispatcharrResult" class="fieldDescription" style="margin:0.5em 0 1.5em;font-size:1.1em;"></div>
+      <h2>Web app look</h2>
+      <p>Give Jellyfin's web app the Stingray look, in the same theme as the TVs. This adds one marked line at the top of Jellyfin's Custom CSS (Dashboard &gt; Branding) and takes it out again when turned off; the rest of your Custom CSS is left alone. Reload the web page to see a change.</p>
+      <div class="checkboxContainer checkboxContainer-withDescription">
+        <label><input id="WebThemeEnabled" type="checkbox" is="emby-checkbox" /><span>Use the Stingray look in Jellyfin's web app</span></label>
+      </div>
+      <div class="selectContainer">
+        <select id="WebTheme" is="emby-select" label="Theme">
+          <option value="estuary">Estuary (Kodi)</option>
+          <option value="ocean">Ocean</option>
+          <option value="ember">Ember</option>
+          <option value="forest">Forest</option>
+          <option value="midnight">Midnight (pure black)</option>
+          <option value="nord">Nord</option>
+          <option value="twilight">Twilight</option>
+          <option value="sakura">Sakura</option>
+          <option value="gold">Titan Gold</option>
+          <option value="crimson">Crimson</option>
+          <option value="contrast">High Contrast</option>
+          <option value="classic">Jellyfin Classic</option>
+          <option value="custom">Custom colour</option>
+        </select>
+      </div>
+      <div class="inputContainer">
+        <label class="inputLabel" for="WebThemeAccent" style="display:block">Custom colour (for "Custom colour")</label>
+        <input id="WebThemeAccent" type="color" style="width:6em;height:2.4em;border:0;background:none" />
+      </div>
       <h2>Phone remote</h2>
       <p>On a TV, <b>Phone Remote</b> in the menu shows a QR code. A phone that scans it (or opens the address and types the 6-digit code) can search that TV user's libraries and send films, episodes, channels and music to that TV, without signing in. The phone must be able to reach this server at the address the TV uses.</p>
       <div class="checkboxContainer checkboxContainer-withDescription">
@@ -182,6 +226,14 @@
           field('SeerrApiKey').value = config.SeerrApiKey || '';
           field('SeerrNotifyReady').checked = config.SeerrNotifyReady !== false;
           field('RemoteEnabled').checked = config.RemoteEnabled !== false;
+          field('ComskipMarkers').checked = config.ComskipMarkers !== false;
+          field('RemindersEnabled').checked = config.RemindersEnabled !== false;
+          field('AlertsEnabled').checked = config.AlertsEnabled !== false;
+          field('ReminderLeadMinutes').value = config.ReminderLeadMinutes == null ? 2 : config.ReminderLeadMinutes;
+          field('AlertsMaxKeywords').value = config.AlertsMaxKeywords || 20;
+          field('WebThemeEnabled').checked = config.WebThemeEnabled === true;
+          field('WebTheme').value = config.WebTheme || 'estuary';
+          field('WebThemeAccent').value = config.WebThemeAccent || '#12a6dc';
           field('RemoteHours').value = config.RemoteHours || 12;
           field('SeerrNotifyNewRequests').checked = config.SeerrNotifyNewRequests !== false;
           field('SeerrNoticeSeconds').value = config.SeerrNoticeSeconds || 120;
@@ -236,6 +288,15 @@
           config.SeerrApiKey = field('SeerrApiKey').value.trim();
           config.SeerrNotifyReady = field('SeerrNotifyReady').checked;
           config.RemoteEnabled = field('RemoteEnabled').checked;
+          config.ComskipMarkers = field('ComskipMarkers').checked;
+          config.RemindersEnabled = field('RemindersEnabled').checked;
+          config.AlertsEnabled = field('AlertsEnabled').checked;
+          var lead = parseInt(field('ReminderLeadMinutes').value, 10);
+          config.ReminderLeadMinutes = isNaN(lead) ? 2 : Math.min(30, Math.max(0, lead));
+          config.AlertsMaxKeywords = Math.min(100, Math.max(1, parseInt(field('AlertsMaxKeywords').value, 10) || 20));
+          config.WebThemeEnabled = field('WebThemeEnabled').checked;
+          config.WebTheme = field('WebTheme').value || 'estuary';
+          config.WebThemeAccent = (field('WebThemeAccent').value || '#12a6dc').toUpperCase();
           config.RemoteHours = Math.min(168, Math.max(1, parseInt(field('RemoteHours').value, 10) || 12));
           config.SeerrNotifyNewRequests = field('SeerrNotifyNewRequests').checked;
           config.SeerrNoticeSeconds = Math.max(30, parseInt(field('SeerrNoticeSeconds').value, 10) || 120);

@@ -1,0 +1,40 @@
+import "pkg:/source/api/baserequest.bs"
+import "pkg:/source/utils/misc.bs"
+
+sub init()
+    m.top.functionName = "doReminders"
+end sub
+
+sub doReminders()
+    action = m.top.action
+    ok = true
+    if action = "reminders"
+        m.top.items = asArray(getJson(APIRequest("/Stingray/Reminders")))
+    else if action = "remind"
+        ok = isValid(postJson(APIRequest("/Stingray/Reminders", { programId: m.top.programId })))
+    else if action = "unremind"
+        ok = deleteVoid(APIRequest("/Stingray/Reminders", { programId: m.top.programId }))
+    else if action = "alerts"
+        m.top.items = asArray(getJson(APIRequest("/Stingray/Alerts")))
+    else if action = "alert"
+        reply = postJson(APIRequest("/Stingray/Alerts", { keyword: m.top.keyword }))
+        ok = type(reply) = "roArray"
+        if ok then m.top.items = reply
+    else if action = "unalert"
+        deleteVoid(APIRequest("/Stingray/Alerts", { keyword: m.top.keyword }))
+        m.top.items = asArray(getJson(APIRequest("/Stingray/Alerts")))
+    else if action = "notices"
+        reply = getJson(APIRequest("/Stingray/Live/Notices"))
+        if type(reply) = "roAssociativeArray"
+            m.top.result = reply
+            m.top.items = asArray(reply.LookupCI("Notices"))
+        end if
+    end if
+    m.top.ok = ok
+    m.top.done = true
+end sub
+
+function asArray(value as dynamic) as object
+    if type(value) = "roArray" then return value
+    return []
+end function

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Stingray: one GET to Stingray Server, answer as an associative array (for small one-off calls) -->
+<component name="StingrayGetTask" extends="Task">
+  <interface>
+    <field id="path" type="string" />
+    <field id="params" type="assocarray" />
+    <field id="result" type="assocarray" />
+    <field id="done" type="boolean" alwaysNotify="true" />
+  </interface>
+</component>

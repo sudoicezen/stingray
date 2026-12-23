@@ -124,6 +124,29 @@ With share links saved, Stingray's Home gets an **On This Day** row of photos ta
 years. In the plugin's settings, under the share links: turn it on or off, widen it to a few days either side of
 the date (0 to 7), and limit how many photos it shows (60).
 
+### Reminders, keyword alerts and Start Over
+
+Settings under Live TV: reminders and keyword alerts on or off, how many minutes before a programme starts the TV
+says so (2), and the most keywords per person (20). Each person's reminders and keywords are kept in
+`plugins/configurations/Stingray/reminders.json`. **Start Over** plays from the segments kept for each open channel;
+how far back it reaches is the Multiview buffer setting (30 minutes; each extra minute of an HD channel takes very
+roughly 30-60 MB in Jellyfin's temp folder while the channel is open).
+
+### Advert markers (Comskip)
+
+Stingray Server turns Comskip's `.edl` files into Jellyfin advert ("Commercial") segments. It doesn't run Comskip:
+run it yourself, preferably in its own container on the recordings folder, so each recording gets `name.edl` beside
+`name.ts`. Jellyfin reads the markers when it scans media segments (Dashboard > Scheduled Tasks). Players then skip
+adverts or offer to (Settings > Playback > Media Segment Actions > Commercial Segments in Stingray). Turn the
+markers off under Live TV > Advert markers.
+
+### Web app look
+
+Under **Web app look**: tick the box, choose a theme (the same as the TVs, or a custom colour) and save, then reload
+the web page. Stingray Server adds one marked line at the top of Jellyfin's Custom CSS (Dashboard > Branding),
+`@import url("/Stingray/Web/theme.css?v=...")`, and removes it when turned off. Anything else in your Custom CSS
+stays as it is.
+
 ### The Stingray dashboard page
 
 Stingray Server adds **Stingray** to Jellyfin's dashboard menu: every app signed in during the last 10 minutes

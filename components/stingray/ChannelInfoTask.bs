@@ -7,7 +7,7 @@ end sub
 
 sub loadInfo()
     id = m.top.channelId
-    info = { name: "", number: "", program: "", ends: "", programId: "" }
+    info = { name: "", number: "", program: "", ends: "", programId: "", starts: "" }
     channel = getJson(APIRequest(`/LiveTv/Channels/${id}`, { userId: m.global.session.user.id }))
     if isValid(channel)
         info.name = channel.LookupCI("Name") ?? ""
@@ -18,6 +18,8 @@ sub loadInfo()
     if type(program) = "roArray" and program.count() > 0
         info.program = program[0].LookupCI("Name") ?? ""
         info.programId = program[0].LookupCI("Id") ?? ""
+        ' Stingray: for Start Over
+        info.starts = program[0].LookupCI("StartDate") ?? ""
         ends = program[0].LookupCI("EndDate") ?? ""
         if ends <> ""
             date = CreateObject("roDateTime")

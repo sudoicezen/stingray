@@ -1,0 +1,129 @@
+import "pkg:/source/enums/KeyCode.bs"
+import "pkg:/source/utils/misc.bs"
+import "pkg:/source/utils/stingrayTheme.bs"
+
+sub init()
+    m.top.optionsAvailable = false
+    m.top.overhangVisible = false
+    t = stingrayTheme()
+    m.top.findNode("background").color = stingrayColor(t.background)
+    m.top.findNode("heading").color = stingrayColor(t.accent)
+    m.top.findNode("intro").color = stingrayColor(t.subText)
+    m.top.findNode("message").color = stingrayColor(t.subText)
+    m.list = m.top.findNode("list")
+    m.list.color = stingrayColor(t.subText)
+    m.list.focusedColor = stingrayColor(t.text)
+    m.list.focusBitmapBlendColor = stingrayColor(t.accent)
+    m.list.observeField("itemSelected", "onSelected")
+    m.keywords = []
+    m.reminders = []
+    load("alerts")
+    load("reminders")
+end sub
+
+sub OnScreenShown()
+    m.list.setFocus(true)
+end sub
+
+sub load(action as string)
+    task = CreateObject("roSGNode", "ReminderTask")
+    task.action = action
+    task.observeField("done", "onLoaded")
+    task.control = "RUN"
+    if action = "reminders" then m.remindersTask = task else m.alertsTask = task
+end sub
+
+sub onLoaded(event as object)
+    task = event.getRoSGNode()
+    if task.action = "reminders" then m.reminders = task.items else m.keywords = task.items
+    if task.action = "alert" and not task.ok then m.top.findNode("message").text = tr("Not added: already there, too short, or the most keywords allowed.")
+    fillList()
+end sub
+
+' [Add a keyword], each keyword (OK removes it), each reminder (OK cancels it), [Back]
+sub fillList()
+    focused = m.list.itemFocused
+    m.rows = []
+    content = CreateObject("roSGNode", "ContentNode")
+    addRow(content, { kind: "add" }, "+  " + tr("Add a keyword alert") + "...")
+    for each keyword in m.keywords
+        addRow(content, { kind: "keyword", value: keyword }, tr("Alert") + ":  " + keyword + "      (" + tr("OK removes it") + ")")
+    end for
+    for each reminder in m.reminders
+        when = CreateObject("roDateTime")
+        when.FromISO8601String(reminder.LookupCI("Start") ?? "")
+        when.ToLocalTime()
+        hour = when.GetHours()
+        suffix = hour >= 12 ? "pm" : "am"
+        hour12 = hour mod 12
+        if hour12 = 0 then hour12 = 12
+        minutes = Right("0" + when.GetMinutes().toStr(), 2)
+        label = `${tr("Reminder")}:  ${reminder.LookupCI("Name")}  ·  ${reminder.LookupCI("ChannelName")}  ·  ${when.GetWeekday().left(3)} ${hour12}:${minutes} ${suffix}      (${tr("OK cancels it")})`
+        addRow(content, { kind: "reminder", value: reminder.LookupCI("ProgramId") }, label)
+    end for
+    addRow(content, { kind: "back" }, tr("Back"))
+    m.list.content = content
+    if focused >= 0 and focused < content.getChildCount() then m.list.jumpToItem = focused
+end sub
+
+sub addRow(content as object, row as object, text as string)
+    m.rows.push(row)
+    content.createChild("ContentNode").title = text
+end sub
+
+sub onSelected()
+    row = m.rows[m.list.itemSelected]
+    m.top.findNode("message").text = ""
+    if row.kind = "add"
+        dialog = CreateObject("roSGNode", "StandardKeyboardDialog")
+        dialog.title = tr("Alert me when a programme starts with this in its name")
+        dialog.buttons = [tr("Add"), tr("Cancel")]
+        dialog.observeField("buttonSelected", "onKeyboard")
+        m.keyboard = dialog
+        m.top.getScene().dialog = dialog
+    else if row.kind = "keyword"
+        task = CreateObject("roSGNode", "ReminderTask")
+        task.action = "unalert"
+        task.keyword = row.value
+        task.observeField("done", "onLoaded")
+        task.control = "RUN"
+        m.changeTask = task
+    else if row.kind = "reminder"
+        task = CreateObject("roSGNode", "ReminderTask")
+        task.action = "unremind"
+        task.programId = row.value
+        task.observeField("done", "onUnremind")
+        task.control = "RUN"
+        m.changeTask = task
+    else
+        m.global.sceneManager.callFunc("popScene")
+    end if
+end sub
+
+sub onUnremind()
+    load("reminders")
+end sub
+
+sub onKeyboard()
+    dialog = m.keyboard
+    text = dialog.text.Trim()
+    wantsAdd = dialog.buttonSelected = 0
+    dialog.close = true
+    m.keyboard = invalid
+    if not wantsAdd or text = "" then return
+    task = CreateObject("roSGNode", "ReminderTask")
+    task.action = "alert"
+    task.keyword = text
+    task.observeField("done", "onLoaded")
+    task.control = "RUN"
+    m.changeTask = task
+end sub
+
+function onKeyEvent(key as string, press as boolean) as boolean
+    if not press then return false
+    if key = KeyCode.BACK
+        m.global.sceneManager.callFunc("popScene")
+        return true
+    end if
+    return false
+end function

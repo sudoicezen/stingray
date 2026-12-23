@@ -47,6 +47,16 @@ public partial class StingrayController(LiveMultiviewService live, StreamTakeove
             features.Add("remote");
         }
 
+        if (config?.RemindersEnabled != false)
+        {
+            features.Add("reminders");
+        }
+
+        if (config?.AlertsEnabled != false)
+        {
+            features.Add("alerts");
+        }
+
         return [.. features];
     }
 
@@ -102,6 +112,51 @@ public partial class StingrayController(LiveMultiviewService live, StreamTakeove
         {
             return BadRequest(new { Error = ex.Message });
         }
+    }
+
+    /// <summary>
+    /// Start Over: the address to play this channel from when the programme began (or from live), using the segments
+    /// the server keeps (as long as the channel has been open, up to the Multiview buffer, 30 minutes by default).
+    /// </summary>
+    /// <param name="channel">The channel, already open through the shared pool.</param>
+    /// <param name="start">When the programme began (UTC, ISO 8601); left out: back to live.</param>
+    /// <returns>Url, how many minutes behind live it starts, and whether it reaches the programme's start.</returns>
+    [HttpGet("Live/StartOver")]
+    [Authorize]
+    public ActionResult StartOver([FromQuery] Guid channel, [FromQuery] DateTimeOffset? start = null)
+    {
+        if (live.Pool.Get(channel) is not { } pooled || pooled.Ffmpeg.HasExited)
+        {
+            return NotFound(new { Message = "This channel isn't open on the server." });
+        }
+
+        live.Pool.Touch(channel, "tv:" + Device());
+        var segments = ChannelPool.SegmentTimes(pooled.Folder);
+        if (segments.Count == 0)
+        {
+            return NotFound(new { Message = "Nothing kept for this channel yet." });
+        }
+
+        var newest = segments[^1].Number;
+        var from = Math.Max(1, newest - 2);
+        var reaches = true;
+        if (start is { } begin)
+        {
+            // The first segment that begins at or after the programme's start; the oldest kept if it began before them
+            var first = segments.FirstOrDefault(s => s.StartUtc >= begin.UtcDateTime.AddSeconds(-1));
+            reaches = segments[0].StartUtc <= begin.UtcDateTime.AddSeconds(ChannelPool.SegmentSeconds);
+            // Skip the oldest segment or two: ffmpeg may be deleting them
+            from = first.Number > 0 ? first.Number : segments[Math.Min(2, segments.Count - 1)].Number;
+            from = Math.Max(from, segments[Math.Min(2, segments.Count - 1)].Number);
+        }
+
+        var behind = (int)Math.Round((newest - from) * (double)ChannelPool.SegmentSeconds / 60);
+        return Ok(new
+        {
+            Url = LiveUrl(channel) + "?from=" + from.ToString(System.Globalization.CultureInfo.InvariantCulture),
+            MinutesBehind = behind,
+            Reaches = reaches
+        });
     }
 
     /// <summary>Takes over a stream in use (from the list a refused channel came with), so a new channel can start.</summary>

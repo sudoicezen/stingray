@@ -1,0 +1,81 @@
+import "pkg:/source/utils/misc.bs"
+
+sub init()
+    m.queue = []
+    m.task = invalid
+    m.dialog = invalid
+    m.tick = m.top.findNode("tick")
+    m.tick.observeField("fire", "check")
+    m.global.observeField("stingrayFeatures", "onFeatures")
+    onFeatures()
+end sub
+
+function wanted() as boolean
+    features = m.global.stingrayFeatures ?? []
+    if not (inArray(features, "reminders") or inArray(features, "alerts")) then return false
+    return isValid(chainLookupReturn(m.global, "session.user.id", invalid))
+end function
+
+sub onFeatures()
+    if wanted()
+        if m.tick.control <> "start"
+            m.tick.control = "start"
+            check()
+        end if
+    else
+        m.tick.control = "stop"
+    end if
+end sub
+
+sub check()
+    if not wanted() or isValid(m.task) then return
+    m.task = CreateObject("roSGNode", "ReminderTask")
+    m.task.action = "notices"
+    m.task.observeField("done", "onNotices")
+    m.task.control = "RUN"
+end sub
+
+sub onNotices()
+    found = m.task.items
+    m.task = invalid
+    for each notice in found
+        m.queue.push(notice)
+    end for
+    showNext()
+end sub
+
+sub showNext()
+    if isValid(m.dialog) or m.queue.count() = 0 then return
+    scene = m.top.getScene()
+    ' Wait for another box (a sign-in, an error) to close first
+    if isValid(scene.dialog) then return
+    notice = m.queue.shift()
+    m.notice = notice
+    dialog = CreateObject("roSGNode", "StandardMessageDialog")
+    if notice.LookupCI("Kind") = "alert"
+        dialog.title = tr("Alert") + ": " + (notice.LookupCI("Keyword") ?? "")
+    else
+        dialog.title = tr("Reminder")
+    end if
+    dialog.message = [notice.LookupCI("Text") ?? ""]
+    dialog.buttons = [tr("Watch now"), tr("Dismiss")]
+    dialog.observeField("buttonSelected", "onButton")
+    dialog.observeField("wasClosed", "onClosed")
+    m.dialog = dialog
+    scene.dialog = dialog
+end sub
+
+sub onButton()
+    if not isValid(m.dialog) then return
+    watch = m.dialog.buttonSelected = 0
+    m.dialog.close = true
+    if watch and isValid(m.notice)
+        ' The same path the phone remote uses to start a channel
+        m.global.jumpTo = { selectionType: "remotePlay", contentId: m.notice.LookupCI("ChannelId"), mediaType: "TvChannel" }
+    end if
+end sub
+
+sub onClosed()
+    m.dialog = invalid
+    showNext()
+end sub

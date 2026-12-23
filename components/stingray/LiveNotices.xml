@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Stingray: programme reminders and keyword alerts. Asks Stingray Server every minute and shows a box over whatever
+     is on screen: "Lakers at Celtics starts in 2 min on ESPN", Watch now or Dismiss. Lives for the whole app. -->
+<component name="LiveNotices" extends="Node">
+  <children>
+    <Timer id="tick" duration="60" repeat="true" />
+  </children>
+</component>

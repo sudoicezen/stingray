@@ -40,6 +40,15 @@ sub init()
     m.detailsPane.observeField("watchSelectedChannel", "onWatchChannelSelected")
     m.detailsPane.observeField("recordSelectedChannel", "onRecordChannelSelected")
     m.detailsPane.observeField("recordSeriesSelectedChannel", "onRecordSeriesChannelSelected")
+    ' Stingray: reminders (Stingray Server)
+    m.detailsPane.observeField("remindSelected", "onRemindSelected")
+    m.reminderIds = {}
+    if inArray(m.global.stingrayFeatures ?? [], "reminders")
+        m.reminderListTask = CreateObject("roSGNode", "ReminderTask")
+        m.reminderListTask.action = "reminders"
+        m.reminderListTask.observeField("done", "onRemindersLoaded")
+        m.reminderListTask.control = "RUN"
+    end if
     m.gridStartDate = CreateObject("roDateTime")
     m.scheduleGrid.contentStartTime = m.gridStartDate.AsSeconds() - 1800
     m.gridEndDate = createObject("roDateTime")
@@ -459,6 +468,7 @@ sub onProgramFocused()
     end if
 
     m.detailsPane.programDetails = prog
+    if isValid(prog) then m.detailsPane.remindOn = m.reminderIds.DoesExist(LCase(prog.Id.Replace("-", "")))
 end sub
 
 ' Update the Program Details with full information
@@ -627,6 +637,7 @@ sub dispose()
         m.detailsPane.unobserveField("watchSelectedChannel")
         m.detailsPane.unobserveField("recordSelectedChannel")
         m.detailsPane.unobserveField("recordSeriesSelectedChannel")
+        m.detailsPane.unobserveField("remindSelected")
     end if
 
     if isValid(m.scheduleGrid)
@@ -706,4 +717,39 @@ end sub
 
 sub onOverlayHintChanged()
     if isValid(m.overlayHintLabel) then m.overlayHintLabel.text = m.top.overlayHint
+end sub
+
+' ---- Stingray: reminders ----
+
+sub onRemindersLoaded()
+    m.reminderIds = {}
+    for each reminder in m.reminderListTask.items
+        m.reminderIds[LCase(reminder.LookupCI("ProgramId") ?? "")] = true
+    end for
+    prog = m.detailsPane.programDetails
+    if isValid(prog) then m.detailsPane.remindOn = m.reminderIds.DoesExist(LCase(prog.Id.Replace("-", "")))
+end sub
+
+' Remind Me / Cancel Reminder in the programme details
+sub onRemindSelected()
+    prog = m.detailsPane.programDetails
+    if not isValid(prog) then return
+    id = LCase(prog.Id.Replace("-", ""))
+    turningOn = not m.reminderIds.DoesExist(id)
+    m.remindTask = CreateObject("roSGNode", "ReminderTask")
+    m.remindTask.action = turningOn ? "remind" : "unremind"
+    m.remindTask.programId = id
+    m.remindTask.observeField("done", "onRemindDone")
+    m.remindTask.control = "RUN"
+    ' Show the change at once; put it back if the server says no
+    if turningOn then m.reminderIds[id] = true else m.reminderIds.Delete(id)
+    m.detailsPane.remindOn = turningOn
+    m.remindTurningOn = turningOn
+    m.remindId = id
+end sub
+
+sub onRemindDone()
+    if m.remindTask.ok then return
+    if m.remindTurningOn then m.reminderIds.Delete(m.remindId) else m.reminderIds[m.remindId] = true
+    m.detailsPane.remindOn = not m.remindTurningOn
 end sub

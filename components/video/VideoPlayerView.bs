@@ -553,6 +553,12 @@ sub onOSDAction()
         return
     end if
 
+    if action = "stingraystartover"
+        handleHideAction(false)
+        startOver()
+        return
+    end if
+
     if inArray(["stingrayguide", "stingraylast", "stingraysleep", "stingrayrecord", "stingraymultiview"], action)
         handleHideAction(false)
         if action = "stingrayguide" then showGuideOverlay()
@@ -934,6 +940,7 @@ sub onVideoContentLoaded()
     m.playbackTestComplete = videoContent[0].content.live
 
     m.top.content = videoContent[0].content
+    m.startedOver = false
     configureFavoriteChannelButton(videoContent[0])
     ' Build enriched Now Playing metadata for Roku Voice "what's playing" command
     itemData = m.global.queueManager.callFunc("getCurrentItem")
@@ -3064,6 +3071,55 @@ sub recordCurrentProgram()
     showBannerMessage(tr("Scheduling recording..."))
 end sub
 
+' ---- Stingray: Start Over ----
+' Plays the channel from when the programme began, from what the server keeps of it; pressed again, back to live.
+
+sub startOver()
+    channelId = currentChannelId()
+    if not isValidAndNotEmpty(channelId) then return
+    params = { channel: channelId }
+    if m.startedOver <> true
+        starts = chainLookupReturn(m.channelInfo, "starts", "")
+        if not isValidAndNotEmpty(starts)
+            showBannerMessage(tr("No programme information: can't tell when it began"))
+            return
+        end if
+        params.start = starts
+    end if
+    m.startOverTask = CreateObject("roSGNode", "StingrayGetTask")
+    m.startOverTask.path = "/Stingray/Live/StartOver"
+    m.startOverTask.params = params
+    m.startOverTask.observeField("done", "onStartOver")
+    m.startOverTask.control = TaskControl.RUN
+    showBannerMessage(m.startedOver = true ? tr("Back to live...") : tr("Starting over..."))
+end sub
+
+sub onStartOver()
+    reply = m.startOverTask.result
+    url = chainLookupReturn(reply, "Url", "")
+    if not isValidAndNotEmpty(url)
+        showBannerMessage(tr("Start Over isn't available for this channel right now"))
+        return
+    end if
+    backToLive = m.startedOver = true
+    content = m.top.content.clone(true)
+    content.url = get_url() + url
+    m.top.control = VideoControl.STOP
+    m.top.content = content
+    m.top.control = VideoControl.PLAY
+    m.startedOver = not backToLive
+    if backToLive
+        showBannerMessage(tr("Live"))
+    else
+        behind = chainLookupReturn(reply, "MinutesBehind", 0)
+        if chainLookupReturn(reply, "Reaches", false) = true
+            showBannerMessage(Substitute(tr("From the beginning ({0} min ago). Start Over again: back to live"), behind.toStr()))
+        else
+            showBannerMessage(Substitute(tr("From {0} min ago, as far back as the server kept"), behind.toStr()))
+        end if
+    end if
+end sub
+
 sub onRecordResult()
     if m.recordTask.result = "ok"
         showBannerMessage(`${tr("Recording")}: ${chainLookupReturn(m.channelInfo, "program", "")}`)
@@ -3331,6 +3387,8 @@ sub configureStingrayButtons()
         buttons.push({ id: "stingrayLast", icon: "stingray-last.png" })
         if not returnToMultiview then buttons.push({ id: "stingrayMultiview", icon: "stingray-multiview.png" })
         buttons.push({ id: "stingrayRecord", icon: "stingray-record.png" })
+        ' Start Over needs the channel kept on the server (shared channels)
+        if m.sharedChannel = true then buttons.push({ id: "stingrayStartOver", icon: "stingray-startover.png" })
     end if
     buttons.push({ id: "stingraySleep", icon: "stingray-sleep.png" })
     ' Close: for when the controls stay up until closed (Settings > Stingray > Live TV)
@@ -3360,7 +3418,7 @@ sub onOptionButtonFocused()
         showVideoInfoPopup: tr("Playback info"), showVideoOverviewPopup: tr("About"), showCastCrewPopup: tr("Cast & crew"),
         chapterList: tr("Chapters"), showSubtitleMenu: tr("Subtitles"), showAudioMenu: tr("Audio"),
         stingrayBackToMultiview: tr("Back to Multiview"), stingrayGuide: tr("Guide"), stingrayLast: tr("Last channel"), stingrayMultiview: tr("Multiview: watch another channel too"),
-        stingrayRecord: tr("Record this programme"), stingraySleep: tr("Sleep timer"), favoriteChannel: tr("Favourite channel"),
+        stingrayRecord: tr("Record this programme"), stingrayStartOver: m.startedOver = true ? tr("Back to live") : tr("Start over: watch this programme from its beginning"), stingraySleep: tr("Sleep timer"), favoriteChannel: tr("Favourite channel"),
         stingrayClose: tr("Close the controls (or press Back)")
     }
     text = ""

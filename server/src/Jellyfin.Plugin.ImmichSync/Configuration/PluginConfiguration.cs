@@ -80,4 +80,28 @@ public class PluginConfiguration : BasePluginConfiguration
 
     /// <summary>Gets or sets how many hours a phone stays paired with a TV (1 to 168).</summary>
     public int RemoteHours { get; set; } = 12;
+
+    /// <summary>Gets or sets a value indicating whether Jellyfin's web app gets the Stingray look (one line in its Custom CSS).</summary>
+    public bool WebThemeEnabled { get; set; }
+
+    /// <summary>Gets or sets the web theme, one of the Roku app's (estuary, ocean, ember, forest, midnight, nord, twilight, sakura, gold, crimson, contrast, classic, custom).</summary>
+    public string WebTheme { get; set; } = "estuary";
+
+    /// <summary>Gets or sets the accent colour for the custom web theme, e.g. #12A6DC.</summary>
+    public string WebThemeAccent { get; set; } = "#12A6DC";
+
+    /// <summary>Gets or sets a value indicating whether Comskip .edl files beside videos become advert markers.</summary>
+    public bool ComskipMarkers { get; set; } = true;
+
+    /// <summary>Gets or sets a value indicating whether TVs offer programme reminders.</summary>
+    public bool RemindersEnabled { get; set; } = true;
+
+    /// <summary>Gets or sets a value indicating whether TVs offer keyword alerts.</summary>
+    public bool AlertsEnabled { get; set; } = true;
+
+    /// <summary>Gets or sets how many minutes before a programme starts the TV says so (0 to 30).</summary>
+    public int ReminderLeadMinutes { get; set; } = 2;
+
+    /// <summary>Gets or sets the most keyword alerts one person may have.</summary>
+    public int AlertsMaxKeywords { get; set; } = 20;
 }

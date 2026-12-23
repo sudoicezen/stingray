@@ -13,6 +13,7 @@
     <SyncPlayManager id="syncPlay" />
     <SeerrNotices id="seerrNotices" />
     <RemoteListener id="remoteListener" />
+    <LiveNotices id="liveNotices" />
   </children>
   <interface>
     <function name="setBackgroundImage" />

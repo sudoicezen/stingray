@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Stingray: reminders and keyword alerts on Stingray Server (list, add, remove), and the notices to show -->
+<component name="ReminderTask" extends="Task">
+  <interface>
+    <!-- reminders | remind | unremind | alerts | alert | unalert | notices -->
+    <field id="action" type="string" />
+    <field id="programId" type="string" />
+    <field id="keyword" type="string" />
+    <field id="result" type="assocarray" />
+    <field id="items" type="array" />
+    <field id="ok" type="boolean" />
+    <field id="done" type="boolean" alwaysNotify="true" />
+  </interface>
+</component>

@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.9.0 / Stingray Server 0.12.1
+
+- **Remind Me** in the TV guide's programme details (for programmes still to come): when it starts (2 minutes
+  before, the server's setting), a box appears over whatever is on screen, "Lakers at Celtics starts in 2 min on
+  ESPN", with **Watch now** and **Dismiss**. The guide's buttons were reworked so Left/Right move along any number of
+  them.
+- **Keyword alerts:** Settings > Stingray > Live TV > Reminders and Alerts. Add a word or phrase ("Lakers",
+  "Formula 1"); when a programme with it in its name or episode title starts, on any channel, the same box appears.
+  Whole words only ("F1" doesn't match "TF1"). The same screen lists reminders to come (OK cancels one).
+  Every TV the person is signed in on is told, each once.
+- **Start Over** on a live channel watched through the shared pool: a button in the playback controls plays the
+  programme from its beginning, from the segments the server keeps (as long as the channel has been open, up to the
+  Multiview buffer, 30 minutes by default; more minutes means more disk). Pressed again: back to live.
+- **Web app look** (Stingray Server): Jellyfin's web app in the same theme as the TVs (13 themes and a custom
+  colour). One marked line is added at the top of Jellyfin's Custom CSS, and removed when turned off; the rest of the
+  Custom CSS is left alone. Off by default.
+- **Comskip advert markers** (Stingray Server): a Comskip `.edl` file beside a recording becomes Jellyfin
+  "Commercial" segments, which the apps skip or offer to skip (Settings > Playback > Media Segment Actions >
+  Commercial Segments). Stingray Server doesn't run Comskip; without `.edl` files this does nothing.
+- Stingray Server settings: reminders on/off, keyword alerts on/off, minutes before the start, most keywords per
+  person; web theme on/off, theme, custom colour; Comskip markers on/off.
+
 ## 0.8.0 / Stingray Server 0.10.0
 
 - **Next Episode Countdown.** When an episode's credits start (Jellyfin's Outro segment, for example from the Intro

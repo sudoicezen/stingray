@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Stingray: Settings > Stingray > Live TV > Reminders and Alerts. Keyword alerts (add, remove) and reminders to come (cancel). -->
+<component name="LiveAlertsScreen" extends="JFScreen">
+  <children>
+    <Rectangle id="background" width="1920" height="1080" color="0x000000FF" />
+    <Label id="heading" text="Reminders and Alerts" font="font:MediumBoldSystemFont" translation="[100, 60]" />
+    <Label id="intro" translation="[100, 130]" width="1500" wrap="true" font="font:SmallSystemFont" lineSpacing="6"
+      text="Keyword alerts tell you when a programme with that word or phrase in its name starts, on any channel. Reminders are set in the guide: highlight a programme still to come and choose Remind Me." />
+    <LabelList id="list" translation="[100, 280]" itemSize="[1500, 64]" numRows="11" />
+    <Label id="message" translation="[100, 990]" width="1700" font="font:SmallestSystemFont" />
+  </children>
+</component>

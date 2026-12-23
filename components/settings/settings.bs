@@ -334,7 +334,7 @@ sub settingSelected()
     selectedItem = m.userLocation.peek().children[m.settingsMenu.itemFocused]
 
     ' Stingray: entries that open a screen of their own
-    screens = { menueditor: "MenuEditorScreen", themestore: "ThemeStoreScreen" }
+    screens = { menueditor: "MenuEditorScreen", themestore: "ThemeStoreScreen", livealerts: "LiveAlertsScreen" }
     if isStringEqual(selectedItem.type, "pineditor")
         askForPin()
         return

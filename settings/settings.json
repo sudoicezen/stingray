@@ -389,6 +389,11 @@
                 "id": "60"
               }
             ]
+          },
+          {
+            "title": "Reminders and Alerts",
+            "description": "With Stingray Server: keyword alerts (for example a team's name: you're told when a matching programme starts) and the reminders you've set in the guide.",
+            "type": "livealerts"
           }
         ]
       },
