@@ -36,7 +36,7 @@ sub runMultiview()
     code = msg.GetResponseCode()
     body = ParseJson(msg.GetString()) ?? {}
     if code = 404
-        m.top.result = { error: "Multiview needs the Immich Sync plugin (version 0.4 for three or four channels) on the Jellyfin server." }
+        m.top.result = { error: "Multiview needs the Stingray Server plugin on the Jellyfin server." }
     else if code < 200 or code >= 300
         m.top.result = { error: body.LookupCI("Error") ?? `The server answered with error ${code}.` }
     else

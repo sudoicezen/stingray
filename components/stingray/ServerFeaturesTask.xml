@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Stingray: what the server adds (Stingray Server plugin, or the older Immich Sync plugin) -->
+<component name="ServerFeaturesTask" extends="Task">
+  <interface>
+    <field id="features" type="array" />
+  </interface>
+</component>

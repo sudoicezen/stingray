@@ -48,6 +48,24 @@ end sub
 sub start()
     channels = m.top.channels
     if not isValid(channels) or channels.count() < 2 then return
+    ' First find out what the server offers: Stingray Server (live), the older plugin (basic) or neither
+    if not isValid(m.mode)
+        if not isValid(m.featuresTask)
+            showBanner(tr("Starting Multiview") + "...", false)
+            m.featuresTask = CreateObject("roSGNode", "ServerFeaturesTask")
+            m.featuresTask.observeField("features", "onFeatures")
+            m.featuresTask.control = "RUN"
+        end if
+        return
+    end if
+    if m.mode = "none"
+        showNoServer()
+        return
+    end if
+    if m.mode = "live"
+        startLive()
+        return
+    end if
     if channels.count() > 2 then m.layout = "quad"
     if channels.count() = 2 and m.layout = "quad" then m.layout = "sbs"
     if m.audio >= channels.count() then m.audio = 0
@@ -167,6 +185,15 @@ end sub
 
 sub OnScreenHidden()
     m.video.control = "stop"
+    if m.mode = "live" and isValidAndNotEmpty(m.liveId)
+        stopper = CreateObject("roSGNode", "MultiviewLiveTask")
+        stopper.action = "stop"
+        stopper.sessionId = m.liveId
+        stopper.control = "RUN"
+        m.stopper = stopper
+        m.liveId = ""
+        return
+    end if
     ' Tell the server to stop combining (it also stops by itself when nobody asks for the stream)
     if m.sessionId <> ""
         stopper = CreateObject("roSGNode", "MultiviewTask")
@@ -192,6 +219,10 @@ sub showControls()
     if m.selected <> m.audio
         m.controlActions.push("sound")
         labels.push(tr("Sound from this"))
+    end if
+    if m.mode = "live"
+        m.controlActions.push("record")
+        labels.push(iifText(isRecording(selected.id), tr("Stop recording"), tr("Record")))
     end if
     if channels.count() > 2
         m.controlActions.push("remove")
@@ -244,6 +275,8 @@ sub onControlSelected()
     else if action = "layout"
         m.layout = m.layout = "sbs" ? "pip" : "sbs"
         start()
+    else if action = "record"
+        toggleRecording(channels[m.selected])
     else if action = "exit"
         m.global.sceneManager.callFunc("popScene")
     end if
@@ -263,6 +296,10 @@ end sub
 
 ' Full screen: the others stop; the channel's playback controls offer "Back to Multiview"
 sub watchFullScreen(channel)
+    if m.mode = "live"
+        liveFullScreen(m.selected)
+        return
+    end if
     if not m.global.hasField("stingrayMultiviewReturn") then m.global.addFields({ stingrayMultiviewReturn: false })
     m.global.stingrayMultiviewReturn = true
     ' Stop combining first, and give the TV source a moment: tuning the same channel again straight away
@@ -357,6 +394,14 @@ end function
 
 function onKeyEvent(key as string, press as boolean) as boolean
     if not press then return false
+    if m.mode = "none" then return false
+    if m.top.findNode("controls").visible = false and isValid(m.fullIndex) and m.fullIndex >= 0
+        return fullScreenKey(key)
+    end if
+    if m.mode = "live" and key = KeyCode.PLAY and not m.top.findNode("controls").visible
+        togglePause()
+        return true
+    end if
     if m.top.findNode("controls").visible
         if key = KeyCode.BACK or key = KeyCode.UP
             hideControls()
@@ -402,3 +447,276 @@ function onKeyEvent(key as string, press as boolean) as boolean
     end if
     return false
 end function
+
+' ---- What the server offers ----
+
+sub onFeatures()
+    features = m.featuresTask.features ?? []
+    if inArray(features, "multiview-live")
+        m.mode = "live"
+    else if inArray(features, "multiview")
+        m.mode = "basic"
+    else
+        m.mode = "none"
+    end if
+    start()
+end sub
+
+' Without a plugin the Roku can't combine channels: explain, and offer the channels one at a time
+sub showNoServer()
+    channels = m.top.channels
+    m.controlActions = []
+    labels = []
+    for i = 0 to channels.count() - 1
+        m.controlActions.push("play" + i.toStr())
+        labels.push(tr("Watch") + " " + channels[i].title)
+    end for
+    m.controlActions.push("exit")
+    labels.push(tr("Exit"))
+    group = m.top.findNode("controlButtons")
+    group.buttons = labels
+    group.unobserveField("buttonSelected")
+    group.observeField("buttonSelected", "onNoServerChoice")
+    m.top.findNode("controlsTitle").text = tr("Multiview needs the Stingray Server plugin on your Jellyfin server. Until then, watch one channel at a time; Last channel in its playback controls switches back and forth.")
+    m.top.findNode("controlsTitle").wrap = true
+    m.top.findNode("controlsTitle").translation = [80, -60]
+    m.top.findNode("controls").visible = true
+    m.banner.visible = false
+    group.setFocus(true)
+end sub
+
+sub onNoServerChoice()
+    action = m.controlActions[m.top.findNode("controlButtons").buttonSelected]
+    if action = "exit"
+        m.global.sceneManager.callFunc("popScene")
+        return
+    end if
+    channel = m.top.channels[action.Mid(4).ToInt()]
+    node = CreateObject("roSGNode", "HomeData")
+    node.json = { Id: channel.id, Type: "TvChannel", Name: channel.title }
+    m.global.sceneManager.callFunc("popScene")
+    m.top.getScene().jumpTo = { selectiontype: "playbackSelectedItem", selectedItem: node }
+end sub
+
+' ---- Live Multiview (Stingray Server): channels stay open on the server ----
+
+sub startLive()
+    channels = m.top.channels
+    if channels.count() > 2 then m.layout = "quad"
+    if channels.count() = 2 and m.layout = "quad" then m.layout = "sbs"
+    if m.audio >= channels.count() then m.audio = 0
+    if m.selected >= channels.count() then m.selected = channels.count() - 1
+    ids = []
+    names = []
+    for each channel in channels
+        ids.push(channel.id)
+        names.push(channel.title)
+    end for
+    if not isValidAndNotEmpty(m.liveId) then showBanner(tr("Starting Multiview") + ": " + names.Join(" + ") + "...", false)
+    m.liveTask = CreateObject("roSGNode", "MultiviewLiveTask")
+    m.liveTask.action = "start"
+    m.liveTask.sessionId = m.liveId ?? ""
+    m.liveTask.channelIds = ids
+    m.liveTask.layout = m.layout
+    m.liveTask.audio = m.audio
+    m.liveTask.observeField("result", "onLiveStarted")
+    m.liveTask.control = "RUN"
+    set_user_setting("stingray.lastMultiview", FormatJson({ channels: channels, layout: m.layout, audio: m.audio }))
+end sub
+
+sub onLiveStarted()
+    result = m.liveTask.result
+    if isValidAndNotEmpty(result.LookupCI("error"))
+        if m.retried <> true
+            m.retried = true
+            m.liveId = ""
+            showBanner(tr("Starting Multiview again..."), false)
+            m.retryTimer = CreateObject("roSGNode", "Timer")
+            m.retryTimer.duration = 3
+            m.retryTimer.observeField("fire", "start")
+            m.retryTimer.control = "start"
+            return
+        end if
+        showBanner(result.error + "  " + tr("Press Back to return."), false)
+        return
+    end if
+    m.retried = false
+    m.liveId = result.id
+    m.live = result
+    if isValid(m.fullIndex) and m.fullIndex >= 0
+        liveFullScreen(m.fullIndex)
+    else
+        playUrl(m.live.grid)
+        showHelp()
+    end if
+end sub
+
+' Roku starts a long live buffer near its beginning, so once playing, jump to the same distance behind
+' live as before the switch (at least a few seconds) - the grid and full screen stay in step with each other
+sub playUrl(url as string)
+    ' How far behind live we are, kept by Stingray itself (pauses add to it, skips change it)
+    lag = currentLag()
+    if LCase(m.video.state) = "paused" and isValid(m.pausedAt)
+        m.lag = lag
+        m.pausedAt = invalid
+    end if
+    m.pendingLag = invalid
+    ' Start at the same distance behind live as before (a few seconds at least), so the grid and full
+    ' screen keep their place: ask for a playlist that starts there
+    m.anchorTask = CreateObject("roSGNode", "MultiviewLiveTask")
+    m.anchorTask.action = "anchor"
+    m.anchorTask.url = url
+    m.anchorTask.behind = lag + 6
+    m.anchorTask.observeField("startUrl", "onAnchored")
+    m.anchorTask.control = "RUN"
+end sub
+
+sub onAnchored()
+    content = CreateObject("roSGNode", "ContentNode")
+    content.url = m.anchorTask.startUrl
+    content.streamFormat = "hls"
+    content.live = true
+    m.video.content = content
+    m.video.control = "play"
+end sub
+
+function currentLag() as float
+    lag = m.lag ?? 0
+    if isValid(m.pausedAt) then lag += (CreateObject("roDateTime").AsSeconds() - m.pausedAt)
+    return lag
+end function
+
+function liveChannel(channelId as string) as dynamic
+    if not isValid(m.live) then return invalid
+    return m.live.channels[LCase(channelId)]
+end function
+
+function isRecording(channelId as string) as boolean
+    info = liveChannel(channelId)
+    return isValid(info) and info.recording = true
+end function
+
+' Full screen from the same session: the server keeps every channel going, so nothing is tuned again
+sub liveFullScreen(index as integer)
+    channel = m.top.channels[index]
+    info = liveChannel(channel.id)
+    if not isValid(info) then return
+    m.fullIndex = index
+    hideFrame()
+    playUrl(info.url)
+    showFullBanner()
+end sub
+
+sub showFullBanner()
+    channel = m.top.channels[m.fullIndex]
+    rec = iifText(isRecording(channel.id), "   •   " + tr("Recording"), "")
+    showBanner(`${channel.title}${rec}   •   Back: ${tr("Multiview")}   OK: ${tr("menu")}   Play: ${tr("pause")}   Left/Right: ${tr("skip")}`, true)
+end sub
+
+sub backToGrid()
+    m.fullIndex = -1
+    playUrl(m.live.grid)
+    showHelp()
+end sub
+
+function fullScreenKey(key as string) as boolean
+    if key = KeyCode.BACK
+        backToGrid()
+    else if key = KeyCode.OK
+        showFullMenu()
+    else if key = KeyCode.PLAY
+        togglePause()
+    else if inArray([KeyCode.LEFT, KeyCode.RIGHT, KeyCode.REWIND, KeyCode.FASTFORWRD], key)
+        steps = { left: -10, right: 10, rewind: -30, fastforward: 30 }
+        target = m.video.position + steps[key]
+        if target < 0 then target = 0
+        ' Can't go past live
+        m.lag = currentLag() - steps[key]
+        if m.lag < 0 then m.lag = 0
+        m.video.seek = target
+        showFullBanner()
+    else if key = KeyCode.UP or key = KeyCode.DOWN
+        showFullBanner()
+    else
+        return false
+    end if
+    return true
+end function
+
+sub showFullMenu()
+    channel = m.top.channels[m.fullIndex]
+    m.controlActions = ["grid", "record", "exit"]
+    labels = [tr("Back to Multiview"), iifText(isRecording(channel.id), tr("Stop recording"), tr("Record")), tr("Exit")]
+    group = m.top.findNode("controlButtons")
+    group.buttons = labels
+    group.unobserveField("buttonSelected")
+    group.observeField("buttonSelected", "onFullMenuChoice")
+    m.top.findNode("controlsTitle").text = channel.title
+    m.top.findNode("controls").visible = true
+    m.banner.visible = false
+    group.setFocus(true)
+end sub
+
+sub onFullMenuChoice()
+    action = m.controlActions[m.top.findNode("controlButtons").buttonSelected]
+    m.top.findNode("controls").visible = false
+    m.top.setFocus(true)
+    if action = "grid"
+        backToGrid()
+    else if action = "record"
+        toggleRecording(m.top.channels[m.fullIndex])
+    else if action = "exit"
+        m.global.sceneManager.callFunc("popScene")
+    end if
+end sub
+
+sub togglePause()
+    if LCase(m.video.state) = "paused"
+        m.lag = currentLag()
+        m.pausedAt = invalid
+        m.video.control = "resume"
+    else
+        m.pausedAt = CreateObject("roDateTime").AsSeconds()
+        m.video.control = "pause"
+    end if
+end sub
+
+sub toggleRecording(channel)
+    info = liveChannel(channel.id)
+    if not isValid(info) then return
+    m.recordTask = CreateObject("roSGNode", "MultiviewLiveTask")
+    m.recordTask.sessionId = m.liveId
+    m.recordTask.channelId = channel.id
+    m.recordTask.action = iifText(info.recording = true, "unrecord", "record")
+    info.recording = not (info.recording = true)
+    live = m.live
+    channels = live.channels
+    channels[LCase(channel.id)] = info
+    live.channels = channels
+    m.live = live
+    m.recordTask.observeField("result", "onRecordResult")
+    m.recordChannel = channel
+    m.recordTask.control = "RUN"
+    showBanner(iifText(info.recording, tr("Starting to record") + " " + channel.title + "...", tr("Recording saved") + ": " + channel.title), true)
+end sub
+
+sub onRecordResult()
+    result = m.recordTask.result
+    channel = m.recordChannel
+    if not isValid(result) or not isValid(channel) then return
+    if isValidAndNotEmpty(result.LookupCI("error"))
+        ' It didn't start: put the state back and say why
+        info = liveChannel(channel.id)
+        if isValid(info)
+            info.recording = false
+            live = m.live
+            channels = live.channels
+            channels[LCase(channel.id)] = info
+            live.channels = channels
+            m.live = live
+        end if
+        showBanner(result.error, true)
+    else if isValidAndNotEmpty(result.LookupCI("File"))
+        showBanner(`${tr("Recording")} ${channel.title} ${tr("from the start of the buffer")}   •   ${result.LookupCI("Folder")}`, true)
+    end if
+end sub

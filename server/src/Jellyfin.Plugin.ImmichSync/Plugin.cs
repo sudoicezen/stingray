@@ -24,9 +24,9 @@ public class Plugin : BasePlugin<PluginConfiguration>, IHasWebPages
 
     public static Plugin? Instance { get; private set; }
 
-    public override string Name => "Immich Sync";
+    public override string Name => "Stingray Server";
 
-    public override string Description => "Shows Immich albums as photo slideshows and plays their videos.";
+    public override string Description => "Server side of the Stingray Roku app: Immich albums, and Multiview with buffering, full-screen switching and recording.";
 
     public override Guid Id => Guid.Parse("7c0c6a1e-52a4-4d0b-9a43-6f3b0d6f5c1d");
 

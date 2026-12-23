@@ -143,7 +143,7 @@ end sub
 sub askToRemove()
     if not isValid(m.currentAlbum) then return
     if m.currentAlbum.source <> "user"
-        showNote(tr("Added by your server"), tr("This album comes from the Immich Sync plugin on your Jellyfin server, so everyone sees it. An administrator can remove it in Dashboard > Plugins > Immich Sync."))
+        showNote(tr("Added by your server"), tr("This album comes from the Stingray Server plugin on your Jellyfin server, so everyone sees it. An administrator can remove it in Dashboard > Plugins > Stingray Server."))
         return
     end if
     dialog = CreateObject("roSGNode", "StandardMessageDialog")

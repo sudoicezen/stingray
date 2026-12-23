@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Stingray: talks to Stingray Server's live Multiview (start/update, stop, record) -->
+<component name="MultiviewLiveTask" extends="Task">
+  <interface>
+    <field id="action" type="string" />
+    <field id="sessionId" type="string" />
+    <field id="channelIds" type="array" />
+    <field id="layout" type="string" value="sbs" />
+    <field id="audio" type="integer" value="0" />
+    <field id="channelId" type="string" />
+    <!-- anchor: url and seconds behind live in, startUrl out -->
+    <field id="url" type="string" />
+    <field id="behind" type="float" value="6" />
+    <field id="startUrl" type="string" />
+    <field id="result" type="assocarray" />
+  </interface>
+</component>

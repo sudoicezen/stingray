@@ -1,0 +1,84 @@
+import "pkg:/source/api/baserequest.bs"
+import "pkg:/source/utils/misc.bs"
+
+sub init()
+    m.top.functionName = "runLive"
+end sub
+
+sub runLive()
+    action = m.top.action
+    if action = "anchor"
+        m.top.startUrl = anchoredUrl(m.top.url, m.top.behind)
+        return
+    end if
+    if action = "stop"
+        req = APIRequest(`/Stingray/Multiview/Sessions/${m.top.sessionId}`)
+        if isValid(req) then deleteVoid(req)
+        return
+    end if
+    if action = "record" or action = "unrecord"
+        req = APIRequest(`/Stingray/Multiview/Sessions/${m.top.sessionId}/Record`, { channel: m.top.channelId })
+        if action = "record"
+            m.top.result = send(req, "POST")
+        else
+            deleteVoid(req)
+            m.top.result = { stopped: true }
+        end if
+        return
+    end if
+
+    params = { channels: m.top.channelIds.Join(","), layout: m.top.layout, audio: m.top.audio }
+    if isValidAndNotEmpty(m.top.sessionId) then params.id = m.top.sessionId
+    result = send(APIRequest("/Stingray/Multiview/Sessions", params), "POST")
+    if isValidAndNotEmpty(result.LookupCI("error"))
+        m.top.result = result
+        return
+    end if
+    ' Absolute addresses for the player
+    base = get_url()
+    channels = {}
+    for each channel in result.LookupCI("Channels") ?? []
+        channels[LCase(channel.Id)] = { url: base + channel.Url, recording: channel.LookupCI("Recording") = true }
+    end for
+    m.top.result = { id: result.LookupCI("Id"), grid: base + result.LookupCI("Grid"), channels: channels }
+end sub
+
+function send(req, method as string) as object
+    if not isValid(req) then return { error: "No server connection." }
+    req.SetMessagePort(CreateObject("roMessagePort"))
+    req.AddHeader("Content-Type", "application/json")
+    req.RetainBodyOnError(true)
+    req.SetRequest(method)
+    req.AsyncPostFromString("")
+    ' Starting waits for the first pieces of every channel
+    msg = wait(60000, req.GetMessagePort())
+    if type(msg) <> "roUrlEvent" then return { error: "The server did not answer in time." }
+    code = msg.GetResponseCode()
+    body = ParseJson(msg.GetString()) ?? {}
+    if code < 200 or code >= 300 then return { error: body.LookupCI("Error") ?? `The server answered with error ${code}.` }
+    return body
+end function
+
+' The playlist address starting "behind" seconds before its newest segment (the TV starts near the
+' beginning of a live playlist, and the server trims it with ?from=)
+function anchoredUrl(url as string, behind as float) as string
+    req = CreateObject("roUrlTransfer")
+    req.SetUrl(url)
+    if LCase(url.left(8)) = "https://"
+        req.SetCertificatesFile("common:/certs/ca-bundle.crt")
+        req.InitClientCertificates()
+    end if
+    text = req.GetToString() ?? ""
+    newest = -1
+    re = CreateObject("roRegex", "seg([0-9]{6})\.ts", "")
+    for each line in text.Split(Chr(10))
+        match = re.Match(line)
+        if match.count() > 1 then newest = match[1].ToInt()
+    end for
+    if newest < 0 then return url
+    first = newest - Int((behind + 1.99) / 2)
+    ' Right at the start the buffer is short: start from its second segment rather than its first
+    if first < 1 then first = 1
+    if first > newest then return url
+    return url + "?from=" + first.toStr()
+end function

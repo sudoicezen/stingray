@@ -57,20 +57,31 @@ Without the plugin, each person can add a link in the app:
    keyboard screen you can scan the QR code to type it on your phone instead.
 3. To remove an album you added, highlight it and press **\***.
 
-## Optional: the server plugin
+## Optional: the Stingray Server plugin
 
-The "Immich Sync" plugin for your Jellyfin server (Jellyfin 12.4) holds the Immich album links for everyone,
-runs Multiview, and copies albums into a Jellyfin library for other Jellyfin apps. The rest of Stingray works
-without it.
+The "Stingray Server" plugin for your Jellyfin server (Jellyfin 12.4) gives Stingray Multiview, Immich albums
+for everyone and Multiview recording. The rest of Stingray works without it.
 
-1. Download `ImmichSync.zip` from the Releases page and unzip it.
-2. Put `Jellyfin.Plugin.ImmichSync.dll` in a folder `plugins/ImmichSync` inside Jellyfin's config folder
-   (for Docker, the folder you mounted as `/config`). Create the folder if needed.
+1. Download `StingrayServer.zip` from the Releases page and unzip it.
+2. Put `Jellyfin.Plugin.ImmichSync.dll` in a folder `plugins/StingrayServer` inside Jellyfin's config folder
+   (for Docker, the folder you mounted as `/config`). If you had the older "Immich Sync" plugin, replace the
+   file in its folder (`plugins/ImmichSync`) instead: it's the same plugin, renamed, and keeps its settings.
 3. Restart Jellyfin.
-4. In Jellyfin go to **Dashboard > Plugins > Immich Sync** and paste one or more Immich album share links.
-   Stingray's Photos then shows those albums to every user (plugin 0.4 or newer).
+4. In Jellyfin go to **Dashboard > Plugins > Stingray Server**: paste Immich album share links, and adjust the
+   Multiview buffer if you like.
 
-Multiview needs Live TV set up in Jellyfin; it uses ffmpeg on the server to combine two channels.
+### Recording
+
+Multiview records into **Jellyfin's own recording folder** (Dashboard > Live TV > DVR > Recording path).
+Two things must be true, as for Jellyfin's own recordings:
+
+- A recording folder is set in Jellyfin.
+- The user Jellyfin runs as can write to it. With Docker, that is the user the container runs as (for
+  example the `PUID`/`user:` setting, often 1000). If the folder on the host belongs to root, give it to that
+  user, for example `sudo chown 1000:1000 /path/to/dvr`.
+
+If either isn't true, Stingray shows the reason when you choose Record, and nothing is recorded. The folder
+also needs to be in a Jellyfin library for recordings to show up.
 
 ## Watch Together
 

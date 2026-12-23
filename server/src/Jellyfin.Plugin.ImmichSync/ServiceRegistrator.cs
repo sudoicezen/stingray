@@ -14,5 +14,6 @@ public class ServiceRegistrator : IPluginServiceRegistrator
         serviceCollection.AddSingleton<ImmichClient>();
         serviceCollection.AddSingleton<AlbumSyncService>();
         serviceCollection.AddSingleton<MultiviewService>();
+        serviceCollection.AddSingleton<LiveMultiviewService>();
     }
 }

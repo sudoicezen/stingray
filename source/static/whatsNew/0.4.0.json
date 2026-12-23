@@ -1,0 +1,18 @@
+[
+  {
+    "description": "Stingray Server: the server plugin's new name (formerly Immich Sync), with more for Stingray",
+    "author": ""
+  },
+  {
+    "description": "Multiview with Stingray Server: full screen and back without re-tuning, at the same point",
+    "author": ""
+  },
+  {
+    "description": "Multiview: pause and rewind (30-minute buffer), and record a channel into Jellyfin's recording folder",
+    "author": ""
+  },
+  {
+    "description": "Without the plugin, Multiview explains and lets you watch the chosen channels one at a time",
+    "author": ""
+  }
+]

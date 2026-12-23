@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.4.0 (app) / Stingray Server 0.5.0 (plugin)
+
+- **The server plugin is now "Stingray Server"** (formerly Immich Sync). Same plugin and settings; the
+  release download is `StingrayServer.zip`.
+- **Multiview without re-tuning** (with Stingray Server): the server keeps every channel open, each with a
+  rolling buffer (30 minutes by default; plugin setting), plus the grid. Watch full screen switches to that
+  channel's copy in about a second; Back returns to the grid at the same point. Pause and rewind work in the
+  grid and full screen.
+- **Record** a Multiview channel from the start of its buffer into Jellyfin's own recording folder. If no
+  folder is set, or Jellyfin's user can't write to it, Stingray shows why and records nothing (see INSTALL.md).
+- Channel video is copied as it is where possible (light on the server); a channel whose stream can't be
+  copied is converted instead, automatically.
+- **Without a plugin**, Multiview explains that it needs Stingray Server and offers the chosen channels one
+  at a time. With the older Immich Sync plugin, Multiview works as before.
+
 ## 0.3.3
 
 - **Multiview: pick a channel.** Arrow keys move a frame between the channels in the picture; OK opens that

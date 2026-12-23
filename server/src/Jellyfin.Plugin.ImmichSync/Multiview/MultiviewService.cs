@@ -247,7 +247,7 @@ public sealed class MultiviewService : IDisposable
     }
 
     /// <summary>The stream address of a live channel, as its tuner (here an M3U playlist) reports it.</summary>
-    private async Task<string> GetStreamUrlAsync(Guid channelId, CancellationToken cancellationToken)
+    public async Task<string> GetStreamUrlAsync(Guid channelId, CancellationToken cancellationToken)
     {
         if (_libraryManager.GetItemById(channelId) is not LiveTvChannel channel || string.IsNullOrEmpty(channel.ExternalId))
         {

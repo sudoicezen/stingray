@@ -94,3 +94,12 @@ bug that stops it from sending that request. **Now:** search the client's open i
   playing, then pause once the position has arrived, then report Ready.
 - ECP keypress ChannelUp/ChannelDown reach the app as "channelup"/"channeldown" on Roku TVs (tested on a TCL).
 - Channel switching must be debounced: two quick jumps collide and can end in "Live TV Playback Failed".
+- Roku starts a long live HLS playlist near its beginning, and ignores EXT-X-START. To start at a chosen point,
+  serve a playlist that begins there (`?from=<segment>`): it keeps growing, so pause and rewind still work.
+  Roku's reported live duration lags the real stream by several seconds, so don't compute positions from it.
+- Some IPTV streams send packets without timestamps; a straight `-c:v copy` fails ("first pts and dts value
+  must be set"). `-fflags +genpts+discardcorrupt+igndts` fixes it; keep re-encoding as an automatic fallback.
+- Check folder permissions before blaming code: the Jellyfin DVR folder was owned by root while Jellyfin runs
+  as uid 1000, so Jellyfin's own recordings would fail too. Stingray reports it rather than working around it.
+- A Python "cut from A to B" edit on a file where B had moved removed several functions: re-check function
+  lists after large edits, and commit working states more often.

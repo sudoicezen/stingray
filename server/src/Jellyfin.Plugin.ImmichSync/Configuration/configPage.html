@@ -1,11 +1,13 @@
 <!DOCTYPE html>
 <html lang="en">
-<head><meta charset="utf-8"><title>Immich Sync</title></head>
+<head><meta charset="utf-8"><title>Stingray Server</title></head>
 <body>
 <div id="ImmichSyncConfigPage" data-role="page" class="page type-interior pluginConfigurationPage" data-require="emby-input,emby-button,emby-checkbox">
   <div data-role="content"><div class="content-primary">
-    <h1>Immich Sync</h1>
+    <h1>Stingray Server</h1>
+    <p>The server side of the Stingray Roku app. Stingray works without it; with it, Stingray shows these Immich albums to everyone and gets the full Multiview.</p>
     <form id="ImmichSyncForm">
+      <h2>Immich albums</h2>
       <div class="inputContainer">
         <label class="inputLabel" for="ImmichLinks" style="display:block">Immich album links, one per line</label>
         <textarea id="ImmichLinks" is="emby-textarea" class="emby-textarea" rows="5" style="width:100%;box-sizing:border-box" wrap="off" spellcheck="false" autocomplete="off"></textarea>
@@ -23,9 +25,19 @@
         <input id="ImmichJellyfinUrl" type="url" is="emby-input" label="Jellyfin address for video links (optional)" />
         <div class="fieldDescription">Leave empty unless videos fail to play.</div>
       </div>
+      <h2>Multiview</h2>
+      <div class="inputContainer">
+        <input id="MultiviewBuffer" type="number" min="1" max="240" is="emby-input" label="Minutes kept for each channel" />
+        <div class="fieldDescription">For pausing, rewinding and recording in Multiview. About 2-3 GB per HD channel per hour, in Jellyfin's temporary folder, deleted when Multiview ends.</div>
+      </div>
+      <div class="checkboxContainer">
+        <label><input id="MultiviewCopyVideo" type="checkbox" is="emby-checkbox" /><span>Copy each channel's video as it is (light on the server)</span></label>
+        <div class="fieldDescription">Turn off if a channel shows no picture on the TV in full screen; the server then converts it, which takes more processing.</div>
+      </div>
+      <p>Multiview recordings go to Jellyfin's own recording folder (Dashboard &gt; Live TV &gt; DVR). The user Jellyfin runs as must be able to write to it.</p>
       <button is="emby-button" type="submit" class="raised button-submit block"><span>Save and sync</span></button>
     </form>
-    <h2>Library</h2>
+    <h2>Photo library (optional)</h2>
     <p>Add a library of type "Home Videos and Photos" that uses this folder: <code id="ImmichFolder"></code></p>
     <p>Jellyfin users can be given access to all libraries by default. Check each user's library access so that these photos are only visible to the right people.</p>
     <p>Albums sync when you save and every 6 hours. The task is called "Sync Immich albums" under Scheduled Tasks.</p>
@@ -70,6 +82,8 @@
           field('ImmichUrl').value = config.ImmichUrl || '';
           field('ImmichSyncVideos').checked = config.SyncVideos;
           field('ImmichJellyfinUrl').value = config.JellyfinUrl || '';
+          field('MultiviewBuffer').value = config.MultiviewBufferMinutes || 30;
+          field('MultiviewCopyVideo').checked = config.MultiviewCopyVideo !== false;
           Dashboard.hideLoadingMsg();
           return checkLinks(config);
         });
@@ -83,6 +97,8 @@
           config.ImmichUrl = field('ImmichUrl').value;
           config.SyncVideos = field('ImmichSyncVideos').checked;
           config.JellyfinUrl = field('ImmichJellyfinUrl').value;
+          config.MultiviewBufferMinutes = parseInt(field('MultiviewBuffer').value, 10) || 30;
+          config.MultiviewCopyVideo = field('MultiviewCopyVideo').checked;
           return ApiClient.updatePluginConfiguration(id, config).then(function (result) {
             Dashboard.processPluginConfigurationUpdateResult(result);
             return Promise.all([checkLinks(config), startSync()]);

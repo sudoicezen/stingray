@@ -17,8 +17,9 @@ A free, open-source Roku app for [Jellyfin](https://jellyfin.org) that looks and
   Replay (or "Now Playing" in the menu) brings it back. Pause + Back stops it.
 - **Live TV like a cable box**: Up while watching a channel opens the guide over the lower part of the
   screen while the channel keeps playing above it; Left/Right change channel, with a channel banner.
-- **Multiview**: two to four live channels at once, side by side, picture in picture or a grid (needs the
-  server plugin). Rokus can only play one video at a time, so the server combines the channels into one stream.
+- **Multiview**: two to four live channels at once, side by side, picture in picture or a grid. Rokus can
+  only play one video at a time, so the server combines the channels, which needs the Stingray Server plugin.
+  With it, pick a channel to watch full screen and come back without re-tuning, pause and rewind, and record.
 - **Watch Together**: Jellyfin SyncPlay, in sync with the web app, phones and other TVs.
 - **Cable-box Live TV extras**: last channel, sleep timer, record from the banner, favourites-only stepping.
 - **What should I watch?** random picks, a **screensaver** (artwork or Immich photos), **theme music**,
@@ -30,17 +31,22 @@ A free, open-source Roku app for [Jellyfin](https://jellyfin.org) that looks and
 
 All of it is set under **Settings > Stingray**. The [user guide](docs/USER-GUIDE.md) lists every button.
 
-## Server plugin (optional)
+## Stingray Server (optional plugin)
 
-`server/` holds a Jellyfin 12.4 plugin, "Immich Sync":
+`server/` holds a Jellyfin 12.4 plugin, "Stingray Server" (formerly "Immich Sync"). Stingray works without
+it; with it, Stingray gets:
 
-- syncs Immich albums (by share link) into a Jellyfin library, so other Jellyfin apps can show them;
-- gives Stingray the album links (for every signed-in user), and a browsing API;
-- runs Multiview (ffmpeg on the server combines two to four live channels into one HLS stream).
+- **Immich albums for everyone**: an administrator adds Immich album share links once.
+- **Multiview**: the server combines two to four live channels. It keeps every channel open with a rolling
+  buffer (30 minutes by default), so you can watch one channel full screen and go back to the grid without
+  re-tuning, pause and rewind, and record a channel from the start of its buffer.
+- Optionally, a Jellyfin photo library of the Immich albums, for other Jellyfin apps.
+
+Recordings go to Jellyfin's own recording folder (Dashboard > Live TV > DVR). The user Jellyfin runs as must
+be able to write to that folder; Stingray Server doesn't change how Jellyfin is set up.
 
 Install it from the Releases page (see [docs/INSTALL.md](docs/INSTALL.md)), or build and test it with
-`server/build.sh` (needs Docker), copy `server/artifacts/ImmichSync` into Jellyfin's `plugins` folder
-and restart Jellyfin.
+`server/build.sh` (needs Docker).
 
 ## Installing
 

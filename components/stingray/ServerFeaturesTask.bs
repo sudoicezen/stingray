@@ -1,0 +1,28 @@
+import "pkg:/source/api/baserequest.bs"
+import "pkg:/source/utils/misc.bs"
+
+sub init()
+    m.top.functionName = "check"
+end sub
+
+' ["immich", "multiview", "multiview-live", ...]; [] without a plugin
+sub check()
+    info = getJson(APIRequest("/Stingray/Info"))
+    features = chainLookupReturn(info, "Features", invalid)
+    if type(features) = "roArray"
+        m.top.features = features
+        return
+    end if
+    ' The older Immich Sync plugin (0.3/0.4) has single-use Multiview
+    links = getJson(APIRequest("/ImmichSync/Browse/Links"))
+    if type(links) = "roArray"
+        m.top.features = ["immich", "multiview"]
+        return
+    end if
+    albums = getJson(APIRequest("/ImmichSync/Browse/Albums"))
+    if isValid(albums)
+        m.top.features = ["immich", "multiview"]
+        return
+    end if
+    m.top.features = []
+end sub
