@@ -68,3 +68,13 @@ bug that stops it from sending that request. **Now:** search the client's open i
   (our guide overlay) has focus: use another key there (Play).
 - Check the server for playback before restarting it: a Roku in the house was mid-movie when the plugin
   update was first due; the restart waited.
+- Roku's keyboard text box keeps only 75 characters unless `textEditBox.maxTextLength` is raised; Immich
+  share links are about 100. Found by logging what the Roku received and comparing it with the link.
+- The playback controls (OSD) turn every key they don't use, Back included, into a "hide" action, so the
+  player never sees that Back. The OSD now reports Back as its own action.
+- The buffering spinner belongs to the whole app (`startLoadingSpinner`), not the player, so hiding the
+  player's children does not hide it. It must not be started while the video is behind the menus.
+- Roku's system font has no arrow symbols (◀ ▶ ▲ draw as boxes): write "Left/Right" instead.
+- A RowList draws its focus highlight about 20 px left of a custom item's text; drawing the highlight inside
+  the item keeps the two aligned.
+- Merging jellyfin-roku 3.2.6 conflicted only in `manifest` and `MovieDetails.xml` (see docs/UPSTREAM.md).
