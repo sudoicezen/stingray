@@ -46,16 +46,26 @@ Jellyfin app (which it does not replace).
 - A Roku holds **one** developer app at a time: installing another one replaces Stingray.
 - Developer apps don't update themselves. Turning developer mode off removes Stingray.
 
+## Photos (Immich)
+
+1. In Immich, open an album, choose **Share**, then **Create link**, and copy the link.
+2. In Stingray, open **Photos** in the menu, choose **+ Add album link** and enter the link. On the Roku's
+   keyboard screen you can scan the QR code to type it on your phone instead.
+3. To remove an album, highlight it and press **\***.
+
+This needs no server plugin. Album links saved in the plugin (below) also show up, for Jellyfin administrators.
+
 ## Optional: the server plugin
 
-The Photos section and Multiview need the "Immich Sync" plugin on your Jellyfin server (Jellyfin 12.4).
-The rest of Stingray works without it.
+Multiview needs the "Immich Sync" plugin on your Jellyfin server (Jellyfin 12.4). It can also hold album links
+for administrators, and copies albums into a Jellyfin library for other Jellyfin apps. The rest of Stingray works
+without it.
 
 1. Download `ImmichSync.zip` from the Releases page and unzip it.
 2. Put `Jellyfin.Plugin.ImmichSync.dll` in a folder `plugins/ImmichSync` inside Jellyfin's config folder
    (for Docker, the folder you mounted as `/config`). Create the folder if needed.
 3. Restart Jellyfin.
 4. In Jellyfin go to **Dashboard > Plugins > Immich Sync** and paste one or more Immich album share links.
-   Photos then shows those albums in Stingray. Only Jellyfin administrators can see them for now.
+   Stingray's Photos then shows those albums to Jellyfin administrators.
 
 Multiview needs Live TV set up in Jellyfin; it uses ffmpeg on the server to combine two channels.

@@ -321,7 +321,7 @@ sub loadInitialItems()
     if not isValidAndNotEmpty(m.filterOptions) then m.filterOptions = "{}"
     ' Stingray: without a view chosen by the user, movie and show libraries follow the home layout
     if not isValidAndNotEmpty(m.view) and inArray([ItemType.MOVIE, ItemType.SERIES], m.top.mediaType)
-        m.view = { estuary: "kodilist", horizon: "grid", nox: "grid", bingie: "presentation" }[stingrayLayoutId()]
+        m.view = { estuary: "kodilist", estuaryright: "kodilist", embuary: "presentation", horizon: "grid", nox: "grid", bingie: "presentation" }[stingrayLayoutId()]
     end if
     if not isValidAndNotEmpty(m.view) then m.view = "presentation"
     if not isValid(m.sortAscending) then m.sortAscending = true

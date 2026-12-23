@@ -116,5 +116,14 @@
     <Timer id="rightTenSecondSkipTimer" repeat="true" duration="0.5" />
 
     <Label id="spinnerPercent" text="0%" visible="false" horizAlign="center" vertAlign="center" height="100" width="100" font="font:SmallBoldSystemFont" />
-  </children>
+      <!-- Stingray: channel banner, shown for a few seconds when a live channel starts or changes -->
+    <Group id="channelBanner" visible="false" translation="[0, 860]">
+      <Rectangle id="channelBannerPanel" width="1920" height="220" color="0x000000CC" />
+      <Rectangle id="channelBannerStripe" width="12" height="220" color="0x12A6DCFF" />
+      <Label id="channelBannerName" translation="[80, 36]" width="1500" font="font:LargeBoldSystemFont" />
+      <Label id="channelBannerProgram" translation="[80, 120]" width="1700" font="font:MediumSystemFont" color="0xDDDDDDFF" />
+      <Label id="channelBannerHint" translation="[1340, 50]" width="520" horizAlign="right" font="font:SmallestSystemFont" color="0xAAAAAAFF" text="Left/Right: channel   Up: guide" />
+    </Group>
+    <Timer id="channelBannerTimer" duration="5" />
+</children>
 </component>

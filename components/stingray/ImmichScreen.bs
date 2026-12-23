@@ -1,5 +1,6 @@
 import "pkg:/source/enums/KeyCode.bs"
 import "pkg:/source/utils/misc.bs"
+import "pkg:/source/utils/config.bs"
 import "pkg:/source/utils/stingrayTheme.bs"
 
 sub init()
@@ -24,41 +25,72 @@ sub init()
     m.message.color = stingrayColor(t.subText)
 
     m.albumList.observeField("itemFocused", "onAlbumFocused")
-    m.albumList.observeField("itemSelected", "focusGrid")
+    m.albumList.observeField("itemSelected", "onAlbumSelected")
     m.grid.observeField("itemFocused", "onItemFocused")
     m.grid.observeField("itemSelected", "onItemSelected")
 
+    m.top.setFocus(true)
+    loadAlbums()
+end sub
+
+sub loadAlbums()
+    m.message.text = tr("Loading albums from Immich...")
+    m.message.visible = true
     m.task = CreateObject("roSGNode", "ImmichTask")
     m.task.observeField("albums", "onAlbumsLoaded")
     m.task.control = "RUN"
-    m.top.setFocus(true)
 end sub
 
 sub onAlbumsLoaded()
     albums = m.task.albums
+    if not isValid(albums) then albums = []
     m.top.albums = albums
-    if not isValidAndNotEmpty(albums)
-        m.message.text = m.task.error
-        return
-    end if
-    m.message.visible = false
+    m.message.visible = albums.count() = 0
+    m.message.text = m.task.error
 
+    ' The albums, then an entry for adding one (anyone can add albums, not only Jellyfin admins)
     content = CreateObject("roSGNode", "ContentNode")
     for each album in albums
         entry = content.createChild("ContentNode")
         entry.title = album.name
     end for
+    content.createChild("ContentNode").title = "+ " + tr("Add album link")
     m.albumList.content = content
     m.albumList.setFocus(true)
     onAlbumFocused()
 end sub
 
+function isAddEntry(index as integer) as boolean
+    return index >= m.top.albums.count()
+end function
+
+sub onAlbumSelected()
+    if isAddEntry(m.albumList.itemSelected)
+        askForLink()
+    else
+        focusGrid()
+    end if
+end sub
+
 sub onAlbumFocused()
     albums = m.top.albums
-    if not isValidAndNotEmpty(albums) then return
+    if not isValid(albums) then return
+    if isAddEntry(m.albumList.itemFocused)
+        m.currentAlbum = invalid
+        m.grid.content = CreateObject("roSGNode", "ContentNode")
+        m.albumTitle.text = tr("Add album link")
+        m.itemInfo.text = tr("In Immich: open an album, choose Share, then Create link. Press OK here and enter that link.")
+        return
+    end if
     album = albums[m.albumList.itemFocused]
     if not isValid(album) then return
     m.currentAlbum = album
+    if album.broken = true
+        m.grid.content = CreateObject("roSGNode", "ContentNode")
+        m.albumTitle.text = tr("This link does not work")
+        m.itemInfo.text = tr("Immich did not answer for it. Press * to remove it.")
+        return
+    end if
 
     content = CreateObject("roSGNode", "ContentNode")
     for each item in album.items
@@ -74,6 +106,94 @@ sub onAlbumFocused()
     end for
     m.albumTitle.text = album.name
     m.itemInfo.text = `${photos} ${tr("photos")}  •  ${album.items.count() - photos} ${tr("videos")}`
+    if album.source = "user" then m.itemInfo.text += "   •   " + tr("* to remove")
+end sub
+
+' ---- Adding and removing album links (kept in the user's Stingray settings) ----
+
+sub askForLink()
+    dialog = CreateObject("roSGNode", "StandardKeyboardDialog")
+    dialog.title = tr("Add album link")
+    dialog.message = [tr("Enter an Immich album share link, for example https://photos.example.com/share/abc123")]
+    dialog.buttons = [tr("Add"), tr("Cancel")]
+    ' Share links are often longer than the text box's default limit of 75 characters
+    if dialog.hasField("textEditBox") and isValid(dialog.textEditBox) then dialog.textEditBox.maxTextLength = 500
+    dialog.observeField("buttonSelected", "onLinkDialogButton")
+    m.linkDialog = dialog
+    themeDialog(dialog)
+    m.top.getScene().dialog = dialog
+end sub
+
+sub onLinkDialogButton()
+    dialog = m.linkDialog
+    text = dialog.text.Trim()
+    dialog.close = true
+    if dialog.buttonSelected <> 0 or text = "" then return
+    re = CreateObject("roRegex", "^https?://[^/\s]+.*/(share|s)/[^/?#\s]+", "i")
+    if not re.IsMatch(text)
+        showNote(tr("That is not an album share link"), tr("A share link looks like https://photos.example.com/share/abc123 or .../s/name."))
+        return
+    end if
+    links = savedLinks()
+    links.push(text)
+    saveLinks(links)
+    loadAlbums()
+end sub
+
+sub askToRemove()
+    if not isValid(m.currentAlbum) then return
+    if m.currentAlbum.source <> "user"
+        showNote(tr("Added by your server"), tr("This album comes from the Immich Sync plugin on your Jellyfin server. An administrator can remove it there."))
+        return
+    end if
+    dialog = CreateObject("roSGNode", "StandardMessageDialog")
+    dialog.title = tr("Remove album?")
+    dialog.message = [m.currentAlbum.name, tr("Only the link is removed from Stingray. Nothing is deleted in Immich.")]
+    dialog.buttons = [tr("Remove"), tr("Cancel")]
+    dialog.observeField("buttonSelected", "onRemoveDialogButton")
+    m.removeDialog = dialog
+    themeDialog(dialog)
+    m.top.getScene().dialog = dialog
+end sub
+
+sub onRemoveDialogButton()
+    m.removeDialog.close = true
+    if m.removeDialog.buttonSelected <> 0 then return
+    kept = []
+    for each link in savedLinks()
+        if link <> m.currentAlbum.link then kept.push(link)
+    end for
+    saveLinks(kept)
+    loadAlbums()
+end sub
+
+sub showNote(title as string, text as string)
+    dialog = CreateObject("roSGNode", "StandardMessageDialog")
+    dialog.title = title
+    dialog.message = [text]
+    dialog.buttons = [tr("OK")]
+    dialog.observeField("buttonSelected", "closeNote")
+    m.noteDialog = dialog
+    themeDialog(dialog)
+    m.top.getScene().dialog = dialog
+end sub
+
+sub closeNote()
+    m.noteDialog.close = true
+end sub
+
+function savedLinks() as object
+    text = chainLookupReturn(m.global.session, "user.settings.`stingray.immichLinks`", "")
+    links = []
+    if not isValidAndNotEmpty(text) then return links
+    for each line in text.Split(Chr(10))
+        if line.Trim() <> "" then links.push(line.Trim())
+    end for
+    return links
+end function
+
+sub saveLinks(links as object)
+    set_user_setting("stingray.immichLinks", links.Join(Chr(10)))
 end sub
 
 sub onItemFocused()
@@ -119,6 +239,10 @@ end function
 
 function onKeyEvent(key as string, press as boolean) as boolean
     if not press then return false
+    if key = KeyCode.OPTIONS and isValid(m.currentAlbum)
+        askToRemove()
+        return true
+    end if
     if key = KeyCode.RIGHT and m.albumList.hasFocus()
         focusGrid()
         return true
@@ -132,3 +256,20 @@ function onKeyEvent(key as string, press as boolean) as boolean
     end if
     return false
 end function
+
+' Dialogs in the theme's colours (Roku's default is purple)
+sub themeDialog(dialog as object)
+    t = stingrayTheme()
+    palette = CreateObject("roSGNode", "RSGPalette")
+    palette.colors = {
+        DialogBackgroundColor: stingrayColor(t.dialog),
+        DialogFocusColor: stingrayColor(t.accent),
+        DialogFocusItemColor: stingrayColor(t.text),
+        DialogSecondaryTextColor: stingrayColor(t.subText),
+        DialogSecondaryItemColor: stingrayColor(t.accent),
+        DialogTextColor: stingrayColor(t.text),
+        DialogKeyboardColor: stingrayColor(t.panel),
+        DialogInputFieldColor: stingrayColor(t.panel)
+    }
+    dialog.palette = palette
+end sub

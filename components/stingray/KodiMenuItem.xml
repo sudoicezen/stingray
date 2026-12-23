@@ -2,6 +2,8 @@
 <!-- Stingray: one entry of a horizontal (Aeon Nox / Arctic / Bingie style) home menu -->
 <component name="KodiMenuItem" extends="Group">
   <children>
+    <!-- Drawn by the item itself, so the highlight and the text always line up -->
+    <Rectangle id="highlight" width="220" height="64" opacity="0" />
     <Label id="title" horizAlign="center" vertAlign="center" font="font:MediumSystemFont" />
   </children>
   <interface>

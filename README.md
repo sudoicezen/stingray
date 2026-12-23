@@ -6,19 +6,21 @@ A free, open-source Roku app for [Jellyfin](https://jellyfin.org) that looks and
 
 ## What it adds
 
-- **Kodi-style home screen** in four layouts after popular Kodi skins: Estuary (menu down the left),
-  Arctic (menu bar across the top), Aeon Nox (menu band over full-screen fanart) and Bingie
-  (Netflix-style spotlight). The rows on the right follow the highlighted menu entry.
-- **Colour themes**: Estuary, Ocean, Ember, Forest, Jellyfin Classic, or Custom with your own highlight colour.
+- **Kodi-style home screen** in six layouts after popular Kodi skins: Estuary (menu down the left),
+  Estuary Right, Embuary (slim menu with a spotlight), Arctic (menu bar across the top), Aeon Nox (menu band
+  over full-screen fanart) and Bingie (Netflix-style spotlight). The rows follow the highlighted menu entry.
+- **Thirteen colour themes**: Estuary, Ocean, Ember, Forest, Midnight (pure black), Nord, Twilight, Sakura,
+  Titan Gold, Crimson, High Contrast, Jellyfin Classic, or Custom with your own highlight colour. You can also
+  set how strongly artwork shows behind the menus, and turn the clock off.
 - **Kodi-style screens**: a List view for libraries, an Info-style details screen, fanart behind shows and seasons.
 - **Keep watching while you browse**: Back sends the video behind the menus, where it keeps playing;
   Replay (or "Now Playing" in the menu) brings it back. Pause + Back stops it.
-- **Live TV guide over the picture**: Up while watching a channel opens the guide over the lower part of
-  the screen; the channel keeps playing above it.
+- **Live TV like a cable box**: Up while watching a channel opens the guide over the lower part of the
+  screen while the channel keeps playing above it; Left/Right change channel, with a channel banner.
 - **Multiview**: two live channels at once, side by side or picture in picture (needs the server plugin).
   Rokus can only play one video at a time, so the server combines the channels into one stream.
 - **Immich photos and videos**: a Photos section that browses Immich albums shared by link, with a
-  full-screen viewer and slideshow.
+  full-screen viewer and slideshow. Anyone can add album links right in the app; no server plugin needed.
 - Fixes, including opening photos from a library grid (upstream issue #1164).
 
 All of it is set under **Settings > Stingray**.
@@ -54,7 +56,10 @@ ROKU=<roku ip> tools/deploy.sh       # installs it next to the official Jellyfin
 
 ## Documentation
 
-`docs/stingray/` has the research, design decisions and lessons learned while building Stingray.
+- [docs/INSTALL.md](docs/INSTALL.md): installing by hand with a web browser.
+- [CHANGELOG.md](CHANGELOG.md): what changed in each version.
+- [docs/UPSTREAM.md](docs/UPSTREAM.md): pulling in changes from the Jellyfin Roku app.
+- `docs/stingray/`: the research, design decisions and lessons learned while building Stingray.
 
 ## Licence
 

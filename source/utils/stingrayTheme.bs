@@ -29,6 +29,41 @@ function stingrayThemes() as object
             background: "#07110A", panel: "#0E1A12", accent: "#5CC46A", text: "#FFFFFF", subText: "#93A897",
             dialog: "#0E1A12", itemBackground: "#0E1A12", progress: "#5CC46A"
         },
+        midnight: {
+            name: "Midnight (pure black)",
+            background: "#000000", panel: "#000000", accent: "#3D7BFF", text: "#FFFFFF", subText: "#8A8F98",
+            dialog: "#0B0B0F", itemBackground: "#0B0B0F", progress: "#3D7BFF"
+        },
+        nord: {
+            name: "Nord",
+            background: "#2E3440", panel: "#3B4252", accent: "#88C0D0", text: "#ECEFF4", subText: "#A3ABB9",
+            dialog: "#3B4252", itemBackground: "#3B4252", progress: "#88C0D0"
+        },
+        twilight: {
+            name: "Twilight",
+            background: "#1E1F29", panel: "#282A36", accent: "#BD93F9", text: "#F8F8F2", subText: "#9EA3C0",
+            dialog: "#282A36", itemBackground: "#282A36", progress: "#BD93F9"
+        },
+        sakura: {
+            name: "Sakura",
+            background: "#1A0F14", panel: "#26151D", accent: "#FF79B0", text: "#FFFFFF", subText: "#B89AA8",
+            dialog: "#26151D", itemBackground: "#26151D", progress: "#FF79B0"
+        },
+        gold: {
+            name: "Titan Gold",
+            background: "#0D0B07", panel: "#17130B", accent: "#E8B33C", text: "#FFFFFF", subText: "#B0A58C",
+            dialog: "#17130B", itemBackground: "#17130B", progress: "#E8B33C"
+        },
+        crimson: {
+            name: "Crimson",
+            background: "#120607", panel: "#1C0B0D", accent: "#E53935", text: "#FFFFFF", subText: "#B39497",
+            dialog: "#1C0B0D", itemBackground: "#1C0B0D", progress: "#E53935"
+        },
+        contrast: {
+            name: "High Contrast",
+            background: "#000000", panel: "#000000", accent: "#FFD400", text: "#FFFFFF", subText: "#E0E0E0",
+            dialog: "#000000", itemBackground: "#111111", progress: "#FFD400"
+        },
         custom: {
             name: "Custom",
             background: "#101318", panel: "#1A1E26", accent: stingrayCustomAccent(), text: "#FFFFFF", subText: "#9AA3AE",
@@ -104,6 +139,17 @@ end sub
 ' Home screen layouts, after popular Kodi skins
 function stingrayLayoutId() as string
     layoutId = chainLookupReturn(m.global.session, "user.settings.`stingray.layout`", "estuary")
-    if not inArray(["estuary", "horizon", "nox", "bingie"], layoutId) then layoutId = "estuary"
+    if not inArray(["estuary", "estuaryright", "embuary", "horizon", "nox", "bingie"], layoutId) then layoutId = "estuary"
     return layoutId
+end function
+
+' How strongly the highlighted item's artwork shows behind the home screen: 0 (off) to 1 (full)
+function stingrayArtworkLevel() as string
+    level = chainLookupReturn(m.global.session, "user.settings.`stingray.artwork`", "normal")
+    if not inArray(["bright", "normal", "dark", "off"], level) then level = "normal"
+    return level
+end function
+
+function stingrayShowClock() as boolean
+    return chainLookupReturn(m.global.session, "user.settings.`stingray.clock`", true) <> false
 end function

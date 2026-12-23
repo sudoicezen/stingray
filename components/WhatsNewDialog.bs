@@ -8,7 +8,7 @@ sub init()
 
     m.top.id = "OKDialog"
     m.top.height = 900
-    m.top.title = `What's New In ${m.global.app.version}`
+    m.top.title = `Stingray ${m.global.app.version}: ${tr("What's New")}`
     m.top.buttons = [tr("OK")]
 
     dialogStyles = {
@@ -30,6 +30,12 @@ sub init()
     }
 
     whatsNewList = ParseJSON(ReadAsciiFile("pkg:/source/static/whatsNew/" + m.global.app.version.ToStr().trim() + ".json"))
+    if not isValid(whatsNewList) then whatsNewList = []
+
+    ' Stingray: what the app is, before the list
+    about = m.content.CreateChild("StdDlgMultiStyleTextItem")
+    about.drawingStyles = dialogStyles
+    about.text = "<b>Stingray</b>: a free, open-source, Kodi-style Jellyfin app, based on the Jellyfin Roku app 3.2.5. github.com/sudoicezen/stingray"
 
     for each item in whatsNewList
         textLine = m.content.CreateChild("StdDlgMultiStyleTextItem")

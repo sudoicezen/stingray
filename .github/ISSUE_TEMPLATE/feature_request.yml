@@ -1,9 +1,16 @@
-name: Feature Request
-description: Suggest a new feature
-labels: feature
-
+name: Idea or feature request
+description: Suggest something new for Stingray.
+labels: enhancement
 body:
-  - type: markdown
+  - type: textarea
+    id: idea
     attributes:
-      value: |
-        # <span style="color:red">Do not submit feature requests here! It will get closed. Feature requests MUST be submitted at https://features.jellyfin.org/</span>
+      label: What would you like?
+      description: Describe the feature and how you'd use it.
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why?
+      description: What problem does it solve? Kodi skins or other apps that do it well are useful examples.

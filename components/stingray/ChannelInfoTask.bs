@@ -1,0 +1,35 @@
+import "pkg:/source/api/baserequest.bs"
+import "pkg:/source/utils/misc.bs"
+
+sub init()
+    m.top.functionName = "loadInfo"
+end sub
+
+sub loadInfo()
+    id = m.top.channelId
+    info = { name: "", number: "", program: "", ends: "" }
+    channel = getJson(APIRequest(`/LiveTv/Channels/${id}`, { userId: m.global.session.user.id }))
+    if isValid(channel)
+        info.name = channel.LookupCI("Name") ?? ""
+        info.number = channel.LookupCI("ChannelNumber") ?? channel.LookupCI("Number") ?? ""
+    end if
+    programs = getJson(APIRequest("/LiveTv/Programs", { channelIds: id, isAiring: true, limit: 1, userId: m.global.session.user.id }))
+    program = chainLookupReturn(programs, "Items", [])
+    if type(program) = "roArray" and program.count() > 0
+        info.program = program[0].LookupCI("Name") ?? ""
+        ends = program[0].LookupCI("EndDate") ?? ""
+        if ends <> ""
+            date = CreateObject("roDateTime")
+            date.FromISO8601String(ends)
+            date.ToLocalTime()
+            hour = date.GetHours()
+            suffix = hour >= 12 ? "PM" : "AM"
+            hour = hour mod 12
+            if hour = 0 then hour = 12
+            minutes = date.GetMinutes().ToStr()
+            if minutes.len() < 2 then minutes = "0" + minutes
+            info.ends = `${hour}:${minutes} ${suffix}`
+        end if
+    end if
+    m.top.info = info
+end sub

@@ -9,24 +9,50 @@ sub init()
 end sub
 
 sub loadAlbums()
-    links = readShareLinks()
-    if links.count() = 0
-        m.top.error = "No Immich albums yet. Add an album share link in Jellyfin: Dashboard > Plugins > Immich Sync. (Only a Jellyfin admin can read those settings.)"
-        m.top.albums = []
-        return
-    end if
+    ' Links the user added in Stingray, then links saved in the Immich Sync plugin (readable by admins)
+    sources = []
+    for each text in userShareLinks()
+        sources.push({ text: text, source: "user" })
+    end for
+    for each text in readShareLinks()
+        sources.push({ text: text, source: "server" })
+    end for
 
     albums = []
-    for each text in links
-        link = parseShareLink(text)
-        if isValid(link)
+    seen = {}
+    for each entry in sources
+        link = parseShareLink(entry.text)
+        if isValid(link) and not seen.DoesExist(link.server + link.query)
+            seen[link.server + link.query] = true
             album = loadAlbum(link)
-            if isValid(album) then albums.push(album)
+            if isValid(album)
+                album.source = entry.source
+                album.link = entry.text
+                albums.push(album)
+            else if entry.source = "user"
+                ' Keep a broken link of the user's in the list, so it can be removed
+                albums.push({ name: "Album link (not working)", items: [], source: "user", link: entry.text, broken: true })
+            end if
         end if
     end for
-    if albums.count() = 0 then m.top.error = "Immich did not answer for any saved link. Check that the links still work in a browser."
+    if sources.count() = 0
+        m.top.error = "No albums yet. Choose ""+ Add album link"" and enter an Immich album share link."
+    else if albums.count() = 0
+        m.top.error = "Immich did not answer for any saved link. Check that the links still work in a browser."
+    end if
     m.top.albums = albums
 end sub
+
+' Share links added in Stingray (Photos > + Add album link), one per line
+function userShareLinks() as object
+    text = chainLookupReturn(m.global.session, "user.settings.`stingray.immichLinks`", "")
+    links = []
+    if not isValidAndNotEmpty(text) then return links
+    for each line in text.Split(Chr(10))
+        if line.Trim() <> "" then links.push(line.Trim())
+    end for
+    return links
+end function
 
 ' Share links saved in the Immich Sync plugin (one per line in its settings)
 function readShareLinks() as object

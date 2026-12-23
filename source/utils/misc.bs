@@ -485,6 +485,8 @@ end function
 ' Returns whether or not the channel version number is higher than the passed version number
 function ChannelVersionUpdated(versionToCheck)
     if not isValidAndNotEmpty(versionToCheck) then return true
+    ' Stingray: any change counts (coming from Jellyfin 3.x to Stingray 0.x is a change too)
+    return versionToCheck <> m.global.app.version
 
     version = versionToCheck.split(".")
     if version.Count() < 3

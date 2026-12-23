@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Stingray: the channel's name and number and what is on now, for the channel banner -->
+<component name="ChannelInfoTask" extends="Task">
+  <interface>
+    <field id="channelId" type="string" />
+    <field id="info" type="assocarray" />
+  </interface>
+</component>

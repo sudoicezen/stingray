@@ -74,6 +74,7 @@ sub init()
     ensureStingrayThemeApplied()
     applyHomeTheme()
     applyLayout()
+    applyLookOptions()
 
     ' Let a video playing behind the menus show through
     m.top.getScene().observeField("backgroundVideoActive", "onBackgroundVideoChanged")
@@ -128,9 +129,7 @@ sub buildMenu()
 end sub
 
 sub onBackgroundVideoChanged()
-    active = m.top.getScene().backgroundVideoActive
-    m.backdrop.visible = not active
-    m.top.findNode("dim").visible = not active
+    applyLookOptions()
     buildMenu()
 end sub
 
@@ -164,8 +163,8 @@ sub onRedirectedKey()
         index = menuFocusIndex()
         entries = menuEntries()
         if isValid(index) and isValid(entries)
-            forward = (isStringEqual(m.layout, "estuary") and key = KeyCode.DOWN) or (not isStringEqual(m.layout, "estuary") and key = KeyCode.RIGHT)
-            backward = (isStringEqual(m.layout, "estuary") and key = KeyCode.UP) or (not isStringEqual(m.layout, "estuary") and key = KeyCode.LEFT)
+            forward = (isVerticalLayout() and key = KeyCode.DOWN) or (not isVerticalLayout() and key = KeyCode.RIGHT)
+            backward = (isVerticalLayout() and key = KeyCode.UP) or (not isVerticalLayout() and key = KeyCode.LEFT)
             if forward and index + 1 < entries.getChildCount() then menuJumpTo(index + 1)
             if backward and index > 0 then menuJumpTo(index - 1)
         end if
@@ -177,7 +176,18 @@ end sub
 function menuToRowsKey() as string
     if inArray(["horizon", "bingie"], m.layout) then return KeyCode.DOWN
     if isStringEqual(m.layout, "nox") then return KeyCode.UP
+    if isStringEqual(m.layout, "estuaryright") then return KeyCode.LEFT
     return KeyCode.RIGHT
+end function
+
+' Layouts with the menu as a vertical list (left or right side)
+function isVerticalLayout() as boolean
+    return m.layout = "" or inArray(["estuary", "embuary", "estuaryright"], m.layout)
+end function
+
+' Layouts with the spotlight (logo, details and plot of the highlighted item)
+function hasHero() as boolean
+    return inArray(["bingie", "embuary"], m.layout)
 end function
 
 sub onFocusSettled()
@@ -274,7 +284,7 @@ sub showRowsFor(entry)
     m.focusRows.content = content
 
     ' Bingie: the spotlight always shows something, starting with the first item on offer
-    if isStringEqual(m.layout, "bingie") and content.getChildCount() > 0 and not m.focusRows.isInFocusChain()
+    if hasHero() and content.getChildCount() > 0 and not m.focusRows.isInFocusChain()
         showBackdropFor(content.getChild(0).getChild(0))
     end if
 
@@ -329,7 +339,7 @@ sub onMenuFocused()
     entry = menuEntryAt(menuFocusIndex())
     if not isValid(entry) then return
     showRowsFor(entry)
-    if not entry.hasField("stingrayLibrary") or isStringEqual(m.layout, "bingie") then return
+    if not entry.hasField("stingrayLibrary") or hasHero() then return
     showBackdropFor(entry.stingrayLibrary, true)
 end sub
 
@@ -344,7 +354,7 @@ end sub
 
 sub showBackdropFor(item, backdropOnly = false as boolean)
     ' Libraries (backdropOnly) never replace the spotlight; only real items do
-    if isStringEqual(m.layout, "bingie") and not backdropOnly then updateHero(item)
+    if hasHero() and not backdropOnly then updateHero(item)
     if not isValid(item) or not isValid(item.LookupCI("json")) then return
     ' Library cards have their name painted on them, so libraries only use a real backdrop
     imageTypes = backdropOnly ? ["Backdrop"] : ["Backdrop", "Primary"]
@@ -379,6 +389,7 @@ end sub
 sub OnScreenShown()
     applyHomeTheme()
     applyLayout()
+    applyLookOptions()
     m.focusSettleTimer.control = "start"
     m.homeRows.rowLabelColor = chainLookupReturn(m.global.session, "user.settings.colorHomeRowHeaders", ColorPalette.WHITE)
 
@@ -589,6 +600,9 @@ function onKeyEvent(key as string, press as boolean) as boolean
     else if isStringEqual(m.layout, "nox")
         toRows = KeyCode.UP
         toMenu = KeyCode.DOWN
+    else if isStringEqual(m.layout, "estuaryright")
+        toRows = KeyCode.LEFT
+        toMenu = KeyCode.RIGHT
     end if
 
     if m.menu.isInFocusChain()
@@ -681,7 +695,7 @@ end sub
 ' ---- Stingray: menu helpers (vertical LabelList for Estuary, one-row RowList for the others) ----
 
 function menuEntries() as dynamic
-    if isStringEqual(m.layout, "estuary") or m.layout = "" then return m.vMenu.content
+    if isVerticalLayout() then return m.vMenu.content
     if not isValid(m.hMenu.content) then return invalid
     return m.hMenu.content.getChild(0)
 end function
@@ -693,21 +707,21 @@ function menuEntryAt(index as dynamic) as dynamic
 end function
 
 function menuFocusIndex() as dynamic
-    if isStringEqual(m.layout, "estuary") or m.layout = "" then return m.vMenu.itemFocused
+    if isVerticalLayout() then return m.vMenu.itemFocused
     focused = m.hMenu.rowItemFocused
     if not isValidAndNotEmpty(focused) then return invalid
     return focused[1]
 end function
 
 function menuSelectedIndex() as dynamic
-    if isStringEqual(m.layout, "estuary") then return m.vMenu.itemSelected
+    if isVerticalLayout() then return m.vMenu.itemSelected
     selected = m.hMenu.rowItemSelected
     if not isValidAndNotEmpty(selected) then return invalid
     return selected[1]
 end function
 
 sub setMenuContent(entries as object)
-    if isStringEqual(m.layout, "estuary")
+    if isVerticalLayout()
         m.vMenu.content = entries
         return
     end if
@@ -717,7 +731,7 @@ sub setMenuContent(entries as object)
 end sub
 
 sub menuJumpTo(index as integer)
-    if isStringEqual(m.layout, "estuary")
+    if isVerticalLayout()
         m.vMenu.jumpToItem = index
     else
         m.hMenu.jumpToRowItem = [0, index]
@@ -731,7 +745,7 @@ sub applyLayout()
     hadFocus = isValid(m.menu) and m.menu.isInFocusChain()
     m.layout = layoutId
 
-    vertical = isStringEqual(layoutId, "estuary")
+    vertical = isVerticalLayout()
     m.menu = vertical ? m.vMenu : m.hMenu
     m.vMenu.visible = vertical
     m.hMenu.visible = not vertical
@@ -739,13 +753,41 @@ sub applyLayout()
     menuBar = m.top.findNode("menuBar")
     menuBar.visible = not vertical
     hero = m.top.findNode("hero")
-    hero.visible = isStringEqual(layoutId, "bingie")
+    hero.visible = hasHero()
     brand = m.top.findNode("brand")
     brand.visible = not isStringEqual(layoutId, "bingie")
     m.top.findNode("kodiClock").visible = not isStringEqual(layoutId, "bingie")
     dimmer = m.top.findNode("dim")
 
-    if vertical
+    sidePanel = m.top.findNode("sidePanel")
+    clock = m.top.findNode("kodiClock")
+    ' Defaults, changed below by the layouts that differ
+    sidePanel.translation = [0, 0]
+    m.vMenu.translation = [30, 170]
+    clock.translation = [1640, 40]
+    hero.translation = [100, 110]
+
+    if isStringEqual(layoutId, "estuaryright")
+        ' Estuary mirrored: menu down the right, rows on the left
+        sidePanel.translation = [1520, 0]
+        m.vMenu.translation = [1550, 170]
+        brand.translation = [1570, 60]
+        clock.translation = [60, 40]
+        m.focusRows.translation = [60, 150]
+        m.focusRows.itemSize = [1420, 330]
+        m.focusRows.numRows = 2
+        m.emptyText.translation = [60, 480]
+        dimmer.opacity = 0.6
+    else if isStringEqual(layoutId, "embuary")
+        ' Embuary: slim menu down the left, spotlight of the highlighted item, rows below it
+        brand.translation = [50, 60]
+        hero.translation = [440, 90]
+        m.focusRows.translation = [440, 600]
+        m.focusRows.itemSize = [1480, 330]
+        m.focusRows.numRows = 2
+        m.emptyText.translation = [440, 700]
+        dimmer.opacity = 0.45
+    else if vertical
         ' Estuary: menu down the left, rows on the right
         brand.translation = [50, 60]
         m.focusRows.translation = [440, 150]
@@ -797,6 +839,27 @@ sub applyLayout()
         m.top.lastFocus = m.menu
     end if
     if hadFocus then focusMenu()
+    m.layoutDim = dimmer.opacity
+end sub
+
+' Background artwork strength and the clock (Settings > Stingray); a video playing behind the menus hides the artwork
+sub applyLookOptions()
+    active = m.top.getScene().backgroundVideoActive = true
+    level = stingrayArtworkLevel()
+    dimmer = m.top.findNode("dim")
+    base = m.layoutDim ?? dimmer.opacity
+    m.backdrop.visible = not active and level <> "off"
+    dimmer.visible = not active
+    if level = "bright"
+        dimmer.opacity = base * 0.6
+    else if level = "dark"
+        dimmer.opacity = base + (1 - base) * 0.5
+    else if level = "off"
+        dimmer.opacity = 1
+    else
+        dimmer.opacity = base
+    end if
+    m.top.findNode("kodiClock").visible = stingrayShowClock() and not isStringEqual(m.layout, "bingie")
 end sub
 
 ' Bingie spotlight: logo (or title), a details line and the plot of the highlighted item

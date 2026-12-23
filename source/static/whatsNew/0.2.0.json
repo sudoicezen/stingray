@@ -1,0 +1,30 @@
+[
+  {
+    "description": "Photos: anyone can add Immich album links (Photos > + Add album link); * removes one",
+    "author": ""
+  },
+  {
+    "description": "Two new home layouts: Estuary Right and Embuary",
+    "author": ""
+  },
+  {
+    "description": "Seven new themes: Midnight, Nord, Twilight, Sakura, Titan Gold, Crimson and High Contrast",
+    "author": ""
+  },
+  {
+    "description": "Settings > Stingray: background artwork strength and the clock",
+    "author": ""
+  },
+  {
+    "description": "Live TV: Left/Right (or Channel Up/Down) change channel, with a channel banner",
+    "author": ""
+  },
+  {
+    "description": "Back while a video plays always sends it behind the menus",
+    "author": ""
+  },
+  {
+    "description": "Shows as Stingray in Jellyfin's dashboard",
+    "author": ""
+  }
+]

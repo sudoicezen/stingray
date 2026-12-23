@@ -5,7 +5,7 @@
     "children": [
       {
         "title": "Home Layout",
-        "description": "How the home screen is arranged, after popular Kodi skins. Estuary: menu down the left. Arctic: menu bar across the top. Aeon Nox: menu band across the lower screen over the artwork. Bingie: Netflix-style spotlight at the top with rows below.",
+        "description": "How the home screen is arranged, after popular Kodi skins: menu on the left (Estuary), on the right (Estuary Right), left with a spotlight (Embuary), across the top (Arctic), across the lower screen (Aeon Nox), or a Netflix-style spotlight (Bingie).",
         "settingName": "stingray.layout",
         "type": "radio",
         "default": "estuary",
@@ -13,6 +13,14 @@
           {
             "title": "Estuary",
             "id": "estuary"
+          },
+          {
+            "title": "Estuary Right",
+            "id": "estuaryright"
+          },
+          {
+            "title": "Embuary",
+            "id": "embuary"
           },
           {
             "title": "Arctic",
@@ -52,6 +60,34 @@
             "id": "forest"
           },
           {
+            "title": "Midnight (pure black)",
+            "id": "midnight"
+          },
+          {
+            "title": "Nord",
+            "id": "nord"
+          },
+          {
+            "title": "Twilight",
+            "id": "twilight"
+          },
+          {
+            "title": "Sakura",
+            "id": "sakura"
+          },
+          {
+            "title": "Titan Gold",
+            "id": "gold"
+          },
+          {
+            "title": "Crimson",
+            "id": "crimson"
+          },
+          {
+            "title": "High Contrast",
+            "id": "contrast"
+          },
+          {
             "title": "Jellyfin Classic",
             "id": "classic"
           },
@@ -60,6 +96,38 @@
             "id": "custom"
           }
         ]
+      },
+      {
+        "title": "Background Artwork",
+        "description": "How strongly the highlighted item's artwork shows behind the home screen.",
+        "settingName": "stingray.artwork",
+        "type": "radio",
+        "default": "normal",
+        "options": [
+          {
+            "title": "Bright",
+            "id": "bright"
+          },
+          {
+            "title": "Normal",
+            "id": "normal"
+          },
+          {
+            "title": "Dark",
+            "id": "dark"
+          },
+          {
+            "title": "Off",
+            "id": "off"
+          }
+        ]
+      },
+      {
+        "title": "Show Clock",
+        "description": "Show the time in the corner of the home screen.",
+        "settingName": "stingray.clock",
+        "type": "bool",
+        "default": "true"
       },
       {
         "title": "Custom Theme Colour",

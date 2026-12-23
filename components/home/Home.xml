@@ -34,8 +34,7 @@
       rowItemSpacing="[[10, 0]]"
       showRowLabel="[false]"
       rowFocusAnimationStyle="floatingFocus"
-      drawFocusFeedbackOnTop="false"
-      focusBitmapUri="pkg:/images/white.9.png" />
+      drawFocusFeedback="false" />
 
     <!-- Stingray: Bingie-style spotlight for the highlighted item -->
     <Group id="hero" visible="false" translation="[100, 110]">

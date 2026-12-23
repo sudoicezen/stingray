@@ -15,6 +15,7 @@ import "pkg:/source/enums/TransportCommand.bs"
 import "pkg:/source/enums/VideoControl.bs"
 import "pkg:/source/utils/config.bs"
 import "pkg:/source/utils/misc.bs"
+import "pkg:/source/utils/stingrayTheme.bs"
 
 const REPLAY_RETRIES = 3
 const BUFFERING_LOGO_RIGHT_PADDING = 30
@@ -107,6 +108,7 @@ sub init()
     m.bufferCheckTimer = m.top.findNode("bufferCheckTimer")
     m.bufferStuckTimer = m.top.findNode("bufferStuckTimer")
     m.buffer100Count = 0
+    m.channelBannerShown = false
     m.top.observeField("state", "onState")
     m.top.observeField("content", "onContentChange")
     m.top.observeField("selectedSubtitle", "onSubtitleChange")
@@ -528,6 +530,15 @@ sub onOSDAction()
 
     if action = "hide"
         handleHideAction(false)
+        return
+    end if
+
+    ' Stingray: Back on the controls closes them, and a playing video goes behind the menus
+    if action = "back"
+        handleHideAction(false)
+        if inArray(["playing", "buffering"], LCase(m.top.state)) and not m.LoadMetaDataTask.isIntro
+            m.global.sceneManager.callFunc("backgroundVideo")
+        end if
         return
     end if
 
@@ -1490,6 +1501,10 @@ end sub
 '
 ' When Video Player state changes
 sub onState(msg)
+    if LCase(m.top.state) = "playing" and not m.channelBannerShown and isLiveTvPlaying()
+        m.channelBannerShown = true
+        showChannelBanner(currentChannelId())
+    end if
     ' Roku only holds off the screensaver for video it is showing, so a stream without
     ' video (e.g. a radio station on a Live TV channel) would get the screensaver
     m.top.disableScreenSaver = isStringEqual(m.top.state, MediaPlaybackState.PLAYING)
@@ -2182,6 +2197,12 @@ function onKeyEvent(key as string, press as boolean) as boolean
         end if
     end if
 
+    ' Stingray: on a live channel, Left/Right (or Channel Up/Down) change channel, like a cable box
+    if isLiveTvPlaying() and not m.osd.visible and not m.osd.isSeeking and inArray([KeyCode.LEFT, KeyCode.RIGHT, "channelup", "channeldown"], key)
+        stepChannel(inArray([KeyCode.RIGHT, "channelup"], key) ? 1 : -1)
+        return true
+    end if
+
     ' Handle keypresses for video seeking
     if key = KeyCode.RIGHT or key = KeyCode.LEFT or key = KeyCode.FASTFORWRD or key = KeyCode.REWIND or (m.osd.isSeeking and (key = Keycode.BACK or key = Keycode.OK or key = Keycode.PLAY))
         if not m.LoadMetaDataTask.isIntro
@@ -2269,8 +2290,12 @@ function onKeyEvent(key as string, press as boolean) as boolean
     end if
 
     if key = KeyCode.BACK and m.osd.visible
-        ' Stingray: closing the controls leaves a paused video paused, so a second Back can stop it
+        ' Stingray: closing the controls leaves a paused video paused, so a second Back can stop it.
+        ' A playing video goes behind the menus in the same press.
         handleHideAction(false)
+        if inArray(["playing", "buffering"], LCase(m.top.state)) and not m.LoadMetaDataTask.isIntro
+            m.global.sceneManager.callFunc("backgroundVideo")
+        end if
         return true
     end if
 
@@ -2583,6 +2608,8 @@ end sub
 ' startSpinnerWithPercent: Starts the buffering spinner and displays the current buffering percentage to the user.
 '
 sub startSpinnerWithPercent(percentVal = 0 as integer)
+    ' Stingray: no buffering display over the menus while the video plays behind them
+    if m.top.isBackground then return
     m.bufferingVideoInfo.visible = true
     bufferingLogoImage = m.top.findNode("bufferingLogoImage")
     if isValid(bufferingLogoImage) then bufferingLogoImage.visible = true
@@ -2730,6 +2757,86 @@ sub onVoiceCommand()
     end if
 end sub
 
+' ---- Stingray: channel banner and channel stepping ----
+
+sub showChannelBanner(channelId as string, nameHint = "" as string)
+    if not isValidAndNotEmpty(channelId) then return
+    banner = m.top.findNode("channelBanner")
+    m.top.findNode("channelBannerStripe").color = stingrayColor(stingrayTheme().accent)
+    m.top.findNode("channelBannerName").text = nameHint
+    m.top.findNode("channelBannerProgram").text = ""
+    banner.visible = not m.top.isBackground
+    timer = m.top.findNode("channelBannerTimer")
+    timer.observeField("fire", "hideChannelBanner")
+    timer.control = "start"
+
+    m.channelInfoTask = CreateObject("roSGNode", "ChannelInfoTask")
+    m.channelInfoTask.channelId = channelId
+    m.channelInfoTask.observeField("info", "onChannelInfo")
+    m.channelInfoTask.control = TaskControl.RUN
+end sub
+
+sub onChannelInfo()
+    info = m.channelInfoTask.info
+    if not isValid(info) then return
+    name = info.name
+    if isValidAndNotEmpty(info.number) then name = `${info.number}   ${name}`
+    if name <> "" then m.top.findNode("channelBannerName").text = name
+    program = info.program
+    if isValidAndNotEmpty(info.ends) then program += `   •   ${tr("until")} ${info.ends}`
+    m.top.findNode("channelBannerProgram").text = program
+end sub
+
+sub hideChannelBanner()
+    m.top.findNode("channelBanner").visible = false
+end sub
+
+function currentChannelId() as string
+    currentItem = m.global.queueManager.callFunc("getCurrentItem")
+    channelId = chainLookupReturn(currentItem, "json.ChannelId", "")
+    if not isValidAndNotEmpty(channelId) then channelId = chainLookupReturn(currentItem, "id", "")
+    return channelId
+end function
+
+' Next (+1) or previous (-1) channel, in the guide's order
+sub stepChannel(direction as integer)
+    m.channelStep = direction
+    if isValidAndNotEmpty(m.channelList)
+        doChannelStep()
+        return
+    end if
+    if isValid(m.channelListTask) then return
+    m.channelListTask = CreateObject("roSGNode", "LoadChannelsTask")
+    m.channelListTask.sortField = chainLookupReturn(m.global.session, "user.settings.`display.livetv.sortField`", "SortName")
+    m.channelListTask.sortAscending = chainLookupReturn(m.global.session, "user.settings.`display.livetv.sortAscending`", true)
+    m.channelListTask.favoritesAtTop = chainLookupReturn(m.global.session, "user.settings.`ui.guide.favorites.at.top`", false)
+    m.channelListTask.observeField("channels", "onChannelListForStep")
+    m.channelListTask.control = TaskControl.RUN
+end sub
+
+sub onChannelListForStep()
+    m.channelList = m.channelListTask.channels
+    m.channelListTask = invalid
+    if isValidAndNotEmpty(m.channelList) then doChannelStep()
+end sub
+
+sub doChannelStep()
+    count = m.channelList.count()
+    current = currentChannelId()
+    index = -1
+    for i = 0 to count - 1
+        if isStringEqual(m.channelList[i].id, current)
+            index = i
+            exit for
+        end if
+    end for
+    target = m.channelList[(index + m.channelStep + count) mod count]
+    if index < 0 and m.channelStep < 0 then target = m.channelList[count - 1]
+    if index < 0 and m.channelStep > 0 then target = m.channelList[0]
+    showChannelBanner(target.id, target.title)
+    m.top.getScene().jumpTo = { selectiontype: "playbackSelectedItem", selectedItem: target.clone(false) }
+end sub
+
 ' ---- Stingray: TV guide over the bottom of a live channel ----
 
 function isLiveTvPlaying() as boolean
@@ -2784,6 +2891,7 @@ end sub
 sub onIsBackgroundChanged()
     if m.top.isBackground
         m.visibleBeforeBackground = []
+        resetSpinner()
         hideExtrasInBackground()
     else if isValid(m.visibleBeforeBackground)
         for each child in m.visibleBeforeBackground
