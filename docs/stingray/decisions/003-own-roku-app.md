@@ -81,4 +81,8 @@ menus, with a way back. Base: fork of jellyfin-roku 3.2.5 (commit 2c4c7f5, GPL-2
   What should I watch?, screensaver (artwork), community themes (download, preview, install), menu editor
   (hide, move), Switch User with PIN (wrong PIN retry, right PIN), three-to-four channel Multiview (ffmpeg
   filter checked on test patterns, then live after plugin 0.4 was installed on 2026-12-23: three channels in the grid, Back stops the encoder). Not tested: recording from
-  the banner (would create a real recording), theme music (no theme songs on the server), Photos screensaver.
+  the banner, theme music (no theme songs on the server).
+- 0.4.0 / Stingray Server 0.5.0 (2026-12-23): live Multiview tested on a test Roku: full screen in about 1 s
+  without re-tuning, back to the grid at the same point, pause; a 30-second Multiview recording into
+  Jellyfin's DVR folder (98 s file: buffer plus recording, H.264/AAC), after the folder's owner was fixed.
+  With the folder unwritable, the TV showed the reason and nothing was recorded.
