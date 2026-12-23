@@ -200,6 +200,13 @@
         "default": "true"
       },
       {
+        "title": "Request Notices",
+        "description": "With Seerr linked on the server: a short card in the corner when something you asked for arrives or is declined, and, if you approve requests, when someone asks for something.",
+        "settingName": "stingray.seerrNotices",
+        "type": "bool",
+        "default": "true"
+      },
+      {
         "title": "Live TV",
         "description": "How Live TV, Multiview and the playback controls respond to the remote.",
         "children": [

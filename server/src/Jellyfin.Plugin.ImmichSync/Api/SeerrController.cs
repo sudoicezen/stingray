@@ -14,11 +14,8 @@ namespace Jellyfin.Plugin.ImmichSync.Api;
 [ApiController]
 [Route("Stingray/Seerr")]
 [Authorize]
-public class SeerrController(SeerrClient seerr) : ControllerBase
+public class SeerrController(SeerrClient seerr, SeerrNotices notices) : ControllerBase
 {
-    private static readonly ConcurrentDictionary<string, (JsonNode Node, DateTimeOffset At)> Details = new();
-    private static readonly TimeSpan DetailsFor = TimeSpan.FromHours(1);
-
     private static readonly Dictionary<string, string> Lists = new(StringComparer.OrdinalIgnoreCase)
     {
         ["trending"] = "/discover/trending",
@@ -118,7 +115,7 @@ public class SeerrController(SeerrClient seerr) : ControllerBase
             return Problem(reply);
         }
 
-        Details[$"{type}/{tmdbId}"] = (reply.Json, DateTimeOffset.UtcNow);
+        seerr.RememberDetails(type, tmdbId, reply.Json);
         var title = SeerrShapes.Title(reply.Json, type)!;
         var media = reply.Json["mediaInfo"];
         var seasonStatus = new Dictionary<int, int>();
@@ -260,6 +257,25 @@ public class SeerrController(SeerrClient seerr) : ControllerBase
         return Ok(shaped);
     }
 
+    /// <summary>
+    /// What this person's TV should tell them now: something they asked for arrived or was declined, or (for those who
+    /// approve) a new request. Also says how often to ask again. TVs ask every few minutes.
+    /// </summary>
+    /// <returns>{ Seconds, Notices }.</returns>
+    [HttpGet("Notices")]
+    public async Task<ActionResult> Notices()
+    {
+        var config = Plugin.Instance!.Configuration;
+        var seconds = Math.Max(30, config.SeerrNoticeSeconds);
+        if (!Guid.TryParse(User.FindFirst("Jellyfin-UserId")?.Value, out var id))
+        {
+            return Ok(new { Seconds = seconds, Notices = Array.Empty<SeerrNotice>() });
+        }
+
+        var found = await notices.CheckAsync(id, HttpContext.RequestAborted).ConfigureAwait(false);
+        return Ok(new { Seconds = seconds, Notices = found });
+    }
+
     /// <summary>Approves or declines a pending request. Seerr allows it only for users who manage requests.</summary>
     /// <returns>Nothing, or Seerr's reason.</returns>
     [HttpPost("Requests/{id:int}/{decision}")]
@@ -301,23 +317,8 @@ public class SeerrController(SeerrClient seerr) : ControllerBase
         return await seerr.FindUserAsync(id, HttpContext.RequestAborted).ConfigureAwait(false);
     }
 
-    private async Task<JsonNode?> DetailsOf(string type, int tmdbId, int asUser)
-    {
-        var key = $"{type}/{tmdbId}";
-        if (Details.TryGetValue(key, out var cached) && DateTimeOffset.UtcNow - cached.At < DetailsFor)
-        {
-            return cached.Node;
-        }
-
-        var reply = await seerr.GetAsync($"/{type}/{tmdbId}", asUser, HttpContext.RequestAborted).ConfigureAwait(false);
-        if (reply.Ok && reply.Json is not null)
-        {
-            Details[key] = (reply.Json, DateTimeOffset.UtcNow);
-            return reply.Json;
-        }
-
-        return null;
-    }
+    private Task<JsonNode?> DetailsOf(string type, int tmdbId, int asUser) =>
+        seerr.GetDetailsAsync(type, tmdbId, asUser, HttpContext.RequestAborted);
 
     private ObjectResult Problem(SeerrReply reply) =>
         StatusCode(reply.Status is 0 or 503 ? 503 : reply.Status >= 500 ? 502 : reply.Status, new { Message = reply.Error ?? "Seerr didn't answer." });

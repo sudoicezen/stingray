@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.7.0 / Stingray Server 0.8.0
+
+- **Request notices.** A card in the top corner, over whatever is on screen (video included), for 10 seconds:
+  - "Ready to watch": something you asked for has arrived (or "Partly here" when some episodes have);
+  - "Request declined";
+  - for those Seerr lets approve requests, "New request: test asked for ...".
+  TVs ask Stingray Server every 2 minutes (the server sets how often). The server compares each person's
+  requests with what it saw last time, so the first look only takes note (no flood of old news); what it has
+  seen is kept on disk, so a restart neither repeats nor loses notices.
+- **Download progress** in Requests, from Radarr and Sonarr through Seerr: "Downloading 43%" on the poster,
+  "Downloading · 43% · about 20 min left" above the rows and on the title page.
+- Settings: Stingray Server > Seerr > Notices on the TV (arrivals and declines on/off, new requests for approvers
+  on/off, how often TVs check, at least 30 seconds). On the TV: Settings > Stingray > Request Notices.
+- Fix: parts of the app that start with it (the notices) can now see what Stingray Server offers; the list was
+  made after the scene, so watching it did nothing.
+
 ## 0.6.2 / Stingray Server 0.7.3
 
 - **Requests opens on its first row.** Rows load one by one, and the highlight used to stay on whichever came

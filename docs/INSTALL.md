@@ -132,6 +132,10 @@ gives Stingray its **Requests** entry.
 3. Press **Test the Seerr link** (it saves the address and key first). It should say "Seerr X at ...: linked,
    N users with Jellyfin accounts."
 
+**Notices on the TV:** tell people when something they asked for arrives or is declined, tell approvers about new
+requests (both on by default), and how often TVs check (120 seconds; at least 30). What the server has already
+told people is kept in `plugins/configurations/Stingray/seerr-seen.json`.
+
 The key stays on the server; TVs never see it. Seerr's permissions and request limits apply to each person as
 usual.
 

@@ -1,0 +1,19 @@
+import "pkg:/source/api/baserequest.bs"
+import "pkg:/source/utils/misc.bs"
+
+sub init()
+    m.top.functionName = "check"
+end sub
+
+sub check()
+    reply = getJson(APIRequest("/Stingray/Seerr/Notices"))
+    notices = []
+    if type(reply) = "roAssociativeArray"
+        seconds = reply.LookupCI("Seconds")
+        if isValid(seconds) and seconds >= 30 then m.top.seconds = seconds
+        found = reply.LookupCI("Notices")
+        if type(found) = "roArray" then notices = found
+    end if
+    m.top.notices = notices
+    m.top.done = true
+end sub

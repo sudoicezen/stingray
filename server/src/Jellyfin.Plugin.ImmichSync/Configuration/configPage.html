@@ -87,6 +87,17 @@
       </div>
       <div><button is="emby-button" type="button" id="SeerrTest" class="raised"><span>Test the Seerr link</span></button></div>
       <div id="SeerrResult" class="fieldDescription" style="margin:0.5em 0 1.5em;font-size:1.1em;"></div>
+      <h3>Notices on the TV</h3>
+      <div class="checkboxContainer checkboxContainer-withDescription">
+        <label><input id="SeerrNotifyReady" type="checkbox" is="emby-checkbox" /><span>Tell people when something they asked for arrives (or is declined)</span></label>
+      </div>
+      <div class="checkboxContainer checkboxContainer-withDescription">
+        <label><input id="SeerrNotifyNewRequests" type="checkbox" is="emby-checkbox" /><span>Tell those who approve requests about new ones</span></label>
+      </div>
+      <div class="inputContainer">
+        <input id="SeerrNoticeSeconds" type="number" min="30" max="3600" is="emby-input" label="How often TVs check (seconds)" />
+        <div class="fieldDescription">At least 30. Each person can also turn notices off on their TV (Settings &gt; Stingray &gt; Request Notices).</div>
+      </div>
       <button is="emby-button" type="submit" class="raised button-submit block"><span>Save and sync</span></button>
     </form>
     <h2>Photo library (optional)</h2>
@@ -147,6 +158,9 @@
           field('DispatcharrApiKey').value = config.DispatcharrApiKey || '';
           field('SeerrUrl').value = config.SeerrUrl || '';
           field('SeerrApiKey').value = config.SeerrApiKey || '';
+          field('SeerrNotifyReady').checked = config.SeerrNotifyReady !== false;
+          field('SeerrNotifyNewRequests').checked = config.SeerrNotifyNewRequests !== false;
+          field('SeerrNoticeSeconds').value = config.SeerrNoticeSeconds || 120;
           Dashboard.hideLoadingMsg();
           return checkLinks(config);
         });
@@ -193,6 +207,9 @@
           config.DispatcharrApiKey = field('DispatcharrApiKey').value.trim();
           config.SeerrUrl = field('SeerrUrl').value.trim();
           config.SeerrApiKey = field('SeerrApiKey').value.trim();
+          config.SeerrNotifyReady = field('SeerrNotifyReady').checked;
+          config.SeerrNotifyNewRequests = field('SeerrNotifyNewRequests').checked;
+          config.SeerrNoticeSeconds = Math.max(30, parseInt(field('SeerrNoticeSeconds').value, 10) || 120);
           return ApiClient.updatePluginConfiguration(id, config).then(function (result) {
             Dashboard.processPluginConfigurationUpdateResult(result);
             return Promise.all([checkLinks(config), startSync()]);

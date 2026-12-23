@@ -64,6 +64,8 @@ sub onLoaded()
     if rating > 0 then parts.push("★ " + Str(rating).Trim())
     m.top.findNode("info").text = parts.join(" · ")
     status = title.LookupCI("Status") ?? ""
+    progress = title.LookupCI("Progress") ?? ""
+    if progress <> "" then status = progress
     if m.top.requestId > 0 then status = tr("Waiting for approval")
     m.top.findNode("status").text = status
     if not m.keepNote then setNote(m.details.LookupCI("Message") ?? "")

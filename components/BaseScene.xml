@@ -11,6 +11,7 @@
     <Spinner id="spinner" translation="[897, 477]" visible="false" />
     <ThemeMusic id="themeMusic" />
     <SyncPlayManager id="syncPlay" />
+    <SeerrNotices id="seerrNotices" />
   </children>
   <interface>
     <function name="setBackgroundImage" />

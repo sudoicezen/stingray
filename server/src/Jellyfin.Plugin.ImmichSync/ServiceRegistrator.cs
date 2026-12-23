@@ -17,6 +17,7 @@ public class ServiceRegistrator : IPluginServiceRegistrator
         serviceCollection.AddSingleton<MultiviewService>();
         serviceCollection.AddSingleton<DispatcharrClient>();
         serviceCollection.AddSingleton<Seerr.SeerrClient>();
+        serviceCollection.AddSingleton<Seerr.SeerrNotices>();
         serviceCollection.AddHostedService<DispatcharrCheck>();
         serviceCollection.AddSingleton<ChannelPool>();
         serviceCollection.AddSingleton<StreamTakeover>();

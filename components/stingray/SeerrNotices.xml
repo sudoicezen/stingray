@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Stingray: request notices ("Dune: Part Three is ready to watch", "test asked for Birdemic 2"), shown as a card in
+     the top corner over whatever is on screen, video included. Lives for the whole app. -->
+<component name="SeerrNotices" extends="Group">
+  <children>
+    <!-- Below the clock, in the top-right corner -->
+    <Group id="card" visible="false" translation="[1180, 110]">
+      <Rectangle id="cardBackground" width="680" height="170" color="0x000000EE" />
+      <Rectangle id="cardStripe" width="8" height="170" color="0x12A6DCFF" />
+      <Poster id="cardPoster" translation="[24, 15]" width="94" height="140" loadDisplayMode="scaleToFit" />
+      <Label id="cardHeading" translation="[138, 16]" width="520" font="font:SmallestBoldSystemFont" color="0x12A6DCFF" />
+      <Label id="cardText" translation="[138, 48]" width="520" height="80" wrap="true" maxLines="2" font="font:SmallSystemFont" color="0xFFFFFFFF" />
+      <Label id="cardHint" translation="[138, 128]" width="520" font="font:SmallestSystemFont" color="0xAAAAAAFF" />
+    </Group>
+    <Timer id="cardTimer" duration="10" />
+    <Timer id="checkTimer" duration="120" repeat="true" />
+  </children>
+</component>

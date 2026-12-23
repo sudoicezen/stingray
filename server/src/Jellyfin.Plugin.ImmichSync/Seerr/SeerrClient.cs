@@ -48,6 +48,29 @@ public sealed class SeerrClient(IHttpClientFactory httpClientFactory, ILogger<Se
     private readonly SemaphoreSlim _usersLock = new(1, 1);
     private Dictionary<string, SeerrUser> _users = new(StringComparer.OrdinalIgnoreCase);
     private DateTimeOffset _usersAt;
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<string, (JsonNode Node, DateTimeOffset At)> _details = new();
+    private static readonly TimeSpan DetailsFor = TimeSpan.FromHours(1);
+
+    /// <summary>A film's or show's details (title, poster), cached for an hour: Seerr's request list has no titles.</summary>
+    public async Task<JsonNode?> GetDetailsAsync(string type, int tmdbId, int? asUser, CancellationToken cancellationToken)
+    {
+        var key = $"{type}/{tmdbId}";
+        if (_details.TryGetValue(key, out var cached) && DateTimeOffset.UtcNow - cached.At < DetailsFor)
+        {
+            return cached.Node;
+        }
+
+        var reply = await GetAsync($"/{type}/{tmdbId}", asUser, cancellationToken).ConfigureAwait(false);
+        if (reply.Ok && reply.Json is not null)
+        {
+            RememberDetails(type, tmdbId, reply.Json);
+            return reply.Json;
+        }
+
+        return null;
+    }
+
+    public void RememberDetails(string type, int tmdbId, JsonNode details) => _details[$"{type}/{tmdbId}"] = (details, DateTimeOffset.UtcNow);
 
     private static string BaseUrl => Normalize(Plugin.Instance?.Configuration.SeerrUrl);
 

@@ -11,6 +11,12 @@ function seerrTitleTile(item as object) as object
     rating = item.LookupCI("Rating") ?? 0
     if rating > 0 then detail = detail + " · ★ " + Str(rating).Trim()
     if status <> "" then detail = detail + " · " + status
+    progress = item.LookupCI("Progress") ?? ""
+    if progress <> ""
+        ' Downloading: the badge and the line under the title say how far along
+        status = progress.Split(" · ")[0]
+        detail = info + " · " + progress
+    end if
     return {
         seerr: item,
         seerrType: item.LookupCI("Type") ?? "movie",
@@ -37,6 +43,14 @@ function seerrRequestTile(request as object) as object
     detail = detail + " · " + tr("Requested by") + " " + info + " · " + status
     if availability <> "" and availability <> "Requested" then detail = detail + " · " + availability
     if seasons <> "" then info = info + " · S" + seasons
+    progress = request.LookupCI("Progress") ?? ""
+    if progress <> ""
+        ' "Downloading 43%" on the poster, the whole line ("about 20 min left") above the rows
+        parts = progress.Split(" · ")
+        badge = parts[0]
+        if parts.count() > 1 and parts[1].EndsWith("%") then badge = badge + " " + parts[1]
+        detail = detail + " · " + progress
+    end if
     return {
         seerr: request,
         seerrType: request.LookupCI("Type") ?? "movie",

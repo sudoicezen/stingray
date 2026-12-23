@@ -165,6 +165,13 @@ whatever Seerr allows your account.
   - once it has arrived: **Open in Library**.
 - **Search** also shows a row "Not in your library: request with Seerr"; OK opens the same page.
 
+**Notices.** A card appears in the top corner for 10 seconds, over whatever you're watching, when something you
+asked for arrives ("Ready to watch"), partly arrives, or is declined; and, if you approve requests, when someone
+asks for something. Turn them off on a TV in Settings > Stingray > Request Notices.
+
+**Download progress.** While something you asked for downloads, its poster says "Downloading 43%", and the line
+above the rows says how long is left.
+
 If Requests says you're not in Seerr, ask whoever runs the server to import you (Seerr: Users > Import
 Jellyfin Users).
 

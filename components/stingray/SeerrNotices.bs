@@ -1,0 +1,91 @@
+import "pkg:/source/utils/misc.bs"
+import "pkg:/source/utils/stingrayTheme.bs"
+
+' Asks Stingray Server every few minutes (the server says how often) while Seerr is linked and the person hasn't
+' turned notices off (Settings > Stingray > Request Notices). Shows each notice for 10 seconds, one after another.
+sub init()
+    m.queue = []
+    m.task = invalid
+    m.card = m.top.findNode("card")
+    m.cardTimer = m.top.findNode("cardTimer")
+    m.cardTimer.observeField("fire", "showNext")
+    m.checkTimer = m.top.findNode("checkTimer")
+    m.checkTimer.observeField("fire", "check")
+    m.global.observeField("stingrayFeatures", "onFeatures")
+    onFeatures()
+end sub
+
+function wanted() as boolean
+    if not inArray(m.global.stingrayFeatures ?? [], "seerr") then return false
+    if not isValid(chainLookupReturn(m.global, "session.user.id", invalid)) then return false
+    return chainLookupReturn(m.global.session, "user.settings.`stingray.seerrNotices`", true) <> false
+end function
+
+sub onFeatures()
+    if wanted()
+        if m.checkTimer.control <> "start"
+            m.checkTimer.control = "start"
+            ' A first look straight away: the server only takes note the first time, so nothing old pops up
+            check()
+        end if
+    else
+        m.checkTimer.control = "stop"
+    end if
+end sub
+
+sub check()
+    if not wanted()
+        m.checkTimer.control = "stop"
+        return
+    end if
+    if isValid(m.task) then return
+    m.task = CreateObject("roSGNode", "SeerrNoticeTask")
+    m.task.observeField("done", "onChecked")
+    m.task.control = "RUN"
+end sub
+
+sub onChecked()
+    task = m.task
+    m.task = invalid
+    if not isValid(task) then return
+    if task.seconds <> m.checkTimer.duration
+        m.checkTimer.duration = task.seconds
+        m.checkTimer.control = "start"
+    end if
+    for each notice in task.notices
+        m.queue.push(notice)
+    end for
+    if not m.card.visible then showNext()
+end sub
+
+sub showNext()
+    if m.queue.count() = 0
+        m.card.visible = false
+        return
+    end if
+    notice = m.queue.shift()
+    t = stingrayTheme()
+    accent = stingrayColor(t.accent)
+    m.top.findNode("cardStripe").color = accent
+    heading = m.top.findNode("cardHeading")
+    heading.color = accent
+    kind = notice.LookupCI("Kind") ?? ""
+    hint = tr("Requests > My Requests")
+    if kind = "ready"
+        heading.text = tr("Ready to watch")
+        hint = tr("In your library now")
+    else if kind = "partly"
+        heading.text = tr("Partly here")
+    else if kind = "declined"
+        heading.text = tr("Request declined")
+    else
+        heading.text = tr("New request")
+        hint = tr("Requests > Waiting for Approval")
+    end if
+    m.top.findNode("cardHint").text = hint
+    m.top.findNode("cardText").text = notice.LookupCI("Text") ?? ""
+    m.top.findNode("cardPoster").uri = notice.LookupCI("Poster") ?? ""
+    m.card.visible = true
+    m.cardTimer.control = "stop"
+    m.cardTimer.control = "start"
+end sub

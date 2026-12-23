@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Stingray: asks Stingray Server for request notices (arrived, declined, new request to approve) -->
+<component name="SeerrNoticeTask" extends="Task">
+  <interface>
+    <field id="seconds" type="integer" value="120" />
+    <field id="notices" type="array" />
+    <field id="done" type="boolean" alwaysNotify="true" />
+  </interface>
+</component>

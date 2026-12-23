@@ -1,3 +1,5 @@
+using System.Linq;
+using System.Collections.Generic;
 using System.Text.Json.Nodes;
 using Jellyfin.Plugin.ImmichSync.Seerr;
 using Xunit;
@@ -72,5 +74,70 @@ public class SeerrTests
         Assert.Equal("1, 2", request.Seasons);
         Assert.Equal("Kid", request.Who);
         Assert.Equal("Requested", request.Availability);
+    }
+}
+
+public class SeerrProgressTests
+{
+    private static readonly DateTimeOffset Now = new(2026, 12, 23, 20, 0, 0, TimeSpan.Zero);
+
+    [Fact]
+    public void NothingDownloadingIsEmpty()
+    {
+        Assert.Equal(string.Empty, Jellyfin.Plugin.ImmichSync.Seerr.SeerrShapes.Progress(System.Text.Json.Nodes.JsonNode.Parse("{\"downloadStatus\":[]}"), Now));
+        Assert.Equal(string.Empty, Jellyfin.Plugin.ImmichSync.Seerr.SeerrShapes.Progress(null, Now));
+    }
+
+    [Fact]
+    public void OneFileGivesPercentAndMinutes()
+    {
+        var media = System.Text.Json.Nodes.JsonNode.Parse("{\"downloadStatus\":[{\"size\":1000,\"sizeLeft\":570,\"status\":\"downloading\",\"estimatedCompletionTime\":\"2026-12-23T20:19:30Z\"}]}");
+        Assert.Equal("Downloading · 43% · about 20 min left", Jellyfin.Plugin.ImmichSync.Seerr.SeerrShapes.Progress(media, Now));
+    }
+
+    [Fact]
+    public void SeveralFilesAreAddedUpAndHoursShown()
+    {
+        var media = System.Text.Json.Nodes.JsonNode.Parse("{\"downloadStatus\":[" +
+            "{\"size\":1000,\"sizeLeft\":1000,\"status\":\"queued\",\"estimatedCompletionTime\":\"2026-12-23T22:30:00Z\"}," +
+            "{\"size\":1000,\"sizeLeft\":0,\"status\":\"downloading\",\"estimatedCompletionTime\":\"2026-12-23T20:05:00Z\"}]}");
+        Assert.Equal("Downloading · 50% · 2 files · about 2.5 h left", Jellyfin.Plugin.ImmichSync.Seerr.SeerrShapes.Progress(media, Now));
+    }
+
+    [Fact]
+    public void QueuedWithoutSizes()
+    {
+        var media = System.Text.Json.Nodes.JsonNode.Parse("{\"downloadStatus\":[{\"size\":0,\"sizeLeft\":0,\"status\":\"queued\"}]}");
+        Assert.Equal("Queued", Jellyfin.Plugin.ImmichSync.Seerr.SeerrShapes.Progress(media, Now));
+    }
+}
+
+public class SeerrNoticeTests
+{
+    private static JsonArray Requests(params (int Id, int Request, int Media)[] items) =>
+        new(items.Select(i => (JsonNode?)JsonNode.Parse($"{{\"id\":{i.Id},\"status\":{i.Request},\"media\":{{\"status\":{i.Media}}}}}")).ToArray());
+
+    [Fact]
+    public void FirstLookOnlyTakesNote()
+    {
+        var seen = new Dictionary<int, string>();
+        Assert.Empty(SeerrNotices.Changes(Requests((1, 2, 5), (2, 3, 2)), seen, firstLook: true));
+        Assert.Equal(2, seen.Count);
+    }
+
+    [Fact]
+    public void ArrivalPartArrivalAndDeclineAreNoticed()
+    {
+        var seen = new Dictionary<int, string> { [1] = "2/3", [2] = "2/3", [3] = "1/2", [4] = "2/5" };
+        var changes = SeerrNotices.Changes(Requests((1, 2, 5), (2, 2, 4), (3, 3, 2), (4, 2, 5)), seen, firstLook: false);
+        Assert.Equal(["ready", "partly", "declined"], changes.Select(c => c.Kind).ToArray());
+    }
+
+    [Fact]
+    public void NewRequestAlreadyHereCountsAsNews()
+    {
+        var seen = new Dictionary<int, string> { [1] = "2/3" };
+        Assert.Empty(SeerrNotices.Changes(Requests((5, 1, 2)), seen, firstLook: false));
+        Assert.Single(SeerrNotices.Changes(Requests((5, 2, 5)), seen, firstLook: false));
     }
 }

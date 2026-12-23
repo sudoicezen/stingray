@@ -37,5 +37,6 @@ function badgeColour(status as string) as string
     if inArray([tr("Available"), tr("Completed")], status) then return "0x2E7D32FF"
     if inArray([tr("Declined"), tr("Failed"), tr("Blocked")], status) then return "0xC62828FF"
     if inArray([tr("Partly available"), tr("Approved"), tr("Processing")], status) then return "0x1565C0FF"
+    if status.StartsWith("Downloading") or status.StartsWith("Queued") then return "0x1565C0FF"
     return "0xEF6C00FF"
 end function

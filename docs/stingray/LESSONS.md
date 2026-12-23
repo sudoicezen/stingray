@@ -180,3 +180,10 @@ bug that stops it from sending that request. **Now:** search the client's open i
 - **A RowList keeps its focused row at a fixed place, so rows above it are off screen.** When rows load in any
   order, a row inserted above the highlight is invisible and looks missing. Hold the highlight on the first row
   until the viewer moves.
+- **Add a global field before creating the scene if anything in the scene watches it.** `m.global.observeField`
+  on a field that doesn't exist yet silently does nothing, so a component made with the scene never heard the
+  value change.
+- **Notices need a first look that only takes note.** Compare with what was seen last time, keep that on disk,
+  and limit how often each person's TV can make the server ask Seerr.
+- **Watching a 10-second card with screenshots every 10 seconds misses it.** Look every 3 seconds, and look for
+  something only the card has (its coloured stripe), not "dark pixels".

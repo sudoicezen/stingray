@@ -56,4 +56,13 @@ public class PluginConfiguration : BasePluginConfiguration
 
     /// <summary>Gets or sets Seerr's API key (Seerr: Settings > General).</summary>
     public string SeerrApiKey { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets a value indicating whether TVs tell people when something they requested has arrived (or was declined).</summary>
+    public bool SeerrNotifyReady { get; set; } = true;
+
+    /// <summary>Gets or sets a value indicating whether TVs tell those who approve requests about new ones.</summary>
+    public bool SeerrNotifyNewRequests { get; set; } = true;
+
+    /// <summary>Gets or sets how often (seconds) TVs ask for notices; at least 30.</summary>
+    public int SeerrNoticeSeconds { get; set; } = 120;
 }

@@ -1,3 +1,6 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Globalization;
 using System.Text.Json.Nodes;
 
@@ -14,7 +17,8 @@ public sealed record SeerrTitle(
     string Backdrop,
     double Rating,
     string Status,
-    string? JellyfinId);
+    string? JellyfinId,
+    string Progress = "");
 
 /// <summary>A request as the TV shows it.</summary>
 public sealed record SeerrRequest(
@@ -29,7 +33,8 @@ public sealed record SeerrRequest(
     string Seasons,
     string Availability,
     string? JellyfinId,
-    string Added);
+    string Added,
+    string Progress = "");
 
 /// <summary>Turns Seerr's JSON into the short shapes the TV uses.</summary>
 public static class SeerrShapes
@@ -71,6 +76,68 @@ public static class SeerrShapes
         return text.Length == 0 ? string.Empty : baseUrl + text;
     }
 
+    /// <summary>
+    /// Download progress from Seerr's mediaInfo.downloadStatus (filled in from Radarr and Sonarr), in words:
+    /// "Downloading · 43% · about 20 min left". Empty when nothing is downloading.
+    /// </summary>
+    public static string Progress(JsonNode? media, DateTimeOffset? now = null)
+    {
+        if (media?["downloadStatus"] is not JsonArray items || items.Count == 0)
+        {
+            return string.Empty;
+        }
+
+        double size = 0, left = 0;
+        DateTimeOffset? finish = null;
+        var states = new List<string>();
+        foreach (var item in items)
+        {
+            size += Number(item?["size"]);
+            left += Number(item?["sizeLeft"]);
+            var state = Text(item?["status"]);
+            if (state.Length > 0)
+            {
+                states.Add(state);
+            }
+
+            if (DateTimeOffset.TryParse(Text(item?["estimatedCompletionTime"]), CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var when)
+                && (finish is null || when > finish))
+            {
+                finish = when;
+            }
+        }
+
+        // One word for the whole: downloading wins, then queued, then whatever Radarr/Sonarr said
+        var word = states.Contains("downloading", StringComparer.OrdinalIgnoreCase) ? "Downloading"
+            : states.Contains("queued", StringComparer.OrdinalIgnoreCase) ? "Queued"
+            : states.Count > 0 ? char.ToUpperInvariant(states[0][0]) + states[0][1..]
+            : "Downloading";
+        var parts = new List<string> { word };
+        if (size > 0)
+        {
+            var percent = (int)Math.Clamp(Math.Floor((size - left) / size * 100), 0, 100);
+            parts.Add(percent.ToString(CultureInfo.InvariantCulture) + "%");
+        }
+
+        if (items.Count > 1)
+        {
+            parts.Add(items.Count.ToString(CultureInfo.InvariantCulture) + " files");
+        }
+
+        if (finish is { } end)
+        {
+            var minutes = (int)Math.Ceiling((end - (now ?? DateTimeOffset.UtcNow)).TotalMinutes);
+            if (minutes > 0)
+            {
+                parts.Add(minutes < 60 ? $"about {minutes} min left"
+                    : minutes < 48 * 60 ? $"about {Math.Round(minutes / 60.0, minutes < 600 ? 1 : 0).ToString(CultureInfo.InvariantCulture)} h left"
+                    : $"about {minutes / 1440} days left");
+            }
+        }
+
+        return string.Join(" · ", parts);
+    }
+
     public static string YearOf(string date) => date.Length >= 4 ? date[..4] : string.Empty;
 
     /// <summary>A search, discover or details result. Null for people and anything else that isn't a film or show.</summary>
@@ -99,7 +166,8 @@ public static class SeerrShapes
             Image(BackdropBase, node["backdropPath"]),
             Math.Round(Number(node["voteAverage"]), 1),
             MediaStatus(Int(media?["status"])),
-            jellyfinId.Length > 0 ? jellyfinId : null);
+            jellyfinId.Length > 0 ? jellyfinId : null,
+            Progress(media));
     }
 
     public static List<SeerrTitle> Titles(JsonNode? page)
@@ -146,6 +214,7 @@ public static class SeerrShapes
             seasons,
             MediaStatus(Int(media?["status"])),
             jellyfinId.Length > 0 ? jellyfinId : null,
-            Text(node["createdAt"]));
+            Text(node["createdAt"]),
+            Progress(media));
     }
 }
