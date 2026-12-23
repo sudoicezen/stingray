@@ -23,6 +23,9 @@
       <IconButton id="showAudioMenu" padding="27" icon="pkg:/images/icons/musicNote.png" height="65" width="100" />
     </ButtonGroup>
 
+    <!-- Stingray: the name of the highlighted button in the row above -->
+    <Label id="optionHint" translation="[103,212]" width="1400" font="font:SmallestSystemFont" color="0xDDDDDDFF" />
+
     <ButtonGroup id="videoControls" itemSpacings="[20]" layoutDirection="horiz" horizAlignment="center" translation="[960,950]">
       <IconButton id="itemBack" padding="35" icon="pkg:/images/icons/itemPrevious.png" height="65" width="100" />
       <IconButton id="chapterBack" padding="16" icon="pkg:/images/icons/previousChapter.png" height="65" width="100" />

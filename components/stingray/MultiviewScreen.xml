@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Stingray: two to four live channels at once. The server combines them; the Roku plays one stream.
-     OK: layout. Play: sound from the next channel. Up: guide, to add a channel. Rewind: remove the last one. Back: leave. -->
+     OK shows the controls: layout, sound, add a channel, remove the last one, exit. Back hides them, then leaves. -->
 <component name="MultiviewScreen" extends="JFScreen">
   <children>
     <Rectangle width="1920" height="1080" color="0x000000FF" />
@@ -9,6 +9,12 @@
       <Label id="bannerText" translation="[60, 0]" width="1800" height="130" vertAlign="center" font="font:SmallSystemFont" color="0xFFFFFFFF" wrap="true" />
     </Rectangle>
     <Timer id="bannerTimer" duration="7" repeat="false" />
+    <!-- On-screen controls -->
+    <Group id="controls" visible="false" translation="[0, 900]">
+      <Rectangle id="controlsBackground" width="1920" height="180" color="0x000000CC" />
+      <Label id="controlsTitle" translation="[80, 18]" width="1760" font="font:SmallSystemFont" color="0xDDDDDDFF" />
+      <ButtonGroup id="controlButtons" translation="[80, 70]" layoutDirection="horiz" itemSpacings="[16]" />
+    </Group>
   </children>
   <interface>
     <!-- [{ id, title }], two to four channels -->

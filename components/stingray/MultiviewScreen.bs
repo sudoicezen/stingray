@@ -1,6 +1,7 @@
 import "pkg:/source/enums/KeyCode.bs"
 import "pkg:/source/utils/config.bs"
 import "pkg:/source/utils/misc.bs"
+import "pkg:/source/utils/stingrayTheme.bs"
 
 sub init()
     m.top.optionsAvailable = false
@@ -76,12 +77,7 @@ end sub
 sub showHelp()
     channels = m.top.channels
     layoutNames = { sbs: tr("Side by side"), pip: tr("Picture in picture"), quad: tr("Grid") }
-    text = `${layoutNames[m.layout]}   •   ${tr("Sound")}: ${channels[m.audio].title}   •   `
-    if channels.count() = 2 then text += `OK: ${tr("layout")}   `
-    text += `Play: ${tr("sound")}   `
-    if channels.count() < 4 then text += `Up: ${tr("add a channel")}   `
-    if channels.count() > 2 then text += `Rewind: ${tr("remove the last")}   `
-    text += `Back: ${tr("exit")}`
+    text = `${layoutNames[m.layout]}   •   ${tr("Sound")}: ${channels[m.audio].title}   •   OK: ${tr("controls")}   Back: ${tr("exit")}`
     showBanner(text, true)
 end sub
 
@@ -146,35 +142,86 @@ sub OnScreenHidden()
     end if
 end sub
 
-function onKeyEvent(key as string, press as boolean) as boolean
-    if not press then return false
+' ---- On-screen controls ----
+
+sub showControls()
     channels = m.top.channels
-    if not isValid(channels) then return false
-    if key = KeyCode.OK and channels.count() = 2
+    if not isValid(channels) then return
+    m.controlActions = []
+    labels = []
+    if channels.count() = 2
+        m.controlActions.push("layout")
+        labels.push(iifText(m.layout = "sbs", tr("Picture in picture"), tr("Side by side")))
+    end if
+    m.controlActions.push("sound")
+    labels.push(tr("Sound") + ": " + channels[(m.audio + 1) mod channels.count()].title)
+    if channels.count() < 4
+        m.controlActions.push("add")
+        labels.push(tr("Add a channel"))
+    end if
+    if channels.count() > 2
+        m.controlActions.push("remove")
+        labels.push(tr("Remove") + " " + channels[channels.count() - 1].title)
+    end if
+    m.controlActions.push("exit")
+    labels.push(tr("Exit Multiview"))
+
+    group = m.top.findNode("controlButtons")
+    group.buttons = labels
+    group.unobserveField("buttonSelected")
+    group.observeField("buttonSelected", "onControlSelected")
+    layoutNames = { sbs: tr("Side by side"), pip: tr("Picture in picture"), quad: tr("Grid") }
+    m.top.findNode("controlsTitle").text = `${layoutNames[m.layout]}   •   ${tr("Sound")}: ${channels[m.audio].title}`
+    m.top.findNode("controls").visible = true
+    m.banner.visible = false
+    group.setFocus(true)
+end sub
+
+sub hideControls()
+    m.top.findNode("controls").visible = false
+    m.top.setFocus(true)
+end sub
+
+sub onControlSelected()
+    action = m.controlActions[m.top.findNode("controlButtons").buttonSelected]
+    channels = m.top.channels
+    hideControls()
+    if action = "layout"
         m.layout = m.layout = "sbs" ? "pip" : "sbs"
         start()
-        return true
-    end if
-    if key = KeyCode.PLAY
+    else if action = "sound"
         m.audio = (m.audio + 1) mod channels.count()
         start()
-        return true
-    end if
-    if key = KeyCode.UP and channels.count() < 4
+    else if action = "add"
         showGuide()
-        return true
-    end if
-    if key = KeyCode.REWIND and channels.count() > 2
+    else if action = "remove"
         channels.pop()
         m.top.channels = channels
-        return true
+    else if action = "exit"
+        m.global.sceneManager.callFunc("popScene")
     end if
-    if key = KeyCode.DOWN or key = KeyCode.OK
-        if m.banner.visible then hideBanner() else showHelp()
-        return true
+end sub
+
+function iifText(condition as boolean, yes as string, no as string) as string
+    if condition then return yes
+    return no
+end function
+
+function onKeyEvent(key as string, press as boolean) as boolean
+    if not press then return false
+    if m.top.findNode("controls").visible
+        if key = KeyCode.BACK or key = KeyCode.UP
+            hideControls()
+            return true
+        end if
+        return false
     end if
     if key = KeyCode.BACK
         m.global.sceneManager.callFunc("popScene")
+        return true
+    end if
+    if inArray([KeyCode.OK, KeyCode.DOWN, KeyCode.UP, KeyCode.PLAY], key)
+        showControls()
         return true
     end if
     return false

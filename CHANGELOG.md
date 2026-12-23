@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.3.2
+
+- Live TV extras moved from remote shortcuts to **buttons in the playback controls** (press OK or Down while
+  watching): Guide, Last channel, Multiview, Record and Sleep timer. Rewind, Fast Forward and Replay work as
+  normal again, so you can catch up after pausing a live channel. Left/Right and Channel Up/Down still change
+  channel, and Up still opens the guide.
+- The Sleep timer button is on movies and episodes too.
+- The playback controls show the name of the highlighted button (they are icons only).
+- **Multiview controls on screen**: OK shows Layout, Sound, Add a channel, Remove and Exit, instead of
+  shortcut keys.
+
 ## 0.3.1
 
 - Watch Together tested with two TVs (join, synced start, pause and resume from either TV, skips, leaving).

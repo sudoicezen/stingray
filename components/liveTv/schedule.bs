@@ -695,9 +695,15 @@ sub onOverlayModeChanged()
     m.scheduleGrid.focusBitmapBlendColor = stingrayColor(t.accent)
 
     hint = CreateObject("roSGNode", "Label")
+    m.overlayHintLabel = hint
     hint.text = tr("OK: switch channel     Play: watch both (Multiview)     Back: close")
+    if isValidAndNotEmpty(m.top.overlayHint) then hint.text = m.top.overlayHint
     hint.font = "font:SmallestSystemFont"
     hint.color = stingrayColor(t.subText)
     hint.translation = [60, 1030]
     m.top.appendChild(hint)
+end sub
+
+sub onOverlayHintChanged()
+    if isValid(m.overlayHintLabel) then m.overlayHintLabel.text = m.top.overlayHint
 end sub

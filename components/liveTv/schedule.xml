@@ -30,6 +30,8 @@
     <field id="focusChannelId" type="string" value="" />
     <!-- set when Play is pressed on a channel in the overlay: watch it together with the current one -->
     <field id="multiviewChannel" type="node" alwaysNotify="true" />
+    <!-- Stingray: the hint line under the overlay guide -->
+    <field id="overlayHint" type="string" onChange="onOverlayHintChanged" />
     <field id="focusedChannel" type="node" alwaysNotify="false" />
     <field id="filter" type="string" value="" onChange="onFilterSet" />
     <field id="searchTerm" type="string" value="" onChange="onSearchTermSet" />

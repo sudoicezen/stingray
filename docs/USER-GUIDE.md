@@ -36,31 +36,37 @@ An episode that finishes behind the menus continues with the next one, still beh
 | Button | What it does |
 |---|---|
 | Left / Right, or Channel Up / Down | Change channel. Press quickly to surf: the banner moves along and only the channel you stop on is tuned. |
-| Up | The TV guide over the lower part of the picture; the channel keeps playing above it. |
-| OK (in the guide) | Watch the highlighted channel. |
-| Play (in the guide) | Watch the highlighted channel together with this one (**Multiview**). |
-| Back (in the guide) | Close the guide. |
-| Replay (↻) | Back to the last channel. |
-| Rewind | Sleep timer: each press goes 30, 60, 90, 120 minutes, then off. Playback stops when it runs out. |
-| Fast Forward | Record the programme on now (needs DVR set up in Jellyfin). |
+| Up | The TV guide over the lower part of the picture; the channel keeps playing above it. OK in the guide switches channel. |
+| Play/Pause | Pause. A paused channel picks up where you left off (time-shifted). |
+| Rewind / Fast Forward | Go back, or catch up after pausing (up to live). |
+| OK or Down | The playback controls, with these buttons in the top row (the highlighted one is named below the row): |
+| | **Guide** - the guide over the picture |
+| | **Last channel** - back to the channel you watched before |
+| | **Multiview** - pick a channel in the guide to watch together with this one |
+| | **Record** - record the programme on now (needs DVR set up in Jellyfin) |
+| | **Sleep timer** - each press: 30, 60, 90, 120 minutes, then off. Playback stops when it runs out |
 | Back | Send the channel behind the menus. |
 
 A banner shows the channel number, name, programme and when it ends whenever the channel changes.
+The Sleep timer button is also in the playback controls of movies and episodes.
 
 ### Multiview (two to four channels)
 
-Start it with **Play** in the guide over a channel. Needs the Immich Sync plugin on the server.
+Start it with the **Multiview** button in the playback controls of a live channel (or Play in the guide).
+Needs the Immich Sync plugin on the server.
 
-| Button | What it does |
+Press **OK** for the Multiview controls:
+
+| Control | What it does |
 |---|---|
-| OK | With two channels: side by side, or picture in picture. |
-| Play | Take the sound from the next channel. |
-| Up | The guide, to add a channel (up to four, shown as a grid). |
-| Rewind | Remove the last channel added. |
-| Down | Show or hide the help banner. |
-| Back | Leave Multiview. |
+| Side by side / Picture in picture | With two channels, switch the layout. Three or four channels are shown as a grid. |
+| Sound: (channel) | Take the sound from that channel. |
+| Add a channel | Pick another channel in the guide (up to four). |
+| Remove (channel) | Remove the last channel added. |
+| Exit Multiview | Back to the menus. |
 
-**Multiview** in the home menu starts your last setup again.
+Back closes the controls; Back again leaves Multiview. **Multiview** in the home menu starts your last setup
+again.
 
 ## Photos (Immich)
 

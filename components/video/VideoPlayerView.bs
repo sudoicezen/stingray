@@ -98,6 +98,10 @@ sub init()
 
     m.videocontrols = m.osd.findNode("videoControls")
     m.optioncontrols = m.osd.findNode("optionControls")
+    ' Stingray: name the highlighted button (the row is icons only)
+    m.optionHint = m.osd.findNode("optionHint")
+    m.optioncontrols.observeField("buttonFocused", "onOptionButtonFocused")
+    m.optioncontrols.observeField("focusedChild", "onOptionButtonFocused")
     m.favoriteChannelButton = invalid
     m.favoriteChannelId = string.EMPTY
     m.channelIsFavorite = false
@@ -537,6 +541,17 @@ sub onOSDAction()
         return
     end if
 
+    ' Stingray: buttons in the playback controls
+    if inArray(["stingrayguide", "stingraylast", "stingraysleep", "stingrayrecord", "stingraymultiview"], action)
+        handleHideAction(false)
+        if action = "stingrayguide" then showGuideOverlay()
+        if action = "stingraylast" then goToLastChannel()
+        if action = "stingraysleep" then cycleSleepTimer()
+        if action = "stingrayrecord" then recordCurrentProgram()
+        if action = "stingraymultiview" then showGuideOverlay(true)
+        return
+    end if
+
     if action = "hide"
         handleHideAction(false)
         return
@@ -640,6 +655,7 @@ end sub
 
 ' Show a channel favorite action in the OSD only for Live TV channels.
 sub configureFavoriteChannelButton(video as object)
+    configureStingrayButtons()
     m.favoriteChannelId = chainLookupReturn(video, "favoriteChannelId", string.EMPTY)
     currentItem = m.global.queueManager.callFunc("getCurrentItem")
     if not isValidAndNotEmpty(m.favoriteChannelId)
@@ -2237,23 +2253,11 @@ function onKeyEvent(key as string, press as boolean) as boolean
         end if
     end if
 
-    ' Stingray: on a live channel, like a cable box: Left/Right (or Channel Up/Down) change channel,
-    ' Replay goes back to the last channel, Rewind sets the sleep timer, Fast Forward records the programme
+    ' Stingray: on a live channel, like a cable box, Left/Right (or Channel Up/Down) change channel.
+    ' Guide, last channel, Multiview, sleep timer and recording are buttons in the playback controls.
     if isLiveTvPlaying() and not m.osd.visible and not m.osd.isSeeking
         if inArray([KeyCode.LEFT, KeyCode.RIGHT, "channelup", "channeldown"], key)
             stepChannel(inArray([KeyCode.RIGHT, "channelup"], key) ? 1 : -1)
-            return true
-        end if
-        if key = KeyCode.REPLAY
-            goToLastChannel()
-            return true
-        end if
-        if key = KeyCode.REWIND
-            cycleSleepTimer()
-            return true
-        end if
-        if key = KeyCode.FASTFORWRD
-            recordCurrentProgram()
             return true
         end if
     end if
@@ -3055,11 +3059,14 @@ function isLiveTvPlaying() as boolean
     return inArray([ItemType.TVCHANNEL, ItemType.PROGRAM], LCase(chainLookupReturn(currentItem, "type", "")))
 end function
 
-sub showGuideOverlay()
+sub showGuideOverlay(pickForMultiview = false as boolean)
     if isValid(m.guideOverlay) then return
     if m.osd.visible then handleHideAction(false)
 
+    ' From the Multiview button, OK picks the channel to watch together with this one
+    m.guidePickForMultiview = pickForMultiview
     m.guideOverlay = createObject("roSGNode", "Schedule")
+    if pickForMultiview then m.guideOverlay.overlayHint = tr("OK: watch this channel together with the current one (Multiview)     Back: cancel")
     m.guideOverlay.overlayMode = true
     currentItem = m.global.queueManager.callFunc("getCurrentItem")
     channelId = chainLookupReturn(currentItem, "json.ChannelId", "")
@@ -3087,6 +3094,10 @@ sub onGuideChannelSelected()
     if not isValid(m.guideOverlay) or not isValid(m.guideOverlay.watchChannel) then return
     channel = m.guideOverlay.watchChannel.clone(false)
     hideGuideOverlay()
+    if m.guidePickForMultiview = true
+        startMultiviewWith(channel)
+        return
+    end if
 
     ' Same channel: just close the guide
     currentItem = m.global.queueManager.callFunc("getCurrentItem")
@@ -3116,6 +3127,10 @@ sub onMultiviewRequested()
     if not isValid(m.guideOverlay) or not isValid(m.guideOverlay.multiviewChannel) then return
     second = m.guideOverlay.multiviewChannel.clone(false)
     hideGuideOverlay()
+    startMultiviewWith(second)
+end sub
+
+sub startMultiviewWith(second as object)
 
     currentItem = m.global.queueManager.callFunc("getCurrentItem")
     main = CreateObject("roSGNode", "ContentNode")
@@ -3158,4 +3173,55 @@ end function
 sub syncPlayAction(action as object)
     manager = m.top.getScene().findNode("syncPlay")
     if isValid(manager) then manager.action = action
+end sub
+
+' ---- Stingray: extra buttons in the playback controls ----
+
+' Sleep timer on every video; guide, last channel, Multiview and record on live channels
+sub configureStingrayButtons()
+    if isValid(m.stingrayButtons)
+        for each button in m.stingrayButtons
+            m.optioncontrols.removeChild(button)
+        end for
+    end if
+    m.stingrayButtons = []
+    buttons = []
+    if isLiveTvPlaying()
+        buttons.push({ id: "stingrayGuide", icon: "stingray-guide.png" })
+        buttons.push({ id: "stingrayLast", icon: "stingray-last.png" })
+        buttons.push({ id: "stingrayMultiview", icon: "stingray-multiview.png" })
+        buttons.push({ id: "stingrayRecord", icon: "stingray-record.png" })
+    end if
+    buttons.push({ id: "stingraySleep", icon: "stingray-sleep.png" })
+    for each info in buttons
+        button = CreateObject("roSGNode", "IconButton")
+        button.id = info.id
+        button.icon = "pkg:/images/icons/" + info.icon
+        button.padding = 18
+        button.height = 65
+        button.width = 100
+        button.background = ColorPalette.DARKGREY
+        button.focusBackground = chainLookupReturn(m.global.session, "user.settings.colorCursor", ColorPalette.HIGHLIGHT)
+        m.optioncontrols.appendChild(button)
+        m.stingrayButtons.push(button)
+    end for
+end sub
+
+sub onOptionButtonFocused()
+    if not isValid(m.optionHint) then return
+    if not m.optioncontrols.isInFocusChain()
+        m.optionHint.text = ""
+        return
+    end if
+    button = m.optioncontrols.getChild(m.optioncontrols.buttonFocused)
+    names = {
+        showVideoInfoPopup: tr("Playback info"), showVideoOverviewPopup: tr("About"), showCastCrewPopup: tr("Cast & crew"),
+        chapterList: tr("Chapters"), showSubtitleMenu: tr("Subtitles"), showAudioMenu: tr("Audio"),
+        stingrayGuide: tr("Guide"), stingrayLast: tr("Last channel"), stingrayMultiview: tr("Multiview: watch another channel too"),
+        stingrayRecord: tr("Record this programme"), stingraySleep: tr("Sleep timer"), favoriteChannel: tr("Favourite channel")
+    }
+    text = ""
+    if isValid(button) and names.DoesExist(button.id) then text = names[button.id]
+    if isValid(button) and button.id = "stingraySleep" and sleepMinutesLeft() > 0 then text += `  (${sleepMinutesLeft()} min left)`
+    m.optionHint.text = text
 end sub
