@@ -153,6 +153,16 @@ Stingray Server adds **Stingray** to Jellyfin's dashboard menu: every app signed
 and what it is playing, the live channels open on the server (who is watching, recordings, when idle ones close),
 the TV service's streams in use (with Dispatcharr), and requests waiting in Seerr. It refreshes every 10 seconds.
 
+### Stingray as the home screen
+
+Under **Stingray as the home screen**: tick the box, then tick each Roku (the list shows Rokus Stingray has been
+used on lately; open Stingray on a TV and reload the page if one is missing), and save. Stingray Server then opens
+Stingray whenever a ticked Roku shows its own home screen, and leaves it alone for 10 minutes after Home is pressed
+in Stingray. It talks to the Rokus with Roku's network control (port 8060), so on each Roku set Settings > System >
+Advanced system settings > Control by mobile apps to **Permissive** (or Enabled), and the Jellyfin server must be
+able to reach the Rokus (it works across VLANs if your router allows it). "Stingray's app id" stays `dev` for a
+sideloaded Stingray. The same network control lists each TV's apps for Stingray's **Apps** screen.
+
 ### Phone remote
 
 TVs get a **Phone Remote** menu entry: a QR code that pairs a phone with that TV. The phone's page is served by

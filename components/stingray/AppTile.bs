@@ -1,0 +1,24 @@
+import "pkg:/source/utils/misc.bs"
+import "pkg:/source/utils/stingrayTheme.bs"
+
+sub init()
+    t = stingrayTheme()
+    m.top.findNode("panel").color = stingrayColor(t.panel)
+    m.top.findNode("fallback").color = stingrayColor(t.text)
+    m.name = m.top.findNode("name")
+    m.name.color = stingrayColor(t.subText)
+    m.text = stingrayColor(t.text)
+    m.sub = stingrayColor(t.subText)
+end sub
+
+sub onContent()
+    item = m.top.itemContent
+    if not isValid(item) then return
+    m.top.findNode("icon").uri = item.hdPosterUrl
+    m.top.findNode("fallback").text = item.hdPosterUrl = "" ? item.title : ""
+    m.name.text = item.title
+end sub
+
+sub onFocus()
+    m.name.color = m.top.focusPercent > 0.5 ? m.text : m.sub
+end sub

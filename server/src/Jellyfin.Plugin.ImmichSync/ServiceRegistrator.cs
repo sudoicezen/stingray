@@ -21,6 +21,9 @@ public class ServiceRegistrator : IPluginServiceRegistrator
         serviceCollection.AddSingleton<Remote.RemoteService>();
         serviceCollection.AddSingleton<Live.ReminderService>();
         serviceCollection.AddSingleton<Multiview.PresetService>();
+        serviceCollection.AddSingleton<Rokus.RokuEcp>();
+        serviceCollection.AddSingleton<Rokus.HomeScreenService>();
+        serviceCollection.AddHostedService(provider => provider.GetRequiredService<Rokus.HomeScreenService>());
         serviceCollection.AddHostedService<DispatcharrCheck>();
         serviceCollection.AddHostedService<Web.WebThemeBranding>();
         serviceCollection.AddSingleton<MediaBrowser.Controller.MediaSegments.IMediaSegmentProvider, Segments.ComskipSegmentProvider>();

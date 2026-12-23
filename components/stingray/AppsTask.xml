@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Stingray: the Roku's other apps (from Stingray Server, which asks the Roku; or a built-in list), and opening one -->
+<component name="AppsTask" extends="Task">
+  <interface>
+    <!-- list | launch -->
+    <field id="action" type="string" value="list" />
+    <field id="appId" type="string" />
+    <field id="apps" type="array" />
+    <field id="ok" type="boolean" />
+    <field id="done" type="boolean" alwaysNotify="true" />
+  </interface>
+</component>

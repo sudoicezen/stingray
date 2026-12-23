@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using MediaBrowser.Model.Plugins;
 
 namespace Jellyfin.Plugin.ImmichSync.Configuration;
@@ -104,4 +105,16 @@ public class PluginConfiguration : BasePluginConfiguration
 
     /// <summary>Gets or sets the most keyword alerts one person may have.</summary>
     public int AlertsMaxKeywords { get; set; } = 20;
+
+    /// <summary>Gets or sets a value indicating whether Stingray Server keeps Stingray open as the home screen on the ticked Rokus.</summary>
+    public bool HomeScreenEnabled { get; set; }
+
+    /// <summary>Gets or sets the Rokus (IP addresses) where Stingray is the home screen.</summary>
+    public List<string> HomeScreenRokus { get; set; } = [];
+
+    /// <summary>Gets or sets Stingray's app id on the Rokus: "dev" when sideloaded.</summary>
+    public string HomeScreenAppId { get; set; } = "dev";
+
+    /// <summary>Gets or sets how many minutes the Roku home screen is left alone after pressing Home in Stingray.</summary>
+    public int HomeScreenGraceMinutes { get; set; } = 10;
 }

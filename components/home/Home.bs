@@ -365,7 +365,7 @@ sub onMenuSelected()
     end if
 
     if entry.hasField("stingrayAction")
-        screens = { immich: "ImmichScreen", picker: "PickerScreen", together: "SyncPlayScreen", requests: "SeerrScreen", remote: "RemoteScreen" }
+        screens = { immich: "ImmichScreen", picker: "PickerScreen", together: "SyncPlayScreen", requests: "SeerrScreen", remote: "RemoteScreen", apps: "AppsScreen" }
         if screens.DoesExist(entry.stingrayAction)
             m.global.sceneManager.callFunc("pushScene", CreateObject("roSGNode", screens[entry.stingrayAction]))
             return

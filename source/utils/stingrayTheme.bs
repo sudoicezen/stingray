@@ -177,6 +177,7 @@ end function
 
 function stingrayMenuExtras() as object
     return [
+        { key: "apps", title: tr("Apps") },
         { key: "immich", title: tr("Photos") },
         { key: "picker", title: tr("What should I watch?") },
         { key: "requests", title: tr("Requests") },

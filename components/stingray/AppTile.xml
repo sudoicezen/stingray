@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Stingray: one app on the Apps screen: its icon, or its name on a panel when there is no icon -->
+<component name="AppTile" extends="Group">
+  <children>
+    <Rectangle id="panel" width="290" height="218" color="0x1A1E26FF" />
+    <Label id="fallback" width="290" height="218" horizAlign="center" vertAlign="center" wrap="true" font="font:MediumBoldSystemFont" />
+    <Poster id="icon" width="290" height="218" loadDisplayMode="scaleToFit" />
+    <Label id="name" translation="[0, 228]" width="290" horizAlign="center" font="font:SmallSystemFont" />
+  </children>
+  <interface>
+    <field id="itemContent" type="node" onChange="onContent" />
+    <field id="focusPercent" type="float" onChange="onFocus" />
+  </interface>
+</component>

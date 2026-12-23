@@ -131,6 +131,19 @@
         <label class="inputLabel" for="WebThemeAccent" style="display:block">Custom colour (for "Custom colour")</label>
         <input id="WebThemeAccent" type="color" style="width:6em;height:2.4em;border:0;background:none" />
       </div>
+      <h2>Stingray as the home screen</h2>
+      <p>Skip the Roku home screen and its adverts: Stingray Server opens Stingray when a ticked Roku turns on or lands on its home screen, and brings it back when you leave Netflix or another app. Pressing Home in Stingray gives you the Roku home screen (for Roku's own settings) for the time below before Stingray takes over again. TV inputs (HDMI) are never touched. The Roku must allow network control: Settings &gt; System &gt; Advanced system settings &gt; Control by mobile apps &gt; Permissive (or Enabled).</p>
+      <div class="checkboxContainer checkboxContainer-withDescription">
+        <label><input id="HomeScreenEnabled" type="checkbox" is="emby-checkbox" /><span>Keep Stingray as the home screen on the Rokus ticked below</span></label>
+      </div>
+      <div id="HomeScreenRokus" style="margin:0.5em 0 1em 1em;"><p class="fieldDescription">Looking for Rokus...</p></div>
+      <div class="inputContainer">
+        <input id="HomeScreenGraceMinutes" type="number" min="0" max="240" is="emby-input" label="Minutes the Roku home screen stays after pressing Home in Stingray" />
+      </div>
+      <div class="inputContainer">
+        <input id="HomeScreenAppId" type="text" is="emby-input" label="Stingray's app id on the Rokus" />
+        <div class="fieldDescription">"dev" when Stingray is sideloaded (developer mode).</div>
+      </div>
       <h2>Phone remote</h2>
       <p>On a TV, <b>Phone Remote</b> in the menu shows a QR code. A phone that scans it (or opens the address and types the 6-digit code) can search that TV user's libraries and send films, episodes, channels and music to that TV, without signing in. The phone must be able to reach this server at the address the TV uses.</p>
       <div class="checkboxContainer checkboxContainer-withDescription">
@@ -227,6 +240,10 @@
           field('SeerrApiKey').value = config.SeerrApiKey || '';
           field('SeerrNotifyReady').checked = config.SeerrNotifyReady !== false;
           field('RemoteEnabled').checked = config.RemoteEnabled !== false;
+          field('HomeScreenEnabled').checked = config.HomeScreenEnabled === true;
+          field('HomeScreenGraceMinutes').value = config.HomeScreenGraceMinutes == null ? 10 : config.HomeScreenGraceMinutes;
+          field('HomeScreenAppId').value = config.HomeScreenAppId || 'dev';
+          loadRokus(config.HomeScreenRokus || []);
           field('ComskipMarkers').checked = config.ComskipMarkers !== false;
           field('RemindersEnabled').checked = config.RemindersEnabled !== false;
           field('AlertsEnabled').checked = config.AlertsEnabled !== false;
@@ -242,6 +259,23 @@
           return checkLinks(config);
         });
       });
+
+      // The Rokus Stingray has been used on, each with a tick box for "Stingray as the home screen"
+      function loadRokus(ticked) {
+        var box = field('HomeScreenRokus');
+        ApiClient.getJSON(ApiClient.getUrl('Stingray/Rokus')).then(function (rokus) {
+          if (!rokus.length) {
+            box.innerHTML = '<p class="fieldDescription">No Roku has used Stingray lately. Open Stingray on each TV, then reload this page.</p>';
+            return;
+          }
+          box.innerHTML = rokus.map(function (r) {
+            var note = r.Reachable ? (r.Last ? ' (' + r.Last + ')' : '') : ' (the server can\'t reach it: check Control by mobile apps)';
+            var id = 'roku_' + r.Ip.replace(/\./g, '_');
+            return '<div><label for="' + id + '"><input type="checkbox" class="homeScreenRoku" id="' + id + '" value="' + r.Ip + '"' + (r.Ticked || ticked.indexOf(r.Ip) >= 0 ? ' checked' : '') + '> '
+              + (r.Name || r.Ip).replace(/</g, '&lt;') + ' <span style="opacity:0.6">' + r.Ip + note.replace(/</g, '&lt;') + '</span></label></div>';
+          }).join('');
+        }, function () { box.innerHTML = '<p class="fieldDescription">Couldn\'t list the Rokus.</p>'; });
+      }
 
       // A Test button saves the address and key that are typed in (only those), then checks the link.
       function testLink(name, statusPath) {
@@ -289,6 +323,11 @@
           config.SeerrApiKey = field('SeerrApiKey').value.trim();
           config.SeerrNotifyReady = field('SeerrNotifyReady').checked;
           config.RemoteEnabled = field('RemoteEnabled').checked;
+          config.HomeScreenEnabled = field('HomeScreenEnabled').checked;
+          var grace = parseInt(field('HomeScreenGraceMinutes').value, 10);
+          config.HomeScreenGraceMinutes = isNaN(grace) ? 10 : Math.min(240, Math.max(0, grace));
+          config.HomeScreenAppId = field('HomeScreenAppId').value.trim() || 'dev';
+          config.HomeScreenRokus = Array.prototype.map.call(page.querySelectorAll('.homeScreenRoku:checked'), function (box) { return box.value; });
           config.ComskipMarkers = field('ComskipMarkers').checked;
           config.RemindersEnabled = field('RemindersEnabled').checked;
           config.AlertsEnabled = field('AlertsEnabled').checked;

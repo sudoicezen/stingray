@@ -1,0 +1,59 @@
+import "pkg:/source/enums/KeyCode.bs"
+import "pkg:/source/utils/misc.bs"
+import "pkg:/source/utils/stingrayTheme.bs"
+
+sub init()
+    m.top.optionsAvailable = false
+    m.top.overhangVisible = false
+    t = stingrayTheme()
+    m.top.findNode("background").color = stingrayColor(t.background)
+    m.top.findNode("heading").color = stingrayColor(t.accent)
+    m.top.findNode("intro").color = stingrayColor(t.subText)
+    m.top.findNode("message").color = stingrayColor(t.subText)
+    m.grid = m.top.findNode("grid")
+    m.grid.focusBitmapBlendColor = stingrayColor(t.accent)
+    m.grid.observeField("itemSelected", "onSelected")
+    m.top.findNode("message").text = tr("Looking for apps") + "..."
+    m.task = CreateObject("roSGNode", "AppsTask")
+    m.task.observeField("done", "onApps")
+    m.task.control = "RUN"
+end sub
+
+sub OnScreenShown()
+    m.grid.setFocus(true)
+end sub
+
+sub onApps()
+    m.apps = m.task.apps
+    if m.apps.count() = 0
+        m.top.findNode("message").text = tr("No other apps found on this Roku.")
+        return
+    end if
+    m.top.findNode("message").text = ""
+    content = CreateObject("roSGNode", "ContentNode")
+    for each app in m.apps
+        node = content.createChild("ContentNode")
+        node.title = app.name
+        node.hdPosterUrl = app.icon
+    end for
+    m.grid.content = content
+    m.grid.setFocus(true)
+end sub
+
+sub onSelected()
+    app = m.apps[m.grid.itemSelected]
+    m.top.findNode("message").text = tr("Opening") + " " + app.name + "..."
+    m.launch = CreateObject("roSGNode", "AppsTask")
+    m.launch.action = "launch"
+    m.launch.appId = app.id
+    m.launch.control = "RUN"
+end sub
+
+function onKeyEvent(key as string, press as boolean) as boolean
+    if not press then return false
+    if key = KeyCode.BACK
+        m.global.sceneManager.callFunc("popScene")
+        return true
+    end if
+    return false
+end function

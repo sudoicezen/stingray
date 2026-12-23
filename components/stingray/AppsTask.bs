@@ -1,0 +1,53 @@
+import "pkg:/source/api/baserequest.bs"
+import "pkg:/source/utils/misc.bs"
+
+sub init()
+    m.top.functionName = "doApps"
+end sub
+
+' Common streaming apps by Roku app id, for when Stingray Server can't list this Roku's apps. Only those installed show.
+function knownApps() as object
+    return [
+        { id: "12", name: "Netflix" }, { id: "13", name: "Prime Video" }, { id: "837", name: "YouTube" },
+        { id: "291097", name: "Disney+" }, { id: "2285", name: "Hulu" }, { id: "61322", name: "Max" },
+        { id: "593099", name: "Peacock" }, { id: "31440", name: "Paramount+" }, { id: "551012", name: "Apple TV" },
+        { id: "13535", name: "Plex" }, { id: "41468", name: "Tubi" }, { id: "74519", name: "Pluto TV" },
+        { id: "151908", name: "The Roku Channel" }, { id: "195316", name: "YouTube TV" }, { id: "22297", name: "Spotify" },
+        { id: "34376", name: "ESPN" }, { id: "46041", name: "Sling TV" }, { id: "43465", name: "Fubo" }
+    ]
+end function
+
+sub doApps()
+    if m.top.action = "launch"
+        launched = false
+        if inArray(m.global.stingrayFeatures ?? [], "apps")
+            launched = postVoid(APIRequest("/Stingray/Apps/Launch", { app: m.top.appId }))
+        end if
+        if not launched
+            ' Roku's own way; works for apps, not TV inputs
+            CreateObject("roAppManager").LaunchApp(m.top.appId, "", {})
+            launched = true
+        end if
+        m.top.ok = launched
+        m.top.done = true
+        return
+    end if
+
+    apps = []
+    if inArray(m.global.stingrayFeatures ?? [], "apps")
+        reply = getJson(APIRequest("/Stingray/Apps"))
+        if type(reply) = "roArray"
+            for each app in reply
+                apps.push({ id: app.LookupCI("Id") ?? "", name: app.LookupCI("Name") ?? "", input: app.LookupCI("Input") = true, icon: buildURL(app.LookupCI("Icon") ?? "") })
+            end for
+        end if
+    end if
+    if apps.count() = 0
+        manager = CreateObject("roAppManager")
+        for each app in knownApps()
+            if manager.IsAppInstalled(app.id, "") then apps.push({ id: app.id, name: app.name, input: false, icon: "" })
+        end for
+    end if
+    m.top.apps = apps
+    m.top.done = true
+end sub

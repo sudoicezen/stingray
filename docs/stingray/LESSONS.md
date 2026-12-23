@@ -225,3 +225,8 @@ bug that stops it from sending that request. **Now:** search the client's open i
   then lands on "Save Credentials" and ticks it. Go straight to Select for the password.
 - **Home doesn't rebuild the rows on screen while you're in them** (so the highlight never jumps); new tiles show
   once you move to the menu and back. A refresh has to update the hidden rows and let that happen.
+- **An app can open another Roku app with `roAppManager.LaunchApp(channelId, "", params)`** (tested on Roku OS
+  on the TCL: YouTube opened). Sending ECP to the Roku itself (`/launch/...`, even `/query/...`) is refused (403 /
+  empty). `IsAppInstalled(channelId, "")` says whether an app is there; there is no list of installed apps.
+- **The Roku home screen is an "app" too:** ECP's active-app says `<app id="562859" type="home" ui-location="home">Roku
+  Dynamic Menu</app>`. Recognise it by `type="home"`, not by its name or a missing id.

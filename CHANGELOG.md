@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.11.0 / Stingray Server 0.14.1
+
+- **Apps** (menu entry): the other apps on this Roku, with their own icons, and the TV's inputs (HDMI and so on) on a
+  Roku TV; OK opens one. Stingray Server asks the Roku for its list and icons (a Roku app can't); without the
+  plugin, Stingray shows the common streaming apps it finds installed. Screensavers are left out.
+- **Stingray as the home screen** (Stingray Server, Dashboard > Plugins > Stingray Server): for each ticked Roku,
+  the server checks every 3 seconds what it shows. When it lands on the Roku home screen (turned on, or after
+  leaving Netflix or any other app), Stingray opens. Pressing Home in Stingray leaves the Roku home screen alone for
+  10 minutes (the setting), so Roku's own settings stay reachable. TV inputs and screensavers are never touched.
+  The settings page lists the Rokus Stingray has been used on, with a tick box each. Needs the Roku's "Control by
+  mobile apps" set to Permissive (or Enabled).
+- A Roku TV that starts on its last input (Settings > System > Power > Power on) stays on that input; set it to
+  Home for Stingray to open when the TV is turned on.
+
 ## 0.10.0 / Stingray Server 0.13.0
 
 - **Game Day:** a row of sports on now or starting in the next few hours, from the guide's sports tags, one per

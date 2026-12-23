@@ -187,6 +187,19 @@ today's date in earlier years, marked "1 year ago", "3 years ago" and so on. OK 
 row, with random songs from your music libraries; Left/Right move, Play pauses the slideshow, Back leaves.
 Settings > Stingray > On This Day and Slideshow Music turn them off.
 
+## Apps
+
+**Apps** in the menu shows the other apps on this Roku (Netflix, YouTube and so on) and, on a Roku TV, its
+inputs. OK opens one; Stingray closes while it's open. With Stingray as the home screen (below), leaving the app
+brings you back to Stingray instead of the Roku home screen.
+
+## Stingray as the home screen (with Stingray Server)
+
+When it's turned on for a TV (in Stingray Server's settings), Stingray replaces the Roku home screen: whenever the
+Roku lands on its home screen (after being turned on, or after leaving another app), Stingray opens within a few
+seconds. To reach Roku's own settings, press **Home** from Stingray: the Roku home screen then stays for 10 minutes.
+On a Roku TV, set Settings > System > Power > Power on to **Home** so Stingray opens when the TV is turned on.
+
 ## Phone Remote (with Stingray Server)
 
 **Phone Remote** in the menu shows a QR code. Scan it with your phone's camera (or open the address shown and

@@ -47,6 +47,9 @@ public partial class StingrayController(LiveMultiviewService live, StreamTakeove
             features.Add("remote");
         }
 
+        // The server can list and open this Roku's other apps (Apps entry)
+        features.Add("apps");
+
         if (config?.RemindersEnabled != false)
         {
             features.Add("reminders");
