@@ -187,6 +187,13 @@ today's date in earlier years, marked "1 year ago", "3 years ago" and so on. OK 
 row, with random songs from your music libraries; Left/Right move, Play pauses the slideshow, Back leaves.
 Settings > Stingray > On This Day and Slideshow Music turn them off.
 
+## Send to another TV (with Stingray Server)
+
+While something plays, open the playback controls and choose **Send to another TV** (two screens and an arrow). Pick
+a TV from the list (other TVs with Stingray open): it carries on there from the same point, or on the same channel,
+and stops here. On a TV shared by several people, **Settings > Global > Ask Who's Watching** shows the profiles at
+every start.
+
 ## Apps
 
 **Apps** in the menu shows the other apps on this Roku (Netflix, YouTube and so on) and, on a Roku TV, its

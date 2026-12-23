@@ -250,8 +250,22 @@ sub onJumpToEvent(msg)
     ' Stingray: open an item's details screen by id (used by "What should I watch?")
     ' Stingray: the phone remote sent something to play
     if isStringEqual(jumpToData.selectiontype, "remotePlay")
+        ' A phone sent it, or another TV handed it off (from a point)
+        startTicks = jumpToData.startTicks ?? 0
+        mediaType = LCase(jumpToData.mediaType ?? "")
         if isStringEqual(jumpToData.mediaType, "TvChannel")
             quickplay.tvChannel({ id: jumpToData.contentId })
+            m.global.queueManager.callFunc("playQueue")
+        else if startTicks > 0 and inArray([ItemType.EPISODE, ItemType.RECORDING, ItemType.MOVIE, ItemType.VIDEO], mediaType)
+            startLoadingSpinner()
+            m.global.queueManager.callFunc("clear")
+            m.global.queueManager.callFunc("resetShuffle")
+            json = getDeepLinkItemJson(jumpToData.contentId)
+            if not isValid(json) then json = {}
+            userdata = json.LookupCI("UserData") ?? {}
+            userdata.PlaybackPositionTicks = startTicks
+            json.userdata = userdata
+            quickplay.video({ id: jumpToData.contentId, type: mediaType, json: json })
             m.global.queueManager.callFunc("playQueue")
         else
             onDeepLinkingEvent({ contentId: jumpToData.contentId, mediaType: jumpToData.mediaType })

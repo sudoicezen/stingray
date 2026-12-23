@@ -5,14 +5,30 @@ sub init()
     m.top.functionName = "send"
 end sub
 
+' POST (JSON body) or DELETE; ok when the server answers 2xx; result is the answer's JSON, if any
 sub send()
     req = APIRequest(m.top.path)
+    port = CreateObject("roMessagePort")
+    req.SetMessagePort(port)
+    req.RetainBodyOnError(true)
+    req.AddHeader("Content-Type", "application/json")
     if m.top.method = "DELETE"
-        m.top.ok = deleteVoid(req)
+        req.SetRequest("DELETE")
+        req.AsyncGetToString()
     else
-        reply = postJson(req, m.top.body ?? "")
-        m.top.ok = type(reply) = "roAssociativeArray" and not isValid(reply.LookupCI("Message"))
-        if type(reply) = "roAssociativeArray" then m.top.result = reply
+        req.AsyncPostFromString(m.top.body ?? "")
     end if
+    msg = wait(30000, port)
+    ok = false
+    if type(msg) = "roUrlEvent"
+        code = msg.GetResponseCode()
+        ok = code >= 200 and code < 300
+        body = msg.GetString()
+        if isValidAndNotEmpty(body)
+            reply = ParseJson(body)
+            if type(reply) = "roAssociativeArray" then m.top.result = reply
+        end if
+    end if
+    m.top.ok = ok
     m.top.done = true
 end sub

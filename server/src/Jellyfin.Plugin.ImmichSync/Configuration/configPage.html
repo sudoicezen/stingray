@@ -152,6 +152,10 @@
       <div class="inputContainer">
         <input id="RemoteHours" type="number" min="1" max="168" is="emby-input" label="Hours a phone stays paired (1 to 168)" />
       </div>
+      <h2>Hand-off</h2>
+      <div class="checkboxContainer checkboxContainer-withDescription">
+        <label><input id="HandoffEnabled" type="checkbox" is="emby-checkbox" /><span>Let TVs send what's playing to another Stingray TV (same point, or same channel)</span></label>
+      </div>
       <h2>Seerr (optional)</h2>
       <p>Link <a href="https://github.com/seerr-team/seerr" target="_blank" rel="noopener">Seerr</a> (Overseerr / Jellyseerr) and Stingray gets a <b>Requests</b> menu entry: trending, popular and upcoming films and shows, a search of everything on TMDB, your requests and their progress, and for those Seerr lets manage requests, approving and declining. Nobody signs in on the TV: Stingray Server acts as the person using it, found by their Jellyfin account, so Seerr's own permissions and request limits apply. People must be imported into Seerr from Jellyfin first (Seerr: Users &gt; Import Jellyfin Users).</p>
       <div class="inputContainer">
@@ -240,6 +244,7 @@
           field('SeerrApiKey').value = config.SeerrApiKey || '';
           field('SeerrNotifyReady').checked = config.SeerrNotifyReady !== false;
           field('RemoteEnabled').checked = config.RemoteEnabled !== false;
+          field('HandoffEnabled').checked = config.HandoffEnabled !== false;
           field('HomeScreenEnabled').checked = config.HomeScreenEnabled === true;
           field('HomeScreenGraceMinutes').value = config.HomeScreenGraceMinutes == null ? 10 : config.HomeScreenGraceMinutes;
           field('HomeScreenAppId').value = config.HomeScreenAppId || 'dev';
@@ -323,6 +328,7 @@
           config.SeerrApiKey = field('SeerrApiKey').value.trim();
           config.SeerrNotifyReady = field('SeerrNotifyReady').checked;
           config.RemoteEnabled = field('RemoteEnabled').checked;
+          config.HandoffEnabled = field('HandoffEnabled').checked;
           config.HomeScreenEnabled = field('HomeScreenEnabled').checked;
           var grace = parseInt(field('HomeScreenGraceMinutes').value, 10);
           config.HomeScreenGraceMinutes = isNaN(grace) ? 10 : Math.min(240, Math.max(0, grace));

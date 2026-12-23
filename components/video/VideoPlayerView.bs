@@ -553,6 +553,12 @@ sub onOSDAction()
         return
     end if
 
+    if action = "stingrayhandoff"
+        handleHideAction(false)
+        startHandoff()
+        return
+    end if
+
     if action = "stingraystartover"
         handleHideAction(false)
         startOver()
@@ -3071,6 +3077,70 @@ sub recordCurrentProgram()
     showBannerMessage(tr("Scheduling recording..."))
 end sub
 
+' ---- Stingray: hand-off to another TV ----
+' Lists the other Stingray TVs in use; the chosen one plays this from the same point (or the same channel), and this
+' TV stops.
+
+sub startHandoff()
+    m.handoffTask = CreateObject("roSGNode", "StingrayListTask")
+    m.handoffTask.path = "/Stingray/Handoff/Targets"
+    m.handoffTask.observeField("done", "onHandoffTargets")
+    m.handoffTask.control = TaskControl.RUN
+end sub
+
+sub onHandoffTargets()
+    m.handoffTargets = m.handoffTask.items
+    if m.handoffTargets.count() = 0
+        showBannerMessage(tr("No other TV is using Stingray right now"))
+        return
+    end if
+    buttons = []
+    for each target in m.handoffTargets
+        label = target.LookupCI("DeviceName") ?? tr("TV")
+        if isValidAndNotEmpty(target.LookupCI("UserName")) then label = label + "  (" + target.LookupCI("UserName") + ")"
+        buttons.push(label)
+    end for
+    buttons.push(tr("Cancel"))
+    dialog = CreateObject("roSGNode", "StandardMessageDialog")
+    dialog.title = tr("Send to another TV")
+    dialog.message = [tr("It carries on there from this point, and stops here.")]
+    dialog.buttons = buttons
+    dialog.observeField("buttonSelected", "onHandoffPicked")
+    m.handoffDialog = dialog
+    m.top.getScene().dialog = dialog
+end sub
+
+sub onHandoffPicked()
+    index = m.handoffDialog.buttonSelected
+    m.handoffDialog.close = true
+    if index < 0 or index >= m.handoffTargets.count() then return
+    target = m.handoffTargets[index]
+    if isLiveTvPlaying()
+        itemId = currentChannelId()
+        ticks = 0
+    else
+        itemId = chainLookupReturn(m.global.queueManager.callFunc("getCurrentItem"), "id", "")
+        ticks = Int(m.top.position) * 10000000&
+    end if
+    if not isValidAndNotEmpty(itemId) then return
+    m.handoffName = target.LookupCI("DeviceName") ?? tr("the other TV")
+    m.handoffSend = CreateObject("roSGNode", "StingrayPostTask")
+    m.handoffSend.path = `/Stingray/Handoff?target=${target.LookupCI("DeviceId")}&itemId=${itemId}&ticks=${ticks.toStr()}`
+    m.handoffSend.observeField("done", "onHandoffSent")
+    m.handoffSend.control = TaskControl.RUN
+end sub
+
+sub onHandoffSent()
+    if not m.handoffSend.ok
+        showBannerMessage(chainLookupReturn(m.handoffSend.result, "Message", tr("Couldn't send it")))
+        return
+    end if
+    ' It carries on there: stop here (the position is saved as when stopping normally)
+    m.global.queueManager.callFunc("clear")
+    m.top.control = VideoControl.STOP
+    m.global.sceneManager.callFunc("popScene")
+end sub
+
 ' ---- Stingray: Start Over ----
 ' Plays the channel from when the programme began, from what the server keeps of it; pressed again, back to live.
 
@@ -3390,6 +3460,8 @@ sub configureStingrayButtons()
         ' Start Over needs the channel kept on the server (shared channels)
         if m.sharedChannel = true then buttons.push({ id: "stingrayStartOver", icon: "stingray-startover.png" })
     end if
+    ' Send what's playing to another Stingray TV (Stingray Server)
+    if inArray(m.global.stingrayFeatures ?? [], "handoff") then buttons.push({ id: "stingrayHandoff", icon: "stingray-handoff.png" })
     buttons.push({ id: "stingraySleep", icon: "stingray-sleep.png" })
     ' Close: for when the controls stay up until closed (Settings > Stingray > Live TV)
     buttons.push({ id: "stingrayClose", icon: "cancel.png" })
@@ -3418,7 +3490,7 @@ sub onOptionButtonFocused()
         showVideoInfoPopup: tr("Playback info"), showVideoOverviewPopup: tr("About"), showCastCrewPopup: tr("Cast & crew"),
         chapterList: tr("Chapters"), showSubtitleMenu: tr("Subtitles"), showAudioMenu: tr("Audio"),
         stingrayBackToMultiview: tr("Back to Multiview"), stingrayGuide: tr("Guide"), stingrayLast: tr("Last channel"), stingrayMultiview: tr("Multiview: watch another channel too"),
-        stingrayRecord: tr("Record this programme"), stingrayStartOver: m.startedOver = true ? tr("Back to live") : tr("Start over: watch this programme from its beginning"), stingraySleep: tr("Sleep timer"), favoriteChannel: tr("Favourite channel"),
+        stingrayRecord: tr("Record this programme"), stingrayStartOver: m.startedOver = true ? tr("Back to live") : tr("Start over: watch this programme from its beginning"), stingraySleep: tr("Sleep timer"), stingrayHandoff: tr("Send to another TV"), favoriteChannel: tr("Favourite channel"),
         stingrayClose: tr("Close the controls (or press Back)")
     }
     text = ""

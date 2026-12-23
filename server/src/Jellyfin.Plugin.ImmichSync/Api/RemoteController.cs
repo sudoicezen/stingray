@@ -61,6 +61,7 @@ public class RemoteController(RemoteService remote, IUserManager users, ILibrary
         }
 
         return Ok(new { Paired = remote.IsPaired(device), Commands = remote.Take(device) });
+
     }
 
     /// <summary>Called by a TV: end its pairing.</summary>

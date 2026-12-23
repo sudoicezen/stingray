@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.12.0 / Stingray Server 0.15.0
+
+- **Send to another TV** (hand-off, with Stingray Server): a button in the playback controls lists the other Stingray
+  TVs in use; the chosen one plays the same film or episode from the same point (or the same channel), within a few
+  seconds, and this TV stops. The other TV plays it as whoever is signed in there (only if they can see it).
+  Stingray Server: Hand-off on/off.
+- **Ask Who's Watching** (Settings > Global): when more than one person has signed in on this TV, the profiles show
+  at every start instead of signing back in to the last one. Themes and PINs already go with each profile.
+- TVs collect phone-remote and hand-off commands every 3 seconds while Stingray is open (with Stingray Server).
+
 ## 0.11.0 / Stingray Server 0.14.1
 
 - **Apps** (menu entry): the other apps on this Roku, with their own icons, and the TV's inputs (HDMI and so on) on a

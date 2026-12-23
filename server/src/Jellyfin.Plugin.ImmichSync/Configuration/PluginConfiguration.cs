@@ -117,4 +117,7 @@ public class PluginConfiguration : BasePluginConfiguration
 
     /// <summary>Gets or sets how many minutes the Roku home screen is left alone after pressing Home in Stingray.</summary>
     public int HomeScreenGraceMinutes { get; set; } = 10;
+
+    /// <summary>Gets or sets a value indicating whether TVs can hand off what's playing to another Stingray TV.</summary>
+    public bool HandoffEnabled { get; set; } = true;
 }

@@ -5,16 +5,23 @@ sub init()
     m.tick = m.top.findNode("tick")
     m.tick.observeField("fire", "check")
     m.global.observeField("stingrayRemoteUntil", "onPaired")
+    ' Hand-off from another TV comes through the same queue, so listen whenever Stingray Server offers it
+    m.global.observeField("stingrayFeatures", "onPaired")
     ' A pairing made before the app was restarted still holds (until the server restarts)
     saved = CreateObject("roRegistrySection", "stingray").Read("remoteUntil")
     if saved <> "" and val(saved) > CreateObject("roDateTime").AsSeconds() then m.global.stingrayRemoteUntil = val(saved)
 end sub
 
+function listening() as boolean
+    if inArray(m.global.stingrayFeatures ?? [], "handoff") then return true
+    return (m.global.stingrayRemoteUntil ?? 0) > CreateObject("roDateTime").AsSeconds()
+end function
+
 sub onPaired()
     section = CreateObject("roRegistrySection", "stingray")
     section.Write("remoteUntil", (m.global.stingrayRemoteUntil ?? 0).toStr())
     section.Flush()
-    if (m.global.stingrayRemoteUntil ?? 0) > CreateObject("roDateTime").AsSeconds()
+    if listening()
         m.tick.control = "start"
     else
         m.tick.control = "stop"
@@ -22,7 +29,7 @@ sub onPaired()
 end sub
 
 sub check()
-    if (m.global.stingrayRemoteUntil ?? 0) <= CreateObject("roDateTime").AsSeconds()
+    if not listening()
         m.tick.control = "stop"
         return
     end if
@@ -37,10 +44,9 @@ sub onCommands()
     reply = m.task.result
     m.task = invalid
     if not isValid(reply) then return
-    if reply.LookupCI("Paired") = false
-        ' Ended on the server (restart, or disconnected from another screen)
+    if reply.LookupCI("Paired") = false and (m.global.stingrayRemoteUntil ?? 0) > 0
+        ' The phone's pairing ended on the server (restart, or disconnected from another screen)
         m.global.stingrayRemoteUntil = 0
-        return
     end if
     for each command in reply.LookupCI("Commands") ?? []
         itemId = command.LookupCI("ItemId") ?? ""
@@ -48,7 +54,7 @@ sub onCommands()
         if command.LookupCI("Action") = "open"
             m.global.jumpTo = { selectionType: "openItem", itemId: itemId, itemType: itemType }
         else
-            m.global.jumpTo = { selectionType: "remotePlay", contentId: itemId, mediaType: itemType }
+            m.global.jumpTo = { selectionType: "remotePlay", contentId: itemId, mediaType: itemType, startTicks: command.LookupCI("StartTicks") ?? 0, from: command.LookupCI("From") ?? "" }
         end if
     end for
 end sub

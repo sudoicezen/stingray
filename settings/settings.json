@@ -458,6 +458,13 @@
         "settingName": "global.rememberme",
         "type": "bool",
         "default": "true"
+      },
+      {
+        "title": "Ask Who's Watching",
+        "description": "Stingray: when more than one person has signed in on this TV, show the profiles at every start instead of signing back in to the last one. Each person's theme and PIN come with their profile.",
+        "settingName": "global.whoswatching",
+        "type": "bool",
+        "default": "false"
       }
     ]
   },

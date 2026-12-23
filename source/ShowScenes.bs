@@ -40,6 +40,10 @@ function LoginFlow()
     end if
 
     activeUser = get_setting("active_user")
+    ' Stingray: "Who's watching?" asks at every start when more than one profile is saved (Settings > Global)
+    if isValid(activeUser) and get_setting("global.whoswatching", "false") = "true" and getSavedUsers().count() > 1 and m.global.stingrayAskedWho <> true
+        activeUser = invalid
+    end if
     if activeUser = invalid
         user_select:
         SendPerformanceBeacon("AppDialogInitiate") ' Roku Performance monitoring - Dialog Starting
@@ -108,6 +112,7 @@ function LoginFlow()
                 goto start_login
             else if userSelected <> ""
                 startLoadingSpinner()
+                m.global.stingrayAskedWho = true
                 session.user.Update("name", userSelected)
 
                 ' save userid to session

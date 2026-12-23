@@ -50,6 +50,11 @@ public partial class StingrayController(LiveMultiviewService live, StreamTakeove
         // The server can list and open this Roku's other apps (Apps entry)
         features.Add("apps");
 
+        if (config?.HandoffEnabled != false)
+        {
+            features.Add("handoff");
+        }
+
         if (config?.RemindersEnabled != false)
         {
             features.Add("reminders");
