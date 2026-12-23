@@ -1,0 +1,14 @@
+[
+  {
+    "description": "My Stats (menu): hours watched in the last week and month, your most watched shows, and what you watched lately",
+    "author": ""
+  },
+  {
+    "description": "Recently Watched row on Home",
+    "author": ""
+  },
+  {
+    "description": "Server notices: a card when the Jellyfin server can't be reached (and when it's back), and with Stingray Server when recordings space is low, the TV service isn't answering, or Jellyfin will restart",
+    "author": ""
+  }
+]

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Stingray: what this person has watched, from Jellyfin's played items, for My Stats -->
+<component name="StatsTask" extends="Task">
+  <interface>
+    <field id="stats" type="assocarray" />
+    <field id="done" type="boolean" alwaysNotify="true" />
+  </interface>
+</component>

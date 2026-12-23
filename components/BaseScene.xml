@@ -14,6 +14,7 @@
     <SeerrNotices id="seerrNotices" />
     <RemoteListener id="remoteListener" />
     <LiveNotices id="liveNotices" />
+    <ServerNotices id="serverNotices" />
   </children>
   <interface>
     <function name="setBackgroundImage" />

@@ -58,12 +58,31 @@ sub onChecked()
     if not m.card.visible then showNext()
 end sub
 
+' A notice from elsewhere (server notices), shown on the same card
+sub addNotice(notice as object)
+    m.queue.push(notice)
+    if not m.card.visible then showNext()
+end sub
+
 sub showNext()
     if m.queue.count() = 0
         m.card.visible = false
         return
     end if
     notice = m.queue.shift()
+    if isValid(notice.LookupCI("heading"))
+        t = stingrayTheme()
+        m.top.findNode("cardStripe").color = stingrayColor(t.accent)
+        m.top.findNode("cardHeading").color = stingrayColor(t.accent)
+        m.top.findNode("cardHeading").text = notice.LookupCI("heading")
+        m.top.findNode("cardText").text = notice.LookupCI("text") ?? ""
+        m.top.findNode("cardHint").text = notice.LookupCI("hint") ?? ""
+        m.top.findNode("cardPoster").uri = notice.LookupCI("poster") ?? "pkg:/images/icons/stingray-guide.png"
+        m.card.visible = true
+        m.cardTimer.control = "stop"
+        m.cardTimer.control = "start"
+        return
+    end if
     t = stingrayTheme()
     accent = stingrayColor(t.accent)
     m.top.findNode("cardStripe").color = accent

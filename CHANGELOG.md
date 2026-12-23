@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.14.0 / Stingray Server 0.17.0
+
+- **My Stats** (menu entry): hours watched in the last 7 and 30 days (films and episodes), the shows watched most
+  this month, the latest played, and the total, from Jellyfin's watch history (each counts its full length on the
+  day it was last played).
+- **Recently Watched** row on Home (after Next Up). Settings > Stingray > Recently Watched.
+- **Server notices** on the corner card: "Can't reach the Jellyfin server" after two missed checks a minute apart,
+  and "Back in touch" when it answers again (works without the plugin). With Stingray Server: the recordings folder
+  nearly full (below 50 GB, the server's setting), the TV service (Dispatcharr) not answering, Jellyfin waiting to
+  restart after an update. Each shows once until it changes. Settings > Stingray > Server Notices; Stingray Server:
+  Server notices on the TVs.
+- The notice card is wider, so longer messages fit on two lines.
+
 ## 0.13.0 / Stingray Server 0.16.0
 
 - **DVR** (menu entry, for people Jellyfin lets record): recordings coming up, flagged **CLASH** when more would record

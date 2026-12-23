@@ -201,6 +201,17 @@ a TV from the list (other TVs with Stingray open): it carries on there from the 
 and stops here. On a TV shared by several people, **Settings > Global > Ask Who's Watching** shows the profiles at
 every start.
 
+## My Stats and Recently Watched
+
+**My Stats** in the menu shows how much you watched in the last week and month, your most watched shows this month
+and what you watched lately. Home has a **Recently Watched** row (Settings > Stingray > Recently Watched).
+
+## Server notices
+
+A card in the corner says when the Jellyfin server can't be reached (and when it's back). With Stingray Server it
+also says when the recordings folder is nearly full, the TV service isn't answering, or Jellyfin is about to restart
+for an update. Settings > Stingray > Server Notices turns them off.
+
 ## Apps
 
 **Apps** in the menu shows the other apps on this Roku (Netflix, YouTube and so on) and, on a Roku TV, its

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Stingray: My Stats. What this person watched in the last week and month, top shows, and the latest played. -->
+<component name="StatsScreen" extends="JFScreen">
+  <children>
+    <Rectangle id="background" width="1920" height="1080" color="0x000000FF" />
+    <Label id="heading" text="My Stats" font="font:MediumBoldSystemFont" translation="[100, 50]" />
+    <Label id="who" translation="[100, 110]" width="1700" font="font:SmallestSystemFont" />
+    <Label id="weekTitle" text="Last 7 days" translation="[100, 170]" font="font:SmallBoldSystemFont" />
+    <Label id="week" translation="[100, 215]" width="760" font="font:LargeBoldSystemFont" />
+    <Label id="weekDetail" translation="[100, 295]" width="760" font="font:SmallSystemFont" />
+    <Label id="monthTitle" text="Last 30 days" translation="[960, 170]" font="font:SmallBoldSystemFont" />
+    <Label id="month" translation="[960, 215]" width="760" font="font:LargeBoldSystemFont" />
+    <Label id="monthDetail" translation="[960, 295]" width="760" font="font:SmallSystemFont" />
+    <Label id="topTitle" text="Most watched this month" translation="[100, 390]" font="font:SmallBoldSystemFont" />
+    <Label id="top" translation="[100, 435]" width="760" wrap="true" font="font:SmallSystemFont" lineSpacing="10" />
+    <Label id="recentTitle" text="Recently watched" translation="[960, 390]" font="font:SmallBoldSystemFont" />
+    <Label id="recent" translation="[960, 435]" width="860" wrap="true" maxLines="12" font="font:SmallestSystemFont" lineSpacing="8" />
+    <Label id="note" translation="[100, 1000]" width="1700" font="font:SmallestSystemFont"
+      text="From Jellyfin's watch history: each film or episode counts its full length on the day it was last played." />
+  </children>
+</component>

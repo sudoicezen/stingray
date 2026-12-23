@@ -250,6 +250,20 @@
         "default": "true"
       },
       {
+        "title": "Recently Watched",
+        "description": "A Home row of the films and episodes you finished most recently. (My Stats in the menu shows totals.)",
+        "settingName": "stingray.recentlyWatched",
+        "type": "bool",
+        "default": "true"
+      },
+      {
+        "title": "Server Notices",
+        "description": "A short card when the Jellyfin server can't be reached, or (with Stingray Server) when the recordings folder is nearly full, the TV service isn't answering, or Jellyfin is about to restart.",
+        "settingName": "stingray.serverNotices",
+        "type": "bool",
+        "default": "true"
+      },
+      {
         "title": "Live TV",
         "description": "How Live TV, Multiview and the playback controls respond to the remote.",
         "children": [

@@ -182,6 +182,7 @@ function stingrayMenuExtras() as object
         { key: "picker", title: tr("What should I watch?") },
         { key: "requests", title: tr("Requests") },
         { key: "dvr", title: tr("DVR") },
+        { key: "stats", title: tr("My Stats") },
         { key: "multiview", title: tr("Multiview") },
         { key: "together", title: tr("Watch Together") },
         { key: "remote", title: tr("Phone Remote") },

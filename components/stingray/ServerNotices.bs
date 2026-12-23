@@ -1,0 +1,54 @@
+import "pkg:/source/utils/misc.bs"
+
+sub init()
+    m.shown = {}
+    m.misses = 0
+    m.lost = false
+    m.ticks = 0
+    m.task = invalid
+    m.tick = m.top.findNode("tick")
+    m.tick.observeField("fire", "onTick")
+    m.tick.control = "start"
+end sub
+
+function wanted() as boolean
+    if not isValid(chainLookupReturn(m.global, "session.user.id", invalid)) then return false
+    return chainLookupReturn(m.global.session, "user.settings.`stingray.serverNotices`", true) <> false
+end function
+
+' Every minute while the server seems lost, otherwise every 5 minutes
+sub onTick()
+    m.ticks++
+    if not wanted() or isValid(m.task) then return
+    if not m.lost and m.misses = 0 and m.ticks mod 5 <> 1 then return
+    m.task = CreateObject("roSGNode", "ServerNoticeTask")
+    m.task.observeField("done", "onChecked")
+    m.task.control = "RUN"
+end sub
+
+sub onChecked()
+    task = m.task
+    m.task = invalid
+    card = m.top.getScene().findNode("seerrNotices")
+    if not isValid(card) then return
+    if not task.reachable
+        m.misses++
+        if m.misses = 2 and not m.lost
+            m.lost = true
+            card.callFunc("addNotice", { heading: tr("Server"), text: tr("Can't reach the Jellyfin server. Trying again every minute."), hint: tr("Playback and menus may not work until it's back") })
+        end if
+        return
+    end if
+    if m.lost
+        card.callFunc("addNotice", { heading: tr("Server"), text: tr("Back in touch with the Jellyfin server."), hint: "" })
+    end if
+    m.lost = false
+    m.misses = 0
+    for each notice in task.notices
+        key = notice.LookupCI("Key") ?? ""
+        if key <> "" and not m.shown.DoesExist(key)
+            m.shown[key] = true
+            card.callFunc("addNotice", { heading: tr("Server"), text: notice.LookupCI("Text") ?? "", hint: tr("From Stingray Server") })
+        end if
+    end for
+end sub

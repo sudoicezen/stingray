@@ -230,3 +230,7 @@ bug that stops it from sending that request. **Now:** search the client's open i
   empty). `IsAppInstalled(channelId, "")` says whether an app is there; there is no list of installed apps.
 - **The Roku home screen is an "app" too:** ECP's active-app says `<app id="562859" type="home" ui-location="home">Roku
   Dynamic Menu</app>`. Recognise it by `type="home"`, not by its name or a missing id.
+- **Ask for the total, don't count the page:** a played-items query with `Limit: 2000` returned exactly 2000; use
+  `EnableTotalRecordCount` and `TotalRecordCount`.
+- **To test "server unreachable", stop the container for three minutes** and screenshot the TV every 10 seconds;
+  change a plugin setting in its XML while Jellyfin is stopped to trigger a server-side notice, then put it back.

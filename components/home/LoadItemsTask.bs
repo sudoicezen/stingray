@@ -151,6 +151,37 @@ function loadContinueWatching() as object
     return results
 end function
 
+' Stingray: the films and episodes this person finished most recently (Settings > Stingray > Recently Watched)
+function loadRecentlyWatched() as object
+    results = []
+    if chainLookupReturn(m.global.session, "user.settings.`stingray.recentlyWatched`", true) = false then return results
+    data = getJson(APIRequest(`/Users/${m.global.session.user.id}/Items`, {
+        Filters: "IsPlayed", Recursive: true, IncludeItemTypes: "Movie,Episode", SortBy: "DatePlayed", SortOrder: "Descending",
+        Fields: "PrimaryImageAspectRatio,SeriesName,UserData", ImageTypeLimit: 1, EnableTotalRecordCount: false, Limit: 20
+    }))
+    if not isChainValid(data, "Items") then return results
+    for each item in data.Items
+        tmp = CreateObject("roSGNode", "HomeData")
+        json = {
+            Id: item.LookupCI("Id"),
+            name: item.LookupCI("name"),
+            Type: item.LookupCI("Type"),
+            SeriesName: item.LookupCI("SeriesName"),
+            SeriesId: item.LookupCI("SeriesId"),
+            SeasonId: item.LookupCI("SeasonId"),
+            ProductionYear: item.LookupCI("ProductionYear"),
+            ParentIndexNumber: item.LookupCI("ParentIndexNumber"),
+            IndexNumber: item.LookupCI("IndexNumber"),
+            OfficialRating: item.LookupCI("OfficialRating"),
+            UserData: item.LookupCI("UserData")
+        }
+        json.Append(ItemImageFields(item))
+        tmp.json = json
+        results.push(tmp)
+    end for
+    return results
+end function
+
 function loadSeasonOfEpisodes() as object
     results = []
 
@@ -1123,6 +1154,11 @@ sub loadItems()
 
     if isStringEqual(m.top.itemsToLoad, "presets")
         m.top.content = loadPresets()
+        return
+    end if
+
+    if isStringEqual(m.top.itemsToLoad, "recentlyWatched")
+        m.top.content = loadRecentlyWatched()
         return
     end if
 

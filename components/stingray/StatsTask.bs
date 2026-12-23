@@ -1,0 +1,55 @@
+import "pkg:/source/api/baserequest.bs"
+import "pkg:/source/utils/misc.bs"
+
+sub init()
+    m.top.functionName = "load"
+end sub
+
+' Totals for the last 7 and 30 days and all time, the shows watched most this month, and the latest 15 played.
+' A played item counts its full length on the day it was last played (Jellyfin keeps the last play only).
+sub load()
+    userId = m.global.session.user.id
+    data = getJson(APIRequest(`/Users/${userId}/Items`, {
+        Filters: "IsPlayed", Recursive: true, IncludeItemTypes: "Movie,Episode", SortBy: "DatePlayed", SortOrder: "Descending",
+        Fields: "UserData,RunTimeTicks,SeriesName", EnableImages: false, EnableTotalRecordCount: true, Limit: 2000
+    }))
+    items = chainLookupReturn(data, "Items", [])
+    now = CreateObject("roDateTime").AsSeconds()
+    week = { hours: 0#, films: 0, episodes: 0 }
+    month = { hours: 0#, films: 0, episodes: 0 }
+    shows = {}
+    recent = []
+    for each item in items
+        played = CreateObject("roDateTime")
+        played.FromISO8601String(chainLookupReturn(item, "UserData.LastPlayedDate", ""))
+        age = now - played.AsSeconds()
+        hours = (item.LookupCI("RunTimeTicks") ?? 0) / 36000000000#
+        isFilm = item.LookupCI("Type") = "Movie"
+        for each span in [{ days: 7, totals: week }, { days: 30, totals: month }]
+            if age <= span.days * 86400
+                span.totals.hours += hours
+                if isFilm then span.totals.films++ else span.totals.episodes++
+            end if
+        end for
+        if not isFilm and age <= 30 * 86400
+            series = item.LookupCI("SeriesName") ?? ""
+            if series <> "" then shows[series] = (shows[series] ?? 0) + 1
+        end if
+        if recent.count() < 15
+            name = item.LookupCI("Name") ?? ""
+            if not isFilm then name = (item.LookupCI("SeriesName") ?? "") + ": " + name
+            recent.push({ name: name, played: chainLookupReturn(item, "UserData.LastPlayedDate", "") })
+        end if
+    end for
+    top = []
+    for each series in shows
+        top.push({ name: series, count: shows[series] })
+    end for
+    top.SortBy("count", "r")
+    while top.count() > 5
+        top.pop()
+    end while
+    total = chainLookupReturn(data, "TotalRecordCount", items.count())
+    m.top.stats = { week: week, month: month, total: total, top: top, recent: recent }
+    m.top.done = true
+end sub

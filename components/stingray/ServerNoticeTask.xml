@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Stingray: asks Stingray Server for server notices; reachable is false when the server didn't answer at all -->
+<component name="ServerNoticeTask" extends="Task">
+  <interface>
+    <field id="notices" type="array" />
+    <field id="reachable" type="boolean" value="true" />
+    <field id="done" type="boolean" alwaysNotify="true" />
+  </interface>
+</component>

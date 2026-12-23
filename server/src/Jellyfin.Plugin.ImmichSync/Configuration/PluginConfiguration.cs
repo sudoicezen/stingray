@@ -123,4 +123,7 @@ public class PluginConfiguration : BasePluginConfiguration
 
     /// <summary>Gets or sets below how many GB free the recordings folder counts as nearly full (DVR screen, server notices).</summary>
     public int DvrLowSpaceGb { get; set; } = 50;
+
+    /// <summary>Gets or sets a value indicating whether TVs show notices about the server (recordings space, TV service, restarts).</summary>
+    public bool ServerNoticesEnabled { get; set; } = true;
 }

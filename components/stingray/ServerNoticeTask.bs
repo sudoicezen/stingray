@@ -1,0 +1,26 @@
+import "pkg:/source/api/baserequest.bs"
+import "pkg:/source/utils/misc.bs"
+
+sub init()
+    m.top.functionName = "check"
+end sub
+
+sub check()
+    path = "/System/Ping"
+    features = m.global.stingrayFeatures ?? []
+    if inArray(features, "server-notices") then path = "/Stingray/Server/Notices"
+    req = APIRequest(path)
+    port = CreateObject("roMessagePort")
+    req.SetMessagePort(port)
+    req.AsyncGetToString()
+    msg = wait(15000, port)
+    reachable = type(msg) = "roUrlEvent" and msg.GetResponseCode() > 0
+    m.top.reachable = reachable
+    notices = []
+    if reachable and path <> "/System/Ping" and msg.GetResponseCode() = 200
+        reply = ParseJson(msg.GetString())
+        if type(reply) = "roArray" then notices = reply
+    end if
+    m.top.notices = notices
+    m.top.done = true
+end sub

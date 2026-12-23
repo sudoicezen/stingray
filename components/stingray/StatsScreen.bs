@@ -1,0 +1,64 @@
+import "pkg:/source/enums/KeyCode.bs"
+import "pkg:/source/utils/misc.bs"
+import "pkg:/source/utils/stingrayTheme.bs"
+
+sub init()
+    m.top.optionsAvailable = false
+    m.top.overhangVisible = false
+    t = stingrayTheme()
+    m.top.findNode("background").color = stingrayColor(t.background)
+    for each id in ["heading", "week", "month"]
+        m.top.findNode(id).color = stingrayColor(t.accent)
+    end for
+    for each id in ["weekTitle", "monthTitle", "topTitle", "recentTitle", "top"]
+        m.top.findNode(id).color = stingrayColor(t.text)
+    end for
+    for each id in ["who", "weekDetail", "monthDetail", "recent", "note"]
+        m.top.findNode(id).color = stingrayColor(t.subText)
+    end for
+    m.top.findNode("who").text = (chainLookupReturn(m.global.session, "user.name", "") ?? "") + "  ·  " + tr("Loading") + "..."
+    m.task = CreateObject("roSGNode", "StatsTask")
+    m.task.observeField("done", "onStats")
+    m.task.control = "RUN"
+end sub
+
+sub OnScreenShown()
+    m.top.setFocus(true)
+end sub
+
+function hoursText(hours as double) as string
+    if hours < 1 then return Str(Int(hours * 60)).Trim() + " " + tr("min")
+    return Str(Int(hours * 10 + 0.5) / 10).Trim() + " " + tr("hours")
+end function
+
+function detail(totals as object) as string
+    return `${totals.films.toStr()} ${tr("films")}  ·  ${totals.episodes.toStr()} ${tr("episodes")}`
+end function
+
+sub onStats()
+    stats = m.task.stats
+    m.top.findNode("who").text = (chainLookupReturn(m.global.session, "user.name", "") ?? "") + "  ·  " + Substitute(tr("{0} films and episodes watched in all"), stats.total.toStr())
+    m.top.findNode("week").text = hoursText(stats.week.hours)
+    m.top.findNode("weekDetail").text = detail(stats.week)
+    m.top.findNode("month").text = hoursText(stats.month.hours)
+    m.top.findNode("monthDetail").text = detail(stats.month)
+    lines = []
+    for each show in stats.top
+        lines.push(`${show.name}  ·  ${show.count.toStr()} ${tr("episodes")}`)
+    end for
+    m.top.findNode("top").text = lines.count() > 0 ? lines.join(Chr(10)) : tr("No episodes this month")
+    recent = []
+    for each item in stats.recent
+        recent.push(item.name)
+    end for
+    m.top.findNode("recent").text = recent.join(Chr(10))
+end sub
+
+function onKeyEvent(key as string, press as boolean) as boolean
+    if not press then return false
+    if key = KeyCode.BACK or key = KeyCode.OK
+        m.global.sceneManager.callFunc("popScene")
+        return true
+    end if
+    return false
+end function

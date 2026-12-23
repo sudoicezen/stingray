@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Stingray: notices about the server (recordings space, TV service, restarts) every 5 minutes, and "can't reach the
+     server" after two missed checks a minute apart; shown on the request notices' card. Lives for the whole app. -->
+<component name="ServerNotices" extends="Node">
+  <children>
+    <Timer id="tick" duration="60" repeat="true" />
+  </children>
+</component>

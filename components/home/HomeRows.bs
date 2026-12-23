@@ -60,6 +60,8 @@ sub init()
     m.LoadGameDayTask.itemsToLoad = "gameDay"
     m.LoadPresetsTask = createObject("roSGNode", "LoadItemsTask")
     m.LoadPresetsTask.itemsToLoad = "presets"
+    m.LoadRecentTask = createObject("roSGNode", "LoadItemsTask")
+    m.LoadRecentTask.itemsToLoad = "recentlyWatched"
 
     m.LoadFavoritesTask = createObject("roSGNode", "LoadItemsTask")
     m.LoadFavoritesTask.itemsToLoad = "favorites"
@@ -133,8 +135,8 @@ sub processUserSections()
     m.expectedRowCount++
     ' ...and On This Day photos, when Stingray Server has Immich albums
     m.expectedRowCount++
-    ' ...and Game Day (sports), and saved Multiview line-ups
-    m.expectedRowCount += 2
+    ' ...and Game Day (sports), saved Multiview line-ups, and Recently Watched
+    m.expectedRowCount += 3
 
     ' Add home sections in order based on user settings
     loadedSections = 0
@@ -167,6 +169,7 @@ sub processUserSections()
     createOnThisDayRow()
     createStingrayRow(m.LoadGameDayTask, "updateGameDayItems")
     createStingrayRow(m.LoadPresetsTask, "updatePresetItems")
+    createStingrayRow(m.LoadRecentTask, "updateRecentItems")
 
     ' Favorites and My List aren't options in web settings. So if user has useWebSectionArrangement setting checked, add the sections to the bottom
     useWebSectionArrangement = chainLookupReturn(m.global, "session.user.settings.`ui.home.useWebSectionArrangement`", true)
@@ -569,6 +572,10 @@ end sub
 
 sub updateGameDayItems()
     placeStingrayRow(m.LoadGameDayTask, "updateGameDayItems", tr("Game Day"), true, [tr("On Now"), tr("Tuned In")])
+end sub
+
+sub updateRecentItems()
+    placeStingrayRow(m.LoadRecentTask, "updateRecentItems", tr("Recently Watched"), false, [tr("Next Up"), tr("Continue Watching")])
 end sub
 
 sub updatePresetItems()

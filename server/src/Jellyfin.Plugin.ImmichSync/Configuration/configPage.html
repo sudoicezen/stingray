@@ -152,6 +152,13 @@
       <div class="inputContainer">
         <input id="RemoteHours" type="number" min="1" max="168" is="emby-input" label="Hours a phone stays paired (1 to 168)" />
       </div>
+      <h2>Server notices on the TVs</h2>
+      <div class="checkboxContainer checkboxContainer-withDescription">
+        <label><input id="ServerNoticesEnabled" type="checkbox" is="emby-checkbox" /><span>Tell the TVs when the recordings folder is nearly full, the TV service (Dispatcharr) isn't answering, or Jellyfin is about to restart for an update</span></label>
+      </div>
+      <div class="inputContainer">
+        <input id="DvrLowSpaceGb" type="number" min="1" max="10000" is="emby-input" label="Recordings folder counts as nearly full below (GB)" />
+      </div>
       <h2>Hand-off</h2>
       <div class="checkboxContainer checkboxContainer-withDescription">
         <label><input id="HandoffEnabled" type="checkbox" is="emby-checkbox" /><span>Let TVs send what's playing to another Stingray TV (same point, or same channel)</span></label>
@@ -245,6 +252,8 @@
           field('SeerrNotifyReady').checked = config.SeerrNotifyReady !== false;
           field('RemoteEnabled').checked = config.RemoteEnabled !== false;
           field('HandoffEnabled').checked = config.HandoffEnabled !== false;
+          field('ServerNoticesEnabled').checked = config.ServerNoticesEnabled !== false;
+          field('DvrLowSpaceGb').value = config.DvrLowSpaceGb || 50;
           field('HomeScreenEnabled').checked = config.HomeScreenEnabled === true;
           field('HomeScreenGraceMinutes').value = config.HomeScreenGraceMinutes == null ? 10 : config.HomeScreenGraceMinutes;
           field('HomeScreenAppId').value = config.HomeScreenAppId || 'dev';
@@ -329,6 +338,8 @@
           config.SeerrNotifyReady = field('SeerrNotifyReady').checked;
           config.RemoteEnabled = field('RemoteEnabled').checked;
           config.HandoffEnabled = field('HandoffEnabled').checked;
+          config.ServerNoticesEnabled = field('ServerNoticesEnabled').checked;
+          config.DvrLowSpaceGb = Math.max(1, parseInt(field('DvrLowSpaceGb').value, 10) || 50);
           config.HomeScreenEnabled = field('HomeScreenEnabled').checked;
           var grace = parseInt(field('HomeScreenGraceMinutes').value, 10);
           config.HomeScreenGraceMinutes = isNaN(grace) ? 10 : Math.min(240, Math.max(0, grace));
