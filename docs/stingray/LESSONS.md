@@ -171,3 +171,9 @@ bug that stops it from sending that request. **Now:** search the client's open i
 - **When steering a Roku over ECP, look before each step:** menu entries that appear after a server check
   (Requests) shift positions, and a key pressed before start-up finishes can land on the wrong screen or leave
   the app.
+- **ASP.NET Core reserves the route names `action`, `controller`, `area`, `handler` and `page`.** A route such as
+  `Requests/{id}/{action}` never matches and answers 404 with no body. Name the parameter something else.
+- **Never fall back to an owner identity.** When a per-user lookup fails (someone not in Seerr), return nothing
+  or refuse; don't send the request without `X-API-User`, which Seerr treats as its owner.
+- **Jellyfin 10.11 wants `Authorization: MediaBrowser ...`** for sign-in; the old `X-Emby-Authorization` header
+  gets "400 Error processing request".

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.6.1 / Stingray Server 0.7.2
+
+- **Approve and Decline work.** The server's route used `{action}` as a parameter name, which ASP.NET Core
+  reserves, so it never matched and the TV got "not found".
+- Someone Stingray Server can't find in Seerr gets nothing from Requests and Search (and a "you aren't in Seerr
+  yet" message), where before browsing ran as Seerr's owner account. Requesting was already refused.
+
 ## 0.6.0 / Stingray Server 0.7.1
 
 - **Requests** (with Stingray Server and [Seerr](https://github.com/seerr-team/seerr)): a new menu entry with

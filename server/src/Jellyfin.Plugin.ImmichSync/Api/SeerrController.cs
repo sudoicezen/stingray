@@ -66,7 +66,13 @@ public class SeerrController(SeerrClient seerr) : ControllerBase
         }
 
         var user = await CurrentUser().ConfigureAwait(false);
-        var reply = await seerr.GetAsync($"{path}?page={Math.Max(1, page)}", user?.Id, HttpContext.RequestAborted).ConfigureAwait(false);
+        if (user is null)
+        {
+            // Never browse as Seerr's owner for someone Seerr doesn't know
+            return Ok(Array.Empty<SeerrTitle>());
+        }
+
+        var reply = await seerr.GetAsync($"{path}?page={Math.Max(1, page)}", user.Id, HttpContext.RequestAborted).ConfigureAwait(false);
         return reply.Ok ? Ok(SeerrShapes.Titles(reply.Json)) : Problem(reply);
     }
 
@@ -81,7 +87,12 @@ public class SeerrController(SeerrClient seerr) : ControllerBase
         }
 
         var user = await CurrentUser().ConfigureAwait(false);
-        var reply = await seerr.GetAsync($"/search?query={SeerrClient.EscapeQuery(query.Trim())}&page={Math.Max(1, page)}", user?.Id, HttpContext.RequestAborted).ConfigureAwait(false);
+        if (user is null)
+        {
+            return Ok(Array.Empty<SeerrTitle>());
+        }
+
+        var reply = await seerr.GetAsync($"/search?query={SeerrClient.EscapeQuery(query.Trim())}&page={Math.Max(1, page)}", user.Id, HttpContext.RequestAborted).ConfigureAwait(false);
         return reply.Ok ? Ok(SeerrShapes.Titles(reply.Json)) : Problem(reply);
     }
 
@@ -96,7 +107,12 @@ public class SeerrController(SeerrClient seerr) : ControllerBase
         }
 
         var user = await CurrentUser().ConfigureAwait(false);
-        var reply = await seerr.GetAsync($"/{type}/{tmdbId}", user?.Id, HttpContext.RequestAborted).ConfigureAwait(false);
+        if (user is null)
+        {
+            return StatusCode(403, new { Message = "You aren't in Seerr yet. Ask an administrator to import you from Jellyfin (Seerr: Users > Import Jellyfin Users)." });
+        }
+
+        var reply = await seerr.GetAsync($"/{type}/{tmdbId}", user.Id, HttpContext.RequestAborted).ConfigureAwait(false);
         if (!reply.Ok || reply.Json is null)
         {
             return Problem(reply);
@@ -246,12 +262,13 @@ public class SeerrController(SeerrClient seerr) : ControllerBase
 
     /// <summary>Approves or declines a pending request. Seerr allows it only for users who manage requests.</summary>
     /// <returns>Nothing, or Seerr's reason.</returns>
-    [HttpPost("Requests/{id:int}/{action}")]
-    public async Task<ActionResult> Decide([FromRoute] int id, [FromRoute] string action)
+    [HttpPost("Requests/{id:int}/{decision}")]
+    public async Task<ActionResult> Decide([FromRoute] int id, [FromRoute] string decision)
     {
-        if (action is not ("approve" or "decline"))
+        // Not {action}: ASP.NET Core reserves that route name, and the route never matches
+        if (decision is not ("approve" or "decline"))
         {
-            return NotFound(new { Message = "No such action." });
+            return NotFound(new { Message = "No such decision." });
         }
 
         var user = await CurrentUser().ConfigureAwait(false);
@@ -260,7 +277,7 @@ public class SeerrController(SeerrClient seerr) : ControllerBase
             return StatusCode(403, new { Message = "Seerr doesn't let you approve requests." });
         }
 
-        var reply = await seerr.SendAsync(HttpMethod.Post, $"/request/{id}/{action}", user.Id, null, HttpContext.RequestAborted).ConfigureAwait(false);
+        var reply = await seerr.SendAsync(HttpMethod.Post, $"/request/{id}/{decision}", user.Id, null, HttpContext.RequestAborted).ConfigureAwait(false);
         return reply.Ok ? NoContent() : Problem(reply);
     }
 
