@@ -1,0 +1,22 @@
+[
+  {
+    "description": "Next Episode Countdown: when the credits start, they shrink to a corner and the next episode plays after 15 seconds (Back keeps watching)",
+    "author": ""
+  },
+  {
+    "description": "On This Day (with Stingray Server and Immich): photos taken on today's date in earlier years, on Home; OK starts a slideshow with music",
+    "author": ""
+  },
+  {
+    "description": "Are You Still Watching is on by default (after 90 minutes without a key press)",
+    "author": ""
+  },
+  {
+    "description": "Phone Remote (with Stingray Server): scan the QR code, then search on your phone and send films, episodes, channels and music to this TV",
+    "author": ""
+  },
+  {
+    "description": "Stingray Server adds a Stingray page to Jellyfin's dashboard: every TV, open channels, streams in use and waiting requests",
+    "author": ""
+  }
+]

@@ -94,6 +94,61 @@ public class BrowseController(ImmichClient immich) : ControllerBase
         });
     }
 
+    /// <summary>
+    /// "On this day": photos and videos from the shared albums taken on this date (month and day, give or take the
+    /// set number of days) in earlier years, newest year first. The TV sends its own date, so time zones agree.
+    /// Addresses are relative to this server (it fetches the pictures from Immich), so they work wherever the TV is.
+    /// </summary>
+    /// <returns>Items with how many years ago, or an empty list.</returns>
+    [HttpGet("OnThisDay")]
+    [Authorize]
+    public async Task<ActionResult> GetOnThisDay([FromQuery] int month, [FromQuery] int day, [FromQuery] int year, CancellationToken cancellationToken)
+    {
+        var config = Plugin.Instance!.Configuration;
+        if (!config.OnThisDayEnabled || month is < 1 or > 12 || day is < 1 or > 31)
+        {
+            return Ok(Array.Empty<object>());
+        }
+
+        var window = Math.Clamp(config.OnThisDayDays, 0, 7);
+        var found = new Dictionary<Guid, (ImmichAsset Asset, ShareLink Link, string Album)>();
+        foreach (var link in ShareLink.ParseValid(config.ShareLinks))
+        {
+            try
+            {
+                var album = await immich.GetAlbumAsync(link, cancellationToken).ConfigureAwait(false);
+                foreach (var asset in await GetAssetsAsync(link, album.Id, cancellationToken).ConfigureAwait(false))
+                {
+                    if (asset.LocalDateTime.Year < year && OnThisDay.Matches(asset.LocalDateTime, month, day, window))
+                    {
+                        found.TryAdd(asset.Id, (asset, link, album.AlbumName));
+                    }
+                }
+            }
+            catch (ShareLinkException)
+            {
+                // A broken link only leaves its album out
+            }
+        }
+
+        var secret = config.StreamSecret;
+        var items = found.Values
+            .OrderByDescending(f => f.Asset.LocalDateTime)
+            .Take(Math.Clamp(config.OnThisDayMax, 1, 500))
+            .Select(f => new
+            {
+                f.Asset.Id,
+                f.Asset.Type,
+                Date = f.Asset.LocalDateTime.ToString("yyyy-MM-dd'T'HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture),
+                YearsAgo = year - f.Asset.LocalDateTime.Year,
+                f.Album,
+                Thumbnail = ImageUrl(f.Link.Id, f.Asset.Id, "thumbnail"),
+                Preview = ImageUrl(f.Link.Id, f.Asset.Id, "preview"),
+                Video = f.Asset.Type == "VIDEO" ? StreamLinks.Create(string.Empty, secret, f.Link.Id, f.Asset.Id) : null
+            });
+        return Ok(items);
+    }
+
     [HttpGet("Images/{linkId}/{assetId:guid}/{size}/{signature}/image.jpg")]
     [AllowAnonymous]
     public async Task<IActionResult> GetImage(string linkId, Guid assetId, string size, string signature)

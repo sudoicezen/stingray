@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Stingray remote</title>
+<style>
+  :root { color-scheme: dark; --accent: #12a6dc; --bg: #0b1016; --card: #151c24; --text: #e8edf2; --sub: #8b98a5; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); }
+  header { position: sticky; top: 0; background: var(--bg); padding: 14px 16px 10px; border-bottom: 1px solid #1f2933; z-index: 1; }
+  h1 { font-size: 18px; margin: 0 0 2px; color: var(--accent); }
+  #who { color: var(--sub); font-size: 13px; min-height: 18px; }
+  input { width: 100%; font-size: 17px; padding: 12px 14px; border-radius: 10px; border: 1px solid #2a3642; background: var(--card); color: var(--text); margin-top: 10px; }
+  input:focus { outline: 2px solid var(--accent); border-color: transparent; }
+  main { padding: 8px 12px 40px; }
+  .item { display: flex; gap: 12px; align-items: center; background: var(--card); border-radius: 12px; padding: 8px; margin: 8px 0; }
+  .item img { width: 56px; height: 84px; object-fit: cover; border-radius: 6px; background: #222c36; flex: none; }
+  .item .text { flex: 1; min-width: 0; }
+  .item .name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .item .sub { color: var(--sub); font-size: 13px; }
+  .item .buttons { display: flex; flex-direction: column; gap: 6px; flex: none; }
+  button { font: inherit; font-size: 14px; border: 0; border-radius: 8px; padding: 9px 14px; background: var(--accent); color: #fff; }
+  button.second { background: #26313c; }
+  button:active { opacity: 0.7; }
+  .note { color: var(--sub); text-align: center; padding: 24px 12px; }
+  #toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: #26313c; padding: 10px 16px; border-radius: 10px; display: none; }
+  #join { padding: 24px 16px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Stingray remote</h1>
+  <div id="who"></div>
+  <input id="q" type="search" placeholder="Search films, shows, channels, music" autocomplete="off" enterkeyhint="search" hidden>
+</header>
+<div id="join" hidden>
+  <p>Type the 6-digit code shown on the TV (Phone Remote).</p>
+  <input id="code" inputmode="numeric" maxlength="7" placeholder="123456" autocomplete="one-time-code">
+  <p><button id="joinButton">Connect</button></p>
+  <p id="joinError" class="note" style="text-align:left;padding:0"></p>
+</div>
+<main id="results"></main>
+<div id="toast"></div>
+<script>
+(function () {
+  var base = location.pathname.replace(/\/Page$/, '');
+  var params = new URLSearchParams(location.search);
+  var token = params.get('t') || sessionStorage.getItem('stingrayRemote') || '';
+  var q = document.getElementById('q'), results = document.getElementById('results'), who = document.getElementById('who');
+  var timer = null;
+
+  function toast(text) {
+    var t = document.getElementById('toast');
+    t.textContent = text; t.style.display = 'block';
+    clearTimeout(t._h); t._h = setTimeout(function () { t.style.display = 'none'; }, 2500);
+  }
+
+  function api(path, method) {
+    return fetch(base + path, { method: method || 'GET' }).then(function (r) {
+      if (r.status === 204) return null;
+      return r.json().then(function (body) { if (!r.ok) throw new Error((body && body.Message) || ('Error ' + r.status)); return body; });
+    });
+  }
+
+  function showJoin(message) {
+    document.getElementById('join').hidden = false;
+    q.hidden = true; results.innerHTML = '';
+    who.textContent = message || '';
+  }
+
+  function start() {
+    api('/Hello?t=' + encodeURIComponent(token)).then(function (hello) {
+      sessionStorage.setItem('stingrayRemote', token);
+      if (params.get('t')) history.replaceState(null, '', location.pathname);
+      document.getElementById('join').hidden = true;
+      q.hidden = false;
+      who.textContent = 'Connected to ' + hello.Tv + (hello.User ? ' as ' + hello.User : '') + '. Search, then Play or Open on the TV.';
+      results.innerHTML = '<p class="note">What would you like to watch?</p>';
+      q.focus();
+    }, function (err) {
+      sessionStorage.removeItem('stingrayRemote');
+      showJoin(err.message);
+    });
+  }
+
+  function label(item) {
+    var type = { Movie: 'Film', Series: 'Show', Episode: 'Episode', TvChannel: 'Channel', MusicAlbum: 'Album', Audio: 'Song' }[item.Type] || item.Type;
+    return [item.Detail, type, item.Year].filter(Boolean).join(' · ');
+  }
+
+  function render(items) {
+    if (!items.length) { results.innerHTML = '<p class="note">Nothing found.</p>'; return; }
+    results.innerHTML = '';
+    items.forEach(function (item) {
+      var row = document.createElement('div'); row.className = 'item';
+      var img = document.createElement('img'); img.loading = 'lazy'; img.alt = ''; img.src = item.Image;
+      img.onerror = function () { img.style.visibility = 'hidden'; };
+      var text = document.createElement('div'); text.className = 'text';
+      var name = document.createElement('div'); name.className = 'name'; name.textContent = item.Name;
+      var sub = document.createElement('div'); sub.className = 'sub'; sub.textContent = label(item);
+      text.appendChild(name); text.appendChild(sub);
+      var buttons = document.createElement('div'); buttons.className = 'buttons';
+      [['play', 'Play'], ['open', 'Open']].forEach(function (b) {
+        if (b[0] === 'open' && item.Type === 'TvChannel') return;
+        var button = document.createElement('button'); button.textContent = b[1];
+        if (b[0] === 'open') button.className = 'second';
+        button.onclick = function () {
+          api('/Send?t=' + encodeURIComponent(token) + '&itemId=' + item.Id + '&action=' + b[0], 'POST').then(function () {
+            toast((b[0] === 'play' ? 'Playing ' : 'Opening ') + item.Name + ' on the TV');
+          }, function (err) { toast(err.message); });
+        };
+        buttons.appendChild(button);
+      });
+      row.appendChild(img); row.appendChild(text); row.appendChild(buttons);
+      results.appendChild(row);
+    });
+  }
+
+  q.addEventListener('input', function () {
+    clearTimeout(timer);
+    var text = q.value.trim();
+    if (text.length < 2) { results.innerHTML = ''; return; }
+    timer = setTimeout(function () {
+      api('/Search?t=' + encodeURIComponent(token) + '&q=' + encodeURIComponent(text)).then(render, function (err) { showJoin(err.message); });
+    }, 300);
+  });
+
+  document.getElementById('joinButton').onclick = function () {
+    api('/Join?code=' + encodeURIComponent(document.getElementById('code').value), 'POST').then(function (joined) {
+      token = joined.Token; start();
+    }, function (err) { document.getElementById('joinError').textContent = err.message; });
+  };
+
+  if (token) start(); else showJoin('');
+})();
+</script>
+</body>
+</html>

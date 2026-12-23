@@ -51,6 +51,10 @@ sub init()
     m.LoadTunedInTask = createObject("roSGNode", "LoadItemsTask")
     m.LoadTunedInTask.itemsToLoad = "tunedIn"
 
+    ' Stingray: On This Day photos from the shared Immich albums
+    m.LoadOnThisDayTask = createObject("roSGNode", "LoadItemsTask")
+    m.LoadOnThisDayTask.itemsToLoad = "onThisDay"
+
     m.LoadFavoritesTask = createObject("roSGNode", "LoadItemsTask")
     m.LoadFavoritesTask.itemsToLoad = "favorites"
 
@@ -121,6 +125,8 @@ sub processUserSections()
     end for
     ' ...and the channels already open on the server, when Stingray Server shares them
     m.expectedRowCount++
+    ' ...and On This Day photos, when Stingray Server has Immich albums
+    m.expectedRowCount++
 
     ' Add home sections in order based on user settings
     loadedSections = 0
@@ -150,6 +156,7 @@ sub processUserSections()
         if addHomeSection(extra) then loadedSections++
     end for
     createTunedInRow()
+    createOnThisDayRow()
 
     ' Favorites and My List aren't options in web settings. So if user has useWebSectionArrangement setting checked, add the sections to the bottom
     useWebSectionArrangement = chainLookupReturn(m.global, "session.user.settings.`ui.home.useWebSectionArrangement`", true)
@@ -532,6 +539,48 @@ sub updateTunedInItems()
         m.top.content.replaceChild(row, getSectionIndex(sectionName))
     else
         m.top.content.insertChild(row, 0)
+    end if
+    setRowItemSize()
+end sub
+
+sub createOnThisDayRow()
+    m.LoadOnThisDayTask.observeField("content", "updateOnThisDayItems")
+    m.LoadOnThisDayTask.control = "RUN"
+end sub
+
+' After Next Up (or Continue Watching), so it's seen without pushing the shows down
+sub updateOnThisDayItems()
+    m.processedRowCount++
+    itemData = m.LoadOnThisDayTask.content
+    m.LoadOnThisDayTask.unobserveField("content")
+    m.LoadOnThisDayTask.content = []
+    sectionName = tr("On This Day")
+
+    if not isValidAndNotEmpty(itemData)
+        removeHomeSection(sectionName)
+        return
+    end if
+
+    row = CreateObject("roSGNode", "HomeRow")
+    row.title = sectionName
+    row.imageWidth = homeRowItemSizes.WIDE_POSTER[0]
+    row.cursorSize = homeRowItemSizes.WIDE_POSTER
+    for each item in itemData
+        item.imageWidth = row.imageWidth
+        row.appendChild(item)
+    end for
+
+    if sectionExists(sectionName)
+        m.top.content.replaceChild(row, getSectionIndex(sectionName))
+    else
+        after = -1
+        for each name in [tr("Next Up"), tr("Continue Watching"), tr("Tuned In")]
+            if sectionExists(name)
+                after = getSectionIndex(name)
+                exit for
+            end if
+        end for
+        m.top.content.insertChild(row, after + 1)
     end if
     setRowItemSize()
 end sub

@@ -148,6 +148,32 @@ Rewind removes it.
 Albums come from the Stingray Server plugin on the server (an administrator adds them once, for everyone), or
 from **+ Add album link** at the bottom of the album list.
 
+## Watching episodes
+
+- **Skip Intro / Skip Credits** buttons appear when the server knows where they are (for example with the Intro
+  Skipper plugin). Settings > Playback > Media Segment Actions chooses ask, skip automatically or nothing, for
+  intros, credits, recaps, previews and adverts.
+- **Next Episode Countdown.** When the credits start and another episode follows, the credits shrink to the top
+  corner and "Next Up in 15" counts down; at 0 the next episode plays. OK plays it now; Back keeps watching the
+  credits full size. Settings > Stingray > Next Episode Countdown.
+- **Are you still watching?** After 90 minutes without a key press, playback stops between episodes and asks.
+  Settings > Playback > Are You Still Watching Popup (0 turns it off).
+
+## On This Day (photos)
+
+With Immich albums shared through Stingray Server, Home has an **On This Day** row: photos and videos taken on
+today's date in earlier years, marked "1 year ago", "3 years ago" and so on. OK starts a slideshow of the whole
+row, with random songs from your music libraries; Left/Right move, Play pauses the slideshow, Back leaves.
+Settings > Stingray > On This Day and Slideshow Music turn them off.
+
+## Phone Remote (with Stingray Server)
+
+**Phone Remote** in the menu shows a QR code. Scan it with your phone's camera (or open the address shown and
+type the 6-digit code): the page that opens searches your libraries, and **Play** or **Open** sends a film,
+episode, channel or album to this TV. The phone stays connected for 12 hours (the server's setting) or until you
+choose **Disconnect phones**; **New code** makes a fresh one. The phone needs to reach the Jellyfin server at the
+address shown.
+
 ## Requests (with Seerr)
 
 If your server links [Seerr](https://github.com/seerr-team/seerr) through Stingray Server, the menu has a

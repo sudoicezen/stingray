@@ -37,6 +37,16 @@ public partial class StingrayController(LiveMultiviewService live, StreamTakeove
             features.Add("seerr");
         }
 
+        if (config?.OnThisDayEnabled != false && config?.ShareLinks.Any(l => !string.IsNullOrWhiteSpace(l)) == true)
+        {
+            features.Add("onthisday");
+        }
+
+        if (config?.RemoteEnabled != false)
+        {
+            features.Add("remote");
+        }
+
         return [.. features];
     }
 

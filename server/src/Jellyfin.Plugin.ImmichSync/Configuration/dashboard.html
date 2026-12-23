@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Stingray</title></head>
+<body>
+<div id="StingrayDashboardPage" data-role="page" class="page type-interior pluginConfigurationPage" data-require="emby-button">
+  <div data-role="content"><div class="content-primary">
+    <h1>Stingray</h1>
+    <p id="sdUpdated" class="fieldDescription">Loading...</p>
+    <style>
+      #StingrayDashboardPage table { width: 100%; border-collapse: collapse; margin: 0.5em 0 2em; }
+      #StingrayDashboardPage th, #StingrayDashboardPage td { text-align: left; padding: 0.45em 0.8em; border-bottom: 1px solid rgba(128,128,128,0.25); vertical-align: top; }
+      #StingrayDashboardPage th { opacity: 0.7; font-weight: normal; }
+      #StingrayDashboardPage .sdTag { display: inline-block; padding: 0.1em 0.5em; border-radius: 0.4em; font-size: 0.85em; background: rgba(128,128,128,0.25); margin-left: 0.4em; }
+      #StingrayDashboardPage .sdBar { height: 0.8em; background: rgba(128,128,128,0.25); border-radius: 0.4em; overflow: hidden; max-width: 24em; margin: 0.4em 0 1em; }
+      #StingrayDashboardPage .sdBar div { height: 100%; background: #00a4dc; }
+      #StingrayDashboardPage .sdNone { opacity: 0.6; margin: 0.3em 0 2em; }
+    </style>
+    <h2>TVs and apps</h2>
+    <div id="sdTvs"></div>
+    <h2>Live channels open on the server</h2>
+    <div id="sdStreams"></div>
+    <div id="sdChannels"></div>
+    <h2>Requests waiting for approval</h2>
+    <div id="sdRequests"></div>
+  </div></div>
+  <script>
+    (function () {
+      var page = document.querySelector('#StingrayDashboardPage');
+      var el = function (id) { return page.querySelector('#' + id); };
+      var timer = null;
+
+      function esc(text) {
+        var div = document.createElement('div');
+        div.textContent = text == null ? '' : String(text);
+        return div.innerHTML;
+      }
+
+      function table(headings, rows) {
+        var html = '<table><thead><tr>' + headings.map(function (h) { return '<th>' + esc(h) + '</th>'; }).join('') + '</tr></thead><tbody>';
+        rows.forEach(function (cells) { html += '<tr>' + cells.map(function (c) { return '<td>' + c + '</td>'; }).join('') + '</tr>'; });
+        return html + '</tbody></table>';
+      }
+
+      function none(text) { return '<p class="sdNone">' + esc(text) + '</p>'; }
+
+      function show(data) {
+        var tvs = data.Tvs || [];
+        el('sdTvs').innerHTML = tvs.length === 0 ? none('Nothing signed in during the last 10 minutes.') : table(
+          ['Device', 'App', 'Who', 'Playing'],
+          tvs.map(function (t) {
+            var playing = t.Playing ? esc(t.Playing) + (t.Position ? ' <span class="sdTag">' + esc(t.Position) + '</span>' : '')
+              + (t.Paused ? '<span class="sdTag">paused</span>' : '') + (t.Transcoding ? '<span class="sdTag">converting</span>' : '')
+              : '<span style="opacity:0.6">' + (t.IdleMinutes > 0 ? 'idle ' + t.IdleMinutes + ' min' : 'browsing') + '</span>';
+            return [esc(t.DeviceName), esc(t.Client) + ' <span style="opacity:0.6">' + esc(t.ApplicationVersion) + '</span>', esc(t.UserName), playing];
+          }));
+
+        var s = data.Streams;
+        if (s) {
+          if (!s.Connected) {
+            el('sdStreams').innerHTML = none('Dispatcharr is linked but did not answer.');
+          } else {
+            var limit = s.Limit;
+            el('sdStreams').innerHTML = '<p>TV service streams (Dispatcharr): <b>' + s.InUse + (limit ? ' of ' + limit : '') + '</b> in use</p>'
+              + (limit ? '<div class="sdBar"><div style="width:' + Math.min(100, Math.round(100 * s.InUse / limit)) + '%"></div></div>' : '');
+          }
+        } else {
+          el('sdStreams').innerHTML = '';
+        }
+
+        var channels = data.Channels || [];
+        el('sdChannels').innerHTML = channels.length === 0 ? none('No live channels open.') : table(
+          ['Channel', 'Watching', 'Open for', 'Closes'],
+          channels.map(function (c) {
+            var who = (c.Watchers || []).map(esc).join('<br>');
+            if (c.Multiviews > 0) who += (who ? '<br>' : '') + c.Multiviews + ' Multiview' + (c.Multiviews > 1 ? 's' : '');
+            if (c.IsRecording) who += (who ? '<br>' : '') + '<span class="sdTag">recording ' + c.RecordingMinutes + ' min</span>';
+            var closes = c.ClosesInSeconds == null ? '' : 'in ' + Math.ceil(c.ClosesInSeconds / 60) + ' min';
+            return [esc(c.Name), who || '<span style="opacity:0.6">nobody</span>', c.OpenMinutes + ' min', closes];
+          }));
+
+        var r = data.Requests;
+        if (!r) {
+          el('sdRequests').innerHTML = none('Seerr is not linked (Stingray Server settings).');
+        } else if (!r.Connected) {
+          el('sdRequests').innerHTML = none('Seerr did not answer.');
+        } else if ((r.Waiting || []).length === 0) {
+          el('sdRequests').innerHTML = none('Nothing waiting.');
+        } else {
+          el('sdRequests').innerHTML = '<p>' + r.Total + ' waiting. Approve or decline them in Seerr, or on a TV under Requests.</p>' + table(
+            ['Title', 'Asked for by', 'When'],
+            r.Waiting.map(function (w) {
+              return [esc(w.Title) + (w.Year ? ' <span style="opacity:0.6">(' + esc(w.Year) + ')</span>' : '') + '<span class="sdTag">' + (w.Type === 'tv' ? 'show' : 'film') + '</span>',
+                esc(w.Who), esc(w.Added ? new Date(w.Added).toLocaleString() : '')];
+            }));
+        }
+
+        el('sdUpdated').textContent = 'Updated ' + new Date().toLocaleTimeString() + '. Refreshes every 10 seconds.';
+      }
+
+      function load() {
+        ApiClient.getJSON(ApiClient.getUrl('Stingray/Dashboard')).then(show, function (err) {
+          el('sdUpdated').textContent = 'Could not load (' + ((err && err.status) || 'no answer') + ').';
+        });
+      }
+
+      page.addEventListener('viewshow', function () { load(); timer = setInterval(load, 10000); });
+      page.addEventListener('viewhide', function () { if (timer) { clearInterval(timer); timer = null; } });
+    })();
+  </script>
+</div>
+</body>
+</html>

@@ -1,0 +1,18 @@
+import "pkg:/source/api/baserequest.bs"
+import "pkg:/source/utils/misc.bs"
+
+sub init()
+    m.top.functionName = "load"
+end sub
+
+sub load()
+    songs = []
+    userId = chainLookupReturn(m.global, "session.user.id", invalid)
+    if isValid(userId)
+        data = getJson(APIRequest(`/Users/${userId}/Items`, { IncludeItemTypes: "Audio", Recursive: true, SortBy: "Random", Limit: 25, EnableImages: false }))
+        for each item in chainLookupReturn(data, "Items", [])
+            songs.push({ title: item.LookupCI("Name") ?? "", url: buildURL(`/Audio/${item.LookupCI("Id")}/stream.mp3`, { api_key: m.global.session.user.authToken }) })
+        end for
+    end if
+    m.top.songs = songs
+end sub

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Stingray: phone remote calls to Stingray Server (pair, unpair, commands) -->
+<component name="RemoteTask" extends="Task">
+  <interface>
+    <field id="action" type="string" />
+    <field id="result" type="assocarray" />
+    <field id="error" type="string" />
+    <field id="done" type="boolean" alwaysNotify="true" />
+  </interface>
+</component>

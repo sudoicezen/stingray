@@ -187,3 +187,16 @@ bug that stops it from sending that request. **Now:** search the client's open i
   and limit how often each person's TV can make the server ask Seerr.
 - **Watching a 10-second card with screenshots every 10 seconds misses it.** Look every 3 seconds, and look for
   something only the card has (its coloured stripe), not "dark pixels".
+- **Home has its own selection handler** (`onSelectedItemEvent`), separate from the one Search and other screens
+  use (`onItemSelectedEvent`). A new kind of tile has to be handled in both.
+- **Check the server's markers before blaming the player.** Intro Skipper had marked some Friends and Tom and
+  Jerry episodes with an "Intro" from 1-2 minutes to the very end and no credits marker, so Skip Intro showed all
+  the way through and the next-episode countdown never started. List `/MediaSegments/{id}` for a few episodes.
+- **Roku fast-forward on a converted stream restarts it,** and the reported position then counts from the restart.
+  To test something at the end of an episode, play a short episode (a 7-minute one) through in real time.
+- **Background playback is a feature:** Back sends a video behind the menus and it keeps going (and moves on to
+  the next episode). To stop it in a test: Pause, Back, Back, or leave the app.
+- **A QR encoder is small enough to write;** check it against `qrencode -l M -8 -m 0 -t ASCII`. Encoders may pick
+  different masks; compare all eight and expect one to match exactly.
+- **Test as the test account where watching changes progress,** and untick "Save Credentials" so its password
+  isn't stored on the TV.

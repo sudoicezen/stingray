@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Stingray: while a phone is paired with this TV, asks Stingray Server every 3 seconds what it sent, and does it -->
+<component name="RemoteListener" extends="Node">
+  <children>
+    <Timer id="tick" duration="3" repeat="true" />
+  </children>
+</component>

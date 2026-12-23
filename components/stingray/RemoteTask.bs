@@ -1,0 +1,26 @@
+import "pkg:/source/api/baserequest.bs"
+import "pkg:/source/utils/misc.bs"
+
+sub init()
+    m.top.functionName = "doRemote"
+end sub
+
+sub doRemote()
+    action = m.top.action
+    if action = "pair"
+        ' The address this TV uses is the one phones on the same network can use too
+        req = APIRequest("/Stingray/Remote/Pair", { server: get_url() ?? "" })
+        reply = postJson(req, "")
+        if type(reply) = "roAssociativeArray" and isValid(reply.LookupCI("Url"))
+            m.top.result = reply
+        else
+            m.top.error = chainLookupReturn(reply, "Message", tr("Stingray Server didn't answer."))
+        end if
+    else if action = "unpair"
+        postVoid(APIRequest("/Stingray/Remote/Unpair"))
+    else if action = "commands"
+        reply = getJson(APIRequest("/Stingray/Remote/Commands"))
+        if type(reply) = "roAssociativeArray" then m.top.result = reply
+    end if
+    m.top.done = true
+end sub

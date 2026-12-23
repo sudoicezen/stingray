@@ -248,6 +248,17 @@ sub onJumpToEvent(msg)
     end if
 
     ' Stingray: open an item's details screen by id (used by "What should I watch?")
+    ' Stingray: the phone remote sent something to play
+    if isStringEqual(jumpToData.selectiontype, "remotePlay")
+        if isStringEqual(jumpToData.mediaType, "TvChannel")
+            quickplay.tvChannel({ id: jumpToData.contentId })
+            m.global.queueManager.callFunc("playQueue")
+        else
+            onDeepLinkingEvent({ contentId: jumpToData.contentId, mediaType: jumpToData.mediaType })
+        end if
+        return
+    end if
+
     if isStringEqual(jumpToData.selectiontype, "openItem")
         if isStringEqual(jumpToData.itemType, "Series")
             CreateSeriesDetailsGroup(jumpToData.itemId)
@@ -816,7 +827,11 @@ sub onSelectedItemEvent(msg)
             if isStringEqual(type(selectedItemType), "rostring") then selectedItemType = LCase(selectedItemType)
         end if
 
-        if isStringEqual(selectedItemType, "collectionfolder")
+        if isStringEqual(selectedItemType, "stingrayphoto")
+            ' Stingray: On This Day on Home
+            stopLoadingSpinner()
+            openStingrayPhoto(selectedItem)
+        else if isStringEqual(selectedItemType, "collectionfolder")
             onLibrarySelection(selectedItem)
         else if isStringEqual(selectedItemType, "boxset")
             group = CreateVisualLibraryScene(selectedItem, ItemType.BOXSET)
@@ -1452,6 +1467,11 @@ end sub
 sub onItemSelectedEvent(msg)
     startLoadingSpinner()
     node = getMsgPicker(msg)
+    if isStringEqual(node.type, "StingrayPhoto")
+        stopLoadingSpinner()
+        openStingrayPhoto(node)
+        return
+    end if
     if isStringEqual(node.type, "SeerrTitle")
         ' Stingray: a title from Seerr, not in the library yet
         stopLoadingSpinner()
@@ -2282,4 +2302,18 @@ sub processLibraryItemPopup(selectedPopupButton as string, itemID as string, par
 
         return
     end if
+end sub
+
+' Stingray: an On This Day photo opens a slideshow of the whole row, with music
+sub openStingrayPhoto(node as object)
+    row = node.getParent()
+    items = invalid
+    if isValid(row) and row.getChildCount() > 0 then items = row.getChild(0).stingrayViewerItems
+    if not isValidAndNotEmpty(items) then return
+    viewer = CreateObject("roSGNode", "ImmichViewer")
+    viewer.items = items
+    viewer.startSlideshow = true
+    viewer.music = chainLookupReturn(m.global.session, "user.settings.`stingray.slideshowMusic`", true) <> false
+    viewer.index = node.json.LookupCI("StingrayIndex") ?? 0
+    m.global.sceneManager.callFunc("pushScene", viewer)
 end sub

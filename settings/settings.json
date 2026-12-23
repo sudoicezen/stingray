@@ -207,6 +207,49 @@
         "default": "true"
       },
       {
+        "title": "Next Episode Countdown",
+        "description": "When an episode's credits start and another follows, shrink the credits to a corner and play the next episode after this many seconds. Back keeps watching the credits.",
+        "settingName": "stingray.upNextCountdown",
+        "type": "radio",
+        "default": "15",
+        "options": [
+          {
+            "title": "Off",
+            "id": "0"
+          },
+          {
+            "title": "10 seconds",
+            "id": "10"
+          },
+          {
+            "title": "15 seconds",
+            "id": "15"
+          },
+          {
+            "title": "20 seconds",
+            "id": "20"
+          },
+          {
+            "title": "30 seconds",
+            "id": "30"
+          }
+        ]
+      },
+      {
+        "title": "On This Day",
+        "description": "With Immich albums on the server: a Home row of photos taken on today's date in earlier years. OK starts a slideshow.",
+        "settingName": "stingray.onThisDay",
+        "type": "bool",
+        "default": "true"
+      },
+      {
+        "title": "Slideshow Music",
+        "description": "Play random songs from your music libraries during an On This Day slideshow.",
+        "settingName": "stingray.slideshowMusic",
+        "type": "bool",
+        "default": "true"
+      },
+      {
         "title": "Live TV",
         "description": "How Live TV, Multiview and the playback controls respond to the remote.",
         "children": [
@@ -389,10 +432,10 @@
       },
       {
         "title": "Are You Still Watching Popup",
-        "description": "How many minutes of inactivity before playback is stopped between items and a popup is shown to continue? Set to 0 to disable.",
+        "description": "How many minutes without a key press before playback stops between items and asks whether you're still watching? Set to 0 to turn off. (Stingray: 90 by default.)",
         "settingName": "stillwatchingPopupInactivityTime",
         "type": "integer",
-        "default": "0"
+        "default": "90"
       },
       {
         "title": "Attempt Direct Play Anamorphic Video",

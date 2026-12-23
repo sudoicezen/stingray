@@ -1,0 +1,122 @@
+import "pkg:/source/enums/KeyCode.bs"
+import "pkg:/source/utils/misc.bs"
+import "pkg:/source/utils/stingrayTheme.bs"
+
+sub init()
+    m.top.optionsAvailable = false
+    m.top.overhangVisible = false
+    t = stingrayTheme()
+    m.top.findNode("background").color = stingrayColor(t.background)
+    m.top.findNode("heading").color = stingrayColor(t.accent)
+    for each id in ["intro", "or", "expires", "message"]
+        m.top.findNode(id).color = stingrayColor(t.subText)
+    end for
+    m.top.findNode("address").color = stingrayColor(t.text)
+    m.top.findNode("code").color = stingrayColor(t.accent)
+    m.actions = m.top.findNode("actions")
+    m.actions.color = stingrayColor(t.subText)
+    m.actions.focusedColor = stingrayColor(t.text)
+    m.actions.focusBitmapBlendColor = stingrayColor(t.accent)
+    m.actions.observeField("itemSelected", "onAction")
+    content = CreateObject("roSGNode", "ContentNode")
+    for each text in [tr("New code"), tr("Disconnect phones"), tr("Back")]
+        content.createChild("ContentNode").title = text
+    end for
+    m.actions.content = content
+    pair()
+end sub
+
+sub OnScreenShown()
+    m.actions.setFocus(true)
+end sub
+
+sub pair()
+    m.top.findNode("message").text = tr("Asking Stingray Server") + "..."
+    m.task = CreateObject("roSGNode", "RemoteTask")
+    m.task.action = "pair"
+    m.task.observeField("done", "onPaired")
+    m.task.control = "RUN"
+end sub
+
+sub onPaired()
+    reply = m.task.result
+    if not isValid(reply) or not isValid(reply.LookupCI("Url"))
+        m.top.findNode("message").text = m.task.error ?? tr("Stingray Server didn't answer.")
+        return
+    end if
+    m.top.findNode("message").text = ""
+    m.top.findNode("or").text = tr("Or open this on your phone and type the code:")
+    m.top.findNode("address").text = reply.LookupCI("Short") ?? ""
+    code = reply.LookupCI("Code") ?? ""
+    m.top.findNode("code").text = code.left(3) + " " + code.mid(3)
+    hours = Int((reply.LookupCI("Minutes") ?? 720) / 60)
+    m.top.findNode("expires").text = Substitute(tr("The phone stays connected for {0} hours, or until you choose Disconnect phones. It needs to reach the Jellyfin server at that address (the same network as this TV)."), hours.toStr())
+    drawQr(reply.LookupCI("Rows") ?? [])
+    ' The listener starts asking for commands
+    m.global.stingrayRemoteUntil = CreateObject("roDateTime").AsSeconds() + (reply.LookupCI("Minutes") ?? 720) * 60
+end sub
+
+' One rectangle per run of dark modules in a row, on a white square with the quiet zone around it
+sub drawQr(rows as object)
+    qr = m.top.findNode("qr")
+    qr.removeChildrenIndex(qr.getChildCount(), 0)
+    count = rows.count()
+    if count = 0 then return
+    cell = Int(560 / (count + 8))
+    side = cell * (count + 8)
+    back = m.top.findNode("qrBack")
+    back.width = side
+    back.height = side
+    back.visible = true
+    margin = cell * 4
+    for y = 0 to count - 1
+        row = rows[y]
+        x = 0
+        while x < row.len()
+            if row.mid(x, 1) = "1"
+                start = x
+                while x < row.len() and row.mid(x, 1) = "1"
+                    x++
+                end while
+                block = qr.createChild("Rectangle")
+                block.color = "0x000000FF"
+                block.translation = [margin + start * cell, margin + y * cell]
+                block.width = (x - start) * cell
+                block.height = cell
+            else
+                x++
+            end if
+        end while
+    end for
+end sub
+
+sub onAction()
+    index = m.actions.itemSelected
+    if index = 0
+        pair()
+    else if index = 1
+        task = CreateObject("roSGNode", "RemoteTask")
+        task.action = "unpair"
+        task.control = "RUN"
+        m.unpairTask = task
+        m.global.stingrayRemoteUntil = 0
+        m.top.findNode("qr").removeChildrenIndex(m.top.findNode("qr").getChildCount(), 0)
+        m.top.findNode("qrBack").visible = false
+        m.top.findNode("or").text = ""
+        m.top.findNode("address").text = ""
+        m.top.findNode("code").text = ""
+        m.top.findNode("expires").text = ""
+        m.top.findNode("message").text = tr("Phones disconnected. Choose New code to connect one again.")
+    else
+        m.global.sceneManager.callFunc("popScene")
+    end if
+end sub
+
+function onKeyEvent(key as string, press as boolean) as boolean
+    if not press then return false
+    if key = KeyCode.BACK
+        m.global.sceneManager.callFunc("popScene")
+        return true
+    end if
+    return false
+end function

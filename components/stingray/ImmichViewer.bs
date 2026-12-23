@@ -37,11 +37,13 @@ sub show()
         content.title = item.date
         m.video.content = content
         m.video.control = "play"
+        musicForVideo(true)
     else
         m.video.visible = false
         m.video.content = invalid
         m.photo.visible = true
         m.photo.uri = item.preview
+        musicForVideo(false)
     end if
 
     label = `${index + 1} / ${items.count()}   •   ${item.date.Replace("T", "  ")}`
@@ -74,6 +76,54 @@ end sub
 sub OnScreenHidden()
     m.slideshowTimer.control = "stop"
     m.video.control = "stop"
+    stopMusic()
+end sub
+
+sub onStartSlideshow()
+    if m.top.startSlideshow <> true then return
+    m.slideshow = true
+    m.slideshowTimer.control = "start"
+end sub
+
+' ---- Stingray: slideshow music ----
+
+sub onMusic()
+    if m.top.music <> true or isValid(m.musicTask) then return
+    m.musicTask = CreateObject("roSGNode", "SlideshowMusicTask")
+    m.musicTask.observeField("songs", "onSongs")
+    m.musicTask.control = "RUN"
+end sub
+
+sub onSongs()
+    songs = m.musicTask.songs
+    if not isValidAndNotEmpty(songs) then return
+    playlist = CreateObject("roSGNode", "ContentNode")
+    for each song in songs
+        item = playlist.createChild("ContentNode")
+        item.url = song.url
+        item.title = song.title
+        item.streamFormat = "mp3"
+    end for
+    m.audio = m.top.findNode("music")
+    m.audio.contentIsPlaylist = true
+    m.audio.loop = true
+    m.audio.content = playlist
+    m.audio.control = "play"
+    ' A video in the slideshow has its own sound
+    if m.video.visible then m.audio.control = "pause"
+end sub
+
+sub stopMusic()
+    if isValid(m.audio) then m.audio.control = "stop"
+end sub
+
+sub musicForVideo(videoShowing as boolean)
+    if not isValid(m.audio) then return
+    if videoShowing
+        m.audio.control = "pause"
+    else if m.audio.state = "paused"
+        m.audio.control = "resume"
+    end if
 end sub
 
 function onKeyEvent(key as string, press as boolean) as boolean
@@ -110,6 +160,7 @@ function onKeyEvent(key as string, press as boolean) as boolean
     if key = KeyCode.BACK
         m.slideshowTimer.control = "stop"
         m.video.control = "stop"
+        stopMusic()
         m.global.sceneManager.callFunc("popScene")
         return true
     end if

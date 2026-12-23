@@ -11,9 +11,15 @@
     </Rectangle>
     <Timer id="slideshowTimer" duration="5" repeat="true" />
     <Timer id="infoTimer" duration="4" repeat="false" />
+    <!-- Stingray: music for a slideshow started from On This Day -->
+    <Audio id="music" />
   </children>
   <interface>
     <field id="items" type="array" />
     <field id="index" type="integer" value="-1" alwaysNotify="true" />
+    <!-- Start the slideshow at once (On This Day) -->
+    <field id="startSlideshow" type="boolean" value="false" onChange="onStartSlideshow" />
+    <!-- Play random songs from the music libraries during the slideshow -->
+    <field id="music" type="boolean" value="false" onChange="onMusic" />
   </interface>
 </component>

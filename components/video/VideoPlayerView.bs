@@ -1282,6 +1282,7 @@ sub onNextEpisodeDataLoaded()
 end sub
 
 sub hideSegmentSkipButton()
+    stopUpNext(false)
     m.currentSegmentEndTicks = 0
     m.currentSegmentType = invalid
     m.skipSegmentButton.visible = false
@@ -1339,6 +1340,67 @@ end sub
 
 sub hideNextItem()
     m.nextUp.visible = false
+    stopUpNext(false)
+end sub
+
+' ---- Stingray: next-episode countdown ----
+' When the credits start and an episode follows, the credits shrink to the top-left corner and "Next Up in 15"
+' counts down; at 0 the next episode plays. OK on Skip plays it now; Back keeps watching the credits full size.
+' Settings > Stingray > Next Episode Countdown (off, 10, 15, 20 or 30 seconds).
+
+function upNextSeconds() as integer
+    value = chainLookupReturn(m.global.session, "user.settings.`stingray.upNextCountdown`", "15")
+    return val(value.toStr())
+end function
+
+sub startUpNext()
+    if m.upNextActive = true or m.upNextCancelled = true then return
+    seconds = upNextSeconds()
+    if seconds <= 0 then return
+    if not isValid(m.upNextTimer)
+        m.upNextTimer = m.top.findNode("upNextTimer")
+        m.upNextTimer.observeField("fire", "onUpNextTick")
+    end if
+    m.upNextActive = true
+    m.upNextLeft = seconds
+    m.top.width = 1152
+    m.top.height = 648
+    m.top.findNode("upNextMaskRight").visible = true
+    m.top.findNode("upNextMaskBottom").visible = true
+    ' The card and the button move up beside the small picture
+    m.nextUp.translation = [1000, 700]
+    showUpNextLeft()
+    m.upNextTimer.control = "start"
+end sub
+
+sub showUpNextLeft()
+    m.top.findNode("nextUpHeading").text = tr("Next Up in") + " " + m.upNextLeft.toStr()
+end sub
+
+sub onUpNextTick()
+    if m.upNextActive <> true then return
+    m.upNextLeft = m.upNextLeft - 1
+    if m.upNextLeft > 0
+        showUpNextLeft()
+        return
+    end if
+    stopUpNext(false)
+    skipCurrentSegment()
+end sub
+
+' cancelled: the viewer chose to watch the credits, so don't start again for this episode
+sub stopUpNext(cancelled as boolean)
+    if cancelled then m.upNextCancelled = true
+    if m.upNextActive <> true then return
+    m.upNextActive = false
+    if isValid(m.upNextTimer) then m.upNextTimer.control = "stop"
+    m.top.width = 1920
+    m.top.height = 1080
+    m.top.findNode("upNextMaskRight").visible = false
+    m.top.findNode("upNextMaskBottom").visible = false
+    m.nextUp.translation = [1000, 920]
+    heading = m.top.findNode("nextUpHeading")
+    if isValid(heading) then heading.text = tr("Next Up")
 end sub
 
 sub displayNextItem()
@@ -1356,6 +1418,7 @@ sub displayNextItem()
 
     if m.nextUpInfoLoaded
         m.nextUp.visible = true
+        startUpNext()
         return
     end if
 
@@ -1383,6 +1446,7 @@ sub displayNextItem()
 
     m.nextUp.visible = true
     m.nextUpInfoLoaded = true
+    startUpNext()
 end sub
 
 ' checkSegmentSkipButton: Handler for displaying skip buttons during media segments.
@@ -2097,6 +2161,12 @@ sub changeSubtitleTimeOffset(offsetAmount as integer)
 end sub
 
 function onKeyEvent(key as string, press as boolean) as boolean
+    ' Stingray: Back during the next-episode countdown keeps watching the credits, full size
+    if m.upNextActive = true and press and isStringEqual(key, KeyCode.BACK)
+        stopUpNext(true)
+        return true
+    end if
+
     if m.castPopup.visible
         if press and m.castPopup.callFunc("handleKey", key)
             if not m.castPopup.visible then m.top.setFocus(true)

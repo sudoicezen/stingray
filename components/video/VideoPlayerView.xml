@@ -65,10 +65,15 @@
 
     <Text id="videoEndingTime" font="font:SmallSystemFont" color="0xffffffFF" horizAlign="right" width="200" translation="[1617,900]" visible="false" />
 
+    <!-- Stingray: while the next-episode countdown runs, the credits play small in the top-left corner and these
+         cover the rest of the screen -->
+    <Rectangle id="upNextMaskRight" visible="false" color="0x000000FF" width="768" height="1080" translation="[1152, 0]" />
+    <Rectangle id="upNextMaskBottom" visible="false" color="0x000000FF" width="1152" height="432" translation="[0, 648]" />
+    <Timer id="upNextTimer" duration="1" repeat="true" />
     <Rectangle id="nextUp" visible="false" color="0x000000CC" height="144" width="785" translation="[1000, 920]">
       <Poster id="nextItemPoster" width="150" height="124" translation="[10, 10]" />
       <LayoutGroup layoutDirection="vert" horizAlignment="left" itemSpacings="[10, 10]" translation="[180, 15]">
-        <Text text="Next Up" color="#FFFFFF" font="font:SmallBoldSystemFont" horizAlign="left" vertAlign="center" height="35" />
+        <Text id="nextUpHeading" text="Next Up" color="#FFFFFF" font="font:SmallBoldSystemFont" horizAlign="left" vertAlign="center" height="35" />
         <ScrollingText id="nextItemSeriesTitle" maxWidth="300" color="#FFFFFF" font="font:SmallBoldSystemFont" horizAlign="left" vertAlign="top" height="35" />
         <ScrollingText id="nextItemEpisodeTitle" maxWidth="300" color="#AAAAAA" font="font:SmallBoldSystemFont" horizAlign="left" vertAlign="top" height="35" />
       </LayoutGroup>

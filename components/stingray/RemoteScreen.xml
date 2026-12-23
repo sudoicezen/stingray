@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Stingray: Phone Remote. A QR code (and a 6-digit code) that pairs a phone with this TV through Stingray Server. -->
+<component name="RemoteScreen" extends="JFScreen">
+  <children>
+    <Rectangle id="background" width="1920" height="1080" color="0x000000FF" />
+    <Label id="heading" text="Phone Remote" font="font:MediumBoldSystemFont" translation="[100, 60]" />
+    <Label id="intro" translation="[100, 130]" width="900" wrap="true" font="font:SmallSystemFont" lineSpacing="6"
+      text="Scan the code with your phone's camera. You can then search from the phone and send films, episodes, channels and music to this TV." />
+    <Rectangle id="qrBack" translation="[1180, 140]" width="560" height="560" color="0xFFFFFFFF" visible="false" />
+    <Group id="qr" translation="[1180, 140]" />
+    <Label id="or" translation="[100, 330]" width="900" font="font:SmallSystemFont" />
+    <Label id="address" translation="[100, 380]" width="1000" font="font:SmallBoldSystemFont" wrap="true" />
+    <Label id="code" translation="[100, 470]" width="900" font="font:LargeBoldSystemFont" />
+    <Label id="expires" translation="[100, 580]" width="900" wrap="true" font="font:SmallestSystemFont" />
+    <Label id="message" translation="[100, 330]" width="1600" wrap="true" font="font:MediumSystemFont" />
+    <LabelList id="actions" translation="[100, 760]" itemSize="[600, 60]" numRows="3" />
+  </children>
+</component>

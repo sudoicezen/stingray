@@ -65,4 +65,19 @@ public class PluginConfiguration : BasePluginConfiguration
 
     /// <summary>Gets or sets how often (seconds) TVs ask for notices; at least 30.</summary>
     public int SeerrNoticeSeconds { get; set; } = 120;
+
+    /// <summary>Gets or sets a value indicating whether TVs show an "On This Day" row of photos from the shared albums.</summary>
+    public bool OnThisDayEnabled { get; set; } = true;
+
+    /// <summary>Gets or sets how many days either side of the date count as "this day" (0 to 7).</summary>
+    public int OnThisDayDays { get; set; } = 0;
+
+    /// <summary>Gets or sets the most photos in the row.</summary>
+    public int OnThisDayMax { get; set; } = 60;
+
+    /// <summary>Gets or sets a value indicating whether TVs offer the phone remote.</summary>
+    public bool RemoteEnabled { get; set; } = true;
+
+    /// <summary>Gets or sets how many hours a phone stays paired with a TV (1 to 168).</summary>
+    public int RemoteHours { get; set; } = 12;
 }

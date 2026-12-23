@@ -21,6 +21,8 @@ sub Main (args as dynamic) as void
     ' Stingray: what Stingray Server offers ("seerr", "live-open"...), filled in by Home. Made before the scene, so
     ' parts of the scene that start at once (request notices) can watch it
     m.global.addFields({ stingrayFeatures: [] })
+    ' Stingray: until when (seconds) a phone remote is paired with this TV; the listener asks for commands until then
+    m.global.addFields({ stingrayRemoteUntil: 0 })
 
     m.scene = m.screen.CreateScene("BaseScene")
 

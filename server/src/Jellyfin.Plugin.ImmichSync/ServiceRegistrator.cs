@@ -18,6 +18,7 @@ public class ServiceRegistrator : IPluginServiceRegistrator
         serviceCollection.AddSingleton<DispatcharrClient>();
         serviceCollection.AddSingleton<Seerr.SeerrClient>();
         serviceCollection.AddSingleton<Seerr.SeerrNotices>();
+        serviceCollection.AddSingleton<Remote.RemoteService>();
         serviceCollection.AddHostedService<DispatcharrCheck>();
         serviceCollection.AddSingleton<ChannelPool>();
         serviceCollection.AddSingleton<StreamTakeover>();

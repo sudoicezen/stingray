@@ -12,6 +12,7 @@
     <ThemeMusic id="themeMusic" />
     <SyncPlayManager id="syncPlay" />
     <SeerrNotices id="seerrNotices" />
+    <RemoteListener id="remoteListener" />
   </children>
   <interface>
     <function name="setBackgroundImage" />

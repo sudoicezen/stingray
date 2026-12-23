@@ -1,5 +1,33 @@
 # Changelog
 
+## 0.8.0 / Stingray Server 0.10.0
+
+- **Next Episode Countdown.** When an episode's credits start (Jellyfin's Outro segment, for example from the Intro
+  Skipper plugin, or the last 30 seconds) and another episode follows, the credits shrink to the top-left corner,
+  the Next Up card says "Next Up in 15" and counts down, and the next episode plays at 0. OK on Skip plays it now;
+  Back keeps watching the credits full size. Settings > Stingray > Next Episode Countdown: off, 10, 15 (default),
+  20 or 30 seconds.
+- **Are You Still Watching** (from the Jellyfin app) is on by default: after 90 minutes without a key press,
+  playback stops between episodes and asks. Settings > Playback.
+- Skip Intro, Skip Credits, Skip Recap and so on were already in the Jellyfin app (Settings > Playback > Media
+  Segment Actions: ask, skip or do nothing) and work with Intro Skipper; nothing changed there.
+- **On This Day** (with Stingray Server and Immich share links): a Home row, after Next Up, of photos and videos
+  from the shared albums taken on today's date in earlier years ("3 years ago"), newest first. OK opens the
+  photo viewer as a slideshow of the whole row, with random songs from your music libraries (paused while a video
+  plays). Stingray Server: On This Day on/off, days either side of the date (0 to 7) and the most photos (60).
+  On the TV: Settings > Stingray > On This Day and Slideshow Music. The server picks the photos
+  (`GET /ImmichSync/Browse/OnThisDay`) and serves the pictures, so it works wherever the TV is.
+- **Phone Remote** (menu entry, with Stingray Server): a QR code and a 6-digit code. The phone's page (served by
+  the plugin at `/Stingray/Remote/Page`, no Jellyfin sign-in: the pairing's secret is in the address) searches
+  what the TV's user may see and sends Play or Open to that TV, which asks for commands every 3 seconds while a
+  phone is paired. New code, Disconnect phones. Stingray Server: on/off and hours a phone stays paired (12). The
+  QR code is drawn by the TV from rows the plugin works out (its own small encoder, checked module for module
+  against qrencode).
+- **Stingray dashboard page** in Jellyfin's dashboard menu (administrators): every app signed in during the last
+  10 minutes and what it plays, live channels open on the server (who, Multiviews, recordings, when idle ones
+  close), Dispatcharr streams in use, and requests waiting in Seerr. Refreshes every 10 seconds
+  (`GET /Stingray/Dashboard`).
+
 ## 0.7.0 / Stingray Server 0.8.0
 
 - **Request notices.** A card in the top corner, over whatever is on screen (video included), for 10 seconds:

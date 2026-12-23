@@ -25,6 +25,17 @@
         <input id="ImmichJellyfinUrl" type="text" is="emby-input" label="Jellyfin address for video links (optional)" />
         <div class="fieldDescription">Leave empty unless videos fail to play. A bare name such as <code>jellyfin</code> means http://jellyfin:8096.</div>
       </div>
+      <h3>On This Day</h3>
+      <div class="checkboxContainer checkboxContainer-withDescription">
+        <label><input id="OnThisDayEnabled" type="checkbox" is="emby-checkbox" /><span>Show an "On This Day" row on Stingray's Home: photos from these albums taken on today's date in earlier years</span></label>
+      </div>
+      <div class="inputContainer">
+        <input id="OnThisDayDays" type="number" min="0" max="7" is="emby-input" label="Days either side of the date (0 to 7)" />
+        <div class="fieldDescription">0 means the exact day; 3 also shows photos from three days before and after.</div>
+      </div>
+      <div class="inputContainer">
+        <input id="OnThisDayMax" type="number" min="1" max="500" is="emby-input" label="Most photos in the row" />
+      </div>
       <h2>Multiview</h2>
       <div class="inputContainer">
         <input id="MultiviewBuffer" type="number" min="1" max="240" is="emby-input" label="Minutes kept for each channel" />
@@ -75,6 +86,14 @@
       </div>
       <div><button is="emby-button" type="button" id="DispatcharrTest" class="raised"><span>Test the Dispatcharr link</span></button></div>
       <div id="DispatcharrResult" class="fieldDescription" style="margin:0.5em 0 1.5em;font-size:1.1em;"></div>
+      <h2>Phone remote</h2>
+      <p>On a TV, <b>Phone Remote</b> in the menu shows a QR code. A phone that scans it (or opens the address and types the 6-digit code) can search that TV user's libraries and send films, episodes, channels and music to that TV, without signing in. The phone must be able to reach this server at the address the TV uses.</p>
+      <div class="checkboxContainer checkboxContainer-withDescription">
+        <label><input id="RemoteEnabled" type="checkbox" is="emby-checkbox" /><span>Offer the phone remote on TVs</span></label>
+      </div>
+      <div class="inputContainer">
+        <input id="RemoteHours" type="number" min="1" max="168" is="emby-input" label="Hours a phone stays paired (1 to 168)" />
+      </div>
       <h2>Seerr (optional)</h2>
       <p>Link <a href="https://github.com/seerr-team/seerr" target="_blank" rel="noopener">Seerr</a> (Overseerr / Jellyseerr) and Stingray gets a <b>Requests</b> menu entry: trending, popular and upcoming films and shows, a search of everything on TMDB, your requests and their progress, and for those Seerr lets manage requests, approving and declining. Nobody signs in on the TV: Stingray Server acts as the person using it, found by their Jellyfin account, so Seerr's own permissions and request limits apply. People must be imported into Seerr from Jellyfin first (Seerr: Users &gt; Import Jellyfin Users).</p>
       <div class="inputContainer">
@@ -144,6 +163,9 @@
           field('ImmichLinks').value = (config.ShareLinks || []).join('\n');
           field('ImmichUrl').value = config.ImmichUrl || '';
           field('ImmichSyncVideos').checked = config.SyncVideos;
+          field('OnThisDayEnabled').checked = config.OnThisDayEnabled !== false;
+          field('OnThisDayDays').value = config.OnThisDayDays || 0;
+          field('OnThisDayMax').value = config.OnThisDayMax || 60;
           field('ImmichJellyfinUrl').value = config.JellyfinUrl || '';
           field('MultiviewBuffer').value = config.MultiviewBufferMinutes || 30;
           field('MultiviewCopyVideo').checked = config.MultiviewCopyVideo !== false;
@@ -159,6 +181,8 @@
           field('SeerrUrl').value = config.SeerrUrl || '';
           field('SeerrApiKey').value = config.SeerrApiKey || '';
           field('SeerrNotifyReady').checked = config.SeerrNotifyReady !== false;
+          field('RemoteEnabled').checked = config.RemoteEnabled !== false;
+          field('RemoteHours').value = config.RemoteHours || 12;
           field('SeerrNotifyNewRequests').checked = config.SeerrNotifyNewRequests !== false;
           field('SeerrNoticeSeconds').value = config.SeerrNoticeSeconds || 120;
           Dashboard.hideLoadingMsg();
@@ -191,6 +215,9 @@
           config.ShareLinks = field('ImmichLinks').value.split(/\s+/).filter(Boolean);
           config.ImmichUrl = field('ImmichUrl').value;
           config.SyncVideos = field('ImmichSyncVideos').checked;
+          config.OnThisDayEnabled = field('OnThisDayEnabled').checked;
+          config.OnThisDayDays = Math.min(7, Math.max(0, parseInt(field('OnThisDayDays').value, 10) || 0));
+          config.OnThisDayMax = Math.min(500, Math.max(1, parseInt(field('OnThisDayMax').value, 10) || 60));
           config.JellyfinUrl = field('ImmichJellyfinUrl').value;
           config.MultiviewBufferMinutes = parseInt(field('MultiviewBuffer').value, 10) || 30;
           config.MultiviewCopyVideo = field('MultiviewCopyVideo').checked;
@@ -208,6 +235,8 @@
           config.SeerrUrl = field('SeerrUrl').value.trim();
           config.SeerrApiKey = field('SeerrApiKey').value.trim();
           config.SeerrNotifyReady = field('SeerrNotifyReady').checked;
+          config.RemoteEnabled = field('RemoteEnabled').checked;
+          config.RemoteHours = Math.min(168, Math.max(1, parseInt(field('RemoteHours').value, 10) || 12));
           config.SeerrNotifyNewRequests = field('SeerrNotifyNewRequests').checked;
           config.SeerrNoticeSeconds = Math.max(30, parseInt(field('SeerrNoticeSeconds').value, 10) || 120);
           return ApiClient.updatePluginConfiguration(id, config).then(function (result) {

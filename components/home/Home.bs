@@ -110,6 +110,7 @@ sub buildMenu()
         show = true
         if extra.key = "multiview" then show = isValidAndNotEmpty(chainLookupReturn(m.global.session, "user.settings.`stingray.lastMultiview`", ""))
         if extra.key = "requests" then show = inArray(m.global.stingrayFeatures ?? [], "seerr")
+        if extra.key = "remote" then show = inArray(m.global.stingrayFeatures ?? [], "remote")
         if show
             entries.push({ key: extra.key, title: extra.title, fields: { stingrayAction: extra.key } })
         end if
@@ -364,7 +365,7 @@ sub onMenuSelected()
     end if
 
     if entry.hasField("stingrayAction")
-        screens = { immich: "ImmichScreen", picker: "PickerScreen", together: "SyncPlayScreen", requests: "SeerrScreen" }
+        screens = { immich: "ImmichScreen", picker: "PickerScreen", together: "SyncPlayScreen", requests: "SeerrScreen", remote: "RemoteScreen" }
         if screens.DoesExist(entry.stingrayAction)
             m.global.sceneManager.callFunc("pushScene", CreateObject("roSGNode", screens[entry.stingrayAction]))
             return

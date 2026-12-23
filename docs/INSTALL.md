@@ -118,6 +118,25 @@ Two things must be true, as for Jellyfin's own recordings:
 If either isn't true, Stingray shows the reason when you choose Record, and nothing is recorded. The folder
 also needs to be in a Jellyfin library for recordings to show up.
 
+### On This Day (Immich)
+
+With share links saved, Stingray's Home gets an **On This Day** row of photos taken on today's date in earlier
+years. In the plugin's settings, under the share links: turn it on or off, widen it to a few days either side of
+the date (0 to 7), and limit how many photos it shows (60).
+
+### The Stingray dashboard page
+
+Stingray Server adds **Stingray** to Jellyfin's dashboard menu: every app signed in during the last 10 minutes
+and what it is playing, the live channels open on the server (who is watching, recordings, when idle ones close),
+the TV service's streams in use (with Dispatcharr), and requests waiting in Seerr. It refreshes every 10 seconds.
+
+### Phone remote
+
+TVs get a **Phone Remote** menu entry: a QR code that pairs a phone with that TV. The phone's page is served by
+this plugin at `/Stingray/Remote/Page`; it needs no Jellyfin sign-in (the pairing's secret is in the address) and
+can only search what that TV's user may see and send things to that TV. Settings: turn it off, and how many hours
+a phone stays paired (12). Pairings end when Jellyfin restarts.
+
 ### Seerr (requests)
 
 Stingray Server can link [Seerr](https://github.com/seerr-team/seerr) (also Overseerr and Jellyseerr), which

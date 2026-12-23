@@ -39,6 +39,15 @@ public class Plugin : BasePlugin<PluginConfiguration>, IHasWebPages
         {
             Name = Name,
             EmbeddedResourcePath = $"{GetType().Namespace}.Configuration.configPage.html"
+        },
+        // In the dashboard's menu: what every TV is doing, open channels, streams and waiting requests
+        new PluginPageInfo
+        {
+            Name = "StingrayDashboard",
+            DisplayName = "Stingray",
+            EmbeddedResourcePath = $"{GetType().Namespace}.Configuration.dashboard.html",
+            EnableInMainMenu = true,
+            MenuIcon = "tv"
         }
     ];
 }

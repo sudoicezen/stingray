@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Stingray: a few random songs from the music libraries, for a photo slideshow -->
+<component name="SlideshowMusicTask" extends="Task">
+  <interface>
+    <field id="songs" type="array" />
+  </interface>
+</component>

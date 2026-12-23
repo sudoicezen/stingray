@@ -400,6 +400,52 @@ function loadTunedIn() as object
     return results
 end function
 
+' Stingray: photos from the shared Immich albums taken on today's date in earlier years (Stingray Server)
+function loadOnThisDay() as object
+    results = []
+    if chainLookupReturn(m.global.session, "user.settings.`stingray.onThisDay`", true) = false then return results
+    now = CreateObject("roDateTime")
+    now.ToLocalTime()
+    found = getJson(APIRequest("/ImmichSync/Browse/OnThisDay", { month: now.GetMonth(), day: now.GetDayOfMonth(), year: now.GetYear() }))
+    if type(found) <> "roArray" then return results
+
+    ' Everything the photo viewer needs, so OK opens a slideshow of the whole row
+    viewerItems = []
+    for each item in found
+        viewer = {
+            id: item.LookupCI("Id"),
+            type: item.LookupCI("Type"),
+            date: item.LookupCI("Date") ?? "",
+            thumb: buildURL(item.LookupCI("Thumbnail") ?? ""),
+            preview: buildURL(item.LookupCI("Preview") ?? "")
+        }
+        if isValidAndNotEmpty(item.LookupCI("Video")) then viewer.video = buildURL(item.LookupCI("Video"))
+        viewerItems.push(viewer)
+    end for
+
+    for i = 0 to found.count() - 1
+        item = found[i]
+        years = item.LookupCI("YearsAgo") ?? 0
+        tile = CreateObject("roSGNode", "HomeData")
+        tile.json = {
+            id: item.LookupCI("Id"),
+            name: years = 1 ? tr("1 year ago") : Substitute(tr("{0} years ago"), years.toStr()),
+            Type: "StingrayPhoto",
+            StingrayAlbum: item.LookupCI("Album") ?? "",
+            StingrayIndex: i
+        }
+        tile.type = "StingrayPhoto"
+        tile.name = tile.json.name
+        tile.thumbnailURL = viewerItems[i].thumb
+        tile.posterURL = viewerItems[i].thumb
+        tile.addField("stingrayViewerItems", "array", false)
+        ' Only the first tile carries the list; the others find it through the row
+        if i = 0 then tile.stingrayViewerItems = viewerItems
+        results.push(tile)
+    end for
+    return results
+end function
+
 ' "Fox 7 · 2 watching", "ABC 24 · recording", "NBC 36 · open 3 more min"
 function tunedInLine(channel as object) as string
     line = channel.LookupCI("Name") ?? ""
@@ -977,6 +1023,11 @@ sub loadItems()
 
     if isStringEqual(m.top.itemsToLoad, "tunedIn")
         m.top.content = loadTunedIn()
+        return
+    end if
+
+    if isStringEqual(m.top.itemsToLoad, "onThisDay")
+        m.top.content = loadOnThisDay()
         return
     end if
 

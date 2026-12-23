@@ -228,6 +228,14 @@ sub itemContentChanged()
         return
     end if
 
+    ' Stingray: On This Day (Immich)
+    if itemDataType = "stingrayphoto"
+        m.itemText.text = itemData.name
+        m.itemPoster.uri = itemData.thumbnailURL
+        if isValidAndNotEmpty(itemData.json) then m.itemTextExtra.text = itemData.json.LookupCI("StingrayAlbum") ?? ""
+        return
+    end if
+
     print `Unhandled Home Item Type ${itemDataType}`
 end sub
 
