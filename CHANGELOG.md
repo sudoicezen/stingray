@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.5.2 / Stingray Server 0.6.2
+
+- Multiview: when a channel you add can't start (for example all of the TV service's streams are in use), the
+  sound stays on the channel that had it, instead of moving to the first channel. (The app is unchanged.)
+- Tested with three TVs and Dispatcharr (4 streams): two TVs on one channel share one stream; when all 4 are
+  in use, idle channels close to make room; with all 4 watched, a fifth channel is refused within seconds
+  with a message, and the other channels keep playing.
+
 ## 0.5.1 / Stingray Server 0.6.1
 
 - Live TV: Left/Right remember their order and place across channel changes, so they go through your open

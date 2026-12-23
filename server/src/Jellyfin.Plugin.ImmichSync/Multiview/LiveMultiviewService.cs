@@ -134,6 +134,8 @@ public sealed class LiveMultiviewService : IDisposable
                 _pool.Release(gone, session.Holder);
             }
 
+            // If the channel meant to have the sound is left out, the sound stays where it was
+            var previousAudio = session.Channels.Count > 0 ? session.Channels[Math.Clamp(session.Audio, 0, session.Channels.Count - 1)] : (Guid?)null;
             session.Channels = channels.ToList();
             session.Warning = null;
             var audioChannel = channels[Math.Clamp(audioFrom, 0, channels.Count - 1)];
@@ -176,7 +178,13 @@ public sealed class LiveMultiviewService : IDisposable
                 }
             }
 
-            session.Audio = Math.Max(0, session.Channels.IndexOf(audioChannel));
+            session.Audio = session.Channels.IndexOf(audioChannel);
+            if (session.Audio < 0 && previousAudio is { } before)
+            {
+                session.Audio = session.Channels.IndexOf(before);
+            }
+
+            session.Audio = Math.Max(0, session.Audio);
 
             // The grid reads the pool's copies, not the sources: changing the layout or the sound only rebuilds
             // the picture, without tuning any channel again
