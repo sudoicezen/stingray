@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.4.4 / Stingray Server 0.5.2
+
+- Multiview: a channel you change gets the sound and the selection, as an added one already did.
+- Multiview: a channel that doesn't start within about two and a half minutes is left out, and the others keep
+  playing; the TV says which channel was left out. Before, one such channel ended the whole Multiview.
+- Stingray Server removes Multiview files left behind by an earlier run (for example when Jellyfin was stopped
+  while Multiview was running), and tries again when a folder can't be removed straight away.
+
 ## 0.4.3
 
 - Multiview: a channel you add gets the sound and the selection, including the second channel when Multiview

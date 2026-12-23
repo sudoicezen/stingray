@@ -62,7 +62,7 @@ channels one at a time.
 |---|---|
 | Watch full screen | Play just this channel. The server keeps the others going: **Back** returns to the grid at the same point, without re-tuning. In full screen, Play pauses, Left/Right skip 10 seconds, Rewind/Fast Forward 30, and OK has Back to Multiview, Record and Exit. (With the older Immich Sync plugin, the others stop and the channel's playback controls have **Back to Multiview**.) |
 | Record / Stop recording | Record this channel from the start of its buffer, into Jellyfin's recording folder (see [INSTALL.md](INSTALL.md#recording)). |
-| Change channel | Pick a different channel for this spot in the guide. |
+| Change channel | Pick a different channel for this spot in the guide. The new channel gets the sound. |
 | Sound from this | Take the sound from this channel. |
 | Remove | Remove this channel (with three or four). |
 | Add a channel | Pick another channel in the guide (up to four). The new channel gets the sound. |
@@ -72,6 +72,11 @@ channels one at a time.
 In the grid, **Play** pauses and resumes too: the server keeps a buffer (30 minutes by default), so you can
 pause and rewind. Back closes the menu; Back again leaves Multiview. **Multiview** in the home menu starts your last setup
 again.
+
+Some TV sources take a minute or two to start a channel, and many allow only a few channels at once (counting
+other TVs in the house watching Live TV). A channel that hasn't started after about two and a half minutes is
+left out, the others keep playing, and the TV says which one. If that keeps happening with four channels, the
+source probably allows fewer.
 
 With **Settings > Stingray > Live TV > Multiview Controls: Remote shortcuts**, the arrows still pick a channel,
 and then: OK watches it full screen, Play takes its sound, Replay changes it, Fast Forward adds a channel,

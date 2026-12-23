@@ -49,6 +49,8 @@ sub onPairSet()
 end sub
 
 sub start()
+    ' The server left out a channel and the list was brought in line with it: nothing to start
+    if m.syncingChannels = true then return
     channels = m.top.channels
     if not isValid(channels) or channels.count() < 2 then return
     ' First find out what the server offers: Stingray Server (live), the older plugin (basic) or neither
@@ -133,6 +135,10 @@ sub showHelp()
     if chainLookupReturn(m.global.session, "user.settings.`stingray.multiviewControls`", "menu") = "shortcuts"
         text = `${tr("Sound")}: ${channels[m.audio].title}   •   ${tr("Arrows: pick")}   OK: ${tr("full screen")}   Play: ${tr("sound")}   Replay: ${tr("change")}   FF: ${tr("add")}   Rew: ${tr("remove")}   Back: ${tr("exit")}`
     end if
+    if isValidAndNotEmpty(m.liveWarning)
+        text = m.liveWarning + "   •   " + text
+        m.liveWarning = invalid
+    end if
     showBanner(text, true)
 end sub
 
@@ -185,6 +191,9 @@ sub onGuideChannel(msg)
     entry = { id: channel.id, title: channelName(channel) }
     if m.replaceIndex >= 0 and m.replaceIndex < channels.count()
         channels[m.replaceIndex] = entry
+        ' A channel just changed gets the sound, and the selection
+        m.audio = m.replaceIndex
+        m.selected = m.replaceIndex
     else
         channels.push(entry)
         ' A channel just added gets the sound, and the selection
@@ -577,6 +586,23 @@ sub onLiveStarted(msg)
     m.retried = false
     m.liveId = result.id
     m.live = result
+    ' A channel that never started was left out by the server: show what is really playing
+    if isValid(result.order) and result.order.count() < m.top.channels.count()
+        kept = []
+        for each channel in m.top.channels
+            for each id in result.order
+                if LCase(channel.id.Replace("-", "")) = id.Replace("-", "") then kept.push(channel)
+            end for
+        end for
+        m.syncingChannels = true
+        m.top.channels = kept
+        m.syncingChannels = false
+        if kept.count() = 2 and m.layout = "quad" then m.layout = "sbs"
+        if m.selected >= kept.count() then m.selected = kept.count() - 1
+        set_user_setting("stingray.lastMultiview", FormatJson({ channels: kept, layout: m.layout, audio: m.audio }))
+    end if
+    if isValid(result.audio) then m.audio = result.audio
+    if isValidAndNotEmpty(result.warning) then m.liveWarning = result.warning
     if isValid(m.fullIndex) and m.fullIndex >= 0
         liveFullScreen(m.fullIndex)
     else

@@ -37,10 +37,19 @@ sub runLive()
     ' Absolute addresses for the player
     base = get_url()
     channels = {}
+    order = []
     for each channel in result.LookupCI("Channels") ?? []
         channels[LCase(channel.Id)] = { url: base + channel.Url, recording: channel.LookupCI("Recording") = true }
+        order.push(LCase(channel.Id))
     end for
-    m.top.result = { id: result.LookupCI("Id"), grid: base + result.LookupCI("Grid"), channels: channels }
+    m.top.result = {
+        id: result.LookupCI("Id"),
+        grid: base + result.LookupCI("Grid"),
+        channels: channels,
+        order: order,
+        audio: result.LookupCI("Audio"),
+        warning: result.LookupCI("Warning")
+    }
 end sub
 
 function send(req, method as string) as object

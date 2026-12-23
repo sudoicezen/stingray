@@ -41,6 +41,12 @@ public sealed class LiveSession
 
     public int GridRevision { get; set; }
 
+    /// <summary>Gets or sets what went wrong with the last change, if it went only partly well.</summary>
+    public string? Warning { get; set; }
+
+    /// <summary>Gets or sets which channel the sound comes from (an index into Channels).</summary>
+    public int Audio { get; set; }
+
     public DateTimeOffset LastRequest { get; set; } = DateTimeOffset.UtcNow;
 
     public SemaphoreSlim Lock { get; } = new(1, 1);
@@ -83,6 +89,19 @@ public sealed class LiveMultiviewService : IDisposable
         _config = config;
         _logger = logger;
         _reaper = new Timer(_ => StopIdleSessions(), null, TimeSpan.FromSeconds(15), TimeSpan.FromSeconds(15));
+
+        // No session survives a restart: remove what earlier runs left behind
+        try
+        {
+            if (Directory.Exists(Root))
+            {
+                Directory.Delete(Root, recursive: true);
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            _logger.LogWarning("Could not remove old Multiview files in {Folder}: {Message}", Root, ex.Message);
+        }
     }
 
     private string Root => Path.Combine(_paths.TempDirectory, "stingray-live");
@@ -148,6 +167,8 @@ public sealed class LiveMultiviewService : IDisposable
             }
 
             session.Channels = channels.ToList();
+            session.Warning = null;
+            var audioChannel = channels[Math.Clamp(audioFrom, 0, channels.Count - 1)];
 
             // First wait until every channel delivers (some sources take up to two minutes). A channel whose
             // copy stops (a source the copy can't handle) is started again, converted instead of copied.
@@ -168,6 +189,37 @@ public sealed class LiveMultiviewService : IDisposable
                 await Task.Delay(500, cancellationToken).ConfigureAwait(false);
             }
 
+            // A channel that never delivered is left out, so one bad channel doesn't end the whole Multiview
+            var failed = session.Channels.Where(c => !IsReady(session.Taps[c].Folder)).ToList();
+            if (failed.Count > 0)
+            {
+                var names = string.Join(", ", failed.Select(c => session.Taps[c].Name));
+                _logger.LogInformation("Live Multiview {Id}: {Names} did not start, leaving out", session.Id, names);
+                foreach (var channel in failed)
+                {
+                    if (session.Taps[channel].Recorder is not { HasExited: false })
+                    {
+                        StopTap(session.Taps[channel]);
+                        session.Taps.Remove(channel);
+                    }
+                }
+
+                session.Channels = session.Channels.Except(failed).ToList();
+                if (session.Channels.Count < 2)
+                {
+                    Stop(session.Id);
+                    throw new InvalidOperationException($"{names} didn't start. The TV source may be busy (some allow only a few channels at once) or off the air.");
+                }
+
+                session.Warning = $"{names} didn't start, so it was left out. The TV source may be busy or off the air.";
+                if (session.Channels.Count == 2 && layout == MultiviewLayout.Quad)
+                {
+                    layout = MultiviewLayout.SideBySide;
+                }
+            }
+
+            session.Audio = Math.Max(0, session.Channels.IndexOf(audioChannel));
+
             // The grid reads the copies, not the sources: changing the layout or the sound only rebuilds the
             // picture, without tuning any channel again
             if (session.Grid is { HasExited: false } oldGrid)
@@ -179,8 +231,8 @@ public sealed class LiveMultiviewService : IDisposable
             var gridFolder = Path.Combine(session.Folder, $"grid{session.GridRevision}");
             Directory.CreateDirectory(gridFolder);
             var inputs = session.Channels.Select(c => Path.Combine(session.Taps[c].Folder, "index.m3u8")).ToList();
-            session.Grid = StartFfmpeg(GridArguments(inputs, layout, Math.Clamp(audioFrom, 0, channels.Count - 1), gridFolder), $"grid {session.Id:N}");
-            _logger.LogInformation("Live Multiview {Id}: {Channels}, {Layout}", session.Id, string.Join(" + ", channels), layout);
+            session.Grid = StartFfmpeg(GridArguments(inputs, layout, session.Audio, gridFolder), $"grid {session.Id:N}");
+            _logger.LogInformation("Live Multiview {Id}: {Channels}, {Layout}", session.Id, string.Join(" + ", session.Channels), layout);
 
             for (var i = 0; i < 120; i++)
             {
@@ -278,15 +330,32 @@ public sealed class LiveMultiviewService : IDisposable
             StopTap(tap);
         }
 
-        try
-        {
-            Directory.Delete(session.Folder, recursive: true);
-        }
-        catch (IOException)
-        {
-        }
-
+        DeleteFolder(session.Folder);
         _logger.LogInformation("Live Multiview {Id} stopped", id);
+    }
+
+    // ffmpeg may still be writing a last file just after it is stopped: try again a little later
+    private void DeleteFolder(string folder)
+    {
+        _ = Task.Run(async () =>
+        {
+            for (var attempt = 0; attempt < 5 && Directory.Exists(folder); attempt++)
+            {
+                try
+                {
+                    Directory.Delete(folder, recursive: true);
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                {
+                    await Task.Delay(TimeSpan.FromSeconds(2)).ConfigureAwait(false);
+                }
+            }
+
+            if (Directory.Exists(folder))
+            {
+                _logger.LogWarning("Could not remove Multiview files in {Folder}", folder);
+            }
+        });
     }
 
     public void Dispose()

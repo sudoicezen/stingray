@@ -141,6 +141,8 @@ public partial class StingrayController(LiveMultiviewService live) : ControllerB
         {
             session.Id,
             Grid = baseUrl + live.GridPath(session),
+            session.Warning,
+            session.Audio,
             Channels = session.Channels.Select(c => new
             {
                 Id = c,

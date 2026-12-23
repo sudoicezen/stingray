@@ -118,3 +118,11 @@ bug that stops it from sending that request. **Now:** search the client's open i
   Right on the right channel jumped left. Left/Right now go to the channel on that side.
 - **"Hit or miss" reports need a log running the whole time** and slow, step-by-step reproduction with
   screenshots; guessing from one failed run led to several wrong conclusions here.
+- **One bad channel must not end Multiview.** (0.5.2) With four channels, one channel didn't deliver within the
+  wait and the server stopped the whole session; the app's automatic retry then asked for the same four again.
+  Now the server leaves that channel out, keeps the rest, and the app shows which one. The likely cause was the
+  TV source's limit on channels at once: another TV in the house was tuning Live TV at the same time, and its
+  channels failed too. Test with that in mind: Multiview uses one source connection per channel.
+- **Replacing the plugin file under a running Jellyfin** makes its shutdown fail (BadImageFormatException while
+  disposing the plugin's services), so their clean-up never runs. Stingray Server now clears its Multiview
+  folder when it starts. Prefer: stop Jellyfin, replace the file, start it.
