@@ -35,7 +35,7 @@ sub init()
     ' Stingray: what the app is, before the list
     about = m.content.CreateChild("StdDlgMultiStyleTextItem")
     about.drawingStyles = dialogStyles
-    about.text = "<b>Stingray</b>: a free, open-source, Kodi-style Jellyfin app, based on the Jellyfin Roku app 3.2.5. github.com/sudoicezen/stingray"
+    about.text = "<b>Stingray</b>: a free, open-source, Kodi-style Jellyfin app, based on the Jellyfin Roku app 3.2.6. github.com/sudoicezen/stingray"
 
     for each item in whatsNewList
         textLine = m.content.CreateChild("StdDlgMultiStyleTextItem")

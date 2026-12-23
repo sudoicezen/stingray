@@ -2,7 +2,7 @@
 
 A free, open-source Roku app for [Jellyfin](https://jellyfin.org) that looks and works more like
 [Kodi](https://kodi.tv). Stingray is a fork of the official
-[Jellyfin Roku app](https://github.com/jellyfin/jellyfin-roku) (version 3.2.5).
+[Jellyfin Roku app](https://github.com/jellyfin/jellyfin-roku) (version 3.2.6).
 
 ## What it adds
 

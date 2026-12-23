@@ -16,6 +16,8 @@
   in What's New (Settings > bottom line).
 - Library views without a chosen view follow the new layouts too.
 - Fixed: album links longer than 75 characters were cut off.
+- Merged the Jellyfin Roku app up to 3.2.6 (soundtrack link on movie details, chapter markers in the
+  playback controls, fix for a crash when returning from audio playback).
 - Project: build workflow on GitHub (attaches the downloads to releases), issue templates, manual install
   guide, and a guide for pulling in changes from the Jellyfin Roku app.
 
