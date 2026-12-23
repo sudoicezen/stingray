@@ -103,3 +103,18 @@ bug that stops it from sending that request. **Now:** search the client's open i
   as uid 1000, so Jellyfin's own recordings would fail too. Stingray reports it rather than working around it.
 - A Python "cut from A to B" edit on a file where B had moved removed several functions: re-check function
   lists after large edits, and commit working states more often.
+- **Design and test for slow TV sources.** The user's IPTV channels can take up to two minutes to start.
+  Multiview was first built as if channels start in seconds: server and app gave up after 40-60 s, tests
+  waited too little, and every sound or layout change re-tuned all channels (minutes, looking like "nothing
+  happens"). Now: start timeouts of 2.5-3 minutes, channels tapped once and never re-tuned for a change (the
+  grid reads the server's own copies, so a sound switch takes about 8 s), and tests wait at least 2 minutes.
+- **Async answers can arrive out of order.** Each change starts a new request; an older answer arriving last
+  overwrote the newer state (the sound flipped back) or was read before it existed (crash). Accept only the
+  answer of the latest request (compare the task node with the current one).
+- **Menus must behave the same every time.** The button row remembered its last highlighted option and left
+  out "Sound" on the channel that had it, so the same presses did different things. Always start on the first
+  option and keep the same options (show "Sound (on)" instead of hiding it).
+- **Arrow keys must match the picture.** With two channels side by side, any arrow toggled between them, so
+  Right on the right channel jumped left. Left/Right now go to the channel on that side.
+- **"Hit or miss" reports need a log running the whole time** and slow, step-by-step reproduction with
+  screenshots; guessing from one failed run led to several wrong conclusions here.

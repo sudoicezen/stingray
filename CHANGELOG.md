@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.4.2 (app) / Stingray Server 0.5.1 (plugin)
+
+Multiview fixes after testing the "hit or miss" behaviour:
+
+- **The menu works every time.** After Back closed the menu, the remote's focus stayed on a button in the
+  hidden menu, so the next OK pressed that invisible button (usually "Sound (on)") instead of opening the
+  menu. Focus now goes to the screen.
+- **No crashes or flipping back when changing quickly.** Only the newest answer from the server is used; an
+  older one arriving late used to undo the change or crash the app.
+- **Sound and layout changes take seconds.** The grid is built from the server's own copies of the channels,
+  so changes no longer tune the channels again (about 8 seconds instead of up to minutes).
+- **Arrows pick the channel on that side** (side by side: Left/Right; picture in picture: Right/Down for the
+  small picture). Every press moves the selection.
+- **The menu is the same every time**: it starts on its first option, always offers Sound ("Sound (on)" on
+  the channel that has it), and Down no longer moves along the row.
+- **Slow channels**: server and app wait up to about 2.5-3 minutes for channels to start, and the screen says
+  what it is waiting for.
+
 ## 0.4.1
 
 - Multiview: the channel menu fits on screen; the last option was cut off (shorter labels, no bullets,

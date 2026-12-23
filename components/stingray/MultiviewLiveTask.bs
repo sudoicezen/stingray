@@ -51,7 +51,8 @@ function send(req, method as string) as object
     req.SetRequest(method)
     req.AsyncPostFromString("")
     ' Starting waits for the first pieces of every channel
-    msg = wait(60000, req.GetMessagePort())
+    ' Some TV sources take up to two minutes before a channel delivers anything
+    msg = wait(180000, req.GetMessagePort())
     if type(msg) <> "roUrlEvent" then return { error: "The server did not answer in time." }
     code = msg.GetResponseCode()
     body = ParseJson(msg.GetString()) ?? {}

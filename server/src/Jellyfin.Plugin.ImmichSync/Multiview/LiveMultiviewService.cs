@@ -149,22 +149,10 @@ public sealed class LiveMultiviewService : IDisposable
 
             session.Channels = channels.ToList();
 
-            // A new grid in a new folder, so the TV never mixes segments of the old and new layout
-            if (session.Grid is { HasExited: false } oldGrid)
-            {
-                Kill(oldGrid);
-            }
-
-            session.GridRevision++;
-            var gridFolder = Path.Combine(session.Folder, $"grid{session.GridRevision}");
-            Directory.CreateDirectory(gridFolder);
-            session.Grid = StartFfmpeg(GridArguments(urls, layout, Math.Clamp(audioFrom, 0, channels.Count - 1), gridFolder), $"grid {session.Id:N}");
-            _logger.LogInformation("Live Multiview {Id}: {Channels}, {Layout}", session.Id, string.Join(" + ", channels), layout);
-
-            // Wait until the grid and every channel have their first segments. A channel whose copy stops
-            // (a source the copy can't handle) is started again, converted instead of copied.
+            // First wait until every channel delivers (some sources take up to two minutes). A channel whose
+            // copy stops (a source the copy can't handle) is started again, converted instead of copied.
             var retried = new HashSet<Guid>();
-            for (var i = 0; i < 80; i++)
+            for (var i = 0; i < 300 && !session.Channels.All(c => IsReady(session.Taps[c].Folder)); i++)
             {
                 for (var c = 0; c < session.Channels.Count; c++)
                 {
@@ -177,8 +165,26 @@ public sealed class LiveMultiviewService : IDisposable
                     }
                 }
 
-                var ready = IsReady(gridFolder) && session.Channels.All(c => IsReady(session.Taps[c].Folder));
-                if (ready)
+                await Task.Delay(500, cancellationToken).ConfigureAwait(false);
+            }
+
+            // The grid reads the copies, not the sources: changing the layout or the sound only rebuilds the
+            // picture, without tuning any channel again
+            if (session.Grid is { HasExited: false } oldGrid)
+            {
+                Kill(oldGrid);
+            }
+
+            session.GridRevision++;
+            var gridFolder = Path.Combine(session.Folder, $"grid{session.GridRevision}");
+            Directory.CreateDirectory(gridFolder);
+            var inputs = session.Channels.Select(c => Path.Combine(session.Taps[c].Folder, "index.m3u8")).ToList();
+            session.Grid = StartFfmpeg(GridArguments(inputs, layout, Math.Clamp(audioFrom, 0, channels.Count - 1), gridFolder), $"grid {session.Id:N}");
+            _logger.LogInformation("Live Multiview {Id}: {Channels}, {Layout}", session.Id, string.Join(" + ", channels), layout);
+
+            for (var i = 0; i < 120; i++)
+            {
+                if (IsReady(gridFolder))
                 {
                     return session;
                 }

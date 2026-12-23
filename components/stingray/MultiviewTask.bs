@@ -28,7 +28,7 @@ sub runMultiview()
     req.AddHeader("Content-Type", "application/json")
     req.RetainBodyOnError(true)
     req.AsyncPostFromString("")
-    msg = wait(45000, req.GetMessagePort())
+    msg = wait(180000, req.GetMessagePort())
     if type(msg) <> "roUrlEvent"
         m.top.result = { error: "The server did not answer in time." }
         return

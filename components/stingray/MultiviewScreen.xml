@@ -10,6 +10,9 @@
       <Label id="bannerText" translation="[60, 0]" width="1800" height="130" vertAlign="center" font="font:SmallSystemFont" color="0xFFFFFFFF" wrap="true" />
     </Rectangle>
     <Timer id="bannerTimer" duration="7" repeat="false" />
+    <!-- Holds focus when no menu is open (keys then reach the screen); focusing the screen itself doesn't
+         take focus away from a button inside a hidden menu -->
+    <Group id="focusHolder" />
     <!-- Frame around the selected channel, drawn over the combined picture -->
     <Group id="tileFrame" visible="false">
       <Rectangle id="frameTop" height="6" />
@@ -26,7 +29,7 @@
       <Label id="controlsTitle" translation="[80, 18]" width="1760" font="font:SmallSystemFont" color="0xDDDDDDFF" />
       <!-- Compact, so all options (up to eight) fit on one line -->
       <ButtonGroup id="controlButtons" translation="[60, 70]" layoutDirection="horiz" itemSpacings="[8]"
-        minWidth="120" maxWidth="300" buttonHeight="64" iconUri="" focusedIconUri=""
+        minWidth="120" maxWidth="420" buttonHeight="64" iconUri="" focusedIconUri=""
         textFont="font:SmallSystemFont" focusedTextFont="font:SmallBoldSystemFont" />
     </Group>
   </children>

@@ -24,7 +24,7 @@ sub init()
     m.task = CreateObject("roSGNode", "MultiviewTask")
     m.task.observeField("result", "onStarted")
     m.top.observeField("startLayout", "onRestore")
-    m.top.setFocus(true)
+    focusScreen()
 end sub
 
 sub onRestore()
@@ -79,6 +79,9 @@ sub start()
     showBanner(tr("Starting Multiview") + ": " + names.Join(" + ") + "...", false)
     m.video.control = "stop"
     m.task.control = "STOP"
+    m.task.unobserveField("result")
+    m.task = CreateObject("roSGNode", "MultiviewTask")
+    m.task.observeField("result", "onStarted")
     m.task.stopId = m.sessionId
     m.task.channelIds = ids
     m.task.layout = m.layout
@@ -91,8 +94,10 @@ sub start()
     set_user_setting("stingray.lastMultiview", FormatJson({ channels: channels, layout: m.layout, audio: m.audio }))
 end sub
 
-sub onStarted()
+sub onStarted(msg)
+    if not msg.getRoSGNode().isSameNode(m.task) then return
     result = m.task.result
+    if not isValid(result) then return
     if isValidAndNotEmpty(result.LookupCI("error"))
         ' A channel's source can hiccup right after another player let go of it: try once more
         if m.retried <> true
@@ -163,7 +168,7 @@ sub hideGuide()
     m.guide.callFunc("dispose")
     m.top.removeChild(m.guide)
     m.guide = invalid
-    m.top.setFocus(true)
+    focusScreen()
 end sub
 
 sub onGuideChannel(msg)
@@ -216,10 +221,9 @@ sub showControls()
     labels.push(tr("Full screen"))
     m.controlActions.push("change")
     labels.push(tr("Change"))
-    if m.selected <> m.audio
-        m.controlActions.push("sound")
-        labels.push(tr("Sound"))
-    end if
+    ' Always offered, so the menu keeps the same shape; on the channel that has the sound it says so
+    m.controlActions.push("sound")
+    labels.push(iifText(m.selected = m.audio, tr("Sound (on)"), tr("Sound")))
     if m.mode = "live"
         m.controlActions.push("record")
         labels.push(iifText(isRecording(selected.id), tr("Stop recording"), tr("Record")))
@@ -248,14 +252,20 @@ sub showControls()
     m.top.findNode("controls").visible = true
     m.banner.visible = false
     showFrame(false)
+    group.focusButton = 0 ' each menu starts on its first option
     group.setFocus(true)
 end sub
 
 sub hideControls()
     m.top.findNode("controls").visible = false
     hideFrame()
-    m.top.setFocus(true)
+    focusScreen()
 end sub
+
+sub focusScreen()
+    m.top.findNode("focusHolder").setFocus(true)
+end sub
+
 
 sub onControlSelected()
     action = m.controlActions[m.top.findNode("controlButtons").buttonSelected]
@@ -266,14 +276,18 @@ sub onControlSelected()
     else if action = "change"
         showGuide(m.selected)
     else if action = "sound"
-        m.audio = m.selected
-        start()
+        if m.audio <> m.selected
+            m.audio = m.selected
+            m.updateMessage = tr("Switching the sound to") + " " + channels[m.selected].title + "..."
+            start()
+        end if
     else if action = "remove"
         removeSelected()
     else if action = "add"
         showGuide()
     else if action = "layout"
         m.layout = m.layout = "sbs" ? "pip" : "sbs"
+        m.updateMessage = tr("Changing the layout...")
         start()
     else if action = "record"
         toggleRecording(channels[m.selected])
@@ -371,8 +385,14 @@ end sub
 function moveSelection(key as string) as boolean
     count = m.top.channels.count()
     previous = m.selected
-    if m.layout = "sbs" or m.layout = "pip"
-        if inArray([KeyCode.LEFT, KeyCode.RIGHT, KeyCode.UP, KeyCode.DOWN], key) then m.selected = 1 - m.selected
+    if m.layout = "sbs"
+        ' Side by side: Left is the left channel, Right the right one
+        if key = KeyCode.LEFT then m.selected = 0
+        if key = KeyCode.RIGHT then m.selected = 1
+    else if m.layout = "pip"
+        ' Picture in picture: the small picture is bottom right
+        if key = KeyCode.RIGHT or key = KeyCode.DOWN then m.selected = 1
+        if key = KeyCode.LEFT or key = KeyCode.UP then m.selected = 0
     else
         column = m.selected mod 2
         row = Int(m.selected / 2)
@@ -407,6 +427,8 @@ function onKeyEvent(key as string, press as boolean) as boolean
             hideControls()
             return true
         end if
+        ' The menu is one row: Down would otherwise move along it like Right
+        if key = KeyCode.DOWN then return true
         return false
     end if
     if key = KeyCode.BACK
@@ -414,12 +436,8 @@ function onKeyEvent(key as string, press as boolean) as boolean
         return true
     end if
     if inArray([KeyCode.LEFT, KeyCode.RIGHT, KeyCode.UP, KeyCode.DOWN], key)
-        ' The first press only shows which channel is selected
-        if not m.top.findNode("tileFrame").visible
-            showFrame()
-        else
-            moveSelection(key)
-        end if
+        ' Every press moves the selection (and shows the frame), so a press is never "lost"
+        moveSelection(key)
         return true
     end if
     ' Settings > Stingray > Live TV > Multiview Controls: remote shortcuts act on the selected channel
@@ -482,6 +500,7 @@ sub showNoServer()
     m.top.findNode("controlsTitle").translation = [80, -60]
     m.top.findNode("controls").visible = true
     m.banner.visible = false
+    group.focusButton = 0 ' each menu starts on its first option
     group.setFocus(true)
 end sub
 
@@ -512,7 +531,12 @@ sub startLive()
         ids.push(channel.id)
         names.push(channel.title)
     end for
-    if not isValidAndNotEmpty(m.liveId) then showBanner(tr("Starting Multiview") + ": " + names.Join(" + ") + "...", false)
+    if not isValidAndNotEmpty(m.liveId)
+        showBanner(tr("Starting Multiview") + ": " + names.Join(" + ") + "...   " + tr("Some channels take up to two minutes."), false)
+    else
+        showBanner(m.updateMessage ?? tr("Updating Multiview..."), false)
+    end if
+    m.updateMessage = invalid
     m.liveTask = CreateObject("roSGNode", "MultiviewLiveTask")
     m.liveTask.action = "start"
     m.liveTask.sessionId = m.liveId ?? ""
@@ -524,8 +548,11 @@ sub startLive()
     set_user_setting("stingray.lastMultiview", FormatJson({ channels: channels, layout: m.layout, audio: m.audio }))
 end sub
 
-sub onLiveStarted()
+sub onLiveStarted(msg)
+    ' Only the latest request counts: an older answer arriving late must not undo a newer change
+    if not msg.getRoSGNode().isSameNode(m.liveTask) then return
     result = m.liveTask.result
+    if not isValid(result) then return
     if isValidAndNotEmpty(result.LookupCI("error"))
         if m.retried <> true
             m.retried = true
@@ -571,7 +598,8 @@ sub playUrl(url as string)
     m.anchorTask.control = "RUN"
 end sub
 
-sub onAnchored()
+sub onAnchored(msg)
+    if not msg.getRoSGNode().isSameNode(m.anchorTask) then return
     content = CreateObject("roSGNode", "ContentNode")
     content.url = m.anchorTask.startUrl
     content.streamFormat = "hls"
@@ -654,13 +682,14 @@ sub showFullMenu()
     m.top.findNode("controlsTitle").text = channel.title
     m.top.findNode("controls").visible = true
     m.banner.visible = false
+    group.focusButton = 0 ' each menu starts on its first option
     group.setFocus(true)
 end sub
 
 sub onFullMenuChoice()
     action = m.controlActions[m.top.findNode("controlButtons").buttonSelected]
     m.top.findNode("controls").visible = false
-    m.top.setFocus(true)
+    focusScreen()
     if action = "grid"
         backToGrid()
     else if action = "record"

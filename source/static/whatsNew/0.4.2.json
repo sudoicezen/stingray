@@ -1,0 +1,18 @@
+[
+  {
+    "description": "Multiview: the menu works every time (focus no longer stays on the hidden menu after Back)",
+    "author": ""
+  },
+  {
+    "description": "Multiview: sound and layout changes take seconds; channels are no longer tuned again",
+    "author": ""
+  },
+  {
+    "description": "Multiview: arrows pick the channel on that side; the menu always starts on its first option and always shows Sound",
+    "author": ""
+  },
+  {
+    "description": "Multiview: waits up to about 2.5 minutes for slow channels, and says what it's doing",
+    "author": ""
+  }
+]

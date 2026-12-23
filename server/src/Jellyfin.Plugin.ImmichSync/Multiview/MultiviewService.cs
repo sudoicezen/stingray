@@ -110,7 +110,7 @@ public sealed class MultiviewService : IDisposable
 
         // Wait for the first segments, so the TV does not ask for a playlist that is not there yet
         var playlist = Path.Combine(folder, "main.m3u8");
-        for (var i = 0; i < 60 && !process.HasExited; i++)
+        for (var i = 0; i < 300 && !process.HasExited; i++)
         {
             if (File.Exists(playlist) && Directory.GetFiles(folder, "*.ts").Length >= 2)
             {
@@ -158,6 +158,11 @@ public sealed class MultiviewService : IDisposable
             if (url.StartsWith("http", StringComparison.OrdinalIgnoreCase))
             {
                 arguments.AddRange(["-reconnect", "1", "-reconnect_streamed", "1", "-reconnect_delay_max", "5"]);
+            }
+            else if (url.EndsWith(".m3u8", StringComparison.Ordinal))
+            {
+                // A live Multiview's own copy of a channel: start near its newest segments
+                arguments.AddRange(["-live_start_index", "-3"]);
             }
 
             arguments.AddRange(["-fflags", "+genpts", "-i", url]);
