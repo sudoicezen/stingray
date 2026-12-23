@@ -1,0 +1,69 @@
+import "pkg:/source/api/baserequest.bs"
+import "pkg:/source/utils/config.bs"
+import "pkg:/source/utils/misc.bs"
+
+sub init()
+    m.top.functionName = "doRequest"
+end sub
+
+sub doRequest()
+    action = m.top.action
+    m.top.error = ""
+    if action = "me"
+        reply = send("GET", "/Stingray/Seerr/Me", {})
+        m.top.result = reply.body
+    else if action = "discover"
+        reply = send("GET", "/Stingray/Seerr/Discover/" + m.top.list, { page: 1 })
+        m.top.items = asArray(reply.body)
+    else if action = "search"
+        reply = send("GET", "/Stingray/Seerr/Search", { query: m.top.query })
+        m.top.items = asArray(reply.body)
+    else if action = "title"
+        reply = send("GET", `/Stingray/Seerr/Title/${m.top.mediaType}/${m.top.tmdbId.toStr()}`, {})
+        m.top.result = reply.body
+    else if action = "request"
+        params = { type: m.top.mediaType, tmdbId: m.top.tmdbId }
+        if isValidAndNotEmpty(m.top.seasons) then params.seasons = m.top.seasons
+        reply = send("POST", "/Stingray/Seerr/Request", params)
+        m.top.result = reply.body
+    else if action = "requests"
+        reply = send("GET", "/Stingray/Seerr/Requests", { filter: m.top.filter, take: 30 })
+        m.top.items = asArray(reply.body)
+    else if action = "decide"
+        reply = send("POST", `/Stingray/Seerr/Requests/${m.top.requestId.toStr()}/${m.top.decision}`, {})
+    else
+        reply = { code: 0, body: {} }
+    end if
+    if reply.code < 200 or reply.code >= 300
+        message = invalid
+        if type(reply.body) = "roAssociativeArray" then message = reply.body.LookupCI("Message")
+        if not isValidAndNotEmpty(message)
+            message = reply.code = 0 ? tr("The server didn't answer.") : tr("Seerr couldn't do that.") + ` (${reply.code.toStr()})`
+        end if
+        m.top.error = message
+    end if
+    m.top.done = true
+end sub
+
+function asArray(body as dynamic) as object
+    if type(body) = "roArray" then return body
+    return []
+end function
+
+' Seerr can take a while (it asks TMDB), so allow 30 seconds
+function send(method as string, path as string, params as object) as object
+    req = APIRequest(path, params)
+    if not isValid(req) then return { code: 0, body: {} }
+    port = CreateObject("roMessagePort")
+    req.SetMessagePort(port)
+    req.RetainBodyOnError(true)
+    if method = "POST"
+        req.AddHeader("Content-Type", "application/json")
+        req.AsyncPostFromString("")
+    else
+        req.AsyncGetToString()
+    end if
+    msg = wait(30000, port)
+    if type(msg) <> "roUrlEvent" then return { code: 0, body: {} }
+    return { code: msg.GetResponseCode(), body: ParseJson(msg.GetString()) ?? {} }
+end function

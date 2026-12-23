@@ -6,7 +6,7 @@
   <div data-role="content"><div class="content-primary">
     <h1>Stingray Server</h1>
     <p>The server side of the Stingray Roku app. Stingray works without it; with it, Stingray shows these Immich albums to everyone and gets the full Multiview.</p>
-    <form id="ImmichSyncForm">
+    <form id="ImmichSyncForm" novalidate>
       <h2>Immich albums</h2>
       <div class="inputContainer">
         <label class="inputLabel" for="ImmichLinks" style="display:block">Immich album links, one per line</label>
@@ -18,12 +18,12 @@
         <label><input id="ImmichSyncVideos" type="checkbox" is="emby-checkbox" /><span>Include videos (streamed, not copied)</span></label>
       </div>
       <div class="inputContainer">
-        <input id="ImmichUrl" type="url" is="emby-input" label="Internal Immich address (optional)" />
-        <div class="fieldDescription">Leave empty to use the address in each link. If that does not work from Jellyfin and both run in Docker on one network, use the container name, for example http://immich-server:2283</div>
+        <input id="ImmichUrl" type="text" is="emby-input" label="Internal Immich address (optional)" />
+        <div class="fieldDescription">Leave empty to use the address in each link. If that does not work from Jellyfin and both run in Docker on one network, the container name is enough, for example <code>immich-server</code> (which means http://immich-server:2283).</div>
       </div>
       <div class="inputContainer">
-        <input id="ImmichJellyfinUrl" type="url" is="emby-input" label="Jellyfin address for video links (optional)" />
-        <div class="fieldDescription">Leave empty unless videos fail to play.</div>
+        <input id="ImmichJellyfinUrl" type="text" is="emby-input" label="Jellyfin address for video links (optional)" />
+        <div class="fieldDescription">Leave empty unless videos fail to play. A bare name such as <code>jellyfin</code> means http://jellyfin:8096.</div>
       </div>
       <h2>Multiview</h2>
       <div class="inputContainer">
@@ -75,6 +75,18 @@
       </div>
       <div><button is="emby-button" type="button" id="DispatcharrTest" class="raised"><span>Test the Dispatcharr link</span></button></div>
       <div id="DispatcharrResult" class="fieldDescription" style="margin:0.5em 0 1.5em;font-size:1.1em;"></div>
+      <h2>Seerr (optional)</h2>
+      <p>Link <a href="https://github.com/seerr-team/seerr" target="_blank" rel="noopener">Seerr</a> (Overseerr / Jellyseerr) and Stingray gets a <b>Requests</b> menu entry: trending, popular and upcoming films and shows, a search of everything on TMDB, your requests and their progress, and for those Seerr lets manage requests, approving and declining. Nobody signs in on the TV: Stingray Server acts as the person using it, found by their Jellyfin account, so Seerr's own permissions and request limits apply. People must be imported into Seerr from Jellyfin first (Seerr: Users &gt; Import Jellyfin Users).</p>
+      <div class="inputContainer">
+        <input id="SeerrUrl" type="text" is="emby-input" label="Seerr address" />
+        <div class="fieldDescription">As Jellyfin reaches it. If both run in Docker on the same network, the container's name is enough (for example <code>jellyseerr</code>, which means http://jellyseerr:5055); otherwise for example http://192.168.1.10:5055.</div>
+      </div>
+      <div class="inputContainer">
+        <input id="SeerrApiKey" type="password" is="emby-input" label="Seerr API key" autocomplete="off" />
+        <div class="fieldDescription">In Seerr: Settings &gt; General &gt; API Key.</div>
+      </div>
+      <div><button is="emby-button" type="button" id="SeerrTest" class="raised"><span>Test the Seerr link</span></button></div>
+      <div id="SeerrResult" class="fieldDescription" style="margin:0.5em 0 1.5em;font-size:1.1em;"></div>
       <button is="emby-button" type="submit" class="raised button-submit block"><span>Save and sync</span></button>
     </form>
     <h2>Photo library (optional)</h2>
@@ -133,20 +145,31 @@
           field('TakeoverConfirm').checked = config.TakeoverConfirm !== false;
           field('DispatcharrUrl').value = config.DispatcharrUrl || '';
           field('DispatcharrApiKey').value = config.DispatcharrApiKey || '';
+          field('SeerrUrl').value = config.SeerrUrl || '';
+          field('SeerrApiKey').value = config.SeerrApiKey || '';
           Dashboard.hideLoadingMsg();
           return checkLinks(config);
         });
       });
 
-      field('DispatcharrTest').addEventListener('click', function () {
-        var box = field('DispatcharrResult');
-        box.textContent = 'Checking... (save first if you changed the address or key)';
-        ApiClient.getJSON(ApiClient.getUrl('Stingray/Dispatcharr/Status')).then(function (status) {
+      // A Test button saves the address and key that are typed in (only those), then checks the link.
+      function testLink(name, statusPath) {
+        var box = field(name + 'Result');
+        box.textContent = 'Saving the address and key, then checking...';
+        ApiClient.getPluginConfiguration(id).then(function (config) {
+          config[name + 'Url'] = field(name + 'Url').value.trim();
+          config[name + 'ApiKey'] = field(name + 'ApiKey').value.trim();
+          return ApiClient.updatePluginConfiguration(id, config);
+        }).then(function () {
+          return ApiClient.getJSON(ApiClient.getUrl(statusPath));
+        }).then(function (status) {
           box.textContent = (status.Connected ? '\u2713 ' : '\u2717 ') + status.Message;
         }, function (err) {
           box.textContent = '\u2717 The check failed (' + ((err && err.status) || 'no answer') + '). Jellyfin\'s log may say more.';
         });
-      });
+      }
+      field('DispatcharrTest').addEventListener('click', function () { testLink('Dispatcharr', 'Stingray/Dispatcharr/Status'); });
+      field('SeerrTest').addEventListener('click', function () { testLink('Seerr', 'Stingray/Seerr/Status'); });
       field('ImmichSyncForm').addEventListener('submit', function (e) {
         e.preventDefault();
         Dashboard.showLoadingMsg();
@@ -168,6 +191,8 @@
           config.TakeoverConfirm = field('TakeoverConfirm').checked;
           config.DispatcharrUrl = field('DispatcharrUrl').value.trim();
           config.DispatcharrApiKey = field('DispatcharrApiKey').value.trim();
+          config.SeerrUrl = field('SeerrUrl').value.trim();
+          config.SeerrApiKey = field('SeerrApiKey').value.trim();
           return ApiClient.updatePluginConfiguration(id, config).then(function (result) {
             Dashboard.processPluginConfigurationUpdateResult(result);
             return Promise.all([checkLinks(config), startSync()]);

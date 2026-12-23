@@ -106,7 +106,11 @@ sub buildMenu()
         entries.push({ key: "lib:" + (library.LookupCI("id") ?? title), title: title, fields: { stingrayLibrary: library } })
     end for
     for each extra in stingrayMenuExtras()
-        if extra.key <> "multiview" or isValidAndNotEmpty(chainLookupReturn(m.global.session, "user.settings.`stingray.lastMultiview`", ""))
+        ' Multiview once used; Requests when Stingray Server has Seerr linked
+        show = true
+        if extra.key = "multiview" then show = isValidAndNotEmpty(chainLookupReturn(m.global.session, "user.settings.`stingray.lastMultiview`", ""))
+        if extra.key = "requests" then show = inArray(m.global.stingrayFeatures ?? [], "seerr")
+        if show
             entries.push({ key: extra.key, title: extra.title, fields: { stingrayAction: extra.key } })
         end if
     end for
@@ -360,7 +364,7 @@ sub onMenuSelected()
     end if
 
     if entry.hasField("stingrayAction")
-        screens = { immich: "ImmichScreen", picker: "PickerScreen", together: "SyncPlayScreen" }
+        screens = { immich: "ImmichScreen", picker: "PickerScreen", together: "SyncPlayScreen", requests: "SeerrScreen" }
         if screens.DoesExist(entry.stingrayAction)
             m.global.sceneManager.callFunc("pushScene", CreateObject("roSGNode", screens[entry.stingrayAction]))
             return
@@ -435,12 +439,27 @@ sub loadLibraries()
 end sub
 
 ' JFScreen hook called when the screen is displayed by the screen manager
+' Stingray: find out what Stingray Server offers (Requests needs "seerr"), then rebuild the menu
+sub checkServerFeatures()
+    m.featuresTask = CreateObject("roSGNode", "ServerFeaturesTask")
+    m.featuresTask.observeField("features", "onServerFeatures")
+    m.featuresTask.control = "RUN"
+end sub
+
+sub onServerFeatures()
+    features = m.featuresTask.features ?? []
+    changed = features.join(",") <> (m.global.stingrayFeatures ?? []).join(",")
+    m.global.stingrayFeatures = features
+    if changed then buildMenu()
+end sub
+
 sub onTunedInTimer()
     m.homeRows.callFunc("createTunedInRow")
 end sub
 
 sub OnScreenShown()
     m.tunedInTimer.control = "start"
+    checkServerFeatures()
     applyHomeTheme()
     applyLayout()
     applyLookOptions()

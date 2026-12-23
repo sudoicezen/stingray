@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Stingray: calls Stingray Server's Seerr endpoints (the server acts as this TV's user in Seerr) -->
+<component name="SeerrTask" extends="Task">
+  <interface>
+    <!-- me, discover, search, title, request, requests, decide -->
+    <field id="action" type="string" />
+    <field id="list" type="string" />
+    <field id="query" type="string" />
+    <field id="mediaType" type="string" />
+    <field id="tmdbId" type="integer" />
+    <field id="seasons" type="string" />
+    <field id="filter" type="string" value="mine" />
+    <field id="requestId" type="integer" />
+    <field id="decision" type="string" />
+    <field id="tag" type="string" />
+    <field id="result" type="assocarray" />
+    <field id="items" type="array" />
+    <field id="error" type="string" />
+    <field id="done" type="boolean" alwaysNotify="true" />
+  </interface>
+</component>

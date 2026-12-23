@@ -1,0 +1,59 @@
+' Stingray: shared helpers for the Seerr screens and the Seerr results in Search
+
+' Tile fields for a film or show from Seerr's discover lists or search
+function seerrTitleTile(item as object) as object
+    kind = item.LookupCI("Type") = "tv" ? tr("Show") : tr("Movie")
+    year = item.LookupCI("Year") ?? ""
+    status = item.LookupCI("Status") ?? ""
+    info = kind
+    if year <> "" then info = year + " · " + kind
+    detail = info
+    rating = item.LookupCI("Rating") ?? 0
+    if rating > 0 then detail = detail + " · ★ " + Str(rating).Trim()
+    if status <> "" then detail = detail + " · " + status
+    return {
+        seerr: item,
+        seerrType: item.LookupCI("Type") ?? "movie",
+        seerrId: item.LookupCI("TmdbId") ?? 0,
+        seerrRequestId: 0,
+        seerrBadge: status,
+        seerrInfo: info,
+        seerrDetail: detail
+    }
+end function
+
+' Tile fields for a request (My Requests, Waiting for Approval)
+function seerrRequestTile(request as object) as object
+    status = request.LookupCI("Status") ?? ""
+    availability = request.LookupCI("Availability") ?? ""
+    ' Once approved, what matters is whether it has arrived
+    badge = status
+    if inArray(["Approved", "Completed"], status) and availability <> "" then badge = availability
+    kind = request.LookupCI("Type") = "tv" ? tr("Show") : tr("Movie")
+    info = request.LookupCI("Who") ?? ""
+    seasons = request.LookupCI("Seasons") ?? ""
+    detail = kind
+    if seasons <> "" then detail = detail + " · " + tr("Seasons") + " " + seasons
+    detail = detail + " · " + tr("Requested by") + " " + info + " · " + status
+    if availability <> "" and availability <> "Requested" then detail = detail + " · " + availability
+    if seasons <> "" then info = info + " · S" + seasons
+    return {
+        seerr: request,
+        seerrType: request.LookupCI("Type") ?? "movie",
+        seerrId: request.LookupCI("TmdbId") ?? 0,
+        seerrRequestId: status = "Pending approval" ? (request.LookupCI("Id") ?? 0) : 0,
+        seerrBadge: badge,
+        seerrInfo: info,
+        seerrDetail: detail
+    }
+end function
+
+' Opens a title's Seerr page (request, choose seasons, approve) from a tile
+sub openSeerrTitle(tile as object, seerrUser as dynamic)
+    screen = CreateObject("roSGNode", "SeerrTitleScreen")
+    screen.mediaType = tile.seerrType
+    screen.tmdbId = tile.seerrId
+    screen.requestId = tile.seerrRequestId
+    screen.canManage = isValid(seerrUser) and seerrUser.LookupCI("CanManage") = true
+    m.global.sceneManager.callFunc("pushScene", screen)
+end sub

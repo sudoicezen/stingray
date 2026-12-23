@@ -118,6 +118,23 @@ Two things must be true, as for Jellyfin's own recordings:
 If either isn't true, Stingray shows the reason when you choose Record, and nothing is recorded. The folder
 also needs to be in a Jellyfin library for recordings to show up.
 
+### Seerr (requests)
+
+Stingray Server can link [Seerr](https://github.com/seerr-team/seerr) (also Overseerr and Jellyseerr), which
+gives Stingray its **Requests** entry.
+
+1. In Seerr: **Settings > General**, copy the **API Key**. Make sure everyone is imported from Jellyfin
+   (**Users > Import Jellyfin Users**); Stingray finds each person in Seerr by their Jellyfin account.
+2. In Jellyfin: **Dashboard > Plugins > Stingray Server**, section **Seerr**:
+   - **Seerr address**, as Jellyfin reaches it. If both run in Docker on the same network, the container's
+     name is enough (`jellyseerr` means http://jellyseerr:5055); otherwise for example `http://192.168.1.10:5055`;
+   - **Seerr API key**.
+3. Press **Test the Seerr link** (it saves the address and key first). It should say "Seerr X at ...: linked,
+   N users with Jellyfin accounts."
+
+The key stays on the server; TVs never see it. Seerr's permissions and request limits apply to each person as
+usual.
+
 ## Watch Together
 
 Watch Together (Jellyfin SyncPlay) needs Stingray signed in to the server's plain **http** address, such as

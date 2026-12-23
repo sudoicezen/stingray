@@ -1,4 +1,5 @@
 import "pkg:/components/manager/ViewCreator.bs"
+import "pkg:/source/utils/seerr.bs"
 import "pkg:/source/enums/CollectionType.bs"
 import "pkg:/source/enums/FavoriteStatus.bs"
 import "pkg:/source/enums/ItemType.bs"
@@ -1451,6 +1452,12 @@ end sub
 sub onItemSelectedEvent(msg)
     startLoadingSpinner()
     node = getMsgPicker(msg)
+    if isStringEqual(node.type, "SeerrTitle")
+        ' Stingray: a title from Seerr, not in the library yet
+        stopLoadingSpinner()
+        openSeerrTitle(node, invalid)
+        return
+    end if
     if isStringEqual(node.type, ItemType.SERIES)
         CreateSeriesDetailsGroup(node.id)
     else if isStringEqual(node.type, ItemType.MOVIE)

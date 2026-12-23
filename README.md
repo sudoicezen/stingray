@@ -21,6 +21,7 @@ A free, open-source Roku app for [Jellyfin](https://jellyfin.org) that looks and
   only play one video at a time, so the server combines the channels, which needs the Stingray Server plugin.
   With it, pick a channel to watch full screen and come back without re-tuning, pause and rewind, and record.
 - **Watch Together**: Jellyfin SyncPlay, in sync with the web app, phones and other TVs.
+- **Requests** (with Stingray Server and Seerr): browse trending and upcoming titles, request films or chosen seasons, follow your requests, and approve or decline them if Seerr lets you.
 - **Cable-box Live TV extras**: last channel, sleep timer, record from the banner, favourites-only stepping.
 - **What should I watch?** random picks, a **screensaver** (artwork or Immich photos), **theme music**,
   **community themes**, a **menu editor**, and **profiles with PINs**.

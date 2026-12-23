@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Stingray: Requests (Seerr). Rows of films and shows; the highlighted one's details at the top. -->
+<component name="SeerrScreen" extends="JFScreen">
+  <children>
+    <Rectangle id="background" width="1920" height="1080" color="0x000000FF" />
+    <Poster id="backdrop" width="1920" height="1080" loadDisplayMode="scaleToZoom" opacity="0.3" />
+    <Rectangle id="shade" width="1920" height="1080" color="0x000000FF" opacity="0.35" />
+    <Label id="heading" text="Requests" font="font:MediumBoldSystemFont" translation="[100, 50]" />
+    <Label id="who" translation="[100, 100]" width="1200" font="font:SmallestSystemFont" />
+    <Label id="title" translation="[100, 150]" width="1500" font="font:LargeBoldSystemFont" />
+    <Label id="info" translation="[100, 230]" width="1500" font="font:SmallSystemFont" />
+    <Label id="overview" translation="[100, 280]" width="1300" font="font:SmallSystemFont" wrap="true" maxLines="3" lineSpacing="6" />
+    <RowList
+      id="rows"
+      translation="[100, 420]"
+      itemComponentName="SeerrTile"
+      itemSize="[1820, 510]"
+      rowItemSize="[[230, 420]]"
+      rowItemSpacing="[[24, 0]]"
+      itemSpacing="[0, 40]"
+      numRows="2"
+      showRowLabel="[true]"
+      showRowCounter="[true]"
+      rowLabelOffset="[[0, 16]]"
+      vertFocusAnimationStyle="fixedFocus"
+      rowFocusAnimationStyle="floatingFocus" />
+    <Label id="message" translation="[100, 560]" width="1600" font="font:MediumSystemFont" wrap="true" />
+  </children>
+</component>

@@ -50,4 +50,10 @@ public class PluginConfiguration : BasePluginConfiguration
 
     /// <summary>Gets or sets a Dispatcharr administrator's API key.</summary>
     public string DispatcharrApiKey { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets Seerr's address (optional), e.g. http://host:5055 or a container name.</summary>
+    public string SeerrUrl { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets Seerr's API key (Seerr: Settings > General).</summary>
+    public string SeerrApiKey { get; set; } = string.Empty;
 }

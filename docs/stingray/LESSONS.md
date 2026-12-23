@@ -154,3 +154,20 @@ bug that stops it from sending that request. **Now:** search the client's open i
 - **On Home, a hidden HomeRows holds the focus at start** and passes keys on to the menu, so the menu's
   `listHasFocus` is false until something focuses it. Don't style menu items from `listHasFocus`; Home marks
   them itself (`stingrayDim`) when the rows really take the focus.
+- **`box` is reserved in BrightScript too** (like `run`, `dim`): a variable named `box` breaks the whole file.
+- **A controller method named `Request` hides `ControllerBase.Request`** (CS0108, and warnings are errors).
+  Call it something else (`MakeRequest`).
+- **Seerr can act for a user with one API key:** send `X-Api-Key` plus `X-API-User: <Seerr user id>`; without
+  the second header everything happens as user 1 (the owner). Map Jellyfin to Seerr users through `/user`
+  (`jellyfinUserId`). This keeps Seerr's own permissions and limits per person.
+- **Roku fonts have no ☑/☐ symbols:** they draw as empty boxes. Use plain text such as `[x]` and `[ ]`.
+- **`<input type="url">` in a Jellyfin settings page blocks Save** when it holds a bare container name such as
+  `jellyseerr`, and the browser may say nothing obvious. Use `type="text"`, `novalidate` on the form, and
+  complete the address on the server.
+- **A Test button that checks saved settings confuses people:** they type, press Test, and it checks the old
+  values. Make Test save what's typed (only those fields) first.
+- **JellyBridge puts stand-ins for Seerr's titles into the library**, so library search and Seerr search find
+  the same film. Drop Seerr results whose name and year the library already has.
+- **When steering a Roku over ECP, look before each step:** menu entries that appear after a server check
+  (Requests) shift positions, and a key pressed before start-up finishes can land on the wrong screen or leave
+  the app.

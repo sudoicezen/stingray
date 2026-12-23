@@ -1,0 +1,171 @@
+import "pkg:/source/enums/KeyCode.bs"
+import "pkg:/source/utils/misc.bs"
+import "pkg:/source/utils/stingrayTheme.bs"
+import "pkg:/source/utils/seerr.bs"
+
+' Rows in order. Those that come back empty are left out.
+sub init()
+    m.top.optionsAvailable = false
+    m.top.overhangVisible = false
+    t = stingrayTheme()
+    m.top.findNode("background").color = stingrayColor(t.background)
+    m.top.findNode("heading").color = stingrayColor(t.accent)
+    m.top.findNode("who").color = stingrayColor(t.subText)
+    m.top.findNode("title").color = stingrayColor(t.text)
+    m.top.findNode("info").color = stingrayColor(t.accent)
+    m.top.findNode("overview").color = stingrayColor(t.text)
+    m.top.findNode("message").color = stingrayColor(t.subText)
+    m.rows = m.top.findNode("rows")
+    m.rows.focusBitmapBlendColor = stingrayColor(t.accent)
+    m.rows.rowLabelColor = stingrayColor(t.text)
+    m.rows.observeField("rowItemFocused", "onItemFocused")
+    m.rows.observeField("rowItemSelected", "onItemSelected")
+    m.me = invalid
+    m.loaded = {}
+    m.tasks = []
+    showMessage(tr("Asking Seerr") + "...")
+    m.meTask = CreateObject("roSGNode", "SeerrTask")
+    m.meTask.action = "me"
+    m.meTask.observeField("done", "onMe")
+    m.meTask.control = "RUN"
+end sub
+
+function rowPlan() as object
+    plan = []
+    if isValid(m.me) and m.me.LookupCI("CanManage") = true
+        plan.push({ key: "pending", title: tr("Waiting for Approval"), action: "requests", filter: "pending" })
+    end if
+    plan.push({ key: "mine", title: tr("My Requests"), action: "requests", filter: "mine" })
+    plan.push({ key: "trending", title: tr("Trending"), action: "discover", list: "trending" })
+    plan.push({ key: "movies", title: tr("Popular Movies"), action: "discover", list: "movies" })
+    plan.push({ key: "tv", title: tr("Popular Shows"), action: "discover", list: "tv" })
+    plan.push({ key: "upcoming-movies", title: tr("Coming Soon: Movies"), action: "discover", list: "upcoming-movies" })
+    plan.push({ key: "upcoming-tv", title: tr("Coming Soon: Shows"), action: "discover", list: "upcoming-tv" })
+    return plan
+end function
+
+sub onMe()
+    m.me = m.meTask.result
+    if isValidAndNotEmpty(m.meTask.error) or not isValid(m.me) or m.me.LookupCI("Linked") <> true
+        message = m.meTask.error
+        if isValid(m.me) and isValidAndNotEmpty(m.me.LookupCI("Message")) then message = m.me.LookupCI("Message")
+        showMessage(message ?? tr("Seerr isn't available."))
+        return
+    end if
+    m.top.findNode("who").text = tr("Requesting as") + " " + (m.me.LookupCI("Name") ?? "") + " · " + tr("Search finds titles to request too")
+    loadRows()
+end sub
+
+sub loadRows()
+    for each row in rowPlan()
+        task = CreateObject("roSGNode", "SeerrTask")
+        task.action = row.action
+        task.tag = row.key
+        if isValid(row.filter) then task.filter = row.filter
+        if isValid(row.list) then task.list = row.list
+        task.observeField("done", "onRowLoaded")
+        task.control = "RUN"
+        m.tasks.push(task)
+    end for
+end sub
+
+sub onRowLoaded(event as object)
+    task = event.getRoSGNode()
+    m.loaded[task.tag] = task.items ?? []
+    if task.tag = "trending" and isValidAndNotEmpty(task.error) then showMessage(task.error)
+    buildRows()
+end sub
+
+' Rebuilds the rows from what has loaded, keeping the highlight on the same row
+sub buildRows()
+    content = CreateObject("roSGNode", "ContentNode")
+    for each row in rowPlan()
+        items = m.loaded[row.key]
+        if isValidAndNotEmpty(items)
+            node = content.createChild("ContentNode")
+            node.title = row.title
+            for each item in items
+                tile = node.createChild("ContentNode")
+                if row.action = "requests"
+                    tile.addFields(seerrRequestTile(item))
+                else
+                    tile.addFields(seerrTitleTile(item))
+                end if
+            end for
+        end if
+    end for
+    if content.getChildCount() = 0 then return
+    m.top.findNode("message").visible = false
+    hadFocus = m.rows.isInFocusChain()
+    focused = m.rows.rowItemFocused
+    ' Stay on the same row (found by name, as rows can appear) and the same poster
+    rowName = ""
+    if isValidAndNotEmpty(focused) and isValid(m.rows.content) and focused[0] < m.rows.content.getChildCount()
+        rowName = m.rows.content.getChild(focused[0]).title
+    end if
+    m.rows.content = content
+    if rowName <> ""
+        for i = 0 to content.getChildCount() - 1
+            if content.getChild(i).title = rowName
+                column = focused[1]
+                last = content.getChild(i).getChildCount() - 1
+                if column > last then column = last
+                if column < 0 then column = 0
+                m.rows.jumpToRowItem = [i, column]
+                exit for
+            end if
+        end for
+    end if
+    if hadFocus or not m.rows.hasFocus() then m.rows.setFocus(true)
+end sub
+
+sub showMessage(text as string)
+    message = m.top.findNode("message")
+    message.text = text
+    message.visible = true
+end sub
+
+sub onItemFocused()
+    tile = focusedTile()
+    if not isValid(tile) then return
+    data = tile.seerr
+    m.top.findNode("title").text = data.LookupCI("Title") ?? ""
+    m.top.findNode("info").text = tile.seerrDetail
+    m.top.findNode("overview").text = data.LookupCI("Overview") ?? ""
+    m.top.findNode("backdrop").uri = data.LookupCI("Backdrop") ?? ""
+end sub
+
+function focusedTile() as dynamic
+    focused = m.rows.rowItemFocused
+    if not isValidAndNotEmpty(focused) or not isValid(m.rows.content) then return invalid
+    row = m.rows.content.getChild(focused[0])
+    if not isValid(row) then return invalid
+    return row.getChild(focused[1])
+end function
+
+sub onItemSelected()
+    tile = focusedTile()
+    if not isValid(tile) then return
+    openSeerrTitle(tile, m.me)
+end sub
+
+' Back from a title: requests may have changed
+sub OnScreenShown()
+    if isValid(m.rows.content) then m.rows.setFocus(true)
+    if not isValid(m.me) or m.me.LookupCI("Linked") <> true then return
+    for each row in rowPlan()
+        if row.action = "requests"
+            task = CreateObject("roSGNode", "SeerrTask")
+            task.action = "requests"
+            task.filter = row.filter
+            task.tag = row.key
+            task.observeField("done", "onRowLoaded")
+            task.control = "RUN"
+            m.tasks.push(task)
+        end if
+    end for
+end sub
+
+function onKeyEvent(key as string, press as boolean) as boolean
+    return false
+end function

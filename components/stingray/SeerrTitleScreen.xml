@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Stingray: one film or show from Seerr: details, Request (choosing seasons for shows), Approve / Decline -->
+<component name="SeerrTitleScreen" extends="JFScreen">
+  <children>
+    <Rectangle id="background" width="1920" height="1080" color="0x000000FF" />
+    <Poster id="backdrop" width="1920" height="1080" loadDisplayMode="scaleToZoom" opacity="0.35" />
+    <Rectangle id="shade" width="1920" height="1080" color="0x000000FF" opacity="0.4" />
+    <Poster id="poster" translation="[100, 120]" width="400" height="600" loadDisplayMode="scaleToFit" />
+    <Label id="title" translation="[560, 120]" width="1260" font="font:LargeBoldSystemFont" wrap="true" maxLines="2" />
+    <Label id="info" translation="[560, 260]" width="1260" font="font:SmallSystemFont" />
+    <Label id="status" translation="[560, 310]" width="1260" font="font:SmallBoldSystemFont" />
+    <Label id="overview" translation="[560, 370]" width="1260" font="font:SmallSystemFont" wrap="true" maxLines="6" lineSpacing="6" />
+    <LabelList
+      id="actions"
+      translation="[560, 660]"
+      itemSize="[700, 60]"
+      itemSpacing="[0, 6]"
+      numRows="6"
+      font="font:SmallSystemFont"
+      focusedFont="font:SmallBoldSystemFont"
+      vertFocusAnimationStyle="floatingFocus"
+      focusBitmapUri="pkg:/images/white.9.png" />
+    <Label id="note" translation="[1300, 660]" width="520" font="font:SmallSystemFont" wrap="true" />
+  </children>
+  <interface>
+    <field id="mediaType" type="string" />
+    <field id="tmdbId" type="integer" />
+    <field id="requestId" type="integer" />
+    <field id="canManage" type="boolean" />
+  </interface>
+</component>

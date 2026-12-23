@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.6.0 / Stingray Server 0.7.1
+
+- **Requests** (with Stingray Server and [Seerr](https://github.com/seerr-team/seerr)): a new menu entry with
+  Waiting for Approval (for those Seerr lets manage requests), My Requests with each one's state (pending,
+  approved, processing, available, declined), Trending, Popular Movies, Popular Shows and Coming Soon. A title
+  page offers Request for a film, and Request All Seasons or Choose Seasons for a show (seasons already here or
+  already asked for can't be ticked), Approve and Decline for a pending request, and Open in Library once it
+  has arrived.
+- **Search** also lists titles you don't have yet, in a row "Not in your library: request with Seerr". A title
+  the library already has (by name and year) is not offered again, so stand-ins from plugins such as JellyBridge
+  don't appear twice.
+- Nobody signs in to Seerr on the TV: Stingray Server holds Seerr's API key and acts as the person using the
+  TV, found by their Jellyfin account, so Seerr's own permissions and request limits apply. People must be
+  imported into Seerr from Jellyfin first.
+- Stingray Server: a Seerr section (address and API key) with a Test button. Every address box now takes a
+  plain Docker container name: `jellyseerr` means http://jellyseerr:5055, `immich-server` means
+  http://immich-server:2283. The Test buttons save the address and key that are typed in before checking.
+- The Requests entry appears only when Stingray Server reports Seerr is linked (`features` in `GET /Stingray/Info`).
+
 ## 0.5.4 / Stingray Server 0.6.4
 
 - **Home starts with what matters:** Tuned In, Continue Watching, On Now and Next Up come first, then the rest

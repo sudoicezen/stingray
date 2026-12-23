@@ -19,11 +19,26 @@ public partial class StingrayController(LiveMultiviewService live, StreamTakeove
     public ActionResult GetInfo() => Ok(new
     {
         Version = typeof(Plugin).Assembly.GetName().Version?.ToString(),
-        Features = Plugin.Instance?.Configuration.LiveSharedChannels == false
-            ? new[] { "immich", "multiview", "multiview-live", "multiview-record" }
-            : new[] { "immich", "multiview", "multiview-live", "multiview-record", "live-shared", "live-open" },
+        Features = Features(),
         KeepOpenMinutes = ChannelPool.DefaultKeepOpen.TotalMinutes
     });
+
+    private static string[] Features()
+    {
+        var features = new List<string> { "immich", "multiview", "multiview-live", "multiview-record" };
+        var config = Plugin.Instance?.Configuration;
+        if (config?.LiveSharedChannels != false)
+        {
+            features.AddRange(["live-shared", "live-open"]);
+        }
+
+        if (!string.IsNullOrWhiteSpace(config?.SeerrUrl) && !string.IsNullOrWhiteSpace(config?.SeerrApiKey))
+        {
+            features.Add("seerr");
+        }
+
+        return [.. features];
+    }
 
     /// <summary>
     /// Watch a live channel through the shared pool: joins it at once if it is open (on any TV), or tunes it.

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Stingray: a film or show from Seerr: poster, title, and its state (Available, Requested...) -->
+<component name="SeerrTile" extends="Group">
+  <children>
+    <Rectangle id="frame" width="230" height="345" color="0x1A1F28FF" />
+    <Label id="placeholder" width="210" height="325" translation="[10, 10]" horizAlign="center" vertAlign="center" wrap="true" font="font:SmallSystemFont" />
+    <Poster id="poster" width="230" height="345" loadDisplayMode="scaleToFill" loadWidth="230" loadHeight="345" />
+    <Rectangle id="badge" visible="false" height="34" translation="[0, 311]" opacity="0.92" />
+    <Label id="badgeText" height="34" translation="[10, 311]" vertAlign="center" font="font:SmallestBoldSystemFont" />
+    <Label id="title" width="230" translation="[0, 355]" font="font:SmallestBoldSystemFont" />
+    <Label id="info" width="230" translation="[0, 385]" font="font:SmallestSystemFont" />
+  </children>
+  <interface>
+    <field id="itemContent" type="node" onChange="itemContentChanged" />
+    <field id="focusPercent" type="float" />
+    <field id="width" type="float" />
+    <field id="height" type="float" />
+  </interface>
+</component>

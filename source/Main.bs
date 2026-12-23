@@ -41,6 +41,8 @@ sub Main (args as dynamic) as void
     m.global.addFields({ fallbackFont: {} })
     ' Stingray: "" until a live channel is played, then "yes" or "no" (Stingray Server shares live channels)
     m.global.addFields({ stingrayLiveShared: "" })
+    ' Stingray: what Stingray Server offers ("seerr", "live-open"...), filled in by Home
+    m.global.addFields({ stingrayFeatures: [] })
     ' Stingray: the Left/Right order while surfing shared channels, kept across channel changes
     m.global.addFields({ stingraySurf: {} })
 

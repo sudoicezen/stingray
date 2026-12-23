@@ -3,13 +3,72 @@ import "pkg:/source/api/baserequest.bs"
 import "pkg:/source/utils/config.bs"
 import "pkg:/source/api/Image.bs"
 import "pkg:/source/utils/deviceCapabilities.bs"
+import "pkg:/source/utils/misc.bs"
+import "pkg:/source/utils/seerr.bs"
 
 sub init()
     m.top.functionName = "search"
 end sub
 
+' The library's titles as "name|year", so a title already there (JellyBridge's stand-ins included) is not offered twice
+function libraryTitles(results as object) as object
+    have = {}
+    if type(results) <> "roAssociativeArray" or type(results.Items) <> "roArray" then return have
+    for each node in results.Items
+        json = invalid
+        if type(node) = "roSGNode" then json = node.json else json = node
+        if type(json) = "roAssociativeArray"
+            name = LCase(json.LookupCI("Name") ?? "")
+            year = json.LookupCI("ProductionYear")
+            if name <> ""
+                have[name + "|"] = true
+                if isValid(year) then have[name + "|" + year.toStr()] = true
+            end if
+        end if
+    end for
+    return have
+end function
+
+function seerrSearch(query as string, have as object) as object
+    found = []
+    req = APIRequest("/Stingray/Seerr/Search", { query: query })
+    if not isValid(req) then return found
+    items = getJson(req)
+    if type(items) <> "roArray" then return found
+    for each item in items
+        ' Titles already in the library show in the rows above
+        name = LCase(item.LookupCI("Title") ?? "")
+        year = item.LookupCI("Year")
+        key = name + "|" + (isValid(year) ? year.toStr() : "")
+        if not isValidAndNotEmpty(item.LookupCI("JellyfinId")) and not have.DoesExist(key)
+            node = CreateObject("roSGNode", "SearchData")
+            node.json = { Type: "Movie", Name: item.LookupCI("Title") }
+            node.id = "seerr-" + (item.LookupCI("Type") ?? "") + "-" + (item.LookupCI("TmdbId") ?? 0).toStr()
+            node.type = "SeerrTitle"
+            node.title = item.LookupCI("Title") ?? ""
+            node.posterURL = item.LookupCI("Poster") ?? ""
+            tile = seerrTitleTile(item)
+            node.SubTitle = tile.seerrInfo + (isValidAndNotEmpty(tile.seerrBadge) ? " · " + tile.seerrBadge : "")
+            node.addFields(tile)
+            found.push(node)
+        end if
+    end for
+    return found
+end function
+
 sub search()
     if m.top.query <> invalid and m.top.query <> ""
-        m.top.results = searchMedia(m.top.query)
+        results = searchMedia(m.top.query)
+        ' Stingray: with Seerr linked, titles not in the library yet, to request
+        if inArray(m.global.stingrayFeatures ?? [], "seerr")
+            extra = seerrSearch(m.top.query, libraryTitles(results))
+            if extra.count() > 0
+                if type(results) <> "roAssociativeArray" then results = { Items: [], TotalRecordCount: 0 }
+                if not isValid(results.Items) then results.Items = []
+                results.Items.Append(extra)
+                results.TotalRecordCount = results.Items.count()
+            end if
+        end if
+        m.top.results = results
     end if
 end sub

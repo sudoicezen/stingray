@@ -1,0 +1,41 @@
+import "pkg:/source/utils/misc.bs"
+import "pkg:/source/utils/stingrayTheme.bs"
+
+sub init()
+    t = stingrayTheme()
+    m.poster = m.top.findNode("poster")
+    m.badge = m.top.findNode("badge")
+    m.badgeText = m.top.findNode("badgeText")
+    m.top.findNode("title").color = stingrayColor(t.text)
+    m.top.findNode("info").color = stingrayColor(t.subText)
+    m.top.findNode("placeholder").color = stingrayColor(t.subText)
+    m.badgeText.color = "0xFFFFFFFF"
+    m.accent = stingrayColor(t.accent)
+end sub
+
+sub itemContentChanged()
+    item = m.top.itemContent
+    if not isValid(item) then return
+    data = item.seerr
+    if not isValid(data) then return
+    m.poster.uri = data.LookupCI("Poster") ?? ""
+    m.top.findNode("placeholder").text = data.LookupCI("Title") ?? ""
+    m.top.findNode("title").text = data.LookupCI("Title") ?? ""
+    m.top.findNode("info").text = item.seerrInfo
+    status = item.seerrBadge
+    m.badge.visible = isValidAndNotEmpty(status)
+    m.badgeText.visible = m.badge.visible
+    if m.badge.visible
+        m.badgeText.text = status
+        m.badge.width = m.badgeText.boundingRect().width + 20
+        m.badge.color = badgeColour(status)
+    end if
+end sub
+
+' Green when it can be watched, amber while waiting, red when refused
+function badgeColour(status as string) as string
+    if inArray([tr("Available"), tr("Completed")], status) then return "0x2E7D32FF"
+    if inArray([tr("Declined"), tr("Failed"), tr("Blocked")], status) then return "0xC62828FF"
+    if inArray([tr("Partly available"), tr("Approved"), tr("Processing")], status) then return "0x1565C0FF"
+    return "0xEF6C00FF"
+end function

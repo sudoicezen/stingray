@@ -261,7 +261,7 @@ public class AlbumSyncService(
     {
         if (!string.IsNullOrWhiteSpace(configured))
         {
-            return configured.Trim();
+            return Address.Normalize(configured, 8096);
         }
 
         // Jellyfin opens the link itself, and the Roku app replaces loopback with the server address.

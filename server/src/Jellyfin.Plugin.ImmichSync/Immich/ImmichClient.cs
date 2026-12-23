@@ -13,8 +13,8 @@ public class ImmichClient(IHttpClientFactory httpClientFactory)
 
     public static string NormalizeUrl(string url)
     {
-        var trimmed = url.Trim().TrimEnd('/');
-        return trimmed.EndsWith("/api", StringComparison.OrdinalIgnoreCase) ? trimmed[..^4] : trimmed;
+        // A bare container name (immich-server) gets Immich's own port, 2283
+        return Address.Normalize(url, 2283, "/api");
     }
 
     /// <summary>Finds the album behind a link, or throws <see cref="ShareLinkException"/> saying what to do.</summary>

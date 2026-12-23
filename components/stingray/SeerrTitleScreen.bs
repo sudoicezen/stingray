@@ -1,0 +1,217 @@
+import "pkg:/source/enums/KeyCode.bs"
+import "pkg:/source/utils/misc.bs"
+import "pkg:/source/utils/stingrayTheme.bs"
+
+sub init()
+    m.top.optionsAvailable = false
+    m.top.overhangVisible = false
+    t = stingrayTheme()
+    m.top.findNode("background").color = stingrayColor(t.background)
+    m.top.findNode("title").color = stingrayColor(t.text)
+    m.top.findNode("info").color = stingrayColor(t.subText)
+    m.top.findNode("status").color = stingrayColor(t.accent)
+    m.top.findNode("overview").color = stingrayColor(t.text)
+    m.top.findNode("note").color = stingrayColor(t.subText)
+    m.actions = m.top.findNode("actions")
+    m.actions.focusBitmapBlendColor = stingrayColor(t.accent)
+    m.actions.color = stingrayColor(t.subText)
+    m.actions.focusedColor = stingrayColor(t.text)
+    m.actions.observeField("itemSelected", "onAction")
+    m.details = invalid
+    m.choosing = false
+    m.chosen = {}
+    m.busy = false
+    m.keepNote = false
+    m.top.findNode("title").text = tr("Loading") + "..."
+end sub
+
+' Load once the screen knows what it shows
+sub OnScreenShown()
+    m.actions.setFocus(true)
+    if not isValid(m.details) and not m.busy then load()
+end sub
+
+sub load()
+    m.busy = true
+    m.task = CreateObject("roSGNode", "SeerrTask")
+    m.task.action = "title"
+    m.task.mediaType = m.top.mediaType
+    m.task.tmdbId = m.top.tmdbId
+    m.task.observeField("done", "onLoaded")
+    m.task.control = "RUN"
+end sub
+
+sub onLoaded()
+    m.busy = false
+    if isValidAndNotEmpty(m.task.error)
+        m.top.findNode("title").text = tr("Couldn't load this title")
+        setNote(m.task.error)
+        return
+    end if
+    m.details = m.task.result
+    title = m.details.LookupCI("Title") ?? {}
+    m.top.findNode("title").text = title.LookupCI("Title") ?? ""
+    m.top.findNode("poster").uri = title.LookupCI("Poster") ?? ""
+    m.top.findNode("backdrop").uri = title.LookupCI("Backdrop") ?? ""
+    m.top.findNode("overview").text = title.LookupCI("Overview") ?? ""
+    parts = []
+    if isValidAndNotEmpty(title.LookupCI("Year")) then parts.push(title.LookupCI("Year"))
+    parts.push(m.top.mediaType = "tv" ? tr("Show") : tr("Movie"))
+    if isValidAndNotEmpty(m.details.LookupCI("Genres")) then parts.push(m.details.LookupCI("Genres"))
+    runtime = m.details.LookupCI("Runtime") ?? 0
+    if runtime > 0 then parts.push(runtime.toStr() + " " + tr("min"))
+    rating = title.LookupCI("Rating") ?? 0
+    if rating > 0 then parts.push("★ " + Str(rating).Trim())
+    m.top.findNode("info").text = parts.join(" · ")
+    status = title.LookupCI("Status") ?? ""
+    if m.top.requestId > 0 then status = tr("Waiting for approval")
+    m.top.findNode("status").text = status
+    if not m.keepNote then setNote(m.details.LookupCI("Message") ?? "")
+    m.keepNote = false
+    showActions()
+end sub
+
+sub setNote(text as string)
+    m.top.findNode("note").text = text
+end sub
+
+' The buttons: Open (in the library), Request, Choose Seasons, Approve, Decline
+sub showActions()
+    m.choosing = false
+    m.buttons = []
+    title = m.details.LookupCI("Title") ?? {}
+    if isValidAndNotEmpty(title.LookupCI("JellyfinId")) then m.buttons.push({ id: "open", text: tr("Open in Library") })
+    if m.top.requestId > 0 and m.top.canManage
+        m.buttons.push({ id: "approve", text: tr("Approve Request") })
+        m.buttons.push({ id: "decline", text: tr("Decline Request") })
+    end if
+    if m.details.LookupCI("CanRequest") = true
+        if m.top.mediaType = "tv"
+            m.buttons.push({ id: "all", text: tr("Request All Seasons") })
+            m.buttons.push({ id: "choose", text: tr("Choose Seasons") + "..." })
+        else
+            m.buttons.push({ id: "request", text: tr("Request") })
+        end if
+    end if
+    m.buttons.push({ id: "back", text: tr("Back") })
+    fillList()
+end sub
+
+' Season list: OK ticks a season; the last line sends the request
+sub showSeasons()
+    m.choosing = true
+    m.buttons = []
+    for each season in m.details.LookupCI("Seasons") ?? []
+        number = season.LookupCI("Number")
+        status = season.LookupCI("Status") ?? ""
+        label = season.LookupCI("Name") ?? (tr("Season") + " " + number.toStr())
+        episodes = season.LookupCI("Episodes") ?? 0
+        if episodes > 0 then label = label + ` (${episodes.toStr()} ${tr("episodes")})`
+        if status <> ""
+            ' Already here or already asked for
+            m.buttons.push({ id: "taken", text: "[--]  " + label + " · " + status })
+        else
+            tick = m.chosen.DoesExist(number.toStr()) ? "[x]  " : "[  ]  "
+            m.buttons.push({ id: "season", number: number, text: tick + label })
+        end if
+    end for
+    m.buttons.push({ id: "send", text: tr("Request Ticked Seasons") })
+    m.buttons.push({ id: "cancel", text: tr("Back") })
+    fillList()
+end sub
+
+sub fillList()
+    focused = m.actions.itemFocused
+    content = CreateObject("roSGNode", "ContentNode")
+    for each button in m.buttons
+        content.createChild("ContentNode").title = button.text
+    end for
+    m.actions.content = content
+    if focused > 0 and focused < content.getChildCount() then m.actions.jumpToItem = focused
+end sub
+
+sub onAction()
+    if m.busy then return
+    button = m.buttons[m.actions.itemSelected]
+    if not isValid(button) then return
+    if button.id = "open"
+        title = m.details.LookupCI("Title")
+        m.top.getScene().jumpTo = { selectionType: "openItem", itemId: title.LookupCI("JellyfinId"), itemType: m.top.mediaType = "tv" ? "Series" : "Movie" }
+    else if button.id = "request"
+        send("request", "")
+    else if button.id = "all"
+        send("request", "all")
+    else if button.id = "choose"
+        m.chosen = {}
+        showSeasons()
+        m.actions.jumpToItem = 0
+    else if button.id = "season"
+        key = button.number.toStr()
+        if m.chosen.DoesExist(key) then m.chosen.Delete(key) else m.chosen[key] = true
+        showSeasons()
+    else if button.id = "send"
+        if m.chosen.count() = 0
+            setNote(tr("Tick at least one season first."))
+            return
+        end if
+        send("request", m.chosen.Keys().join(","))
+    else if button.id = "cancel"
+        showActions()
+    else if button.id = "approve"
+        send("decide", "approve")
+    else if button.id = "decline"
+        send("decide", "decline")
+    else if button.id = "back"
+        m.global.sceneManager.callFunc("popScene")
+    end if
+end sub
+
+sub send(action as string, value as string)
+    m.busy = true
+    setNote(tr("Sending") + "...")
+    m.sendTask = CreateObject("roSGNode", "SeerrTask")
+    m.sendTask.action = action
+    m.sendTask.mediaType = m.top.mediaType
+    m.sendTask.tmdbId = m.top.tmdbId
+    if action = "decide"
+        m.sendTask.requestId = m.top.requestId
+        m.sendTask.decision = value
+        m.lastDecision = value
+    else
+        m.sendTask.seasons = value
+    end if
+    m.sendTask.observeField("done", "onSent")
+    m.sendTask.control = "RUN"
+end sub
+
+sub onSent()
+    m.busy = false
+    if isValidAndNotEmpty(m.sendTask.error)
+        setNote(m.sendTask.error)
+        return
+    end if
+    if m.sendTask.action = "decide"
+        m.top.requestId = 0
+        setNote(m.lastDecision = "approve" ? tr("Approved.") : tr("Declined."))
+    else
+        status = chainLookupReturn(m.sendTask.result, "Status", "")
+        if status = "Approved"
+            setNote(tr("Requested and approved. It will appear in your library once it has downloaded."))
+        else
+            setNote(tr("Requested. It's waiting for approval."))
+        end if
+    end if
+    ' Show the new state, keeping the message above
+    m.keepNote = true
+    m.details = invalid
+    load()
+end sub
+
+function onKeyEvent(key as string, press as boolean) as boolean
+    if not press then return false
+    if key = KeyCode.BACK and m.choosing
+        showActions()
+        return true
+    end if
+    return false
+end function

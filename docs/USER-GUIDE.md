@@ -148,6 +148,26 @@ Rewind removes it.
 Albums come from the Stingray Server plugin on the server (an administrator adds them once, for everyone), or
 from **+ Add album link** at the bottom of the album list.
 
+## Requests (with Seerr)
+
+If your server links [Seerr](https://github.com/seerr-team/seerr) through Stingray Server, the menu has a
+**Requests** entry. You don't sign in: Stingray asks Seerr as you, so what you may request (and how many) is
+whatever Seerr allows your account.
+
+- **Rows:** Waiting for Approval (only if Seerr lets you manage requests), My Requests, Trending, Popular
+  Movies, Popular Shows, Coming Soon: Movies and Coming Soon: Shows. Each poster carries its state: Pending
+  approval, Approved, Processing, Partly available, Available, Declined.
+- **OK on a poster** opens its page:
+  - a film: **Request**;
+  - a show: **Request All Seasons**, or **Choose Seasons...** to tick seasons with OK (`[x]`), then
+    **Request Ticked Seasons**. Seasons already here or already asked for show `[--]` and can't be ticked;
+  - from Waiting for Approval: **Approve** or **Decline**;
+  - once it has arrived: **Open in Library**.
+- **Search** also shows a row "Not in your library: request with Seerr"; OK opens the same page.
+
+If Requests says you're not in Seerr, ask whoever runs the server to import you (Seerr: Users > Import
+Jellyfin Users).
+
 ## What should I watch?
 
 OK on **Pick something** picks again. OK on a filter changes it: movies, shows or both; genre; length;
