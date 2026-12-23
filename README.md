@@ -40,6 +40,10 @@ it; with it, Stingray gets:
 - **Multiview**: the server combines two to four live channels. It keeps every channel open with a rolling
   buffer (30 minutes by default), so you can watch one channel full screen and go back to the grid without
   re-tuning, pause and rewind, and record a channel from the start of its buffer.
+- **Shared Live TV**: a channel is tuned once and shared by every Stingray TV; others join it at once,
+  without buffering. Channels stay open for a while after you leave them, so going back is instant, and
+  Left/Right go through your open channels first. Optionally reads your TV service's stream limits from
+  Dispatcharr, so idle channels make way when another TV needs a stream.
 - Optionally, a Jellyfin photo library of the Immich albums, for other Jellyfin apps.
 
 Recordings go to Jellyfin's own recording folder (Dashboard > Live TV > DVR). The user Jellyfin runs as must

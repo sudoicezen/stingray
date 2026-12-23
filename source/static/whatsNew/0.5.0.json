@@ -1,0 +1,18 @@
+[
+  {
+    "description": "Live TV with Stingray Server: channels are shared between Stingray TVs; a channel already open starts at once",
+    "author": ""
+  },
+  {
+    "description": "Channels you leave stay open for a while (5 minutes by default), so going back is instant",
+    "author": ""
+  },
+  {
+    "description": "Left/Right go through your channels still open first, then the guide",
+    "author": ""
+  },
+  {
+    "description": "Settings > Stingray > Live TV: Shared Channels and Keep Channels Open",
+    "author": ""
+  }
+]

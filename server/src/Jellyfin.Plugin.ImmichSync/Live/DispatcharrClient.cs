@@ -1,0 +1,171 @@
+using System.Net.Http.Headers;
+using System.Text.Json;
+using System.Text.RegularExpressions;
+using Microsoft.Extensions.Logging;
+
+namespace Jellyfin.Plugin.ImmichSync.Live;
+
+/// <summary>What Dispatcharr reports: how many streams the TV service allows and how many are in use.</summary>
+/// <param name="Limit">Streams allowed in all (null: unlimited).</param>
+/// <param name="InUse">Streams in use now, by any app.</param>
+/// <param name="LiveChannels">Dispatcharr's ids of the channels playing now (joining one costs no stream).</param>
+public sealed record DispatcharrStatus(int? Limit, int InUse, IReadOnlySet<string> LiveChannels)
+{
+    public int? Free => Limit is { } limit ? Math.Max(0, limit - InUse) : null;
+}
+
+/// <summary>
+/// Optional link to Dispatcharr (an IPTV stream manager). With it, Stingray Server knows when the TV service is out
+/// of streams: it doesn't try channels that can't start, and closes channels nobody watches to let other TVs tune.
+/// Uses Dispatcharr's API with an administrator's API key (X-API-Key): /api/m3u/accounts/ for each provider
+/// profile's Max Streams, /proxy/stats/ for the channels playing now.
+/// </summary>
+public sealed partial class DispatcharrClient(IHttpClientFactory httpClientFactory, ILogger<DispatcharrClient> logger)
+{
+    private static readonly TimeSpan CacheFor = TimeSpan.FromSeconds(3);
+    private DispatcharrStatus? _cached;
+    private DateTimeOffset _cachedAt;
+    private DateTimeOffset _lastWarning;
+
+    private static string BaseUrl => (Plugin.Instance?.Configuration.DispatcharrUrl ?? string.Empty).Trim().TrimEnd('/');
+
+    private static string ApiKey => (Plugin.Instance?.Configuration.DispatcharrApiKey ?? string.Empty).Trim();
+
+    public bool IsConfigured => BaseUrl.Length > 0 && ApiKey.Length > 0;
+
+    /// <summary>Streams free for a new channel; null when unknown or unlimited (then nothing is held back).</summary>
+    /// <param name="channelUrl">The channel's source address: if Dispatcharr already plays it, joining costs nothing.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    /// <returns>The number of free streams, or null.</returns>
+    public async Task<int?> FreeStreamsAsync(string? channelUrl, CancellationToken cancellationToken)
+    {
+        var status = await GetStatusAsync(cancellationToken).ConfigureAwait(false);
+        if (status is null)
+        {
+            return null;
+        }
+
+        if (channelUrl is not null && DispatcharrChannel().Match(channelUrl) is { Success: true } match
+            && status.LiveChannels.Contains(match.Groups[1].Value.ToLowerInvariant()))
+        {
+            return int.MaxValue;
+        }
+
+        return status.Free;
+    }
+
+    /// <summary>Reads Dispatcharr's limits and use. Null if it can't be reached (logged, at most once a minute).</summary>
+    public async Task<DispatcharrStatus?> GetStatusAsync(CancellationToken cancellationToken, bool fresh = false)
+    {
+        if (!IsConfigured)
+        {
+            return null;
+        }
+
+        if (!fresh && _cached is not null && DateTimeOffset.UtcNow - _cachedAt < CacheFor)
+        {
+            return _cached;
+        }
+
+        try
+        {
+            using var accounts = await GetJsonAsync("/api/m3u/accounts/", cancellationToken).ConfigureAwait(false);
+            using var stats = await GetJsonAsync("/proxy/stats/", cancellationToken).ConfigureAwait(false);
+            _cached = Parse(accounts.RootElement, stats.RootElement);
+            _cachedAt = DateTimeOffset.UtcNow;
+            return _cached;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException or InvalidOperationException)
+        {
+            if (DateTimeOffset.UtcNow - _lastWarning > TimeSpan.FromMinutes(1))
+            {
+                _lastWarning = DateTimeOffset.UtcNow;
+                logger.LogWarning("Dispatcharr could not be reached: {Message}", ex.Message);
+            }
+
+            return null;
+        }
+    }
+
+    /// <summary>Works out the limit and use from Dispatcharr's answers (public for tests).</summary>
+    public static DispatcharrStatus Parse(JsonElement accounts, JsonElement stats)
+    {
+        // A list, or a page of results
+        if (accounts.ValueKind == JsonValueKind.Object && accounts.TryGetProperty("results", out var results))
+        {
+            accounts = results;
+        }
+
+        int? limit = 0;
+        foreach (var account in accounts.EnumerateArray())
+        {
+            // Dispatcharr's built-in "custom" account is locked and has no provider behind it
+            if (!Flag(account, "is_active", true) || Flag(account, "locked", false))
+            {
+                continue;
+            }
+
+            var profiles = account.TryGetProperty("profiles", out var list) && list.ValueKind == JsonValueKind.Array
+                ? list.EnumerateArray().Where(p => Flag(p, "is_active", true)).ToList()
+                : [];
+            var maxima = profiles.Count > 0
+                ? profiles.Select(p => Number(p, "max_streams")).ToList()
+                : [Number(account, "max_streams")];
+            // 0 means unlimited in Dispatcharr
+            if (maxima.Any(m => m <= 0))
+            {
+                limit = null;
+            }
+            else if (limit is not null)
+            {
+                limit += maxima.Sum();
+            }
+        }
+
+        var live = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var inUse = 0;
+        if (stats.TryGetProperty("live", out var liveStats) && liveStats.TryGetProperty("channels", out var channels) && channels.ValueKind == JsonValueKind.Array)
+        {
+            foreach (var channel in channels.EnumerateArray())
+            {
+                inUse++;
+                if (channel.TryGetProperty("channel_id", out var id) && id.ValueKind == JsonValueKind.String)
+                {
+                    live.Add(id.GetString()!.ToLowerInvariant());
+                }
+            }
+        }
+
+        return new DispatcharrStatus(limit, inUse, live);
+    }
+
+    private async Task<JsonDocument> GetJsonAsync(string path, CancellationToken cancellationToken)
+    {
+        using var client = httpClientFactory.CreateClient();
+        client.Timeout = TimeSpan.FromSeconds(10);
+        using var request = new HttpRequestMessage(HttpMethod.Get, BaseUrl + path);
+        request.Headers.Add("X-API-Key", ApiKey);
+        request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
+        using var response = await client.SendAsync(request, cancellationToken).ConfigureAwait(false);
+        if (!response.IsSuccessStatusCode)
+        {
+            throw new HttpRequestException($"{path} answered {(int)response.StatusCode} (check the address and that the API key belongs to an administrator)");
+        }
+
+        var stream = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
+        await using (stream.ConfigureAwait(false))
+        {
+            return await JsonDocument.ParseAsync(stream, cancellationToken: cancellationToken).ConfigureAwait(false);
+        }
+    }
+
+    private static bool Flag(JsonElement element, string name, bool fallback) =>
+        element.TryGetProperty(name, out var value) ? value.ValueKind != JsonValueKind.False : fallback;
+
+    private static int Number(JsonElement element, string name) =>
+        element.TryGetProperty(name, out var value) && value.TryGetInt32(out var number) ? number : 0;
+
+    // Dispatcharr's stream addresses: .../proxy/ts/stream/<channel uuid>
+    [GeneratedRegex("/proxy/(?:ts|hls)/stream/([0-9a-fA-F-]{36})", RegexOptions.IgnoreCase)]
+    private static partial Regex DispatcharrChannel();
+}

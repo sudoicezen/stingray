@@ -1,39 +1,21 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Globalization;
+using Jellyfin.Plugin.ImmichSync.Live;
 using MediaBrowser.Common.Configuration;
 using MediaBrowser.Controller.Configuration;
-using MediaBrowser.Controller.Library;
 using MediaBrowser.Controller.MediaEncoding;
 using MediaBrowser.Model.LiveTv;
 using Microsoft.Extensions.Logging;
 
 namespace Jellyfin.Plugin.ImmichSync.Multiview;
 
-/// <summary>One channel of a live Multiview: a copy of its stream with a rolling buffer.</summary>
-public sealed class ChannelTap
-{
-    public required Guid ChannelId { get; init; }
-
-    public required string Name { get; init; }
-
-    public required string Folder { get; init; }
-
-    public required Process Ffmpeg { get; init; }
-
-    public Process? Recorder { get; set; }
-
-    public string? RecordingFile { get; set; }
-}
-
-/// <summary>A live Multiview: every channel tapped once and kept open, plus the combined grid.</summary>
+/// <summary>A live Multiview: its channels come from the shared channel pool; this adds the combined grid.</summary>
 public sealed class LiveSession
 {
     public required Guid Id { get; init; }
 
     public required string Folder { get; init; }
-
-    public Dictionary<Guid, ChannelTap> Taps { get; } = [];
 
     public List<Guid> Channels { get; set; } = [];
 
@@ -47,27 +29,29 @@ public sealed class LiveSession
     /// <summary>Gets or sets which channel the sound comes from (an index into Channels).</summary>
     public int Audio { get; set; }
 
+    /// <summary>Gets the channels this Multiview started recording (stopped with it).</summary>
+    public HashSet<Guid> Recording { get; } = [];
+
     public DateTimeOffset LastRequest { get; set; } = DateTimeOffset.UtcNow;
 
     public SemaphoreSlim Lock { get; } = new(1, 1);
 
-    public bool IsRecording => Taps.Values.Any(t => t.Recorder is { HasExited: false });
+    public string Holder => $"mv:{Id:N}";
 }
 
 /// <summary>
 /// Multiview that keeps its channels open: Stingray can switch between the grid and any one channel
 /// without re-tuning, pause and rewind within the buffer, and record a channel from the buffer onward.
+/// The channels are the shared pool's, so a channel already open (on any TV) joins at once, and the
+/// channels stay open for a while after Multiview ends.
 /// </summary>
 public sealed class LiveMultiviewService : IDisposable
 {
     private const int MaxSessions = 2;
-    private const int SegmentSeconds = 2;
     private static readonly TimeSpan IdleTimeout = TimeSpan.FromSeconds(60);
-    private static readonly TimeSpan MaxRecording = TimeSpan.FromHours(4);
 
     private readonly ConcurrentDictionary<Guid, LiveSession> _sessions = new();
-    private readonly MultiviewService _multiview;
-    private readonly ILibraryManager _libraryManager;
+    private readonly ChannelPool _pool;
     private readonly IMediaEncoder _mediaEncoder;
     private readonly IApplicationPaths _paths;
     private readonly IServerConfigurationManager _config;
@@ -75,15 +59,13 @@ public sealed class LiveMultiviewService : IDisposable
     private readonly Timer _reaper;
 
     public LiveMultiviewService(
-        MultiviewService multiview,
-        ILibraryManager libraryManager,
+        ChannelPool pool,
         IMediaEncoder mediaEncoder,
         IApplicationPaths paths,
         IServerConfigurationManager config,
         ILogger<LiveMultiviewService> logger)
     {
-        _multiview = multiview;
-        _libraryManager = libraryManager;
+        _pool = pool;
         _mediaEncoder = mediaEncoder;
         _paths = paths;
         _config = config;
@@ -106,11 +88,12 @@ public sealed class LiveMultiviewService : IDisposable
 
     private string Root => Path.Combine(_paths.TempDirectory, "stingray-live");
 
-    private static int BufferSegments => Math.Clamp(Plugin.Instance?.Configuration.MultiviewBufferMinutes ?? 30, 1, 240) * 60 / SegmentSeconds;
+    private static int BufferSegments => Math.Clamp(Plugin.Instance?.Configuration.MultiviewBufferMinutes ?? 30, 1, 240) * 60 / ChannelPool.SegmentSeconds;
 
     public LiveSession? Get(Guid id) => _sessions.TryGetValue(id, out var session) ? session : null;
 
-    /// <summary>Starts a session, or changes the channels, layout or sound of one that is running.</summary>
+    public ChannelPool Pool => _pool;
+
     public async Task<LiveSession> StartOrUpdateAsync(Guid? sessionId, IReadOnlyList<Guid> channels, MultiviewLayout layout, int audioFrom, CancellationToken cancellationToken)
     {
         if (channels.Count < 2 || channels.Count > 4)
@@ -145,73 +128,48 @@ public sealed class LiveMultiviewService : IDisposable
                 layout = MultiviewLayout.Quad;
             }
 
-            // Channels no longer shown stop (unless they are recording); new ones are tapped
-            foreach (var gone in session.Taps.Keys.Where(c => !channels.Contains(c)).ToList())
+            // Channels no longer shown are let go (they stay open in the pool for a while)
+            foreach (var gone in session.Channels.Where(c => !channels.Contains(c)).ToList())
             {
-                if (session.Taps[gone].Recorder is not { HasExited: false })
-                {
-                    StopTap(session.Taps[gone]);
-                    session.Taps.Remove(gone);
-                }
-            }
-
-            var urls = new List<string>();
-            foreach (var channel in channels)
-            {
-                var url = await _multiview.GetStreamUrlAsync(channel, cancellationToken).ConfigureAwait(false);
-                urls.Add(url);
-                if (!session.Taps.ContainsKey(channel))
-                {
-                    session.Taps[channel] = StartTap(session, channel, url);
-                }
+                _pool.Release(gone, session.Holder);
             }
 
             session.Channels = channels.ToList();
             session.Warning = null;
             var audioChannel = channels[Math.Clamp(audioFrom, 0, channels.Count - 1)];
 
-            // First wait until every channel delivers (some sources take up to two minutes). A channel whose
-            // copy stops (a source the copy can't handle) is started again, converted instead of copied.
-            var retried = new HashSet<Guid>();
-            for (var i = 0; i < 300 && !session.Channels.All(c => IsReady(session.Taps[c].Folder)); i++)
+            // Every channel at once; one that never delivers is left out, so it doesn't end the whole Multiview
+            var keep = ChannelPool.DefaultKeepOpen;
+            var results = await Task.WhenAll(channels.Select(async c =>
             {
-                for (var c = 0; c < session.Channels.Count; c++)
+                try
                 {
-                    var channel = session.Channels[c];
-                    var tap = session.Taps[channel];
-                    if (tap.Ffmpeg.HasExited && retried.Add(channel))
-                    {
-                        _logger.LogInformation("Live Multiview {Id}: copying {Channel} failed, converting it instead", session.Id, tap.Name);
-                        session.Taps[channel] = StartTap(session, channel, urls[c], copyVideo: false);
-                    }
+                    await _pool.AcquireAsync(c, session.Holder, keep, expires: false, cancellationToken).ConfigureAwait(false);
+                    return (Channel: c, Error: (string?)null);
                 }
+                catch (InvalidOperationException ex)
+                {
+                    return (Channel: c, Error: ex.Message);
+                }
+                catch (ArgumentException ex)
+                {
+                    return (Channel: c, Error: ex.Message);
+                }
+            })).ConfigureAwait(false);
 
-                await Task.Delay(500, cancellationToken).ConfigureAwait(false);
-            }
-
-            // A channel that never delivered is left out, so one bad channel doesn't end the whole Multiview
-            var failed = session.Channels.Where(c => !IsReady(session.Taps[c].Folder)).ToList();
+            var failed = results.Where(r => r.Error is not null).ToList();
             if (failed.Count > 0)
             {
-                var names = string.Join(", ", failed.Select(c => session.Taps[c].Name));
-                _logger.LogInformation("Live Multiview {Id}: {Names} did not start, leaving out", session.Id, names);
-                foreach (var channel in failed)
-                {
-                    if (session.Taps[channel].Recorder is not { HasExited: false })
-                    {
-                        StopTap(session.Taps[channel]);
-                        session.Taps.Remove(channel);
-                    }
-                }
-
-                session.Channels = session.Channels.Except(failed).ToList();
+                session.Channels = session.Channels.Except(failed.Select(f => f.Channel)).ToList();
+                var reasons = string.Join(" ", failed.Select(f => f.Error).Distinct());
+                _logger.LogInformation("Live Multiview {Id}: left out {Count} channel(s): {Reasons}", session.Id, failed.Count, reasons);
                 if (session.Channels.Count < 2)
                 {
                     Stop(session.Id);
-                    throw new InvalidOperationException($"{names} didn't start. The TV source may be busy (some allow only a few channels at once) or off the air.");
+                    throw new InvalidOperationException(reasons);
                 }
 
-                session.Warning = $"{names} didn't start, so it was left out. The TV source may be busy or off the air.";
+                session.Warning = reasons.Replace(" didn't start.", " didn't start, so it was left out.", StringComparison.Ordinal);
                 if (session.Channels.Count == 2 && layout == MultiviewLayout.Quad)
                 {
                     layout = MultiviewLayout.SideBySide;
@@ -220,23 +178,23 @@ public sealed class LiveMultiviewService : IDisposable
 
             session.Audio = Math.Max(0, session.Channels.IndexOf(audioChannel));
 
-            // The grid reads the copies, not the sources: changing the layout or the sound only rebuilds the
-            // picture, without tuning any channel again
+            // The grid reads the pool's copies, not the sources: changing the layout or the sound only rebuilds
+            // the picture, without tuning any channel again
             if (session.Grid is { HasExited: false } oldGrid)
             {
-                Kill(oldGrid);
+                ChannelPool.Kill(oldGrid);
             }
 
             session.GridRevision++;
             var gridFolder = Path.Combine(session.Folder, $"grid{session.GridRevision}");
             Directory.CreateDirectory(gridFolder);
-            var inputs = session.Channels.Select(c => Path.Combine(session.Taps[c].Folder, "index.m3u8")).ToList();
+            var inputs = session.Channels.Select(c => Path.Combine(_pool.Get(c)!.Folder, "index.m3u8")).ToList();
             session.Grid = StartFfmpeg(GridArguments(inputs, layout, session.Audio, gridFolder), $"grid {session.Id:N}");
             _logger.LogInformation("Live Multiview {Id}: {Channels}, {Layout}", session.Id, string.Join(" + ", session.Channels), layout);
 
             for (var i = 0; i < 120; i++)
             {
-                if (IsReady(gridFolder))
+                if (ChannelPool.IsReady(gridFolder))
                 {
                     return session;
                 }
@@ -249,7 +207,7 @@ public sealed class LiveMultiviewService : IDisposable
                 await Task.Delay(500, cancellationToken).ConfigureAwait(false);
             }
 
-            if (session.Grid.HasExited || !IsReady(gridFolder))
+            if (session.Grid.HasExited || !ChannelPool.IsReady(gridFolder))
             {
                 Stop(session.Id);
                 throw new InvalidOperationException("The combined stream did not start. One of the channels may be off the air.");
@@ -265,52 +223,28 @@ public sealed class LiveMultiviewService : IDisposable
 
     public string GridPath(LiveSession session) => $"grid{session.GridRevision}/index.m3u8";
 
-    public static string TapPath(Guid channelId) => $"c{channelId:N}/index.m3u8";
-
-    /// <summary>Records a channel from the start of its buffer until StopRecording (or the session ends).</summary>
     public string StartRecording(LiveSession session, Guid channelId)
     {
-        if (!session.Taps.TryGetValue(channelId, out var tap))
+        if (!session.Channels.Contains(channelId) || _pool.Get(channelId) is not { } channel)
         {
             throw new ArgumentException("That channel is not in this Multiview.", nameof(channelId));
         }
 
-        if (tap.Recorder is { HasExited: false })
-        {
-            return tap.RecordingFile!;
-        }
-
-        var folder = RecordingsFolder();
-        var safeName = string.Concat(tap.Name.Where(c => !Path.GetInvalidFileNameChars().Contains(c))).Trim();
-        var file = Path.Combine(folder, $"{safeName} {DateTime.Now.ToString("yyyy-MM-dd HH.mm", CultureInfo.InvariantCulture)}.ts");
-        var args = new List<string>
-        {
-            "-hide_banner", "-loglevel", "warning",
-            "-live_start_index", "0",
-            "-i", Path.Combine(tap.Folder, "index.m3u8"),
-            "-map", "0", "-c", "copy", "-f", "mpegts", file
-        };
-        tap.Recorder = StartFfmpeg(args, $"record {channelId:N}", redirectInput: true);
-        tap.RecordingFile = file;
-        // A recorder that stops at once could not write the file: say so instead of claiming success
-        if (tap.Recorder.WaitForExit(1500))
-        {
-            tap.Recorder.Dispose();
-            tap.Recorder = null;
-            throw new InvalidOperationException($"Recording could not start (folder {folder}).");
-        }
-
-        _logger.LogInformation("Live Multiview {Id}: recording {Channel} to {File}", session.Id, tap.Name, file);
+        var file = _pool.StartRecording(channel, RecordingsFolder());
+        session.Recording.Add(channelId);
         return file;
     }
 
     public void StopRecording(LiveSession session, Guid channelId)
     {
-        if (session.Taps.TryGetValue(channelId, out var tap))
+        session.Recording.Remove(channelId);
+        if (_pool.Get(channelId) is { } channel)
         {
-            FinishRecording(tap);
+            _pool.FinishRecording(channel);
         }
     }
+
+    public bool IsRecording(Guid channelId) => _pool.Get(channelId)?.IsRecording == true;
 
     public void Stop(Guid id)
     {
@@ -321,41 +255,21 @@ public sealed class LiveMultiviewService : IDisposable
 
         if (session.Grid is not null)
         {
-            Kill(session.Grid);
+            ChannelPool.Kill(session.Grid);
         }
 
-        foreach (var tap in session.Taps.Values)
+        // Leaving Multiview ends its recordings (as before); its channels stay open in the pool for a while
+        foreach (var channelId in session.Recording)
         {
-            FinishRecording(tap);
-            StopTap(tap);
+            if (_pool.Get(channelId) is { } channel)
+            {
+                _pool.FinishRecording(channel);
+            }
         }
 
-        DeleteFolder(session.Folder);
+        _pool.ReleaseAll(session.Holder);
+        _pool.DeleteFolder(session.Folder);
         _logger.LogInformation("Live Multiview {Id} stopped", id);
-    }
-
-    // ffmpeg may still be writing a last file just after it is stopped: try again a little later
-    private void DeleteFolder(string folder)
-    {
-        _ = Task.Run(async () =>
-        {
-            for (var attempt = 0; attempt < 5 && Directory.Exists(folder); attempt++)
-            {
-                try
-                {
-                    Directory.Delete(folder, recursive: true);
-                }
-                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-                {
-                    await Task.Delay(TimeSpan.FromSeconds(2)).ConfigureAwait(false);
-                }
-            }
-
-            if (Directory.Exists(folder))
-            {
-                _logger.LogWarning("Could not remove Multiview files in {Folder}", folder);
-            }
-        });
     }
 
     public void Dispose()
@@ -367,37 +281,9 @@ public sealed class LiveMultiviewService : IDisposable
         }
     }
 
-    /// <summary>ffmpeg arguments for one channel: video as it is (or re-encoded), audio as stereo AAC, HLS with a rolling buffer.</summary>
-    public static IReadOnlyList<string> TapArguments(string url, string folder, bool copyVideo, int bufferSegments)
-    {
-        var args = new List<string> { "-hide_banner", "-loglevel", "warning" };
-        if (url.StartsWith("http", StringComparison.OrdinalIgnoreCase))
-        {
-            args.AddRange(["-reconnect", "1", "-reconnect_streamed", "1", "-reconnect_delay_max", "5"]);
-        }
-
-        // igndts/discardcorrupt: some sources send packets without timestamps, which a straight copy can't take
-        args.AddRange(["-fflags", "+genpts+discardcorrupt+igndts", "-i", url, "-map", "0:v:0", "-map", "0:a:0?"]);
-        if (copyVideo)
-        {
-            args.AddRange(["-c:v", "copy"]);
-        }
-        else
-        {
-            args.AddRange(["-c:v", "libx264", "-preset", "veryfast", "-b:v", "8000k", "-maxrate", "8000k", "-bufsize", "16000k",
-                "-g", "60", "-keyint_min", "60", "-sc_threshold", "0", "-pix_fmt", "yuv420p"]);
-        }
-
-        args.AddRange([
-            "-c:a", "aac", "-b:a", "160k", "-ac", "2", "-avoid_negative_ts", "make_zero",
-            "-f", "hls", "-hls_time", SegmentSeconds.ToString(CultureInfo.InvariantCulture),
-            "-hls_list_size", bufferSegments.ToString(CultureInfo.InvariantCulture),
-            "-hls_flags", "delete_segments+omit_endlist",
-            "-hls_segment_filename", Path.Combine(folder, "seg%06d.ts"),
-            Path.Combine(folder, "index.m3u8")
-        ]);
-        return args;
-    }
+    /// <summary>ffmpeg arguments for one channel (see <see cref="ChannelPool.TapArguments"/>).</summary>
+    public static IReadOnlyList<string> TapArguments(string url, string folder, bool copyVideo, int bufferSegments) =>
+        ChannelPool.TapArguments(url, folder, copyVideo, bufferSegments);
 
     private static IReadOnlyList<string> GridArguments(IReadOnlyList<string> urls, MultiviewLayout layout, int audioFrom, string folder)
     {
@@ -411,31 +297,12 @@ public sealed class LiveMultiviewService : IDisposable
         return args;
     }
 
-    private static bool IsReady(string folder) =>
-        File.Exists(Path.Combine(folder, "index.m3u8")) && Directory.GetFiles(folder, "*.ts").Length >= 2;
-
-    private ChannelTap StartTap(LiveSession session, Guid channelId, string url, bool? copyVideo = null)
-    {
-        var folder = Path.Combine(session.Folder, $"c{channelId:N}");
-        Directory.CreateDirectory(folder);
-        var name = _libraryManager.GetItemById(channelId)?.Name ?? channelId.ToString("N");
-        var copy = copyVideo ?? Plugin.Instance?.Configuration.MultiviewCopyVideo ?? true;
-        return new ChannelTap
-        {
-            ChannelId = channelId,
-            Name = name,
-            Folder = folder,
-            Ffmpeg = StartFfmpeg(TapArguments(url, folder, copy, BufferSegments), $"tap {name}")
-        };
-    }
-
-    private Process StartFfmpeg(IReadOnlyList<string> arguments, string label, bool redirectInput = false)
+    private Process StartFfmpeg(IReadOnlyList<string> arguments, string label)
     {
         var start = new ProcessStartInfo(_mediaEncoder.EncoderPath)
         {
             UseShellExecute = false,
             RedirectStandardError = true,
-            RedirectStandardInput = redirectInput,
             CreateNoWindow = true
         };
         foreach (var argument in arguments)
@@ -444,22 +311,20 @@ public sealed class LiveMultiviewService : IDisposable
         }
 
         var process = Process.Start(start) ?? throw new InvalidOperationException("ffmpeg did not start.");
-        _ = DrainLogAsync(process, label);
-        return process;
-    }
-
-    private async Task DrainLogAsync(Process process, string label)
-    {
-        try
+        _ = Task.Run(async () =>
         {
-            while (await process.StandardError.ReadLineAsync().ConfigureAwait(false) is { } line)
+            try
             {
-                _logger.LogDebug("Live Multiview {Label}: {Line}", label, line);
+                while (await process.StandardError.ReadLineAsync().ConfigureAwait(false) is { } line)
+                {
+                    _logger.LogDebug("Live Multiview {Label}: {Line}", label, line);
+                }
             }
-        }
-        catch (Exception ex) when (ex is InvalidOperationException or IOException or ObjectDisposedException)
-        {
-        }
+            catch (Exception ex) when (ex is InvalidOperationException or IOException or ObjectDisposedException)
+            {
+            }
+        });
+        return process;
     }
 
     /// <summary>
@@ -497,62 +362,14 @@ public sealed class LiveMultiviewService : IDisposable
         }
     }
 
-    private void FinishRecording(ChannelTap tap)
-    {
-        if (tap.Recorder is not { } recorder)
-        {
-            return;
-        }
-
-        try
-        {
-            if (!recorder.HasExited)
-            {
-                // "q" lets ffmpeg finish the file cleanly
-                recorder.StandardInput.Write('q');
-                recorder.StandardInput.Flush();
-                if (!recorder.WaitForExit(5000))
-                {
-                    recorder.Kill(entireProcessTree: true);
-                }
-            }
-        }
-        catch (Exception ex) when (ex is InvalidOperationException or IOException)
-        {
-        }
-
-        recorder.Dispose();
-        tap.Recorder = null;
-        _logger.LogInformation("Recording saved: {File}", tap.RecordingFile);
-        _libraryManager.QueueLibraryScan();
-    }
-
-    private static void StopTap(ChannelTap tap) => Kill(tap.Ffmpeg);
-
-    private static void Kill(Process process)
-    {
-        try
-        {
-            if (!process.HasExited)
-            {
-                process.Kill(entireProcessTree: true);
-            }
-        }
-        catch (InvalidOperationException)
-        {
-        }
-
-        process.Dispose();
-    }
-
     private void StopIdleSessions()
     {
         foreach (var session in _sessions.Values)
         {
-            var idle = DateTimeOffset.UtcNow - session.LastRequest;
-            // A recording keeps the session going (up to four hours) even when nobody is watching
-            if (idle > IdleTimeout && (!session.IsRecording || idle > MaxRecording))
+            // A recording keeps going in the pool by itself; the Multiview ends when nobody watches it
+            if (DateTimeOffset.UtcNow - session.LastRequest > IdleTimeout)
             {
+                session.Recording.Clear();
                 Stop(session.Id);
             }
         }

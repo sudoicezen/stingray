@@ -48,6 +48,23 @@ An episode that finishes behind the menus continues with the next one, still beh
 | Back | Send the channel behind the menus. |
 
 A banner shows the channel number, name, programme and when it ends whenever the channel changes.
+
+### Shared channels (with Stingray Server)
+
+With the Stingray Server plugin, live channels are shared between every Stingray TV in the house:
+
+- **A channel already open starts at once.** If someone on another Stingray TV is watching Fox, tuning Fox on
+  yours joins it straight away, with no buffering, and uses no extra stream from your TV service. Each TV can
+  pause and rewind on its own.
+- **Channels you leave stay open for a while** (5 minutes by default), so going back to one is instant.
+- **Left and Right go through your channels still open first** (most recent first), then on through the
+  guide. Left goes back the same way. Only the channels watched on this TV are in that list. Channel Up/Down
+  and the guide work as usual.
+- **Each open channel uses one of your TV service's streams.** When the service has none left, Stingray
+  Server closes channels nobody is watching (with Dispatcharr linked it does so as soon as another TV, in any
+  app, needs a stream). If no stream can be freed, the TV says so instead of trying for minutes.
+
+Other Jellyfin apps tune channels as usual. Without the plugin, Live TV plays the usual Jellyfin way.
 The Sleep timer button is also in the playback controls of movies and episodes.
 
 ### Multiview (two to four channels)
@@ -93,6 +110,8 @@ Rewind removes it.
 | Left/Right on a Channel | Change channel, or skip back and forward. Channel Up/Down and the guide always change channel. |
 | Channel Left/Right | All channels, or favourites only. |
 | Multiview Controls | On-screen menu, or remote shortcuts. |
+| Shared Channels | On (default) or off. Off plays Live TV the usual Jellyfin way on this TV. Needs Stingray Server. |
+| Keep Channels Open | How long a channel you leave stays open: the server's setting (default), or 1, 5, 10, 15, 30 or 60 minutes. |
 
 ## Photos (Immich)
 

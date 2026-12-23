@@ -1,4 +1,5 @@
 using Jellyfin.Plugin.ImmichSync.Immich;
+using Jellyfin.Plugin.ImmichSync.Live;
 using Jellyfin.Plugin.ImmichSync.Multiview;
 using Jellyfin.Plugin.ImmichSync.Sync;
 using MediaBrowser.Controller;
@@ -14,6 +15,8 @@ public class ServiceRegistrator : IPluginServiceRegistrator
         serviceCollection.AddSingleton<ImmichClient>();
         serviceCollection.AddSingleton<AlbumSyncService>();
         serviceCollection.AddSingleton<MultiviewService>();
+        serviceCollection.AddSingleton<DispatcharrClient>();
+        serviceCollection.AddSingleton<ChannelPool>();
         serviceCollection.AddSingleton<LiveMultiviewService>();
     }
 }

@@ -126,3 +126,14 @@ bug that stops it from sending that request. **Now:** search the client's open i
 - **Replacing the plugin file under a running Jellyfin** makes its shutdown fail (BadImageFormatException while
   disposing the plugin's services), so their clean-up never runs. Stingray Server now clears its Multiview
   folder when it starts. Prefer: stop Jellyfin, replace the file, start it.
+- **Shared channels (0.5.0).** Every live channel is one ffmpeg copy in a server-wide pool, held by TVs
+  (renewed by a 20-second heartbeat, lapsing after 45 s), Multiviews and recordings. A channel nobody holds
+  stays open for the keep-open time. Dispatcharr's stored "current_viewers" isn't live: count the channels
+  in `/proxy/stats/` instead, against each active profile's `max_streams` (0 = unlimited; skip the locked
+  built-in "custom" account). Fields the player expects from a Jellyfin stream (subtitle and audio lists,
+  `transcodeParams`) must be filled in for a non-Jellyfin stream, or the player crashes reporting playback.
+- **Jellyfin keeps a plugin's version in `meta.json`** and doesn't update it when the DLL is replaced, so the
+  dashboard showed 0.5.1 after installing 0.5.2 and 0.6.0. Edit it while Jellyfin is stopped (documented in
+  INSTALL.md).
+- **The playback controls lose their highlight after Up** from the bottom row on a live channel. Seen with
+  shared channels on and off, so it predates them; not yet fixed.

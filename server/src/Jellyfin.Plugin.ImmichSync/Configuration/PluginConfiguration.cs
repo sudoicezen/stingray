@@ -23,4 +23,19 @@ public class PluginConfiguration : BasePluginConfiguration
 
     /// <summary>Gets or sets whether Multiview copies each channel's video as it is (light on the server) instead of re-encoding it.</summary>
     public bool MultiviewCopyVideo { get; set; } = true;
+
+    /// <summary>Gets or sets a value indicating whether Stingray TVs share live channels through Stingray Server.</summary>
+    public bool LiveSharedChannels { get; set; } = true;
+
+    /// <summary>Gets or sets how long a live channel stays open after its last viewer leaves (a TV may ask for its own time).</summary>
+    public int LiveKeepOpenMinutes { get; set; } = 5;
+
+    /// <summary>Gets or sets the most channels kept open while nobody watches them.</summary>
+    public int LiveMaxIdleChannels { get; set; } = 4;
+
+    /// <summary>Gets or sets Dispatcharr's address (optional), e.g. http://host:9191.</summary>
+    public string DispatcharrUrl { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets a Dispatcharr administrator's API key.</summary>
+    public string DispatcharrApiKey { get; set; } = string.Empty;
 }

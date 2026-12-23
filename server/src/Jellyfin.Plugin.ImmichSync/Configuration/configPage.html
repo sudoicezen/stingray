@@ -28,13 +28,37 @@
       <h2>Multiview</h2>
       <div class="inputContainer">
         <input id="MultiviewBuffer" type="number" min="1" max="240" is="emby-input" label="Minutes kept for each channel" />
-        <div class="fieldDescription">For pausing, rewinding and recording in Multiview. About 2-3 GB per HD channel per hour, in Jellyfin's temporary folder, deleted when Multiview ends.</div>
+        <div class="fieldDescription">For pausing, rewinding and recording in Live TV and Multiview. About 2-3 GB per HD channel per hour, in Jellyfin's temporary folder, deleted when the channel closes.</div>
       </div>
       <div class="checkboxContainer">
         <label><input id="MultiviewCopyVideo" type="checkbox" is="emby-checkbox" /><span>Copy each channel's video as it is (light on the server)</span></label>
         <div class="fieldDescription">Turn off if a channel shows no picture on the TV in full screen; the server then converts it, which takes more processing.</div>
       </div>
       <p>Multiview recordings go to Jellyfin's own recording folder (Dashboard &gt; Live TV &gt; DVR). The user Jellyfin runs as must be able to write to it.</p>
+      <h2>Live TV</h2>
+      <div class="checkboxContainer">
+        <label><input id="LiveShared" type="checkbox" is="emby-checkbox" /><span>Share live channels between Stingray TVs</span></label>
+        <div class="fieldDescription">A channel is tuned once: anyone else on a Stingray TV who tunes it joins at once, without buffering. A channel stays open for a while after its last viewer leaves, so going back to it is instant. Other apps tune as usual.</div>
+      </div>
+      <div class="inputContainer">
+        <input id="LiveKeep" type="number" min="0" max="240" is="emby-input" label="Minutes a channel stays open after its last viewer leaves" />
+        <div class="fieldDescription">Each Stingray TV can choose its own time in its Live TV settings. 0 closes channels straight away.</div>
+      </div>
+      <div class="inputContainer">
+        <input id="LiveMaxIdle" type="number" min="0" max="50" is="emby-input" label="Most channels kept open while nobody watches them" />
+        <div class="fieldDescription">Each open channel uses one of your TV service's streams.</div>
+      </div>
+      <h2>Dispatcharr (optional)</h2>
+      <p>If your channels come through <a href="https://github.com/Dispatcharr/Dispatcharr" target="_blank" rel="noopener">Dispatcharr</a>, Stingray Server can read how many streams your TV service allows and how many are in use. It then doesn't try channels that can't start, and closes channels nobody is watching when another TV (any app) needs a stream.</p>
+      <div class="inputContainer">
+        <input id="DispatcharrUrl" type="text" is="emby-input" label="Dispatcharr address" />
+        <div class="fieldDescription">As Jellyfin reaches it, for example http://192.168.1.10:9191</div>
+      </div>
+      <div class="inputContainer">
+        <input id="DispatcharrApiKey" type="password" is="emby-input" label="Dispatcharr API key" autocomplete="off" />
+        <div class="fieldDescription">A Dispatcharr administrator's key (in Dispatcharr: Users, the user's API &amp; XC tab). Only read access is used.</div>
+      </div>
+      <div><button is="emby-button" type="button" id="DispatcharrTest" class="raised"><span>Test the Dispatcharr link</span></button> <span id="DispatcharrResult"></span></div>
       <button is="emby-button" type="submit" class="raised button-submit block"><span>Save and sync</span></button>
     </form>
     <h2>Photo library (optional)</h2>
@@ -84,11 +108,23 @@
           field('ImmichJellyfinUrl').value = config.JellyfinUrl || '';
           field('MultiviewBuffer').value = config.MultiviewBufferMinutes || 30;
           field('MultiviewCopyVideo').checked = config.MultiviewCopyVideo !== false;
+          field('LiveShared').checked = config.LiveSharedChannels !== false;
+          field('LiveKeep').value = config.LiveKeepOpenMinutes == null ? 5 : config.LiveKeepOpenMinutes;
+          field('LiveMaxIdle').value = config.LiveMaxIdleChannels == null ? 4 : config.LiveMaxIdleChannels;
+          field('DispatcharrUrl').value = config.DispatcharrUrl || '';
+          field('DispatcharrApiKey').value = config.DispatcharrApiKey || '';
           Dashboard.hideLoadingMsg();
           return checkLinks(config);
         });
       });
 
+      field('DispatcharrTest').addEventListener('click', function () {
+        var box = field('DispatcharrResult');
+        box.textContent = 'Checking... (save first if you changed the address or key)';
+        ApiClient.getJSON(ApiClient.getUrl('Stingray/Dispatcharr/Status')).then(function (status) {
+          box.textContent = status.Message;
+        }, function () { box.textContent = 'The check failed; see Jellyfin\'s log.'; });
+      });
       field('ImmichSyncForm').addEventListener('submit', function (e) {
         e.preventDefault();
         Dashboard.showLoadingMsg();
@@ -99,6 +135,13 @@
           config.JellyfinUrl = field('ImmichJellyfinUrl').value;
           config.MultiviewBufferMinutes = parseInt(field('MultiviewBuffer').value, 10) || 30;
           config.MultiviewCopyVideo = field('MultiviewCopyVideo').checked;
+          config.LiveSharedChannels = field('LiveShared').checked;
+          var keep = parseInt(field('LiveKeep').value, 10);
+          config.LiveKeepOpenMinutes = isNaN(keep) ? 5 : keep;
+          var idle = parseInt(field('LiveMaxIdle').value, 10);
+          config.LiveMaxIdleChannels = isNaN(idle) ? 4 : idle;
+          config.DispatcharrUrl = field('DispatcharrUrl').value.trim();
+          config.DispatcharrApiKey = field('DispatcharrApiKey').value.trim();
           return ApiClient.updatePluginConfiguration(id, config).then(function (result) {
             Dashboard.processPluginConfigurationUpdateResult(result);
             return Promise.all([checkLinks(config), startSync()]);

@@ -62,6 +62,9 @@ function LoadItems_VideoPlayer(id as string, mediaSourceId = invalid as dynamic,
 
     LoadItems_AddVideoContent(video, mediaSourceId, audio_stream_idx)
 
+    ' Stingray: a shared channel that couldn't start comes back with the reason, for the player to show
+    if isValidAndNotEmpty(video.stingrayError) then return video
+
     if video.content = invalid
         return invalid
     end if
@@ -302,6 +305,10 @@ sub LoadItems_AddVideoContent(video as object, mediaSourceId as dynamic, audio_s
             end if
         end for
     end if
+
+    ' Stingray: with Stingray Server, live channels are shared between Stingray TVs and stay open for a while
+    ' Only channels (and programmes on now, played as their channel): not recordings
+    if meta.live and isValidAndNotEmpty(channelId) and isStringEqual(video.id, channelId) and playSharedChannel(video) then return
 
     m.playbackInfo = ItemPostPlaybackInfo(video.id, mediaSourceId, audio_stream_idx, m.top.selectedSubtitleIndex, playbackPosition)
     if not isValid(m.playbackInfo)
@@ -750,4 +757,61 @@ function FindPreferredAudioStream(streams as dynamic) as integer
 
     ' User doesn't care, play the first track :-)
     return firstAudioTrack
+end function
+
+' ---- Stingray: shared live channels (Stingray Server) ----
+
+' Plays the channel from Stingray Server's shared pool: joined at once if open on any Stingray TV, tuned otherwise.
+' Returns false to play it the usual way (no Stingray Server, sharing off on the server or on this TV).
+function playSharedChannel(video as object) as boolean
+    if not m.global.hasField("stingrayLiveShared") then return false
+    if m.global.stingrayLiveShared = "no" then return false
+    if chainLookupReturn(m.global.session, "user.settings.`stingray.liveShared`", true) = false then return false
+
+    keep = chainLookupReturn(m.global.session, "user.settings.`stingray.liveKeepMinutes`", "0")
+    req = APIRequest("/Stingray/Live/Watch", { channel: video.id, keep: keep })
+    if not isValid(req) then return false
+    port = CreateObject("roMessagePort")
+    req.SetMessagePort(port)
+    req.RetainBodyOnError(true)
+    req.AddHeader("Content-Type", "application/json")
+    req.AsyncPostFromString("")
+    ' A channel nobody has open may take up to two and a half minutes to start
+    msg = wait(180000, port)
+    if type(msg) <> "roUrlEvent" then return false
+    code = msg.GetResponseCode()
+    body = ParseJson(msg.GetString()) ?? {}
+    if code = 404
+        ' No Stingray Server (or sharing is off there): don't ask again until the app restarts
+        m.global.stingrayLiveShared = "no"
+        return false
+    end if
+    if code = 400 and isValidAndNotEmpty(body.LookupCI("Error"))
+        video.stingrayError = body.LookupCI("Error")
+        video.content = invalid
+        return true
+    end if
+    if code <> 200 or not isValidAndNotEmpty(body.LookupCI("Url")) then return false
+
+    m.global.stingrayLiveShared = "yes"
+    video.content.url = get_url() + body.LookupCI("Url")
+    video.content.streamformat = "hls"
+    video.content.live = true
+    video.content.PlayStart = 0
+    video.isTranscoded = false
+    video.directPlaySupported = true
+    video.PlaySessionId = ""
+    video.videoId = video.id
+    video.mediaSourceId = ""
+    video.container = "hls"
+    ' What the player expects from a Jellyfin stream: no subtitles or alternative audio, no Jellyfin stream to report
+    video.fullSubtitleData = []
+    video.fullAudioData = []
+    video.audioIndex = 1
+    video.transcodeParams = { MediaSourceId: "", LiveStreamId: "", PlaySessionId: "" }
+    video.stingrayShared = true
+    video.stingrayRecent = body.LookupCI("Recent") ?? []
+    video.stingrayJoined = body.LookupCI("Joined") = true
+    setCertificateAuthority(video.content)
+    return true
 end function

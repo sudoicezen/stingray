@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Stingray: small requests about shared live channels (Stingray Server): heartbeat while watching, recent channels -->
+<component name="StingrayLiveTask" extends="Task">
+  <interface>
+    <!-- heartbeat | recent -->
+    <field id="action" type="string" />
+    <field id="channelId" type="string" />
+    <!-- recent: this TV's channels still open, most recent first -->
+    <field id="recent" type="array" />
+    <field id="done" type="boolean" alwaysNotify="true" />
+  </interface>
+</component>

@@ -909,6 +909,17 @@ sub onVideoContentLoaded()
         return
     end if
 
+    ' Stingray: a shared channel that couldn't start (TV service out of streams, channel off the air)
+    if isValidAndNotEmpty(chainLookupReturn(videoContent[0], "stingrayError", ""))
+        showPlaybackErrorDialog(videoContent[0].stingrayError)
+        return
+    end if
+    m.sharedChannel = chainLookupReturn(videoContent[0], "stingrayShared", false) = true
+    m.sharedRecent = chainLookupReturn(videoContent[0], "stingrayRecent", [])
+    m.surfRing = invalid
+    m.surfPos = invalid
+    if m.sharedChannel then startSharedHeartbeat()
+
     m.isTranscoded = videoContent[0].isTranscoded
     burnInSubtitles = chainLookupReturn(m.global, "session.user.settings.`playback.subs.burnin`", true)
     subtitlesBurnedIn = m.isTranscoded and burnInSubtitles and chainLookupReturn(videoContent[0], "subtitlesBurnedIn", true)
@@ -1697,12 +1708,15 @@ sub onState(msg)
         ReportPlayback()
     else if isStringEqual(m.top.state, MediaPlaybackState.STOPPED)
         m.playbackTimer.control = "stop"
+        ' Stingray: this TV has left the shared channel; it stays open on the server for its keep-open time
+        stopSharedHeartbeat()
         if m.playReported
             ReportPlayback("stop")
             m.playReported = false
         end if
     else if isStringEqual(m.top.state, MediaPlaybackState.FINISHED)
         m.playbackTimer.control = "stop"
+        stopSharedHeartbeat()
         ReportPlayback("stop")
         m.playReported = false
     end if
@@ -3040,6 +3054,15 @@ sub doChannelStep()
         end for
         return
     end if
+    ' Stingray: with shared channels, Left/Right go through this TV's channels still open first (instant), then
+    ' on through the guide
+    ring = sharedSurfRing()
+    if ring.count() > 1
+        if not isValid(m.surfPos) then m.surfPos = 0
+        m.surfPos = (m.surfPos + m.channelStep + ring.count()) mod ring.count()
+        surfTo(ring[m.surfPos])
+        return
+    end if
     count = m.channelList.count()
     ' While surfing, steps count from the channel on the banner, not the one playing
     current = currentChannelId()
@@ -3278,3 +3301,72 @@ sub backToMultiview()
     m.global.sceneManager.callFunc("popScene")
     m.global.sceneManager.callFunc("startLastMultiview")
 end sub
+
+' ---- Stingray: shared live channels (Stingray Server) ----
+
+' Tells the server this TV is still watching (paused or not), every 20 seconds; without it the channel is
+' treated as left after 45 seconds and stays open only for its keep-open time
+sub startSharedHeartbeat()
+    if isValid(m.sharedTimer) then m.sharedTimer.control = "stop"
+    m.sharedTimer = CreateObject("roSGNode", "Timer")
+    m.sharedTimer.duration = 20
+    m.sharedTimer.repeat = true
+    m.sharedTimer.observeField("fire", "sendSharedHeartbeat")
+    m.sharedTimer.control = "start"
+end sub
+
+sub sendSharedHeartbeat()
+    if not m.sharedChannel then return
+    task = CreateObject("roSGNode", "StingrayLiveTask")
+    task.action = "heartbeat"
+    task.channelId = m.top.videoId
+    task.control = "RUN"
+    m.heartbeatTask = task
+end sub
+
+sub stopSharedHeartbeat()
+    if isValid(m.sharedTimer) then m.sharedTimer.control = "stop"
+    m.sharedChannel = false
+end sub
+
+function sharedId(id as dynamic) as string
+    if not isValid(id) then return ""
+    return LCase(id.toStr().Replace("-", ""))
+end function
+
+' The order Left/Right go in: this channel, this TV's other channels still open (most recent first), then the
+' guide from the next channel on. Left goes backwards through the same order.
+function sharedSurfRing() as object
+    if isValid(m.surfRing) then return m.surfRing
+    if m.sharedChannel <> true or not isValid(m.sharedRecent) or m.sharedRecent.count() = 0 or not isValidAndNotEmpty(m.channelList) then return []
+    current = sharedId(currentChannelId())
+    count = m.channelList.count()
+    index = -1
+    byId = {}
+    for i = 0 to count - 1
+        id = sharedId(m.channelList[i].id)
+        byId[id] = m.channelList[i]
+        if id = current then index = i
+    end for
+    if index < 0 then return []
+    ring = [m.channelList[index]]
+    seen = {}
+    seen[current] = true
+    for each recentId in m.sharedRecent
+        id = sharedId(recentId)
+        if byId.DoesExist(id) and not seen.DoesExist(id)
+            ring.push(byId[id])
+            seen[id] = true
+        end if
+    end for
+    for i = 1 to count - 1
+        channel = m.channelList[(index + i) mod count]
+        id = sharedId(channel.id)
+        if not seen.DoesExist(id)
+            ring.push(channel)
+            seen[id] = true
+        end if
+    end for
+    m.surfRing = ring
+    return ring
+end function

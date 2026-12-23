@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.5.0 / Stingray Server 0.6.0
+
+- **Shared Live TV** (with Stingray Server): a live channel is tuned once on the server and shared by every
+  Stingray TV. Tuning a channel someone else is watching joins it at once, without buffering, and uses no
+  extra stream from the TV service. Each TV pauses and rewinds on its own.
+- Channels stay open after their last viewer leaves (5 minutes by default; set on the server, and per TV in
+  Settings > Stingray > Live TV > Keep Channels Open), so going back to one is instant.
+- Left/Right on a live channel go through this TV's channels still open first, then on through the guide.
+- Multiview uses the same shared channels: channels you've just watched join a Multiview at once, and they
+  stay open for a while after Multiview ends.
+- Optional Dispatcharr link (address and an administrator's API key in the plugin settings): Stingray Server
+  reads the TV service's stream limit and use, doesn't try channels that can't start, and closes channels
+  nobody watches when another TV needs a stream. A Test button shows streams in use.
+- Without Dispatcharr, a channel that doesn't start makes an idle channel close, then is tried once more.
+- Settings > Stingray > Live TV > Shared Channels turns it off on one TV.
+
 ## 0.4.4 / Stingray Server 0.5.2
 
 - Multiview: a channel you change gets the sound and the selection, as an added one already did.

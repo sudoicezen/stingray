@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using Jellyfin.Plugin.ImmichSync.Live;
 using Jellyfin.Plugin.ImmichSync.Multiview;
 using Jellyfin.Plugin.ImmichSync.Sync;
 using Microsoft.AspNetCore.Authorization;
@@ -18,8 +19,140 @@ public partial class StingrayController(LiveMultiviewService live) : ControllerB
     public ActionResult GetInfo() => Ok(new
     {
         Version = typeof(Plugin).Assembly.GetName().Version?.ToString(),
-        Features = new[] { "immich", "multiview", "multiview-live", "multiview-record" }
+        Features = Plugin.Instance?.Configuration.LiveSharedChannels == false
+            ? new[] { "immich", "multiview", "multiview-live", "multiview-record" }
+            : new[] { "immich", "multiview", "multiview-live", "multiview-record", "live-shared" },
+        KeepOpenMinutes = ChannelPool.DefaultKeepOpen.TotalMinutes
     });
+
+    /// <summary>
+    /// Watch a live channel through the shared pool: joins it at once if it is open (on any TV), or tunes it.
+    /// This TV's previous channel stays open for its keep-open time, so going back is instant.
+    /// </summary>
+    /// <param name="channel">The channel.</param>
+    /// <param name="keep">Minutes to keep it open after this TV leaves it (0: the server's setting).</param>
+    /// <returns>The stream address, starting a few seconds behind live.</returns>
+    [HttpPost("Live/Watch")]
+    [Authorize]
+    public async Task<ActionResult> Watch([FromQuery] Guid channel, [FromQuery] int keep = 0)
+    {
+        if (Plugin.Instance?.Configuration.LiveSharedChannels == false)
+        {
+            return NotFound();
+        }
+
+        var device = Device();
+        var holder = "tv:" + device;
+        var keepOpen = keep > 0 ? TimeSpan.FromMinutes(Math.Min(keep, 240)) : ChannelPool.DefaultKeepOpen;
+        try
+        {
+            var pooled = await live.Pool.AcquireAsync(channel, holder, keepOpen, expires: true, HttpContext.RequestAborted).ConfigureAwait(false);
+            live.Pool.ReleaseAll(holder, except: channel);
+            live.Pool.Remember(device, channel);
+            // Start a few seconds behind live (the TV starts near the beginning of a long live playlist)
+            var newest = ChannelPool.NewestSegment(pooled.Folder);
+            var from = Math.Max(1, newest - 2);
+            return Ok(new
+            {
+                Url = LiveUrl(channel) + "?from=" + from.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                pooled.Name,
+                Joined = pooled.Holders.Count > 1,
+                Recent = live.Pool.Recent(device).Select(c => c.ToString("N"))
+            });
+        }
+        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
+        {
+            return BadRequest(new { Error = ex.Message });
+        }
+    }
+
+    /// <summary>Still watching (sent every 20 seconds, paused or not).</summary>
+    /// <returns>Nothing; 404 if the channel has closed.</returns>
+    [HttpPost("Live/Heartbeat")]
+    [Authorize]
+    public ActionResult Heartbeat([FromQuery] Guid channel)
+    {
+        var holder = "tv:" + Device();
+        if (live.Pool.Touch(channel, holder))
+        {
+            return NoContent();
+        }
+
+        // The hold lapsed (a long network hiccup) but the channel is still open: hold it again
+        if (live.Pool.Get(channel) is { } pooled)
+        {
+            pooled.Holders[holder] = new ChannelHolder { KeepOpen = ChannelPool.DefaultKeepOpen, Expires = true };
+            pooled.CloseAt = null;
+            return NoContent();
+        }
+
+        return NotFound();
+    }
+
+    /// <summary>This TV left Live TV: its channels stay open for their keep-open time, then close.</summary>
+    /// <returns>Nothing.</returns>
+    [HttpPost("Live/Leave")]
+    [Authorize]
+    public ActionResult Leave()
+    {
+        live.Pool.ReleaseAll("tv:" + Device());
+        return NoContent();
+    }
+
+    /// <summary>The channels this TV watched that are still open, most recent first (for Left/Right).</summary>
+    /// <returns>Channel ids.</returns>
+    [HttpGet("Live/Recent")]
+    [Authorize]
+    public ActionResult Recent() => Ok(live.Pool.Recent(Device()).Select(c => c.ToString("N")));
+
+    /// <summary>What Dispatcharr reports, for the settings page's Test button.</summary>
+    /// <returns>Streams allowed and in use, or an error.</returns>
+    [HttpGet("Dispatcharr/Status")]
+    [Authorize(Policy = "RequiresElevation")]
+    public async Task<ActionResult> DispatcharrStatus([FromServices] DispatcharrClient dispatcharr)
+    {
+        if (!dispatcharr.IsConfigured)
+        {
+            return Ok(new { Connected = false, Message = "Enter Dispatcharr's address and an API key, then save." });
+        }
+
+        var status = await dispatcharr.GetStatusAsync(HttpContext.RequestAborted, fresh: true).ConfigureAwait(false);
+        if (status is null)
+        {
+            return Ok(new { Connected = false, Message = "Dispatcharr could not be reached. Check the address, and that the API key belongs to a Dispatcharr administrator (see Jellyfin's log)." });
+        }
+
+        var open = live.Pool.Channels.Count;
+        return Ok(new
+        {
+            Connected = true,
+            status.Limit,
+            status.InUse,
+            Message = (status.Limit is { } limit ? $"Connected: {status.InUse} of {limit} streams in use" : $"Connected: {status.InUse} streams in use, no limit set") +
+                $" ({open} open through Stingray)."
+        });
+    }
+
+    /// <summary>A pooled channel's stream files. The signed link is the credential, as for the TV's player.</summary>
+    /// <returns>A playlist or segment.</returns>
+    [HttpGet("Live/{channel:guid}/{signature}/{file}")]
+    [AllowAnonymous]
+    public ActionResult GetChannelFile(Guid channel, string signature, string file)
+    {
+        var secret = Plugin.Instance!.Configuration.StreamSecret;
+        if (!StreamLinks.IsValid(secret, "pool", channel, signature) || !SafeFile().IsMatch(file) || live.Pool.Get(channel) is not { } pooled)
+        {
+            return NotFound();
+        }
+
+        return ServeFile(Path.Combine(pooled.Folder, file), file);
+    }
+
+    private static string LiveUrl(Guid channel) =>
+        $"/Stingray/Live/{channel:N}/{StreamLinks.Sign(Plugin.Instance!.Configuration.StreamSecret, "pool", channel)}/index.m3u8";
+
+    private string Device() =>
+        User.FindFirst("Jellyfin-DeviceId")?.Value ?? HttpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
 
     /// <summary>Starts a live Multiview, or changes one that is running (id given).</summary>
     /// <returns>The grid and per-channel stream addresses.</returns>
@@ -110,7 +243,27 @@ public partial class StingrayController(LiveMultiviewService live) : ControllerB
         }
 
         session.LastRequest = DateTimeOffset.UtcNow;
-        var path = Path.Combine(session.Folder, folder, file);
+        // A channel's files are the shared pool's
+        string path;
+        if (folder.StartsWith('c'))
+        {
+            if (!Guid.TryParseExact(folder[1..], "N", out var channelId) || live.Pool.Get(channelId) is not { } pooled)
+            {
+                return NotFound();
+            }
+
+            path = Path.Combine(pooled.Folder, file);
+        }
+        else
+        {
+            path = Path.Combine(session.Folder, folder, file);
+        }
+
+        return ServeFile(path, file);
+    }
+
+    private ActionResult ServeFile(string path, string file)
+    {
         if (!System.IO.File.Exists(path))
         {
             return NotFound();
@@ -146,8 +299,8 @@ public partial class StingrayController(LiveMultiviewService live) : ControllerB
             Channels = session.Channels.Select(c => new
             {
                 Id = c,
-                Url = baseUrl + LiveMultiviewService.TapPath(c),
-                Recording = session.Taps.TryGetValue(c, out var tap) && tap.Recorder is { HasExited: false }
+                Url = baseUrl + $"c{c:N}/index.m3u8",
+                Recording = live.IsRecording(c)
             })
         };
     }

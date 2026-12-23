@@ -1,0 +1,20 @@
+import "pkg:/source/api/baserequest.bs"
+import "pkg:/source/utils/config.bs"
+import "pkg:/source/utils/misc.bs"
+
+sub init()
+    m.top.functionName = "doRequest"
+end sub
+
+sub doRequest()
+    if m.top.action = "heartbeat"
+        req = APIRequest("/Stingray/Live/Heartbeat", { channel: m.top.channelId })
+        if isValid(req) then postVoid(req)
+    else if m.top.action = "recent"
+        req = APIRequest("/Stingray/Live/Recent")
+        result = invalid
+        if isValid(req) then result = getJson(req)
+        m.top.recent = result ?? []
+    end if
+    m.top.done = true
+end sub

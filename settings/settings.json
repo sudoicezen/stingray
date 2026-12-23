@@ -295,6 +295,50 @@
                 "id": "shortcuts"
               }
             ]
+          },
+          {
+            "title": "Shared Channels",
+            "description": "With Stingray Server: a channel already open on any Stingray TV starts at once, without buffering, and channels you leave stay open for a while so you can go back instantly (Left/Right go through them first). Off: Live TV plays the usual Jellyfin way.",
+            "settingName": "stingray.liveShared",
+            "type": "bool",
+            "default": "true"
+          },
+          {
+            "title": "Keep Channels Open",
+            "description": "With Shared Channels: how long a channel you leave stays open, so going back to it is instant. Each open channel uses one of your TV service's streams; Stingray Server closes them early if another TV needs a stream (with Dispatcharr linked).",
+            "settingName": "stingray.liveKeepMinutes",
+            "type": "radio",
+            "default": "0",
+            "options": [
+              {
+                "title": "Server's setting",
+                "id": "0"
+              },
+              {
+                "title": "1 minute",
+                "id": "1"
+              },
+              {
+                "title": "5 minutes",
+                "id": "5"
+              },
+              {
+                "title": "10 minutes",
+                "id": "10"
+              },
+              {
+                "title": "15 minutes",
+                "id": "15"
+              },
+              {
+                "title": "30 minutes",
+                "id": "30"
+              },
+              {
+                "title": "1 hour",
+                "id": "60"
+              }
+            ]
           }
         ]
       },

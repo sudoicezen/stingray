@@ -70,6 +70,33 @@ for everyone and Multiview recording. The rest of Stingray works without it.
 4. In Jellyfin go to **Dashboard > Plugins > Stingray Server**: paste Immich album share links, and adjust the
    Multiview buffer if you like.
 
+To update the plugin, stop Jellyfin, replace the file, then start Jellyfin. (Replacing it while Jellyfin runs
+works too, but then Stingray Server can't tidy up when Jellyfin stops; it does so on the next start instead.)
+Jellyfin remembers the version number it first saw in `meta.json`, in the plugin's folder, so the dashboard
+may keep showing the old number. While Jellyfin is stopped, change `"version"` in that file to the new one.
+
+### Live TV and Dispatcharr
+
+Stingray Server shares live channels between Stingray TVs: a channel is tuned once and everyone else joins
+it, and a channel stays open for a while after its last viewer leaves (**Minutes a channel stays open**,
+default 5). **Most channels kept open while nobody watches them** (default 4) caps how many idle channels
+hold on to your TV service's streams.
+
+Every TV service allows only so many streams at once. If your channels come through
+[Dispatcharr](https://github.com/Dispatcharr/Dispatcharr), let Stingray Server read its limits:
+
+1. In Dispatcharr, open **Users**, pick an administrator (or make one for Stingray), and on its
+   **API & XC** tab create an API key.
+2. In **Dashboard > Plugins > Stingray Server > Dispatcharr**, enter Dispatcharr's address as Jellyfin's
+   server reaches it (for example `http://192.168.1.10:9191`) and the key. Save, then press
+   **Test the Dispatcharr link**: it shows how many streams are in use out of how many.
+
+Stingray Server only reads from Dispatcharr (`/api/m3u/accounts/` for each provider profile's Max Streams,
+`/proxy/stats/` for the channels playing now). With it, Stingray doesn't try a channel when no stream is
+free, and closes channels nobody watches when the service runs out, so another TV (any app) can tune.
+Without it, Stingray tries the channel and, if it doesn't start, closes an idle channel and tries once more.
+Leave Jellyfin's own tuner limit as it is: Dispatcharr already enforces your provider's.
+
 ### Recording
 
 Multiview records into **Jellyfin's own recording folder** (Dashboard > Live TV > DVR > Recording path).
