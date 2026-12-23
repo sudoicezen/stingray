@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.3
+
+- Multiview: a channel you add gets the sound and the selection, including the second channel when Multiview
+  starts. Changing a channel leaves the sound where it was.
+
 ## 0.4.2 (app) / Stingray Server 0.5.1 (plugin)
 
 Multiview fixes after testing the "hit or miss" behaviour:

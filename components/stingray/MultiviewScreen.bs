@@ -39,6 +39,9 @@ end function
 ' Started from the guide over a channel: the channel playing plus the one picked
 sub onPairSet()
     if not isValid(m.top.mainChannel) or not isValid(m.top.secondChannel) then return
+    ' The channel added to the one playing gets the sound
+    m.audio = 1
+    m.selected = 1
     m.top.channels = [
         { id: m.top.mainChannel.id, title: channelName(m.top.mainChannel) },
         { id: m.top.secondChannel.id, title: channelName(m.top.secondChannel) }
@@ -184,6 +187,10 @@ sub onGuideChannel(msg)
         channels[m.replaceIndex] = entry
     else
         channels.push(entry)
+        ' A channel just added gets the sound, and the selection
+        m.audio = channels.count() - 1
+        m.selected = m.audio
+        m.updateMessage = tr("Adding") + " " + entry.title + "..."
     end if
     m.top.channels = channels
 end sub

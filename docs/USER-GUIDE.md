@@ -65,7 +65,7 @@ channels one at a time.
 | Change channel | Pick a different channel for this spot in the guide. |
 | Sound from this | Take the sound from this channel. |
 | Remove | Remove this channel (with three or four). |
-| Add a channel | Pick another channel in the guide (up to four). |
+| Add a channel | Pick another channel in the guide (up to four). The new channel gets the sound. |
 | Side by side / Picture in picture | With two channels, switch the layout. Three or four are shown as a grid. |
 | Exit | Back to the menus. |
 
