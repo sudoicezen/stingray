@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.9.1 / Stingray Server 0.12.2
+
+- **Fix:** clicking Stingray Server under Dashboard > Plugins opened the status page instead of the settings.
+  Jellyfin's web app opens a plugin's first page that is in the dashboard menu, and only the status page was. The
+  settings page is now in the menu too, listed first ("Stingray Server"), with the status page after it
+  ("Stingray"), and each page links to the other.
+
 ## 0.9.0 / Stingray Server 0.12.1
 
 - **Remind Me** in the TV guide's programme details (for programmes still to come): when it starts (2 minutes

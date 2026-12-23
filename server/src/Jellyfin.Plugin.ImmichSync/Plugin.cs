@@ -35,10 +35,13 @@ public class Plugin : BasePlugin<PluginConfiguration>, IHasWebPages
 
     public IEnumerable<PluginPageInfo> GetPages() =>
     [
+        // Settings first and in the menu too: Jellyfin opens a plugin's first menu page when the plugin is clicked
         new PluginPageInfo
         {
             Name = Name,
-            EmbeddedResourcePath = $"{GetType().Namespace}.Configuration.configPage.html"
+            EmbeddedResourcePath = $"{GetType().Namespace}.Configuration.configPage.html",
+            EnableInMainMenu = true,
+            MenuIcon = "settings"
         },
         // In the dashboard's menu: what every TV is doing, open channels, streams and waiting requests
         new PluginPageInfo

@@ -212,3 +212,6 @@ bug that stops it from sending that request. **Now:** search the client's open i
   first, so the TV they were watching could miss it. Track "told" per device.
 - **Test notices on the test account.** An alert set on the user's own account popped up on the TV they were
   watching.
+- **Jellyfin opens a plugin's first page that is in the dashboard menu** (`findBestConfigurationPage` in
+  jellyfin-web prefers `EnableInMainMenu`). With a settings page and a status page, put both in the menu and list
+  the settings first, or the plugin's settings can't be reached from the plugin list.
