@@ -80,5 +80,5 @@ menus, with a way back. Base: fork of jellyfin-roku 3.2.5 (commit 2c4c7f5, GPL-2
   Pause/Play and Seek; leaving on disconnect), Live TV last channel / sleep timer / favourites stepping,
   What should I watch?, screensaver (artwork), community themes (download, preview, install), menu editor
   (hide, move), Switch User with PIN (wrong PIN retry, right PIN), three-to-four channel Multiview (ffmpeg
-  filter checked on test patterns; live test waits for plugin 0.4 on the server). Not tested: recording from
+  filter checked on test patterns, then live after plugin 0.4 was installed on 2026-12-23: three channels in the grid, Back stops the encoder). Not tested: recording from
   the banner (would create a real recording), theme music (no theme songs on the server), Photos screensaver.
