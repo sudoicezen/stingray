@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.3.1
+
+- Watch Together tested with two TVs (join, synced start, pause and resume from either TV, skips, leaving).
+  Fixed: a skip while the group was playing left every TV paused at the old position (Roku drops a seek
+  that comes right after a pause); Stingray now seeks first and pauses once the player gets there.
+- Live TV channel surfing like a cable box: quick Left/Right presses move the banner along the channels and
+  only the channel you stop on is tuned, so several channels are never started at once.
+- Channel Up/Down work on Roku TV remotes (tested on a TCL Roku TV).
+- A channel that needed the second-try (remux) start goes straight to it next time, saving the failed try.
+  The earlier Fox News failures came from two channel jumps colliding, which surfing now prevents.
+- PIN and Photos dialogs use the theme's colours.
+
 ## 0.3.0
 
 - **Watch Together**: Jellyfin SyncPlay. Create or join a group in the menu, then play anything: everyone in
@@ -20,8 +32,6 @@
   nobody has to type links on a remote. Adding a link in the app still works.
 - Fixes: the spotlight layouts no longer show a stale picture on entries without rows; the first key press
   reaches the home menu; the Live TV banner hint wraps.
-- Known issue: a channel whose audio the Roku can't play (seen with one channel) fails when switched to with
-  Left/Right, Replay or the guide, but plays from On Now.
 
 ## 0.2.0
 

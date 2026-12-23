@@ -90,3 +90,7 @@ bug that stops it from sending that request. **Now:** search the client's open i
 - Keep the remote-control test honest: wait until the app has finished starting before sending keys, and check
   a screenshot before each Select (several stray presses opened other screens or the exit question).
 - Before restarting Jellyfin, check every TV: another TV was playing in Stingray, so the plugin 0.4 install waited.
+- Roku also drops a seek that comes right after a pause (not only the reverse). For SyncPlay: seek while
+  playing, then pause once the position has arrived, then report Ready.
+- ECP keypress ChannelUp/ChannelDown reach the app as "channelup"/"channeldown" on Roku TVs (tested on a TCL).
+- Channel switching must be debounced: two quick jumps collide and can end in "Live TV Playback Failed".

@@ -561,6 +561,7 @@ sub askForPin()
         dialog.buttons = [tr("Save"), tr("Remove PIN"), tr("Cancel")]
     end if
     dialog.observeField("buttonSelected", "onPinDialogButton")
+    dialog.palette = stingrayDialogPalette()
     m.pinDialog = dialog
     m.top.getScene().dialog = dialog
 end sub

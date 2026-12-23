@@ -246,3 +246,21 @@ function insertAt(list as object, position as integer, item as object) as object
     if position >= list.count() then out.push(item)
     return out
 end function
+
+' A dialog palette in the current theme's colours (Roku's default is purple)
+function stingrayDialogPalette() as object
+    t = stingrayTheme()
+    palette = CreateObject("roSGNode", "RSGPalette")
+    palette.colors = {
+        DialogBackgroundColor: stingrayColor(t.dialog),
+        DialogFocusColor: stingrayColor(t.accent),
+        DialogFocusItemColor: stingrayColor(t.text),
+        DialogSecondaryTextColor: stingrayColor(t.subText),
+        DialogSecondaryItemColor: stingrayColor(t.accent),
+        DialogTextColor: stingrayColor(t.text),
+        DialogKeyboardColor: stingrayColor(t.panel),
+        DialogInputFieldColor: stingrayColor(t.panel),
+        DialogItemColor: stingrayColor(t.text)
+    }
+    return palette
+end function

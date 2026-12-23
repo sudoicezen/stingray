@@ -329,7 +329,12 @@ sub openPlaybackSelectedItem(selectedItem as object)
 
     ' Stingray: switching channel from the guide overlay plays the new channel straight away
     if isStringEqual(selectedItemType, ItemType.TVCHANNEL)
-        m.global.queueManager.callFunc("setForceTranscode", PlaybackMethod.PLAYNORMALLY)
+        ' A channel that needed the remux retry before starts with it
+        if chainLookupReturn(m.global, "stingrayRemuxChannels", {}).DoesExist(selectedItem.id)
+            m.global.queueManager.callFunc("setForceTranscode", PlaybackMethod.FORCELIVETVREMUX)
+        else
+            m.global.queueManager.callFunc("setForceTranscode", PlaybackMethod.PLAYNORMALLY)
+        end if
         m.global.queueManager.callFunc("clear")
         m.global.queueManager.callFunc("push", selectedItem)
         m.global.queueManager.callFunc("playQueue")

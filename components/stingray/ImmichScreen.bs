@@ -259,17 +259,5 @@ end function
 
 ' Dialogs in the theme's colours (Roku's default is purple)
 sub themeDialog(dialog as object)
-    t = stingrayTheme()
-    palette = CreateObject("roSGNode", "RSGPalette")
-    palette.colors = {
-        DialogBackgroundColor: stingrayColor(t.dialog),
-        DialogFocusColor: stingrayColor(t.accent),
-        DialogFocusItemColor: stingrayColor(t.text),
-        DialogSecondaryTextColor: stingrayColor(t.subText),
-        DialogSecondaryItemColor: stingrayColor(t.accent),
-        DialogTextColor: stingrayColor(t.text),
-        DialogKeyboardColor: stingrayColor(t.panel),
-        DialogInputFieldColor: stingrayColor(t.panel)
-    }
-    dialog.palette = palette
+    dialog.palette = stingrayDialogPalette()
 end sub

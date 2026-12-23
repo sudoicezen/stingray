@@ -1555,6 +1555,11 @@ sub onState(msg)
             if m.playbackRetries < REPLAY_RETRIES
                 print "Live TV playback failed - retrying with remux forced"
                 m.playbackRetries = m.playbackRetries + 1
+                ' Stingray: next time this channel goes straight to remux (saves a failed first try)
+                if not m.global.hasField("stingrayRemuxChannels") then m.global.addFields({ stingrayRemuxChannels: {} })
+                remux = m.global.stingrayRemuxChannels
+                remux[currentChannelId()] = true
+                m.global.stingrayRemuxChannels = remux
                 m.global.queueManager.callFunc("setForceTranscode", PlaybackMethod.FORCELIVETVREMUX)
 
                 m.top.control = VideoControl.STOP
@@ -2995,15 +3000,16 @@ sub doChannelStep()
         m.channelTargetId = ""
         for each channel in m.channelList
             if isStringEqual(channel.id, targetId)
-                showChannelBanner(channel.id, channel.title)
-                m.top.getScene().jumpTo = { selectiontype: "playbackSelectedItem", selectedItem: channel.clone(false) }
+                surfTo(channel)
                 return
             end if
         end for
         return
     end if
     count = m.channelList.count()
+    ' While surfing, steps count from the channel on the banner, not the one playing
     current = currentChannelId()
+    if isValid(m.surfTarget) then current = m.surfTarget.id
     index = -1
     for i = 0 to count - 1
         if isStringEqual(m.channelList[i].id, current)
@@ -3014,8 +3020,31 @@ sub doChannelStep()
     target = m.channelList[(index + m.channelStep + count) mod count]
     if index < 0 and m.channelStep < 0 then target = m.channelList[count - 1]
     if index < 0 and m.channelStep > 0 then target = m.channelList[0]
-    showChannelBanner(target.id, target.title)
-    m.top.getScene().jumpTo = { selectiontype: "playbackSelectedItem", selectedItem: target.clone(false) }
+    surfTo(target)
+end sub
+
+' Channel surfing like a cable box: each press moves the banner on; the channel is tuned only when
+' the presses stop for a moment, so quick presses never start several channels at once
+sub surfTo(channel)
+    m.surfTarget = channel
+    showChannelBanner(channel.id, channel.title)
+    if not isValid(m.surfTimer)
+        m.surfTimer = CreateObject("roSGNode", "Timer")
+        m.surfTimer.duration = 0.8
+        m.surfTimer.observeField("fire", "tuneSurfTarget")
+    end if
+    m.surfTimer.control = "stop"
+    m.surfTimer.control = "start"
+end sub
+
+sub tuneSurfTarget()
+    channel = m.surfTarget
+    if not isValid(channel) then return
+    if isStringEqual(channel.id, currentChannelId())
+        m.surfTarget = invalid
+        return
+    end if
+    m.top.getScene().jumpTo = { selectiontype: "playbackSelectedItem", selectedItem: channel.clone(false) }
 end sub
 
 ' ---- Stingray: TV guide over the bottom of a live channel ----

@@ -152,10 +152,8 @@ sub onPlayQueue(queue)
 
     video = getVideo()
     if isValid(video) and LCase(video.videoId ?? "") = m.itemId
-        ' Already playing it (we started it): go to the group's position, pause, report ready
-        video.seek = startTicks / 10000000
-        pauseVideo()
-        m.readyAfterSeek = true
+        ' Already playing it (we started it): go to the group's position, then pause and report ready
+        seekThenReady(video, startTicks / 10000000)
     else
         m.awaitingReady = true
         m.top.getScene().jumpTo = { selectionType: "syncPlayItem", itemId: m.itemId, startTicks: startTicks }
@@ -202,10 +200,7 @@ sub runPendingCommand()
         pauseVideo()
         if Abs(video.position - target) > 0.4 then video.seek = target
     else if command.kind = "Seek"
-        m.readyTarget = target
-        video.seek = target
-        pauseVideo()
-        m.readyAfterSeek = true
+        seekThenReady(video, target)
     end if
 end sub
 
@@ -221,12 +216,20 @@ sub onTick()
     if m.awaitingReady and LCase(video.videoId ?? "") = m.itemId and state = "playing"
         pauseVideo()
         m.awaitingReady = false
-        m.readyAfterSeek = true
+        startReadyWait()
         return
     end if
+    ' Once the player has reached the asked-for position (or after 10 seconds anyway): pause, then report ready
     if m.readyAfterSeek and (state = "paused" or state = "playing")
-        m.readyAfterSeek = false
-        sendReady(video)
+        near = not isValid(m.readyTarget) or Abs(video.position - m.readyTarget) < 1.5
+        if near or syncNowMs() > m.readyDeadline
+            if state = "playing"
+                pauseVideo()
+            else
+                m.readyAfterSeek = false
+                sendReady(video)
+            end if
+        end if
         return
     end if
 
@@ -283,4 +286,17 @@ end sub
 
 sub hideToast()
     m.top.findNode("toast").visible = false
+end sub
+
+' Roku drops a seek that comes right after a pause, and a pause right after a seek, so seek first and
+' let onTick pause once the player gets there
+sub seekThenReady(video, target)
+    m.readyTarget = target
+    if Abs(video.position - target) > 0.5 then video.seek = target
+    startReadyWait()
+end sub
+
+sub startReadyWait()
+    m.readyAfterSeek = true
+    m.readyDeadline = syncNowMs() + 10000
 end sub
