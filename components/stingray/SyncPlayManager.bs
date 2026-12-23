@@ -148,6 +148,7 @@ sub onPlayQueue(queue)
     m.playlistItemId = entry.LookupCI("PlaylistItemId")
     m.itemId = LCase(entry.LookupCI("ItemId"))
     startTicks = queue.LookupCI("StartPositionTicks") ?? 0
+    m.readyTarget = startTicks / 10000000
 
     video = getVideo()
     if isValid(video) and LCase(video.videoId ?? "") = m.itemId
@@ -201,6 +202,7 @@ sub runPendingCommand()
         pauseVideo()
         if Abs(video.position - target) > 0.4 then video.seek = target
     else if command.kind = "Seek"
+        m.readyTarget = target
         video.seek = target
         pauseVideo()
         m.readyAfterSeek = true
@@ -237,7 +239,11 @@ sub onTick()
 end sub
 
 sub sendReady(video)
-    body = `{"When":"${syncMsToIso(serverNowMs())}","PositionTicks":${Int(video.position * 1000) * 10000&},"IsPlaying":false,"PlaylistItemId":"${m.playlistItemId}"}`
+    ' Roku seeks to the nearest keyframe, which can land half a second away; the server accepts only
+    ' half a second, so report the position it asked for when the player is close to it
+    position = video.position
+    if isValid(m.readyTarget) and Abs(position - m.readyTarget) < 1.5 then position = m.readyTarget
+    body = `{"When":"${syncMsToIso(serverNowMs())}","PositionTicks":${Int(position * 1000) * 10000&},"IsPlaying":false,"PlaylistItemId":"${m.playlistItemId}"}`
     post("Ready", body)
 end sub
 
@@ -259,10 +265,10 @@ sub pauseVideo()
     if isValid(video) and LCase(video.state ?? "") <> "paused" then video.control = "pause"
 end sub
 
-function serverNowMs() as double
-    offset = 0
-    if isValid(m.task) then offset = m.task.offsetMs
-    return syncNowMs() + offset
+function serverNowMs() as longinteger
+    offset% = 0
+    if isValid(m.task) then offset% = m.task.offsetMs
+    return syncNowMs() + offset%
 end function
 
 ' ---- Notices ----

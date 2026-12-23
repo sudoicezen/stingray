@@ -282,8 +282,11 @@ sub measureTime()
     if not isValid(result) then return
     t1 = syncIsoToMs(result.LookupCI("RequestReceptionTime") ?? "")
     t2 = syncIsoToMs(result.LookupCI("ResponseTransmissionTime") ?? "")
-    if t1 = 0 or t2 = 0 then return
-    sample = { offset: ((t1 - t0) + (t2 - t3)) / 2, delay: (t3 - t0) - (t2 - t1) }
+    if t1 = 0& or t2 = 0& then return
+    ' Differences are small, so plain integers are fine from here on
+    offset% = ((t1 - t0) + (t2 - t3)) \ 2
+    delay% = (t3 - t0) - (t2 - t1)
+    sample = { offset: offset%, delay: delay% }
     m.samples.push(sample)
     if m.samples.count() > 8 then m.samples.shift()
     best = m.samples[0]
@@ -291,10 +294,10 @@ sub measureTime()
         if s.delay < best.delay then best = s
     end for
     m.top.offsetMs = best.offset
-    m.top.pingMs = Int(best.delay / 2)
+    m.top.pingMs = best.delay \ 2
     m.syncCount++
     if m.syncCount >= 1 then m.top.timeSynced = true
-    if m.top.inGroup then postSyncPlay("Ping", `{"Ping":${Int(best.delay / 2)}}`)
+    if m.top.inGroup then postSyncPlay("Ping", `{"Ping":${best.delay \ 2}}`)
 end sub
 
 sub postSyncPlay(path as string, body as string)
@@ -303,5 +306,7 @@ sub postSyncPlay(path as string, body as string)
     req.SetMessagePort(CreateObject("roMessagePort"))
     req.AddHeader("Content-Type", "application/json")
     req.AsyncPostFromString(body)
-    wait(10000, req.GetMessagePort())
+    msg = wait(10000, req.GetMessagePort())
+    code = 0
+    if type(msg) = "roUrlEvent" then code = msg.GetResponseCode()
 end sub

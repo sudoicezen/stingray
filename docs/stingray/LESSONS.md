@@ -78,3 +78,15 @@ bug that stops it from sending that request. **Now:** search the client's open i
 - A RowList draws its focus highlight about 20 px left of a custom item's text; drawing the highlight inside
   the item keeps the two aligned.
 - Merging jellyfin-roku 3.2.6 conflicted only in `manifest` and `MovieDetails.xml` (see docs/UPSTREAM.md).
+- Roku number precision: epoch milliseconds (~1.7e12) must be LongInteger end to end. Int() and Float lose
+  precision at that size, and LongInteger + Float (Val() returns Float) silently becomes Float, which made
+  SyncPlay timestamps up to a minute wrong and a clock offset of +31 s. Use `seconds& * 1000&` and ToInt().
+- Roku seeks to keyframes, landing up to ~0.6 s from the target; Jellyfin SyncPlay accepts Ready only within
+  0.5 s, so it kept sending Seek. Report the requested position when the player is within 1.5 s of it.
+- Closing a Roku dialog fires its own wasClosed; a loop reusing the same message port reads it as Cancel.
+  Use a fresh port per dialog and unobserve before closing.
+- A LabelList consumes Up/Down even when the screen calls setFocus on itself; to drag an entry, follow the
+  list's itemFocused instead of intercepting keys.
+- Keep the remote-control test honest: wait until the app has finished starting before sending keys, and check
+  a screenshot before each Select (several stray presses opened other screens or the exit question).
+- Before restarting Jellyfin, check every TV: another TV was playing in Stingray, so the plugin 0.4 install waited.

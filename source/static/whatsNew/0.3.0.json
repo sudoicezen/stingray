@@ -1,0 +1,46 @@
+[
+  {
+    "description": "Watch Together: Jellyfin SyncPlay, in sync with the web app, phones and other TVs (menu > Watch Together)",
+    "author": ""
+  },
+  {
+    "description": "Multiview: three or four channels in a grid (Up adds a channel); Multiview in the menu restarts your last setup",
+    "author": ""
+  },
+  {
+    "description": "Live TV: Replay goes back to the last channel, Rewind sets a sleep timer, Fast Forward records the programme",
+    "author": ""
+  },
+  {
+    "description": "Live TV: Left/Right can step through favourite channels only (Settings > Stingray)",
+    "author": ""
+  },
+  {
+    "description": "What should I watch?: a random pick, with type, genre, length and watched filters",
+    "author": ""
+  },
+  {
+    "description": "Screensaver: library artwork or your Immich photos after a few idle minutes",
+    "author": ""
+  },
+  {
+    "description": "Theme music on movie and show details, when the server has theme songs",
+    "author": ""
+  },
+  {
+    "description": "Get More Themes: community themes from the Stingray project, with a preview",
+    "author": ""
+  },
+  {
+    "description": "Customise Menu: hide and reorder the home menu entries",
+    "author": ""
+  },
+  {
+    "description": "Switch User in the menu, and an optional PIN per profile",
+    "author": ""
+  },
+  {
+    "description": "Photos: album links saved in the server plugin now show for every user (plugin 0.4)",
+    "author": ""
+  }
+]

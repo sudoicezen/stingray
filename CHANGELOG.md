@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.3.0
+
+- **Watch Together**: Jellyfin SyncPlay. Create or join a group in the menu, then play anything: everyone in
+  the group watches in sync, and Play, Pause and skips are shared. Works with the Jellyfin web app, phones and
+  other TVs. Needs the server's plain http address (Roku can't open secure WebSockets).
+- **Multiview with three or four channels** in a 2x2 grid: Up in Multiview adds a channel, Rewind removes the
+  last. "Multiview" in the menu starts the last setup again. Needs server plugin 0.4.
+- **Live TV extras**: Replay goes back to the last channel, Rewind sets a sleep timer (30-120 minutes, also
+  stops movies), Fast Forward records the programme on now (needs DVR in Jellyfin), and Left/Right can step
+  through favourite channels only.
+- **What should I watch?**: a random pick from your libraries, filtered by type, genre, length and watched.
+- **Screensaver**: library artwork or your Immich photos after 2-15 idle minutes.
+- **Theme music** on movie, series and season details, when the server has theme songs.
+- **Get More Themes**: community themes downloaded from this project (see themes/README.md), with a preview.
+- **Customise Menu**: hide and reorder home menu entries.
+- **Switch User** in the menu, and an optional **profile PIN** (kept on the Roku).
+- **Photos**: album links saved in the server plugin are given to every signed-in user (plugin 0.4), so
+  nobody has to type links on a remote. Adding a link in the app still works.
+- Fixes: the spotlight layouts no longer show a stale picture on entries without rows; the first key press
+  reaches the home menu; the Live TV banner hint wraps.
+- Known issue: a channel whose audio the Roku can't play (seen with one channel) fails when switched to with
+  Left/Right, Replay or the guide, but plays from On Now.
+
 ## 0.2.0
 
 - **Photos for everyone**: anyone can add Immich album share links in Photos (+ Add album link), and remove

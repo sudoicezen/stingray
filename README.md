@@ -17,10 +17,15 @@ A free, open-source Roku app for [Jellyfin](https://jellyfin.org) that looks and
   Replay (or "Now Playing" in the menu) brings it back. Pause + Back stops it.
 - **Live TV like a cable box**: Up while watching a channel opens the guide over the lower part of the
   screen while the channel keeps playing above it; Left/Right change channel, with a channel banner.
-- **Multiview**: two live channels at once, side by side or picture in picture (needs the server plugin).
-  Rokus can only play one video at a time, so the server combines the channels into one stream.
+- **Multiview**: two to four live channels at once, side by side, picture in picture or a grid (needs the
+  server plugin). Rokus can only play one video at a time, so the server combines the channels into one stream.
+- **Watch Together**: Jellyfin SyncPlay, in sync with the web app, phones and other TVs.
+- **Cable-box Live TV extras**: last channel, sleep timer, record from the banner, favourites-only stepping.
+- **What should I watch?** random picks, a **screensaver** (artwork or Immich photos), **theme music**,
+  **community themes**, a **menu editor**, and **profiles with PINs**.
 - **Immich photos and videos**: a Photos section that browses Immich albums shared by link, with a
-  full-screen viewer and slideshow. Anyone can add album links right in the app; no server plugin needed.
+  full-screen viewer and slideshow. Album links are added once in the server plugin and show up for everyone;
+  they can also be added in the app.
 - Fixes, including opening photos from a library grid (upstream issue #1164).
 
 All of it is set under **Settings > Stingray**.
@@ -30,8 +35,8 @@ All of it is set under **Settings > Stingray**.
 `server/` holds a Jellyfin 12.4 plugin, "Immich Sync":
 
 - syncs Immich albums (by share link) into a Jellyfin library, so other Jellyfin apps can show them;
-- gives Stingray the album links, and a browsing API;
-- runs Multiview (ffmpeg on the server combines two live channels into one HLS stream).
+- gives Stingray the album links (for every signed-in user), and a browsing API;
+- runs Multiview (ffmpeg on the server combines two to four live channels into one HLS stream).
 
 Install it from the Releases page (see [docs/INSTALL.md](docs/INSTALL.md)), or build and test it with
 `server/build.sh` (needs Docker), copy `server/artifacts/ImmichSync` into Jellyfin's `plugins` folder
@@ -59,6 +64,7 @@ ROKU=<roku ip> tools/deploy.sh       # installs it next to the official Jellyfin
 - [docs/INSTALL.md](docs/INSTALL.md): installing by hand with a web browser.
 - [CHANGELOG.md](CHANGELOG.md): what changed in each version.
 - [docs/UPSTREAM.md](docs/UPSTREAM.md): pulling in changes from the Jellyfin Roku app.
+- [themes/README.md](themes/README.md): making a theme for Get More Themes.
 - `docs/stingray/`: the research, design decisions and lessons learned while building Stingray.
 
 ## Licence

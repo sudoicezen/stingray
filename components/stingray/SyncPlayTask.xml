@@ -9,7 +9,7 @@
     <field id="connected" type="boolean" value="false" />
     <field id="error" type="string" />
     <!-- server clock minus local clock, in ms, and the measured one-way delay -->
-    <field id="offsetMs" type="float" value="0" />
+    <field id="offsetMs" type="integer" value="0" />
     <field id="pingMs" type="integer" value="0" />
     <field id="timeSynced" type="boolean" value="false" />
     <!-- in: { path, body } to POST under /SyncPlay; "" body for none -->

@@ -48,17 +48,19 @@ Jellyfin app (which it does not replace).
 
 ## Photos (Immich)
 
+The easy way is the server plugin (below): a Jellyfin administrator pastes Immich album share links into
+**Dashboard > Plugins > Immich Sync** once, and they show up in Stingray's Photos for everyone.
+
+Without the plugin, each person can add a link in the app:
 1. In Immich, open an album, choose **Share**, then **Create link**, and copy the link.
 2. In Stingray, open **Photos** in the menu, choose **+ Add album link** and enter the link. On the Roku's
    keyboard screen you can scan the QR code to type it on your phone instead.
-3. To remove an album, highlight it and press **\***.
-
-This needs no server plugin. Album links saved in the plugin (below) also show up, for Jellyfin administrators.
+3. To remove an album you added, highlight it and press **\***.
 
 ## Optional: the server plugin
 
-Multiview needs the "Immich Sync" plugin on your Jellyfin server (Jellyfin 12.4). It can also hold album links
-for administrators, and copies albums into a Jellyfin library for other Jellyfin apps. The rest of Stingray works
+The "Immich Sync" plugin for your Jellyfin server (Jellyfin 12.4) holds the Immich album links for everyone,
+runs Multiview, and copies albums into a Jellyfin library for other Jellyfin apps. The rest of Stingray works
 without it.
 
 1. Download `ImmichSync.zip` from the Releases page and unzip it.
@@ -66,6 +68,12 @@ without it.
    (for Docker, the folder you mounted as `/config`). Create the folder if needed.
 3. Restart Jellyfin.
 4. In Jellyfin go to **Dashboard > Plugins > Immich Sync** and paste one or more Immich album share links.
-   Stingray's Photos then shows those albums to Jellyfin administrators.
+   Stingray's Photos then shows those albums to every user (plugin 0.4 or newer).
 
 Multiview needs Live TV set up in Jellyfin; it uses ffmpeg on the server to combine two channels.
+
+## Watch Together
+
+Watch Together (Jellyfin SyncPlay) needs Stingray signed in to the server's plain **http** address, such as
+`http://192.168.1.10:8096`: Roku can't open the secure WebSocket that an https address would need. The user
+also needs SyncPlay access (Jellyfin: Dashboard > Users > the user > SyncPlay access).

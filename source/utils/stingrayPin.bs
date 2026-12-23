@@ -24,8 +24,9 @@ function stingrayPinCheck() as boolean
     saved = stingrayPinFor(userId)
     if saved = "" then return true
 
-    port = CreateObject("roMessagePort")
     for attempt = 1 to 3
+        ' A fresh port each time: closing a dialog sends its own "wasClosed", which must not count as Cancel
+        port = CreateObject("roMessagePort")
         dialog = CreateObject("roSGNode", "StandardPinPadDialog")
         dialog.title = tr("Enter PIN")
         message = [chainLookupReturn(m.global, "session.user.name", "")]
@@ -36,11 +37,13 @@ function stingrayPinCheck() as boolean
         dialog.observeField("wasClosed", port)
         m.scene.dialog = dialog
         msg = wait(0, port)
+        closedByUser = type(msg) = "roSGNodeEvent" and msg.getField() = "wasClosed"
         pressed = dialog.buttonSelected
         pin = dialog.pin ?? ""
+        dialog.unobserveField("buttonSelected")
+        dialog.unobserveField("wasClosed")
         dialog.close = true
-        if type(msg) = "roSGNodeEvent" and msg.getField() = "wasClosed" then return false
-        if pressed <> 0 then return false
+        if closedByUser or pressed <> 0 then return false
         if stingrayPinHash(userId, pin) = saved then return true
     end for
     return false
