@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.13.0 / Stingray Server 0.16.0
+
+- **DVR** (menu entry, for people Jellyfin lets record): recordings coming up, flagged **CLASH** when more would record
+  at once than the TV service has streams (Dispatcharr's limit, with Stingray Server); OK cancels one. Series
+  recordings with their rule; OK sets keep all or keep the last 3, 5 or 10 (Jellyfin deletes the oldest beyond that
+  after each recording), or cancels the series. With Stingray Server, the space left in the recordings folder, as a
+  bar, marked NEARLY FULL below the server's setting (50 GB).
+
 ## 0.12.0 / Stingray Server 0.15.0
 
 - **Send to another TV** (hand-off, with Stingray Server): a button in the playback controls lists the other Stingray

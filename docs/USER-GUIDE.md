@@ -87,6 +87,13 @@ but never a stream an administrator is watching, a recording or a Multiview. Wit
 apps' streams (Plex, Jellyfin's own apps) can be offered too; their viewers just see the stream end.
 The Sleep timer button is also in the playback controls of movies and episodes.
 
+### DVR
+
+**DVR** in the menu (if Jellyfin lets you record) lists recordings coming up and series recordings. A recording
+marked **CLASH** would need more streams than your TV service allows at that time. OK on a recording cancels it; OK
+on a series sets how many episodes to keep (all, or the last 3, 5 or 10) or cancels it. With Stingray Server, the top
+shows the space left for recordings.
+
 ### Game Day and Multiview presets
 
 - **Game Day** (Home and the Live TV entry): sports on now or starting soon, from the guide. OK on a game tunes it.

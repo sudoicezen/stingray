@@ -1,0 +1,192 @@
+import "pkg:/source/enums/KeyCode.bs"
+import "pkg:/source/utils/misc.bs"
+import "pkg:/source/utils/stingrayTheme.bs"
+
+sub init()
+    m.top.optionsAvailable = false
+    m.top.overhangVisible = false
+    t = stingrayTheme()
+    m.theme = t
+    m.top.findNode("background").color = stingrayColor(t.background)
+    m.top.findNode("heading").color = stingrayColor(t.accent)
+    m.top.findNode("space").color = stingrayColor(t.subText)
+    m.top.findNode("message").color = stingrayColor(t.subText)
+    m.top.findNode("spaceUsed").color = stingrayColor(t.accent)
+    m.list = m.top.findNode("list")
+    m.list.color = stingrayColor(t.subText)
+    m.list.focusedColor = stingrayColor(t.text)
+    m.list.focusBitmapBlendColor = stingrayColor(t.accent)
+    m.list.observeField("itemSelected", "onSelected")
+    load()
+end sub
+
+sub OnScreenShown()
+    m.list.setFocus(true)
+end sub
+
+sub load()
+    m.top.findNode("message").text = tr("Loading") + "..."
+    m.loadTask = CreateObject("roSGNode", "DvrTask")
+    m.loadTask.observeField("done", "onLoaded")
+    m.loadTask.control = "RUN"
+end sub
+
+function localTime(iso as string) as string
+    when = CreateObject("roDateTime")
+    when.FromISO8601String(iso)
+    when.ToLocalTime()
+    hour = when.GetHours()
+    suffix = hour >= 12 ? "pm" : "am"
+    hour12 = hour mod 12
+    if hour12 = 0 then hour12 = 12
+    return `${when.GetWeekday().left(3)} ${hour12}:${Right("0" + when.GetMinutes().toStr(), 2)} ${suffix}`
+end function
+
+function gb(bytes as dynamic) as string
+    if not isValid(bytes) then return "?"
+    value = bytes / 1073741824#
+    if value >= 1000 then return Str(Int(value / 102.4) / 10).Trim() + " TB"
+    return Str(Int(value)).Trim() + " GB"
+end function
+
+' How many recordings run at once at each one's time (with their padding)
+function clashes(timers as object) as object
+    spans = []
+    for each timer in timers
+        s = CreateObject("roDateTime")
+        s.FromISO8601String(timer.LookupCI("StartDate") ?? "")
+        e = CreateObject("roDateTime")
+        e.FromISO8601String(timer.LookupCI("EndDate") ?? "")
+        spans.push({ s: s.AsSeconds() - (timer.LookupCI("PrePaddingSeconds") ?? 0), e: e.AsSeconds() + (timer.LookupCI("PostPaddingSeconds") ?? 0) })
+    end for
+    counts = []
+    for i = 0 to spans.count() - 1
+        most = 0
+        ' The busiest moment during this one: check at each start that falls inside it
+        for each probe in spans
+            if probe.s >= spans[i].s and probe.s < spans[i].e
+                n = 0
+                for each other in spans
+                    if other.s <= probe.s and other.e > probe.s then n++
+                end for
+                if n > most then most = n
+            end if
+        end for
+        counts.push(most)
+    end for
+    return counts
+end function
+
+sub onLoaded()
+    task = m.loadTask
+    status = task.status
+    limit = invalid
+    spaceText = ""
+    if isValid(status)
+        limit = status.LookupCI("StreamLimit")
+        free = status.LookupCI("FreeBytes")
+        total = status.LookupCI("TotalBytes")
+        if isValid(free) and isValid(total) and total > 0
+            spaceText = `${gb(free)} ${tr("free of")} ${gb(total)}`
+            if status.LookupCI("LowSpace") = true then spaceText = spaceText + "  ·  " + tr("NEARLY FULL")
+            used = m.top.findNode("spaceUsed")
+            used.width = Int(600 * (total - free) / total)
+            used.color = status.LookupCI("LowSpace") = true ? "0xC62828FF" : stingrayColor(m.theme.accent)
+            used.visible = true
+            m.top.findNode("spaceBack").visible = true
+        end if
+        if isValid(limit) then spaceText = spaceText + `   ·   ${tr("TV service")}: ${limit.toStr()} ${tr("streams")}`
+    end if
+    m.top.findNode("space").text = spaceText
+
+    m.rows = []
+    content = CreateObject("roSGNode", "ContentNode")
+    timers = task.timers
+    counts = clashes(timers)
+    addRow(content, { kind: "head" }, tr("Coming up") + ` (${timers.count().toStr()})`)
+    if timers.count() = 0 then addRow(content, { kind: "head" }, "     " + tr("Nothing scheduled"))
+    for i = 0 to timers.count() - 1
+        timer = timers[i]
+        text = `     ${localTime(timer.LookupCI("StartDate") ?? "")}   ${timer.LookupCI("Name") ?? ""}   ·   ${timer.LookupCI("ChannelName") ?? ""}`
+        if (timer.LookupCI("Status") ?? "") = "InProgress" then text = text + "   ·   " + tr("recording now")
+        if isValid(limit) and counts[i] > limit then text = text + `   ·   ${tr("CLASH")}: ${counts[i].toStr()} ${tr("at once")}, ${limit.toStr()} ${tr("streams")}`
+        addRow(content, { kind: "timer", id: timer.LookupCI("Id"), name: timer.LookupCI("Name") ?? "" }, text)
+    end for
+    series = task.series
+    addRow(content, { kind: "head" }, tr("Series") + ` (${series.count().toStr()})`)
+    if series.count() = 0 then addRow(content, { kind: "head" }, "     " + tr("No series recordings"))
+    for each rule in series
+        keep = rule.LookupCI("KeepUpTo") ?? 0
+        keepText = keep > 0 ? Substitute(tr("keeps the last {0}"), keep.toStr()) : tr("keeps all")
+        channel = rule.LookupCI("ChannelName") ?? ""
+        if rule.LookupCI("RecordAnyChannel") = true then channel = tr("any channel")
+        addRow(content, { kind: "series", id: rule.LookupCI("Id"), name: rule.LookupCI("Name") ?? "" }, `     ${rule.LookupCI("Name") ?? ""}   ·   ${channel}   ·   ${keepText}`)
+    end for
+    addRow(content, { kind: "back" }, tr("Back"))
+    focused = m.list.itemFocused
+    m.list.content = content
+    if focused > 0 and focused < content.getChildCount() then m.list.jumpToItem = focused
+    m.top.findNode("message").text = ""
+    m.list.setFocus(true)
+end sub
+
+sub addRow(content as object, row as object, text as string)
+    m.rows.push(row)
+    content.createChild("ContentNode").title = text
+end sub
+
+sub onSelected()
+    row = m.rows[m.list.itemSelected]
+    if row.kind = "back"
+        m.global.sceneManager.callFunc("popScene")
+        return
+    end if
+    if row.kind = "head" then return
+    m.choice = row
+    dialog = CreateObject("roSGNode", "StandardMessageDialog")
+    dialog.title = row.name
+    if row.kind = "timer"
+        m.choices = ["cancel", "back"]
+        dialog.buttons = [tr("Cancel this recording"), tr("Back")]
+    else
+        m.choices = ["keep0", "keep3", "keep5", "keep10", "cancelSeries", "back"]
+        dialog.message = [tr("After each recording, Jellyfin deletes the oldest episodes beyond the number kept.")]
+        dialog.buttons = [tr("Keep all"), Substitute(tr("Keep the last {0}"), "3"), Substitute(tr("Keep the last {0}"), "5"), Substitute(tr("Keep the last {0}"), "10"), tr("Cancel this series recording"), tr("Back")]
+    end if
+    dialog.observeField("buttonSelected", "onChoice")
+    m.dialog = dialog
+    m.top.getScene().dialog = dialog
+end sub
+
+sub onChoice()
+    choice = m.choices[m.dialog.buttonSelected]
+    m.dialog.close = true
+    if choice = "back" then return
+    task = CreateObject("roSGNode", "DvrTask")
+    task.timerId = m.choice.id
+    if choice = "cancel"
+        task.action = "cancel"
+    else if choice = "cancelSeries"
+        task.action = "cancelSeries"
+    else
+        task.action = "keep"
+        task.keep = val(choice.mid(4))
+    end if
+    task.observeField("done", "onChanged")
+    task.control = "RUN"
+    m.changeTask = task
+end sub
+
+sub onChanged()
+    if not m.changeTask.ok then m.top.findNode("message").text = tr("Jellyfin didn't accept the change (recording needs permission in Jellyfin).")
+    load()
+end sub
+
+function onKeyEvent(key as string, press as boolean) as boolean
+    if not press then return false
+    if key = KeyCode.BACK
+        m.global.sceneManager.callFunc("popScene")
+        return true
+    end if
+    return false
+end function

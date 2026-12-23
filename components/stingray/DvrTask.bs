@@ -1,0 +1,45 @@
+import "pkg:/source/api/baserequest.bs"
+import "pkg:/source/utils/misc.bs"
+
+sub init()
+    m.top.functionName = "doDvr"
+end sub
+
+sub doDvr()
+    action = m.top.action
+    ok = true
+    if action = "load"
+        timers = getJson(APIRequest("/LiveTv/Timers"))
+        upcoming = []
+        nowSeconds = CreateObject("roDateTime").AsSeconds()
+        for each timer in chainLookupReturn(timers, "Items", [])
+            status = timer.LookupCI("Status") ?? ""
+            ends = CreateObject("roDateTime")
+            ends.FromISO8601String(timer.LookupCI("EndDate") ?? "")
+            if not inArray(["Completed", "Cancelled", "Aborted"], status) and ends.AsSeconds() > nowSeconds then upcoming.push(timer)
+        end for
+        upcoming.SortBy("StartDate")
+        m.top.timers = upcoming
+        series = getJson(APIRequest("/LiveTv/SeriesTimers"))
+        m.top.series = chainLookupReturn(series, "Items", [])
+        if inArray(m.global.stingrayFeatures ?? [], "dvr-status")
+            status = getJson(APIRequest("/Stingray/Recordings/Status"))
+            if type(status) = "roAssociativeArray" then m.top.status = status
+        end if
+    else if action = "cancel"
+        ok = deleteVoid(APIRequest("/LiveTv/Timers/" + m.top.timerId))
+    else if action = "cancelSeries"
+        ok = deleteVoid(APIRequest("/LiveTv/SeriesTimers/" + m.top.timerId))
+    else if action = "keep"
+        ' Jellyfin deletes the oldest episodes of the series beyond this number after each recording (0: keep all)
+        timer = getJson(APIRequest("/LiveTv/SeriesTimers/" + m.top.timerId))
+        if type(timer) = "roAssociativeArray"
+            timer.KeepUpTo = m.top.keep
+            ok = postVoid(APIRequest("/LiveTv/SeriesTimers/" + m.top.timerId), FormatJson(timer))
+        else
+            ok = false
+        end if
+    end if
+    m.top.ok = ok
+    m.top.done = true
+end sub

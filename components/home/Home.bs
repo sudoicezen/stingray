@@ -111,6 +111,8 @@ sub buildMenu()
         if extra.key = "multiview" then show = isValidAndNotEmpty(chainLookupReturn(m.global.session, "user.settings.`stingray.lastMultiview`", ""))
         if extra.key = "requests" then show = inArray(m.global.stingrayFeatures ?? [], "seerr")
         if extra.key = "remote" then show = inArray(m.global.stingrayFeatures ?? [], "remote")
+        ' DVR: for those Jellyfin lets record
+        if extra.key = "dvr" then show = chainLookupReturn(m.global.session, "user.settings.`livetv.canrecord`", false) = true
         if show
             entries.push({ key: extra.key, title: extra.title, fields: { stingrayAction: extra.key } })
         end if
@@ -365,7 +367,7 @@ sub onMenuSelected()
     end if
 
     if entry.hasField("stingrayAction")
-        screens = { immich: "ImmichScreen", picker: "PickerScreen", together: "SyncPlayScreen", requests: "SeerrScreen", remote: "RemoteScreen", apps: "AppsScreen" }
+        screens = { immich: "ImmichScreen", picker: "PickerScreen", together: "SyncPlayScreen", requests: "SeerrScreen", remote: "RemoteScreen", apps: "AppsScreen", dvr: "DvrScreen" }
         if screens.DoesExist(entry.stingrayAction)
             m.global.sceneManager.callFunc("pushScene", CreateObject("roSGNode", screens[entry.stingrayAction]))
             return

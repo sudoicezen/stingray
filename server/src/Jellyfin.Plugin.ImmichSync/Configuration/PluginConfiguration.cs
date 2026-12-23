@@ -120,4 +120,7 @@ public class PluginConfiguration : BasePluginConfiguration
 
     /// <summary>Gets or sets a value indicating whether TVs can hand off what's playing to another Stingray TV.</summary>
     public bool HandoffEnabled { get; set; } = true;
+
+    /// <summary>Gets or sets below how many GB free the recordings folder counts as nearly full (DVR screen, server notices).</summary>
+    public int DvrLowSpaceGb { get; set; } = 50;
 }

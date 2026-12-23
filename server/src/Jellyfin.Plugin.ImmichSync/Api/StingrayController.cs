@@ -50,6 +50,8 @@ public partial class StingrayController(LiveMultiviewService live, StreamTakeove
         // The server can list and open this Roku's other apps (Apps entry)
         features.Add("apps");
 
+        features.Add("dvr-status");
+
         if (config?.HandoffEnabled != false)
         {
             features.Add("handoff");
