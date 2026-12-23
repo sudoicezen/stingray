@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.6.2 / Stingray Server 0.7.3
+
+- **Requests opens on its first row.** Rows load one by one, and the highlight used to stay on whichever came
+  first, so Waiting for Approval could arrive above it, off the top of the screen. The screen now stays on the
+  first row until you move, then keeps your place.
+- Stingray Server checks the Seerr link when Jellyfin starts and when settings are saved, and the log (and the
+  Test button) names who may approve requests: "linked, 15 users with Jellyfin accounts; may approve requests:
+  …".
+- Tested end to end: a user who may only request asked for a film from Stingray; it showed as waiting for
+  approval on an approver's TV, was declined there, and the requester saw it as Declined.
+
 ## 0.6.1 / Stingray Server 0.7.2
 
 - **Approve and Decline work.** The server's route used `{action}` as a parameter name, which ASP.NET Core

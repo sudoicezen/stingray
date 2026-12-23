@@ -177,3 +177,6 @@ bug that stops it from sending that request. **Now:** search the client's open i
   or refuse; don't send the request without `X-API-User`, which Seerr treats as its owner.
 - **Jellyfin 10.11 wants `Authorization: MediaBrowser ...`** for sign-in; the old `X-Emby-Authorization` header
   gets "400 Error processing request".
+- **A RowList keeps its focused row at a fixed place, so rows above it are off screen.** When rows load in any
+  order, a row inserted above the highlight is invisible and looks missing. Hold the highlight on the first row
+  until the viewer moves.

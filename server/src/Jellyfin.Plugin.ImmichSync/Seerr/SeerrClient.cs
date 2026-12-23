@@ -233,9 +233,11 @@ public sealed class SeerrClient(IHttpClientFactory httpClientFactory, ILogger<Se
             return $"Seerr at {BaseUrl} answered, but refused the API key. Copy it again from Seerr: Settings > General > API Key.";
         }
 
-        var count = users.Json?["results"] is JsonArray list ? ParseUsers(list).Count : 0;
+        var parsed = users.Json?["results"] is JsonArray list ? ParseUsers(list) : new Dictionary<string, SeerrUser>();
         _usersAt = DateTimeOffset.MinValue;
-        var message = $"Seerr {status.Json?["version"]?.GetValue<string>()} at {BaseUrl}: linked, {count} users with Jellyfin accounts.";
+        var managers = parsed.Values.Where(u => u.CanManage).Select(u => u.Name).OrderBy(n => n, StringComparer.OrdinalIgnoreCase).ToList();
+        var message = $"Seerr {status.Json?["version"]?.GetValue<string>()} at {BaseUrl}: linked, {parsed.Count} users with Jellyfin accounts; "
+            + (managers.Count == 0 ? "nobody may approve requests." : $"may approve requests: {string.Join(", ", managers)}.");
         logger.LogInformation("{Message}", message);
         return message;
     }

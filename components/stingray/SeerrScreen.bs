@@ -21,6 +21,8 @@ sub init()
     m.rows.observeField("rowItemFocused", "onItemFocused")
     m.rows.observeField("rowItemSelected", "onItemSelected")
     m.me = invalid
+    m.lastJump = invalid
+    m.viewerMoved = false
     m.loaded = {}
     m.tasks = []
     showMessage(tr("Asking Seerr") + "...")
@@ -98,13 +100,19 @@ sub buildRows()
     m.top.findNode("message").visible = false
     hadFocus = m.rows.isInFocusChain()
     focused = m.rows.rowItemFocused
-    ' Stay on the same row (found by name, as rows can appear) and the same poster
+    ' Stay on the same row (found by name, as rows can appear) and the same poster, once the viewer has moved.
+    ' Until then stay on the first row: rows arrive in any order, and one arriving above would sit off screen.
     rowName = ""
     if isValidAndNotEmpty(focused) and isValid(m.rows.content) and focused[0] < m.rows.content.getChildCount()
         rowName = m.rows.content.getChild(focused[0]).title
+        if isValid(m.lastJump) and (rowName <> m.lastJump.row or focused[1] <> m.lastJump.column) then m.viewerMoved = true
     end if
+    if m.viewerMoved <> true then rowName = ""
     m.rows.content = content
-    if rowName <> ""
+    if rowName = ""
+        m.rows.jumpToRowItem = [0, 0]
+        m.lastJump = { row: content.getChild(0).title, column: 0 }
+    else
         for i = 0 to content.getChildCount() - 1
             if content.getChild(i).title = rowName
                 column = focused[1]
@@ -112,6 +120,7 @@ sub buildRows()
                 if column > last then column = last
                 if column < 0 then column = 0
                 m.rows.jumpToRowItem = [i, column]
+                m.lastJump = { row: rowName, column: column }
                 exit for
             end if
         end for
