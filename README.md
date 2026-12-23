@@ -1,24 +1,56 @@
-<p align="center"><img src="https://raw.githubusercontent.com/jellyfin/jellyfin-roku/master/images/channel-poster_fhd.png" style="border: 1px solid #eee; border-radius: 4px" /></p>
+# Stingray
 
-<h1 align="center">Jellyfin for Roku</h1>
-<p align="center">The official <strong>Jellyfin</strong> Roku client.</p>
-<p align="center">Navigate your Jellyfin library and watch, listen, and view your media.</p>
-<p align="center">Cool features include song lyric support, trickplay images, media segment support, downloading subtitles direct from your Roku, and more.</p>
-<h2 align="center">Part of the <a href="https://jellyfin.org">Jellyfin Project</a></h2>
-<p align="center"><a href="https://channelstore.roku.com/en-ca/details/4d9e526a7d972d4decf98ea6a84000f7:c617f4902629cc0bd1e1411db1775cf3/jellyfin">Roku Channel Store</a></p>
+A free, open-source Roku app for [Jellyfin](https://jellyfin.org) that looks and works more like
+[Kodi](https://kodi.tv). Stingray is a fork of the official
+[Jellyfin Roku app](https://github.com/jellyfin/jellyfin-roku) (version 3.2.5).
 
-<h2>Screenshots</h2>
-<p align="center">
-<a href="https://raw.githubusercontent.com/jellyfin/jellyfin-roku/master/screenshots/home.jpg" title="Home Screen"><img src="https://raw.githubusercontent.com/jellyfin/jellyfin-roku/master/screenshots/home.jpg" style="border: 1px solid #eee;" width="300" alt="Home Screen" /></a>
-<a href="https://raw.githubusercontent.com/jellyfin/jellyfin-roku/master/screenshots/movieDetails.jpg" title="Movie Details"><img src="https://raw.githubusercontent.com/jellyfin/jellyfin-roku/master/screenshots/movieDetails.jpg" style="border: 1px solid #eee;" width="300" alt="Movie Details" /></a>
-<a href="https://raw.githubusercontent.com/jellyfin/jellyfin-roku/master/screenshots/musicPlayback.jpg" title="Music Playback"><img src="https://raw.githubusercontent.com/jellyfin/jellyfin-roku/master/screenshots/musicPlayback.jpg" style="border: 1px solid #eee;" width="300" alt="Music Playback" /></a>
-<a href="https://raw.githubusercontent.com/jellyfin/jellyfin-roku/master/screenshots/tvLibrary.jpg" title="TV Show Library"><img src="https://raw.githubusercontent.com/jellyfin/jellyfin-roku/master/screenshots/tvLibrary.jpg" style="border: 1px solid #eee;" width="300" alt="TV Show Library" /></a>
-</p>
+## What it adds
 
-## Advanced
+- **Kodi-style home screen** in four layouts after popular Kodi skins: Estuary (menu down the left),
+  Arctic (menu bar across the top), Aeon Nox (menu band over full-screen fanart) and Bingie
+  (Netflix-style spotlight). The rows on the right follow the highlighted menu entry.
+- **Colour themes**: Estuary, Ocean, Ember, Forest, Jellyfin Classic, or Custom with your own highlight colour.
+- **Kodi-style screens**: a List view for libraries, an Info-style details screen, fanart behind shows and seasons.
+- **Keep watching while you browse**: Back sends the video behind the menus, where it keeps playing;
+  Replay (or "Now Playing" in the menu) brings it back. Pause + Back stops it.
+- **Live TV guide over the picture**: Up while watching a channel opens the guide over the lower part of
+  the screen; the channel keeps playing above it.
+- **Multiview**: two live channels at once, side by side or picture in picture (needs the server plugin).
+  Rokus can only play one video at a time, so the server combines the channels into one stream.
+- **Immich photos and videos**: a Photos section that browses Immich albums shared by link, with a
+  full-screen viewer and slideshow.
+- Fixes, including opening photos from a library grid (upstream issue #1164).
 
-For more advanced deployment methods, access to crash logs, or to learn how to setup a developer environment so you can write some code yourself please read the [DEVGUIDE](docs/DEVGUIDE.md).
+All of it is set under **Settings > Stingray**.
 
-## Playback Troubleshooting
+## Server plugin (optional)
 
-Having issues with playback? [Here are things to try](https://github.com/jellyfin/jellyfin-roku/wiki/Playback-Troubleshooting).
+`server/` holds a Jellyfin 12.4 plugin, "Immich Sync":
+
+- syncs Immich albums (by share link) into a Jellyfin library, so other Jellyfin apps can show them;
+- gives Stingray the album links, and a browsing API;
+- runs Multiview (ffmpeg on the server combines two live channels into one HLS stream).
+
+Build and test it with `server/build.sh` (needs Docker). Copy `server/artifacts/ImmichSync` into
+Jellyfin's `plugins` folder and restart Jellyfin.
+
+## Building and installing the app
+
+Stingray is installed by sideloading, which needs a Roku in
+[developer mode](https://developer.roku.com/docs/developer-program/getting-started/developer-setup.md).
+
+```
+tools/build.sh                       # builds out/stingray.zip (Docker, node 22)
+echo -n 'roku-dev-password' > ~/.roku-dev-password
+ROKU=<roku ip> tools/deploy.sh       # installs it next to the official Jellyfin app
+```
+
+## Documentation
+
+`docs/stingray/` has the research, design decisions and lessons learned while building Stingray.
+
+## Licence
+
+The app is GPL-2.0, like the Jellyfin Roku app it is based on (see `LICENSE`). The server plugin in
+`server/` is GPL-3.0, like Jellyfin's plugin template it started from (see `server/LICENSE`). Stingray is not made or endorsed
+by the Jellyfin project or Kodi.

@@ -1,0 +1,70 @@
+# Lessons
+
+## 2026-12-18: an API enum is not proof of a feature
+Assumed a Jellyfin Channel could serve photos because `ChannelMediaType.Photo` exists. The
+server never handles it. **Now:** trace a value to the code that consumes it before
+designing around it.
+
+## 2026-12-18: official templates go stale
+The plugin template targets 10.11/.NET 9 while the server is 12.4/.NET 10. **Now:** take
+versions from the release being targeted.
+
+## 2026-12-18: check the client before building for it
+The Apple TV app cannot show photos at all, and Roku drops query strings from loopback links.
+Neither is visible from the server side. **Now:** read the client's code for each target device.
+
+## 2026-12-18: passing API tests did not mean the settings page worked
+A selected album appeared unticked because Immich ids have dashes and Jellyfin's JSON ids do not.
+Saving would have dropped it. **Now:** test pages in a browser and compare ids in one format.
+
+## 2026-12-18: three failures were the test's fault, not the plugin's
+Immich started before its database was ready; checks ran before Jellyfin attached images; and a
+browser without a locale broke jellyfin-web. **Now:** find the cause before changing the plugin.
+
+## 2026-12-19: ask how the user wants to use it, not only what it should do
+0.1 needed an API key with exact permissions and an album picker. The user wanted to paste a link.
+**Now:** describe the setup steps to the user before building them.
+
+## 2026-12-19: read the log even when the tests pass
+Every check passed, but a Jellyfin warning showed that it skips empty library folders, so removing the
+last link would have left its photos listed. **Now:** check the server log after each test run.
+
+## 2026-12-19: a working request does not mean a working app
+Roku was called "expected to work" because its image request succeeded in our tests. The app has an open
+bug that stops it from sending that request. **Now:** search the client's open issues as well as its code.
+
+## Roku grid: fix the app, not the photos (2026-12-19)
+
+- Proposed turning every photo into a short still video. The user rejected that. Don't revive it.
+- Misread "no that doesnt work either" as a video fault and chased server logs. When a short reply could
+  refer to two things (a test or a proposal), ask, or check both readings.
+- Also took FFmpeg logs for Immich playback by their timestamps alone; they were a film. Check the item name first.
+- Fix attempt is a patched Roku app, see `roku/README.md`. Untested on a device.
+
+## Roku SceneGraph: custom fields on ContentNode (2026-12-22)
+- A ContentNode menu entry with an extra field named `action` was always treated as having it:
+  ContentNode already has built-in fields, and `hasField` found one. Prefix our own fields (`stingrayAction`).
+- `LookupCI` on a node returns "" (not invalid) for an empty built-in field like `title`, so `?? fallback` never runs.
+- Debugging on the TV: `nc <roku> 8085` shows `print` output; screenshots only work for the developer app.
+- Hiding a RowList (`visible=false`) and setting `focusable=false` does not stop the app giving it focus.
+  What worked: its own onKeyEvent sees the keys while hidden, so it asks the parent to move focus.
+- Never move focus from inside a `focusedChild` observer: it fires again and loops (rows went blank on the TV).
+- Before pressing buttons on a Roku, screenshot or query `/query/active-app` first: presses sent while the
+  Roku showed its own menus opened Roku's "Live TV Guide" app.
+- Roku screenshots (dev web UI) leave the video picture out: a playing video shows as black. Check playback
+  with ECP `/query/media-player` (state and position) instead.
+- A SceneGraph Video node kept playing after being moved to another parent with appendChild (Roku OS 16.0.4).
+
+## Freeze when switching channel with one playing behind the menus (fixed 2026-12-23)
+- Cause: starting a new item stops the background video; my "background video stopped" handler cleared the
+  play queue, which already held the new channel; CreateVideoPlayerView then crashed on the empty queue
+  (QueueManager.setSelectedAudioStreamIndex). The app restarted with "Loading Channel Data" stuck on screen.
+- Fix: `isBeingReplaced` on the old player; its stop no longer clears the queue.
+- Back on a live channel often hit a re-buffer and stopped it instead of backgrounding: buffering now counts as playing.
+- Not every child of a Video node has `visible` (Timers): check `isSubType("Group")` before touching it.
+- `deploy.sh` with an unchanged package does not restart the app ("Identical to previous version").
+- The dev console allows one connection: kill old `nc` sessions before starting a new capture.
+- Roku takes * (options) for its own panel while a Video node is in the focus chain, even if a child of it
+  (our guide overlay) has focus: use another key there (Play).
+- Check the server for playback before restarting it: a Roku in the house was mid-movie when the plugin
+  update was first due; the restart waited.

@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Immich Sync</title></head>
+<body>
+<div id="ImmichSyncConfigPage" data-role="page" class="page type-interior pluginConfigurationPage" data-require="emby-input,emby-button,emby-checkbox">
+  <div data-role="content"><div class="content-primary">
+    <h1>Immich Sync</h1>
+    <form id="ImmichSyncForm">
+      <div class="inputContainer">
+        <label class="inputLabel" for="ImmichLinks" style="display:block">Immich album links, one per line</label>
+        <textarea id="ImmichLinks" is="emby-textarea" class="emby-textarea" rows="5" style="width:100%;box-sizing:border-box" wrap="off" spellcheck="false" autocomplete="off"></textarea>
+        <div class="fieldDescription">In Immich, open an album, choose Share, create a link without a password and paste it here. Removing a link removes its photos from Jellyfin.</div>
+        <div id="ImmichLinkStatus" style="padding-top:.5em"></div>
+      </div>
+      <div class="checkboxContainer">
+        <label><input id="ImmichSyncVideos" type="checkbox" is="emby-checkbox" /><span>Include videos (streamed, not copied)</span></label>
+      </div>
+      <div class="inputContainer">
+        <input id="ImmichUrl" type="url" is="emby-input" label="Internal Immich address (optional)" />
+        <div class="fieldDescription">Leave empty to use the address in each link. If that does not work from Jellyfin and both run in Docker on one network, use the container name, for example http://immich-server:2283</div>
+      </div>
+      <div class="inputContainer">
+        <input id="ImmichJellyfinUrl" type="url" is="emby-input" label="Jellyfin address for video links (optional)" />
+        <div class="fieldDescription">Leave empty unless videos fail to play.</div>
+      </div>
+      <button is="emby-button" type="submit" class="raised button-submit block"><span>Save and sync</span></button>
+    </form>
+    <h2>Library</h2>
+    <p>Add a library of type "Home Videos and Photos" that uses this folder: <code id="ImmichFolder"></code></p>
+    <p>Jellyfin users can be given access to all libraries by default. Check each user's library access so that these photos are only visible to the right people.</p>
+    <p>Albums sync when you save and every 6 hours. The task is called "Sync Immich albums" under Scheduled Tasks.</p>
+  </div></div>
+  <script>
+    (function () {
+      var id = '7c0c6a1e-52a4-4d0b-9a43-6f3b0d6f5c1d';
+      var page = document.querySelector('#ImmichSyncConfigPage');
+      var field = function (name) { return page.querySelector('#' + name); };
+
+      function checkLinks(config) {
+        var box = field('ImmichLinkStatus');
+        if (!(config.ShareLinks || []).length) { box.textContent = ''; return Promise.resolve(); }
+        box.textContent = 'Checking links...';
+        return ApiClient.getJSON(ApiClient.getUrl('ImmichSync/Links')).then(function (links) {
+          box.textContent = '';
+          links.forEach(function (link, index) {
+            var row = document.createElement('div');
+            row.textContent = (link.Error ? '\u2717' : '\u2713') + ' Link ' + (index + 1) + ': ' +
+              (link.Error || link.AlbumName + ' (' + link.AssetCount + (link.AssetCount === 1 ? ' item)' : ' items)'));
+            box.appendChild(row);
+          });
+        }).catch(function () {
+          box.textContent = 'Could not check the links. The Jellyfin log has the details.';
+        });
+      }
+
+      function startSync() {
+        return ApiClient.getJSON(ApiClient.getUrl('ScheduledTasks')).then(function (tasks) {
+          var task = tasks.filter(function (t) { return t.Key === 'ImmichSyncAlbums'; })[0];
+          return ApiClient.ajax({ type: 'POST', url: ApiClient.getUrl('ScheduledTasks/Running/' + task.Id) });
+        });
+      }
+
+      page.addEventListener('pageshow', function () {
+        Dashboard.showLoadingMsg();
+        ApiClient.getJSON(ApiClient.getUrl('ImmichSync/Info')).then(function (info) {
+          field('ImmichFolder').textContent = info.Folder;
+        });
+        ApiClient.getPluginConfiguration(id).then(function (config) {
+          field('ImmichLinks').value = (config.ShareLinks || []).join('\n');
+          field('ImmichUrl').value = config.ImmichUrl || '';
+          field('ImmichSyncVideos').checked = config.SyncVideos;
+          field('ImmichJellyfinUrl').value = config.JellyfinUrl || '';
+          Dashboard.hideLoadingMsg();
+          return checkLinks(config);
+        });
+      });
+
+      field('ImmichSyncForm').addEventListener('submit', function (e) {
+        e.preventDefault();
+        Dashboard.showLoadingMsg();
+        ApiClient.getPluginConfiguration(id).then(function (config) {
+          config.ShareLinks = field('ImmichLinks').value.split(/\s+/).filter(Boolean);
+          config.ImmichUrl = field('ImmichUrl').value;
+          config.SyncVideos = field('ImmichSyncVideos').checked;
+          config.JellyfinUrl = field('ImmichJellyfinUrl').value;
+          return ApiClient.updatePluginConfiguration(id, config).then(function (result) {
+            Dashboard.processPluginConfigurationUpdateResult(result);
+            return Promise.all([checkLinks(config), startSync()]);
+          });
+        });
+      });
+    })();
+  </script>
+</div>
+</body>
+</html>

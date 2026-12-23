@@ -1,0 +1,18 @@
+using Jellyfin.Plugin.ImmichSync.Immich;
+using Jellyfin.Plugin.ImmichSync.Multiview;
+using Jellyfin.Plugin.ImmichSync.Sync;
+using MediaBrowser.Controller;
+using MediaBrowser.Controller.Plugins;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Jellyfin.Plugin.ImmichSync;
+
+public class ServiceRegistrator : IPluginServiceRegistrator
+{
+    public void RegisterServices(IServiceCollection serviceCollection, IServerApplicationHost applicationHost)
+    {
+        serviceCollection.AddSingleton<ImmichClient>();
+        serviceCollection.AddSingleton<AlbumSyncService>();
+        serviceCollection.AddSingleton<MultiviewService>();
+    }
+}
