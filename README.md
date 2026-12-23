@@ -28,7 +28,7 @@ A free, open-source Roku app for [Jellyfin](https://jellyfin.org) that looks and
   they can also be added in the app.
 - Fixes, including opening photos from a library grid (upstream issue #1164).
 
-All of it is set under **Settings > Stingray**.
+All of it is set under **Settings > Stingray**. The [user guide](docs/USER-GUIDE.md) lists every button.
 
 ## Server plugin (optional)
 
@@ -61,6 +61,7 @@ ROKU=<roku ip> tools/deploy.sh       # installs it next to the official Jellyfin
 
 ## Documentation
 
+- [docs/USER-GUIDE.md](docs/USER-GUIDE.md): the remote controls and every feature.
 - [docs/INSTALL.md](docs/INSTALL.md): installing by hand with a web browser.
 - [CHANGELOG.md](CHANGELOG.md): what changed in each version.
 - [docs/UPSTREAM.md](docs/UPSTREAM.md): pulling in changes from the Jellyfin Roku app.
