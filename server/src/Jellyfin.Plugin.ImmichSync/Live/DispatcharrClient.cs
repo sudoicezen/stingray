@@ -27,11 +27,55 @@ public sealed partial class DispatcharrClient(IHttpClientFactory httpClientFacto
     private DateTimeOffset _cachedAt;
     private DateTimeOffset _lastWarning;
 
-    private static string BaseUrl => (Plugin.Instance?.Configuration.DispatcharrUrl ?? string.Empty).Trim().TrimEnd('/');
+    private static string BaseUrl => Normalize(Plugin.Instance?.Configuration.DispatcharrUrl);
 
     private static string ApiKey => (Plugin.Instance?.Configuration.DispatcharrApiKey ?? string.Empty).Trim();
 
     public bool IsConfigured => BaseUrl.Length > 0 && ApiKey.Length > 0;
+
+    /// <summary>
+    /// The address as given, completed: "dispatcharr" (a Docker container name on the same network as Jellyfin)
+    /// becomes http://dispatcharr:9191, Dispatcharr's own port; "host:32794" becomes http://host:32794.
+    /// </summary>
+    public static string Normalize(string? address)
+    {
+        var text = (address ?? string.Empty).Trim().TrimEnd('/');
+        if (text.Length == 0)
+        {
+            return text;
+        }
+
+        if (!text.Contains("://", StringComparison.Ordinal))
+        {
+            text = "http://" + text;
+        }
+
+        return Uri.TryCreate(text, UriKind.Absolute, out var uri) && uri.IsDefaultPort && !text[(text.IndexOf("://", StringComparison.Ordinal) + 3)..].Contains(':', StringComparison.Ordinal)
+            ? $"{uri.Scheme}://{uri.Host}:9191{uri.AbsolutePath.TrimEnd('/')}"
+            : text;
+    }
+
+    /// <summary>Checks the link and writes the result to Jellyfin's log; returns a one-line summary.</summary>
+    public async Task<string> CheckAsync(CancellationToken cancellationToken)
+    {
+        if (!IsConfigured)
+        {
+            return "Dispatcharr is not linked (no address or API key).";
+        }
+
+        _lastWarning = DateTimeOffset.MinValue;
+        var status = await GetStatusAsync(cancellationToken, fresh: true).ConfigureAwait(false);
+        var message = status is null
+            ? $"Dispatcharr at {BaseUrl} could not be reached: {LastError}"
+            : status.Limit is { } limit
+                ? $"Dispatcharr at {BaseUrl}: {status.InUse} of {limit} streams in use."
+                : $"Dispatcharr at {BaseUrl}: {status.InUse} streams in use, no limit set.";
+        logger.LogInformation("{Message}", message);
+        return message;
+    }
+
+    /// <summary>Gets the reason the last request failed.</summary>
+    public string LastError { get; private set; } = string.Empty;
 
     /// <summary>Streams free for a new channel; null when unknown or unlimited (then nothing is held back).</summary>
     /// <param name="channelUrl">The channel's source address: if Dispatcharr already plays it, joining costs nothing.</param>
@@ -75,8 +119,9 @@ public sealed partial class DispatcharrClient(IHttpClientFactory httpClientFacto
             _cachedAt = DateTimeOffset.UtcNow;
             return _cached;
         }
-        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException or InvalidOperationException)
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException or InvalidOperationException or UriFormatException)
         {
+            LastError = ex is TaskCanceledException ? "no answer within 10 seconds" : ex.Message;
             if (DateTimeOffset.UtcNow - _lastWarning > TimeSpan.FromMinutes(1))
             {
                 _lastWarning = DateTimeOffset.UtcNow;

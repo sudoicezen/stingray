@@ -52,3 +52,16 @@ public class DispatcharrTests
         Assert.Equal(0, status.Free);
     }
 }
+
+public class DispatcharrAddressTests
+{
+    [Theory]
+    [InlineData("dispatcharr", "http://dispatcharr:9191")]
+    [InlineData("  http://dispatcharr/ ", "http://dispatcharr:9191")]
+    [InlineData("192.168.1.10:32794", "http://192.168.1.10:32794")]
+    [InlineData("http://192.168.1.10:32794/", "http://192.168.1.10:32794")]
+    [InlineData("https://tv.example.com:443", "https://tv.example.com:443")]
+    [InlineData("", "")]
+    public void CompletesTheAddress(string given, string expected) =>
+        Assert.Equal(expected, DispatcharrClient.Normalize(given));
+}

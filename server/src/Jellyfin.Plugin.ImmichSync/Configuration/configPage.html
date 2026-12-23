@@ -52,13 +52,14 @@
       <p>If your channels come through <a href="https://github.com/Dispatcharr/Dispatcharr" target="_blank" rel="noopener">Dispatcharr</a>, Stingray Server can read how many streams your TV service allows and how many are in use. It then doesn't try channels that can't start, and closes channels nobody is watching when another TV (any app) needs a stream.</p>
       <div class="inputContainer">
         <input id="DispatcharrUrl" type="text" is="emby-input" label="Dispatcharr address" />
-        <div class="fieldDescription">As Jellyfin reaches it, for example http://192.168.1.10:9191</div>
+        <div class="fieldDescription">As Jellyfin reaches it. If both run in Docker on the same network, the container's name is enough (for example <code>dispatcharr</code>, which means http://dispatcharr:9191); otherwise for example http://192.168.1.10:9191. Saving checks the link and writes the result to Jellyfin's log.</div>
       </div>
       <div class="inputContainer">
         <input id="DispatcharrApiKey" type="password" is="emby-input" label="Dispatcharr API key" autocomplete="off" />
         <div class="fieldDescription">A Dispatcharr administrator's key (in Dispatcharr: Users, the user's API &amp; XC tab). Only read access is used.</div>
       </div>
-      <div><button is="emby-button" type="button" id="DispatcharrTest" class="raised"><span>Test the Dispatcharr link</span></button> <span id="DispatcharrResult"></span></div>
+      <div><button is="emby-button" type="button" id="DispatcharrTest" class="raised"><span>Test the Dispatcharr link</span></button></div>
+      <div id="DispatcharrResult" class="fieldDescription" style="margin:0.5em 0 1.5em;font-size:1.1em;"></div>
       <button is="emby-button" type="submit" class="raised button-submit block"><span>Save and sync</span></button>
     </form>
     <h2>Photo library (optional)</h2>
@@ -122,8 +123,10 @@
         var box = field('DispatcharrResult');
         box.textContent = 'Checking... (save first if you changed the address or key)';
         ApiClient.getJSON(ApiClient.getUrl('Stingray/Dispatcharr/Status')).then(function (status) {
-          box.textContent = status.Message;
-        }, function () { box.textContent = 'The check failed; see Jellyfin\'s log.'; });
+          box.textContent = (status.Connected ? '\u2713 ' : '\u2717 ') + status.Message;
+        }, function (err) {
+          box.textContent = '\u2717 The check failed (' + ((err && err.status) || 'no answer') + '). Jellyfin\'s log may say more.';
+        });
       });
       field('ImmichSyncForm').addEventListener('submit', function (e) {
         e.preventDefault();

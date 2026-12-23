@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.5.1 / Stingray Server 0.6.1
+
+- Live TV: Left/Right remember their order and place across channel changes, so they go through your open
+  channels once and then on through the guide. Before, each new channel started the order again, so Right
+  only swapped between your two most recent channels.
+- Stingray Server: the Dispatcharr address can be just the container's name when Jellyfin and Dispatcharr
+  share a Docker network (`dispatcharr` means http://dispatcharr:9191); a missing `http://` or port is filled in.
+- Stingray Server checks the Dispatcharr link when Jellyfin starts and when the settings are saved, and writes
+  the result ("Dispatcharr at ...: 0 of 4 streams in use.") to Jellyfin's log. The Test button shows its
+  answer on its own line, with the reason when the link fails.
+
 ## 0.5.0 / Stingray Server 0.6.0
 
 - **Shared Live TV** (with Stingray Server): a live channel is tuned once on the server and shared by every

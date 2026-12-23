@@ -137,3 +137,8 @@ bug that stops it from sending that request. **Now:** search the client's open i
   INSTALL.md).
 - **The playback controls lose their highlight after Up** from the bottom row on a live channel. Seen with
   shared channels on and off, so it predates them; not yet fixed.
+- **Each channel change makes a new player**, so anything a player works out for Left/Right (the order, the
+  place in it) is lost on the next channel unless it's kept app-wide. Right only swapped between the two most
+  recent channels until the order was kept in `m.global.stingraySurf` (0.5.1).
+- **The user gives addresses the way their setup knows them**, e.g. a Docker container name. Fill in a missing
+  scheme and the service's usual port rather than failing quietly, and log the result of a settings check.

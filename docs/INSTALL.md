@@ -88,8 +88,10 @@ Every TV service allows only so many streams at once. If your channels come thro
 1. In Dispatcharr, open **Users**, pick an administrator (or make one for Stingray), and on its
    **API & XC** tab create an API key.
 2. In **Dashboard > Plugins > Stingray Server > Dispatcharr**, enter Dispatcharr's address as Jellyfin's
-   server reaches it (for example `http://192.168.1.10:9191`) and the key. Save, then press
-   **Test the Dispatcharr link**: it shows how many streams are in use out of how many.
+   server reaches it and the key. If both run in Docker on the same network, the container's name is enough
+   (`dispatcharr` means `http://dispatcharr:9191`); otherwise for example `http://192.168.1.10:9191`. Save,
+   then press **Test the Dispatcharr link**: it shows how many streams are in use out of how many. Saving
+   also writes that result to Jellyfin's log (Dashboard > Logs).
 
 Stingray Server only reads from Dispatcharr (`/api/m3u/accounts/` for each provider profile's Max Streams,
 `/proxy/stats/` for the channels playing now). With it, Stingray doesn't try a channel when no stream is

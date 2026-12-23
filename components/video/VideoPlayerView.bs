@@ -3060,6 +3060,12 @@ sub doChannelStep()
     if ring.count() > 1
         if not isValid(m.surfPos) then m.surfPos = 0
         m.surfPos = (m.surfPos + m.channelStep + ring.count()) mod ring.count()
+        ' Remember the order and the place across channel changes (each channel gets a new player)
+        ids = []
+        for each channel in ring
+            ids.push(sharedId(channel.id))
+        end for
+        m.global.stingraySurf = { ids: ids, pos: m.surfPos }
         surfTo(ring[m.surfPos])
         return
     end if
@@ -3338,7 +3344,7 @@ end function
 ' guide from the next channel on. Left goes backwards through the same order.
 function sharedSurfRing() as object
     if isValid(m.surfRing) then return m.surfRing
-    if m.sharedChannel <> true or not isValid(m.sharedRecent) or m.sharedRecent.count() = 0 or not isValidAndNotEmpty(m.channelList) then return []
+    if m.sharedChannel <> true or not isValidAndNotEmpty(m.channelList) then return []
     current = sharedId(currentChannelId())
     count = m.channelList.count()
     index = -1
@@ -3349,6 +3355,22 @@ function sharedSurfRing() as object
         if id = current then index = i
     end for
     if index < 0 then return []
+
+    ' Still surfing (this channel is where the last Left/Right landed): carry on in the same order
+    surf = chainLookupReturn(m.global, "stingraySurf", {})
+    if isValid(surf.ids) and isValid(surf.pos) and surf.pos < surf.ids.count() and surf.ids[surf.pos] = current
+        ring = []
+        for each id in surf.ids
+            if byId.DoesExist(id) then ring.push(byId[id])
+        end for
+        if ring.count() = surf.ids.count()
+            m.surfPos = surf.pos
+            m.surfRing = ring
+            return ring
+        end if
+    end if
+
+    if not isValid(m.sharedRecent) or m.sharedRecent.count() = 0 then return []
     ring = [m.channelList[index]]
     seen = {}
     seen[current] = true

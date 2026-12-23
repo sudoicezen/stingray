@@ -116,20 +116,14 @@ public partial class StingrayController(LiveMultiviewService live) : ControllerB
             return Ok(new { Connected = false, Message = "Enter Dispatcharr's address and an API key, then save." });
         }
 
-        var status = await dispatcharr.GetStatusAsync(HttpContext.RequestAborted, fresh: true).ConfigureAwait(false);
-        if (status is null)
-        {
-            return Ok(new { Connected = false, Message = "Dispatcharr could not be reached. Check the address, and that the API key belongs to a Dispatcharr administrator (see Jellyfin's log)." });
-        }
-
-        var open = live.Pool.Channels.Count;
+        var message = await dispatcharr.CheckAsync(HttpContext.RequestAborted).ConfigureAwait(false);
+        var status = await dispatcharr.GetStatusAsync(HttpContext.RequestAborted).ConfigureAwait(false);
         return Ok(new
         {
-            Connected = true,
-            status.Limit,
-            status.InUse,
-            Message = (status.Limit is { } limit ? $"Connected: {status.InUse} of {limit} streams in use" : $"Connected: {status.InUse} streams in use, no limit set") +
-                $" ({open} open through Stingray)."
+            Connected = status is not null,
+            Limit = status?.Limit,
+            InUse = status?.InUse,
+            Message = status is null ? message : $"{message} ({live.Pool.Channels.Count} open through Stingray.)"
         });
     }
 
