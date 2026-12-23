@@ -23,7 +23,7 @@ sub init()
         end if
     end if
 
-    m.inactivityTimeoutSetting = chainLookupReturn(m.global.session, "user.settings.`playback.inactiveTimeoutLength`", "5").ToInt()
+    m.inactivityTimeoutSetting = chainLookupReturn(m.global.session, "user.settings.`playback.inactiveTimeoutLength`", "20").ToInt()
     m.inactivityTimer = m.top.findNode("inactivityTimer")
     if isValid(m.inactivityTimer)
         if m.inactivityTimeoutSetting = 0

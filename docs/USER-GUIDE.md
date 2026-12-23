@@ -39,7 +39,7 @@ An episode that finishes behind the menus continues with the next one, still beh
 | Up | The TV guide over the lower part of the picture; the channel keeps playing above it. OK in the guide switches channel. |
 | Play/Pause | Pause. A paused channel picks up where you left off (time-shifted). |
 | Rewind / Fast Forward | Go back, or catch up after pausing (up to live). |
-| OK or Down | The playback controls, with these buttons in the top row (the highlighted one is named below the row): |
+| OK or Down | The playback controls, with these buttons in the top row (the highlighted one is named below the row; **X** closes the controls): |
 | | **Guide** - the guide over the picture |
 | | **Last channel** - back to the channel you watched before |
 | | **Multiview** - pick a channel in the guide to watch together with this one |
@@ -55,18 +55,36 @@ The Sleep timer button is also in the playback controls of movies and episodes.
 Start it with the **Multiview** button in the playback controls of a live channel (or Play in the guide).
 Needs the Immich Sync plugin on the server.
 
-Press **OK** for the Multiview controls:
+**Arrow keys** pick a channel: a frame with its name shows which. **OK** opens that channel's menu:
 
-| Control | What it does |
+| Option | What it does |
 |---|---|
-| Side by side / Picture in picture | With two channels, switch the layout. Three or four channels are shown as a grid. |
-| Sound: (channel) | Take the sound from that channel. |
+| Watch full screen | Play just this channel; the others stop. Its playback controls then have **Back to Multiview**. |
+| Change channel | Pick a different channel for this spot in the guide. |
+| Sound from this | Take the sound from this channel. |
+| Remove | Remove this channel (with three or four). |
 | Add a channel | Pick another channel in the guide (up to four). |
-| Remove (channel) | Remove the last channel added. |
-| Exit Multiview | Back to the menus. |
+| Side by side / Picture in picture | With two channels, switch the layout. Three or four are shown as a grid. |
+| Exit | Back to the menus. |
 
-Back closes the controls; Back again leaves Multiview. **Multiview** in the home menu starts your last setup
+Back closes the menu; Back again leaves Multiview. **Multiview** in the home menu starts your last setup
 again.
+
+With **Settings > Stingray > Live TV > Multiview Controls: Remote shortcuts**, the arrows still pick a channel,
+and then: OK watches it full screen, Play takes its sound, Replay changes it, Fast Forward adds a channel,
+Rewind removes it.
+
+### Live TV settings
+
+**Settings > Stingray > Live TV**:
+
+| Setting | Choices |
+|---|---|
+| Playback Controls Stay Up | 10, 20 (default) or 30 seconds, or until you close them (Back or the X button). |
+| Live TV Controls | On-screen buttons, or buttons plus remote shortcuts: Replay = last channel, Rewind = sleep timer, Fast Forward = record (then Rewind and Fast Forward can't catch up after a pause). |
+| Left/Right on a Channel | Change channel, or skip back and forward. Channel Up/Down and the guide always change channel. |
+| Channel Left/Right | All channels, or favourites only. |
+| Multiview Controls | On-screen menu, or remote shortcuts. |
 
 ## Photos (Immich)
 
@@ -114,7 +132,7 @@ Watch Together needs Stingray connected to the server's plain `http://` address.
 | Screensaver | Library artwork, your Immich photos, or off. |
 | Screensaver Delay | 2, 5, 10 or 15 minutes. |
 | Theme Music | Play a movie's or show's theme song on its page (when the server has one). |
-| Channel Left/Right | All channels, or favourites only. |
+| Live TV | See [Live TV settings](#live-tv-settings). |
 | Profile PIN | A 4-digit PIN asked when switching to your profile. Kept on this Roku only. |
 
 **Switch User** in the menu goes back to the user list. A profile with a PIN asks for it.

@@ -14,9 +14,22 @@ sub init()
     m.layout = "sbs"
     m.audio = 0
     m.sessionId = ""
+    m.selected = 0
+    m.frameTimer = m.top.findNode("frameTimer")
+    m.frameTimer.observeField("fire", "hideFrame")
+    accent = stingrayColor(stingrayTheme().accent)
+    for each id in ["frameTop", "frameBottom", "frameLeft", "frameRight"]
+        m.top.findNode(id).color = accent
+    end for
     m.task = CreateObject("roSGNode", "MultiviewTask")
     m.task.observeField("result", "onStarted")
+    m.top.observeField("startLayout", "onRestore")
     m.top.setFocus(true)
+end sub
+
+sub onRestore()
+    if isValidAndNotEmpty(m.top.startLayout) then m.layout = m.top.startLayout
+    m.audio = m.top.startAudio
 end sub
 
 function channelName(channel) as string
@@ -54,16 +67,29 @@ sub start()
     m.task.audio = m.audio.toStr()
     m.task.control = "RUN"
 
-    ' Remembered for "Multiview" in the home menu
-    set_user_setting("stingray.lastMultiview", FormatJson({ channels: channels, layout: m.layout }))
+    if m.selected >= channels.count() then m.selected = channels.count() - 1
+
+    ' Remembered for "Multiview" in the home menu and "Back to Multiview"
+    set_user_setting("stingray.lastMultiview", FormatJson({ channels: channels, layout: m.layout, audio: m.audio }))
 end sub
 
 sub onStarted()
     result = m.task.result
     if isValidAndNotEmpty(result.LookupCI("error"))
+        ' A channel's source can hiccup right after another player let go of it: try once more
+        if m.retried <> true
+            m.retried = true
+            showBanner(tr("Starting Multiview again..."), false)
+            m.retryTimer = CreateObject("roSGNode", "Timer")
+            m.retryTimer.duration = 3
+            m.retryTimer.observeField("fire", "start")
+            m.retryTimer.control = "start"
+            return
+        end if
         showBanner(result.error + "  " + tr("Press Back to return."), false)
         return
     end if
+    m.retried = false
     m.sessionId = result.id
     content = CreateObject("roSGNode", "ContentNode")
     content.url = result.url
@@ -77,7 +103,10 @@ end sub
 sub showHelp()
     channels = m.top.channels
     layoutNames = { sbs: tr("Side by side"), pip: tr("Picture in picture"), quad: tr("Grid") }
-    text = `${layoutNames[m.layout]}   •   ${tr("Sound")}: ${channels[m.audio].title}   •   OK: ${tr("controls")}   Back: ${tr("exit")}`
+    text = `${layoutNames[m.layout]}   •   ${tr("Sound")}: ${channels[m.audio].title}   •   ${tr("Arrows: pick a channel")}   OK: ${tr("its menu")}   Back: ${tr("exit")}`
+    if chainLookupReturn(m.global.session, "user.settings.`stingray.multiviewControls`", "menu") = "shortcuts"
+        text = `${tr("Sound")}: ${channels[m.audio].title}   •   ${tr("Arrows: pick")}   OK: ${tr("full screen")}   Play: ${tr("sound")}   Replay: ${tr("change")}   FF: ${tr("add")}   Rew: ${tr("remove")}   Back: ${tr("exit")}`
+    end if
     showBanner(text, true)
 end sub
 
@@ -94,8 +123,9 @@ end sub
 
 ' ---- The guide, to add a channel ----
 
-sub showGuide()
+sub showGuide(replaceIndex = -1 as integer)
     if isValid(m.guide) then return
+    m.replaceIndex = replaceIndex
     m.guide = CreateObject("roSGNode", "Schedule")
     m.guide.overlayMode = true
     m.guide.focusChannelId = m.top.channels[0].id
@@ -126,7 +156,12 @@ sub onGuideChannel(msg)
     for each existing in channels
         if isStringEqual(existing.id, channel.id) then return
     end for
-    channels.push({ id: channel.id, title: channelName(channel) })
+    entry = { id: channel.id, title: channelName(channel) }
+    if m.replaceIndex >= 0 and m.replaceIndex < channels.count()
+        channels[m.replaceIndex] = entry
+    else
+        channels.push(entry)
+    end if
     m.top.channels = channels
 end sub
 
@@ -147,38 +182,47 @@ end sub
 sub showControls()
     channels = m.top.channels
     if not isValid(channels) then return
+    selected = channels[m.selected]
     m.controlActions = []
     labels = []
-    if channels.count() = 2
-        m.controlActions.push("layout")
-        labels.push(iifText(m.layout = "sbs", tr("Picture in picture"), tr("Side by side")))
+    m.controlActions.push("full")
+    labels.push(tr("Watch full screen"))
+    m.controlActions.push("change")
+    labels.push(tr("Change channel"))
+    if m.selected <> m.audio
+        m.controlActions.push("sound")
+        labels.push(tr("Sound from this"))
     end if
-    m.controlActions.push("sound")
-    labels.push(tr("Sound") + ": " + channels[(m.audio + 1) mod channels.count()].title)
+    if channels.count() > 2
+        m.controlActions.push("remove")
+        labels.push(tr("Remove"))
+    end if
     if channels.count() < 4
         m.controlActions.push("add")
         labels.push(tr("Add a channel"))
     end if
-    if channels.count() > 2
-        m.controlActions.push("remove")
-        labels.push(tr("Remove") + " " + channels[channels.count() - 1].title)
+    if channels.count() = 2
+        m.controlActions.push("layout")
+        labels.push(iifText(m.layout = "sbs", tr("Picture in picture"), tr("Side by side")))
     end if
     m.controlActions.push("exit")
-    labels.push(tr("Exit Multiview"))
+    labels.push(tr("Exit"))
 
     group = m.top.findNode("controlButtons")
     group.buttons = labels
     group.unobserveField("buttonSelected")
     group.observeField("buttonSelected", "onControlSelected")
-    layoutNames = { sbs: tr("Side by side"), pip: tr("Picture in picture"), quad: tr("Grid") }
-    m.top.findNode("controlsTitle").text = `${layoutNames[m.layout]}   •   ${tr("Sound")}: ${channels[m.audio].title}`
+    soundNote = iifText(m.selected = m.audio, "   •   " + tr("sound on"), "")
+    m.top.findNode("controlsTitle").text = selected.title + soundNote
     m.top.findNode("controls").visible = true
     m.banner.visible = false
+    showFrame(false)
     group.setFocus(true)
 end sub
 
 sub hideControls()
     m.top.findNode("controls").visible = false
+    hideFrame()
     m.top.setFocus(true)
 end sub
 
@@ -186,21 +230,125 @@ sub onControlSelected()
     action = m.controlActions[m.top.findNode("controlButtons").buttonSelected]
     channels = m.top.channels
     hideControls()
-    if action = "layout"
-        m.layout = m.layout = "sbs" ? "pip" : "sbs"
-        start()
+    if action = "full"
+        watchFullScreen(channels[m.selected])
+    else if action = "change"
+        showGuide(m.selected)
     else if action = "sound"
-        m.audio = (m.audio + 1) mod channels.count()
+        m.audio = m.selected
         start()
+    else if action = "remove"
+        removeSelected()
     else if action = "add"
         showGuide()
-    else if action = "remove"
-        channels.pop()
-        m.top.channels = channels
+    else if action = "layout"
+        m.layout = m.layout = "sbs" ? "pip" : "sbs"
+        start()
     else if action = "exit"
         m.global.sceneManager.callFunc("popScene")
     end if
 end sub
+
+sub removeSelected()
+    channels = m.top.channels
+    if channels.count() <= 2 then return
+    kept = []
+    for i = 0 to channels.count() - 1
+        if i <> m.selected then kept.push(channels[i])
+    end for
+    if m.audio = m.selected then m.audio = 0
+    if m.audio > m.selected then m.audio--
+    m.top.channels = kept
+end sub
+
+' Full screen: the others stop; the channel's playback controls offer "Back to Multiview"
+sub watchFullScreen(channel)
+    if not m.global.hasField("stingrayMultiviewReturn") then m.global.addFields({ stingrayMultiviewReturn: false })
+    m.global.stingrayMultiviewReturn = true
+    ' Stop combining first, and give the TV source a moment: tuning the same channel again straight away
+    ' can be refused while the source is still closing the previous connection
+    OnScreenHidden()
+    showBanner(tr("Switching to") + " " + channel.title + "...", false)
+    m.fullScreenChannel = channel
+    m.fullScreenTimer = CreateObject("roSGNode", "Timer")
+    m.fullScreenTimer.duration = 3
+    m.fullScreenTimer.observeField("fire", "openFullScreen")
+    m.fullScreenTimer.control = "start"
+end sub
+
+sub openFullScreen()
+    channel = m.fullScreenChannel
+    node = CreateObject("roSGNode", "HomeData")
+    node.json = { Id: channel.id, Type: "TvChannel", Name: channel.title }
+    m.global.sceneManager.callFunc("popScene")
+    m.top.getScene().jumpTo = { selectiontype: "playbackSelectedItem", selectedItem: node }
+end sub
+
+' ---- The selected channel ----
+
+' Where each channel is in the combined 1920x1080 picture (matches the server's layouts)
+function tileRect(index as integer) as object
+    if m.layout = "sbs" then return [index * 960, 270, 960, 540]
+    if m.layout = "pip"
+        if index = 0 then return [0, 0, 1920, 1080]
+        return [1920 - 640 - 48, 1080 - 360 - 48, 640, 360]
+    end if
+    return [(index mod 2) * 960, Int(index / 2) * 540, 960, 540]
+end function
+
+sub showFrame(autoHide = true as boolean)
+    channels = m.top.channels
+    if not isValid(channels) or channels.count() = 0 then return
+    r = tileRect(m.selected)
+    inset = 3
+    x = r[0] + inset
+    y = r[1] + inset
+    w = r[2] - inset * 2
+    h = r[3] - inset * 2
+    m.top.findNode("frameTop").translation = [x, y]
+    m.top.findNode("frameTop").width = w
+    m.top.findNode("frameBottom").translation = [x, y + h - 6]
+    m.top.findNode("frameBottom").width = w
+    m.top.findNode("frameLeft").translation = [x, y]
+    m.top.findNode("frameLeft").height = h
+    m.top.findNode("frameRight").translation = [x + w - 6, y]
+    m.top.findNode("frameRight").height = h
+    label = m.top.findNode("frameLabel")
+    label.text = channels[m.selected].title + iifText(m.selected = m.audio, "  (" + tr("sound") + ")", "")
+    label.translation = [x + 20, y + 12]
+    label.width = w - 40
+    background = m.top.findNode("frameLabelBackground")
+    background.translation = [x + 6, y + 6]
+    background.width = w - 12
+    m.top.findNode("tileFrame").visible = true
+    m.frameTimer.control = "stop"
+    if autoHide then m.frameTimer.control = "start"
+end sub
+
+sub hideFrame()
+    if m.top.findNode("controls").visible then return
+    m.top.findNode("tileFrame").visible = false
+end sub
+
+' Arrow keys: move between channels as they sit on screen
+function moveSelection(key as string) as boolean
+    count = m.top.channels.count()
+    previous = m.selected
+    if m.layout = "sbs" or m.layout = "pip"
+        if inArray([KeyCode.LEFT, KeyCode.RIGHT, KeyCode.UP, KeyCode.DOWN], key) then m.selected = 1 - m.selected
+    else
+        column = m.selected mod 2
+        row = Int(m.selected / 2)
+        if key = KeyCode.LEFT then column = 0
+        if key = KeyCode.RIGHT then column = 1
+        if key = KeyCode.UP then row = 0
+        if key = KeyCode.DOWN then row = 1
+        target = row * 2 + column
+        if target < count then m.selected = target
+    end if
+    showFrame()
+    return m.selected <> previous
+end function
 
 function iifText(condition as boolean, yes as string, no as string) as string
     if condition then return yes
@@ -220,7 +368,35 @@ function onKeyEvent(key as string, press as boolean) as boolean
         m.global.sceneManager.callFunc("popScene")
         return true
     end if
-    if inArray([KeyCode.OK, KeyCode.DOWN, KeyCode.UP, KeyCode.PLAY], key)
+    if inArray([KeyCode.LEFT, KeyCode.RIGHT, KeyCode.UP, KeyCode.DOWN], key)
+        ' The first press only shows which channel is selected
+        if not m.top.findNode("tileFrame").visible
+            showFrame()
+        else
+            moveSelection(key)
+        end if
+        return true
+    end if
+    ' Settings > Stingray > Live TV > Multiview Controls: remote shortcuts act on the selected channel
+    if chainLookupReturn(m.global.session, "user.settings.`stingray.multiviewControls`", "menu") = "shortcuts"
+        channels = m.top.channels
+        if key = KeyCode.OK
+            watchFullScreen(channels[m.selected])
+        else if key = KeyCode.PLAY
+            m.audio = m.selected
+            start()
+        else if key = KeyCode.REPLAY
+            showGuide(m.selected)
+        else if key = KeyCode.FASTFORWRD and channels.count() < 4
+            showGuide()
+        else if key = KeyCode.REWIND and channels.count() > 2
+            removeSelected()
+        else
+            return false
+        end if
+        return true
+    end if
+    if key = KeyCode.OK or key = KeyCode.PLAY
         showControls()
         return true
     end if

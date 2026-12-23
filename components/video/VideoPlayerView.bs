@@ -542,6 +542,17 @@ sub onOSDAction()
     end if
 
     ' Stingray: buttons in the playback controls
+    if action = "stingrayclose"
+        handleHideAction(false)
+        return
+    end if
+
+    if action = "stingraybacktomultiview"
+        handleHideAction(false)
+        backToMultiview()
+        return
+    end if
+
     if inArray(["stingrayguide", "stingraylast", "stingraysleep", "stingrayrecord", "stingraymultiview"], action)
         handleHideAction(false)
         if action = "stingrayguide" then showGuideOverlay()
@@ -566,6 +577,8 @@ sub onOSDAction()
     ' Stingray: Back on the controls closes them, and a playing video goes behind the menus
     if action = "back"
         handleHideAction(false)
+        ' Controls that stay up until closed: Back only closes them
+        if chainLookupReturn(m.global.session, "user.settings.`playback.inactiveTimeoutLength`", "20").toStr() = "0" then return
         if inArray(["playing", "buffering"], LCase(m.top.state)) and not m.LoadMetaDataTask.isIntro
             m.global.sceneManager.callFunc("backgroundVideo")
         end if
@@ -2255,10 +2268,27 @@ function onKeyEvent(key as string, press as boolean) as boolean
 
     ' Stingray: on a live channel, like a cable box, Left/Right (or Channel Up/Down) change channel.
     ' Guide, last channel, Multiview, sleep timer and recording are buttons in the playback controls.
+    ' Settings > Stingray > Live TV chooses Left/Right (channel or skip) and optional remote shortcuts.
     if isLiveTvPlaying() and not m.osd.visible and not m.osd.isSeeking
-        if inArray([KeyCode.LEFT, KeyCode.RIGHT, "channelup", "channeldown"], key)
+        stepKeys = ["channelup", "channeldown"]
+        if chainLookupReturn(m.global.session, "user.settings.`stingray.liveLeftRight`", "channel") <> "skip" then stepKeys.Append([KeyCode.LEFT, KeyCode.RIGHT])
+        if inArray(stepKeys, key)
             stepChannel(inArray([KeyCode.RIGHT, "channelup"], key) ? 1 : -1)
             return true
+        end if
+        if chainLookupReturn(m.global.session, "user.settings.`stingray.liveControls`", "buttons") = "both"
+            if key = KeyCode.REPLAY
+                goToLastChannel()
+                return true
+            end if
+            if key = KeyCode.REWIND
+                cycleSleepTimer()
+                return true
+            end if
+            if key = KeyCode.FASTFORWRD
+                recordCurrentProgram()
+                return true
+            end if
         end if
     end if
 
@@ -3186,13 +3216,24 @@ sub configureStingrayButtons()
     end if
     m.stingrayButtons = []
     buttons = []
+    returnToMultiview = chainLookupReturn(m.global, "stingrayMultiviewReturn", false) = true
+    if not isLiveTvPlaying() and returnToMultiview
+        m.global.stingrayMultiviewReturn = false
+        returnToMultiview = false
+    end if
+    if returnToMultiview
+        ' Watching one channel of a Multiview full screen: first button goes back to it
+        buttons.push({ id: "stingrayBackToMultiview", icon: "stingray-multiview.png" })
+    end if
     if isLiveTvPlaying()
         buttons.push({ id: "stingrayGuide", icon: "stingray-guide.png" })
         buttons.push({ id: "stingrayLast", icon: "stingray-last.png" })
-        buttons.push({ id: "stingrayMultiview", icon: "stingray-multiview.png" })
+        if not returnToMultiview then buttons.push({ id: "stingrayMultiview", icon: "stingray-multiview.png" })
         buttons.push({ id: "stingrayRecord", icon: "stingray-record.png" })
     end if
     buttons.push({ id: "stingraySleep", icon: "stingray-sleep.png" })
+    ' Close: for when the controls stay up until closed (Settings > Stingray > Live TV)
+    buttons.push({ id: "stingrayClose", icon: "cancel.png" })
     for each info in buttons
         button = CreateObject("roSGNode", "IconButton")
         button.id = info.id
@@ -3217,11 +3258,23 @@ sub onOptionButtonFocused()
     names = {
         showVideoInfoPopup: tr("Playback info"), showVideoOverviewPopup: tr("About"), showCastCrewPopup: tr("Cast & crew"),
         chapterList: tr("Chapters"), showSubtitleMenu: tr("Subtitles"), showAudioMenu: tr("Audio"),
-        stingrayGuide: tr("Guide"), stingrayLast: tr("Last channel"), stingrayMultiview: tr("Multiview: watch another channel too"),
-        stingrayRecord: tr("Record this programme"), stingraySleep: tr("Sleep timer"), favoriteChannel: tr("Favourite channel")
+        stingrayBackToMultiview: tr("Back to Multiview"), stingrayGuide: tr("Guide"), stingrayLast: tr("Last channel"), stingrayMultiview: tr("Multiview: watch another channel too"),
+        stingrayRecord: tr("Record this programme"), stingraySleep: tr("Sleep timer"), favoriteChannel: tr("Favourite channel"),
+        stingrayClose: tr("Close the controls (or press Back)")
     }
     text = ""
     if isValid(button) and names.DoesExist(button.id) then text = names[button.id]
     if isValid(button) and button.id = "stingraySleep" and sleepMinutesLeft() > 0 then text += `  (${sleepMinutesLeft()} min left)`
     m.optionHint.text = text
+end sub
+
+' Back from one channel shown full screen to the Multiview it came from
+sub backToMultiview()
+    m.global.stingrayMultiviewReturn = false
+    m.LoadMetaDataTask.unobserveField("content")
+    m.LoadMetaDataTask.control = TaskControl.STOP
+    m.global.queueManager.callFunc("clear")
+    m.top.control = VideoControl.STOP
+    m.global.sceneManager.callFunc("popScene")
+    m.global.sceneManager.callFunc("startLastMultiview")
 end sub

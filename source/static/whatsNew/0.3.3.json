@@ -1,0 +1,18 @@
+[
+  {
+    "description": "Multiview: arrows pick a channel (a frame shows which); OK opens its menu: watch full screen, change channel, sound, remove",
+    "author": ""
+  },
+  {
+    "description": "Watching one Multiview channel full screen: 'Back to Multiview' in its playback controls brings the setup back",
+    "author": ""
+  },
+  {
+    "description": "Settings > Stingray > Live TV: how long the playback controls stay up (up to 'until I close them'), Left/Right behaviour, optional remote shortcuts, Multiview menu or shortcuts",
+    "author": ""
+  },
+  {
+    "description": "Close (X) button in the playback controls; controls stay up 20 seconds by default",
+    "author": ""
+  }
+]

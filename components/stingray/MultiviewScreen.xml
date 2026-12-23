@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Stingray: two to four live channels at once. The server combines them; the Roku plays one stream.
-     OK shows the controls: layout, sound, add a channel, remove the last one, exit. Back hides them, then leaves. -->
+     Arrow keys pick a channel (a frame shows which); OK opens that channel's menu: full screen, change channel,
+     sound, remove, plus add a channel, layout and exit. Back closes the menu, then leaves. -->
 <component name="MultiviewScreen" extends="JFScreen">
   <children>
     <Rectangle width="1920" height="1080" color="0x000000FF" />
@@ -9,6 +10,16 @@
       <Label id="bannerText" translation="[60, 0]" width="1800" height="130" vertAlign="center" font="font:SmallSystemFont" color="0xFFFFFFFF" wrap="true" />
     </Rectangle>
     <Timer id="bannerTimer" duration="7" repeat="false" />
+    <!-- Frame around the selected channel, drawn over the combined picture -->
+    <Group id="tileFrame" visible="false">
+      <Rectangle id="frameTop" height="6" />
+      <Rectangle id="frameBottom" height="6" />
+      <Rectangle id="frameLeft" width="6" />
+      <Rectangle id="frameRight" width="6" />
+      <Rectangle id="frameLabelBackground" height="50" color="0x000000CC" />
+      <Label id="frameLabel" height="50" vertAlign="center" font="font:SmallSystemFont" color="0xFFFFFFFF" />
+    </Group>
+    <Timer id="frameTimer" duration="6" />
     <!-- On-screen controls -->
     <Group id="controls" visible="false" translation="[0, 900]">
       <Rectangle id="controlsBackground" width="1920" height="180" color="0x000000CC" />
@@ -21,5 +32,8 @@
     <field id="channels" type="array" onChange="start" />
     <field id="mainChannel" type="node" />
     <field id="secondChannel" type="node" onChange="onPairSet" />
+    <!-- Restoring a setup ("Back to Multiview", "Multiview" in the menu) -->
+    <field id="startLayout" type="string" />
+    <field id="startAudio" type="integer" value="0" />
   </interface>
 </component>

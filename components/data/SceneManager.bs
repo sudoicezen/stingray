@@ -695,5 +695,7 @@ sub startLastMultiview()
     if type(channels) <> "roArray" or channels.count() < 2 then return
     screen = CreateObject("roSGNode", "MultiviewScreen")
     pushScene(screen)
+    screen.startAudio = chainLookupReturn(saved, "audio", 0)
+    screen.startLayout = chainLookupReturn(saved, "layout", "sbs")
     screen.channels = channels
 end sub

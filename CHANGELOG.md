@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.3.3
+
+- **Multiview: pick a channel.** Arrow keys move a frame between the channels in the picture; OK opens that
+  channel's menu: Watch full screen, Change channel (guide), Sound from this, Remove, plus Add a channel,
+  Layout and Exit.
+- **Watch full screen** stops the others; **Back to Multiview** in that channel's playback controls brings the
+  same setup back. Switching waits 3 seconds and retries once, because the TV source can briefly refuse a
+  channel that was just closed.
+- **Settings > Stingray > Live TV**: how long the playback controls stay up (10, 20, 30 seconds or until
+  closed), what Left/Right do on a channel (change channel or skip), optional remote shortcuts for live TV
+  (Replay, Rewind, Fast Forward), and Multiview by on-screen menu or remote shortcuts.
+- **Close (X)** button in the playback controls. They stay up 20 seconds by default (was 5). With "until I
+  close them", Back only closes the controls.
+
 ## 0.3.2
 
 - Live TV extras moved from remote shortcuts to **buttons in the playback controls** (press OK or Down while

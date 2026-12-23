@@ -200,19 +200,101 @@
         "default": "true"
       },
       {
-        "title": "Channel Left/Right",
-        "description": "Which channels Left/Right step through while watching Live TV.",
-        "settingName": "stingray.channelStep",
-        "type": "radio",
-        "default": "all",
-        "options": [
+        "title": "Live TV",
+        "description": "How Live TV, Multiview and the playback controls respond to the remote.",
+        "children": [
           {
-            "title": "All channels",
-            "id": "all"
+            "title": "Playback Controls Stay Up",
+            "description": "How long the playback controls (press OK while watching) stay on screen without a key press. With 'Until I close them', Back or the X button closes them. The same as Playback > Playback Controls Inactivity Timeout.",
+            "settingName": "playback.inactiveTimeoutLength",
+            "type": "radio",
+            "default": "20",
+            "options": [
+              {
+                "title": "10 seconds",
+                "id": "10"
+              },
+              {
+                "title": "20 seconds",
+                "id": "20"
+              },
+              {
+                "title": "30 seconds",
+                "id": "30"
+              },
+              {
+                "title": "Until I close them",
+                "id": "0"
+              }
+            ]
           },
           {
-            "title": "Favourites only",
-            "id": "favorites"
+            "title": "Live TV Controls",
+            "description": "Guide, last channel, Multiview, recording and the sleep timer are always buttons in the playback controls (press OK while watching). With remote shortcuts as well, Replay goes to the last channel, Rewind sets the sleep timer and Fast Forward records - but then Rewind and Fast Forward can't be used to catch up after pausing a channel.",
+            "settingName": "stingray.liveControls",
+            "type": "radio",
+            "default": "buttons",
+            "options": [
+              {
+                "title": "On-screen buttons",
+                "id": "buttons"
+              },
+              {
+                "title": "On-screen buttons and remote shortcuts",
+                "id": "both"
+              }
+            ]
+          },
+          {
+            "title": "Left/Right on a Channel",
+            "description": "What Left and Right do while watching a live channel. Channel Up/Down and the guide always change channel.",
+            "settingName": "stingray.liveLeftRight",
+            "type": "radio",
+            "default": "channel",
+            "options": [
+              {
+                "title": "Change channel",
+                "id": "channel"
+              },
+              {
+                "title": "Skip back and forward",
+                "id": "skip"
+              }
+            ]
+          },
+          {
+            "title": "Channel Left/Right",
+            "description": "Which channels Left/Right step through while watching Live TV.",
+            "settingName": "stingray.channelStep",
+            "type": "radio",
+            "default": "all",
+            "options": [
+              {
+                "title": "All channels",
+                "id": "all"
+              },
+              {
+                "title": "Favourites only",
+                "id": "favorites"
+              }
+            ]
+          },
+          {
+            "title": "Multiview Controls",
+            "description": "On-screen menu: arrows pick a channel, OK opens its menu (full screen, change, sound, remove, add, layout, exit). Remote shortcuts: arrows pick a channel, OK watches it full screen, Play takes its sound, Replay changes it, Fast Forward adds a channel, Rewind removes it.",
+            "settingName": "stingray.multiviewControls",
+            "type": "radio",
+            "default": "menu",
+            "options": [
+              {
+                "title": "On-screen menu",
+                "id": "menu"
+              },
+              {
+                "title": "Remote shortcuts",
+                "id": "shortcuts"
+              }
+            ]
           }
         ]
       },
@@ -607,7 +689,7 @@
         "settingName": "playback.inactiveTimeoutLength",
         "type": "integer",
         "max": "60",
-        "default": "5"
+        "default": "20"
       },
       {
         "title": "Playback Speed Controls (Experimental)",
