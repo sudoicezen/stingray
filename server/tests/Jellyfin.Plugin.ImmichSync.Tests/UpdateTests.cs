@@ -37,3 +37,31 @@ public class UpdateTests
         Assert.Equal((ok, message), RokuInstaller.Read(status, page));
     }
 }
+
+public class AutoInstallTests
+{
+    [Theory]
+    [InlineData(3, 3, true)]
+    [InlineData(5, 3, true)]
+    [InlineData(6, 3, false)]
+    [InlineData(2, 3, false)]
+    [InlineData(23, 23, true)]
+    [InlineData(1, 23, true)]
+    [InlineData(2, 23, false)]
+    public void TheWindowLastsThreeHours(int hour, int start, bool inside)
+    {
+        Assert.Equal(inside, Jellyfin.Plugin.ImmichSync.Updates.AutoInstallService.InWindow(new System.DateTime(2026, 12, 24, hour, 30, 0), start));
+    }
+
+    [Theory]
+    [InlineData("play", false)]
+    [InlineData("pause", false)]
+    [InlineData("buffer", false)]
+    [InlineData("close", true)]
+    [InlineData("stop", true)]
+    [InlineData(null, true)]
+    public void OnlyIdleTvsAreUpdated(string? state, bool idle)
+    {
+        Assert.Equal(idle, Jellyfin.Plugin.ImmichSync.Updates.AutoInstallService.IsIdle(state));
+    }
+}

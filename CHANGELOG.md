@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.16.3 / Stingray Server 0.21.0
+
+- **Jellyfin plugin catalogue**: add `https://raw.githubusercontent.com/sudoicezen/stingray/stingray/manifest.json`
+  under Dashboard > Plugins > Repositories, and Stingray Server installs and updates like any other plugin. Each
+  release that changes the plugin adds itself to the catalogue.
+- **Automatic updates for the TVs** (Stingray Server, TVs tab, off by default): installs a newer Stingray at night
+  on Rokus that already have it and aren't playing anything, using the saved developer password.
+
 ## 0.16.2
 
 - DVR: the list no longer wraps round (its first heading showed again under Back).

@@ -127,6 +127,12 @@ public class PluginConfiguration : BasePluginConfiguration
     /// <summary>Gets or sets a value indicating whether Stingray Server checks GitHub once a day for a newer Stingray.</summary>
     public bool UpdateCheckEnabled { get; set; } = true;
 
+    /// <summary>Gets or sets a value indicating whether a newer Stingray is installed on idle Rokus at night (needs the saved developer password).</summary>
+    public bool AutoInstallApp { get; set; }
+
+    /// <summary>Gets or sets the hour (server time, 0 to 23) the nightly three-hour update window starts.</summary>
+    public int AutoInstallHour { get; set; } = 3;
+
     /// <summary>Gets or sets Stingray's app id on the Rokus: "dev" when sideloaded.</summary>
     public string HomeScreenAppId { get; set; } = "dev";
 

@@ -1,0 +1,37 @@
+[
+  {
+    "guid": "7c0c6a1e-52a4-4d0b-9a43-6f3b0d6f5c1d",
+    "versions": [
+      {
+        "version": "0.20.0.0",
+        "changelog": "- **Updates and Rokus** (Stingray Server, TVs tab): a daily check of GitHub for the newest Stingray (or a\n  stingray.zip dropped into the server's app folder), each Roku's Stingray version, and a notice on\n  administrators' TVs when an update is out. **Install on ticked Rokus** uploads the app to each Roku in developer\n  mode; the developer password can be saved, encrypted. **Add a Roku by address** for new or replacement TVs.\n- **Phone remote as a full remote**: arrows, OK, Back, Home, Options, playback, channel and volume, and what's\n  playing on the TV.\n- **Encoding follows Jellyfin's transcoding settings**: Multiview pictures (and channels that must be converted)\n  use NVENC, QSV, VA-API, AMF or VideoToolbox when Jellyfin is set to, with its preset, and fall back to the CPU.\n  A two-channel Multiview went from about eight CPU cores to under one on an NVIDIA server.\n- The plugin's settings page is split into tabs: TVs, Live TV, Photos, Requests, Web.\n- Release notes now carry the changelog section, so Stingray Server can read the versions.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/sudoicezen/stingray/releases/download/v0.16.1/StingrayServer.zip",
+        "checksum": "d0e740b2bc2f322d437975f52b1ae3af",
+        "timestamp": "2026-12-24T14:56:00Z"
+      },
+      {
+        "version": "0.18.1.0",
+        "changelog": "- **Find Subtitles** in the subtitle menu: searches the server's subtitle providers (such as the OpenSubtitles\n  plugin) and adds the one you choose, then reloads from where you were. For administrators and people allowed to\n  manage subtitles.\n- **Audio and subtitles per show**: the language chosen in an episode (or subtitles off) is used for the show's\n  other episodes. Kept on the Roku, and with Stingray Server on every TV (Stingray Server: Audio and subtitles per\n  show).\n- **Live channel repair** (Stingray Server): a shared channel whose copy stops, stalls for 20 seconds or loses\n  frames is restarted in place, with a discontinuity marker, so viewers see a short blip instead of a choppy\n  picture. Found when Dispatcharr failed over to a backup feed and the running copy lost three quarters of the\n  frames. Setting: Repair channels that stall or lose frames.\n- Playlists trimmed for Start Over keep their discontinuity markers with the right segments.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/sudoicezen/stingray/releases/download/v0.16.0/StingrayServer.zip",
+        "checksum": "7b2e15a28d4b27dd8c24f5e2fc7b1c65",
+        "timestamp": "2026-12-24T14:56:00Z"
+      },
+      {
+        "version": "0.17.1.0",
+        "changelog": "- **Phone remote address**: Stingray Server's settings can now give the address phones use to reach Jellyfin\n  (for example your proxy's https address). The QR code and the address on the TV use it, so phones on a different\n  network or VLAN from the TVs can connect. Empty keeps the old behaviour (the address the TV uses).",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/sudoicezen/stingray/releases/download/v0.14.1/StingrayServer.zip",
+        "checksum": "c34589a2857efe62565e857d1130c665",
+        "timestamp": "2026-12-24T14:55:59Z"
+      }
+    ],
+    "name": "Stingray Server",
+    "description": "The server side of Stingray, a Kodi-style Jellyfin app for Roku: shared live channels, Multiview, Immich albums, Seerr requests, phone remote, updates for the TVs and more. Stingray works without it.",
+    "overview": "The server side of the Stingray Roku app",
+    "owner": "sudoicezen",
+    "category": "General",
+    "imageUrl": "https://raw.githubusercontent.com/sudoicezen/stingray/stingray/images/channel-poster_fhd_stingray.png"
+  }
+]

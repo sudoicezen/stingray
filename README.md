@@ -50,7 +50,8 @@ it; with it, Stingray gets:
 Recordings go to Jellyfin's own recording folder (Dashboard > Live TV > DVR). The user Jellyfin runs as must
 be able to write to that folder; Stingray Server doesn't change how Jellyfin is set up.
 
-Install it from the Releases page (see [docs/INSTALL.md](docs/INSTALL.md)), or build and test it with
+Install it from Jellyfin's plugin catalogue by adding the repository `https://raw.githubusercontent.com/sudoicezen/stingray/stingray/manifest.json` (Dashboard > Plugins >
+Repositories), or from the Releases page (see [docs/INSTALL.md](docs/INSTALL.md)), or build and test it with
 `server/build.sh` (needs Docker).
 
 ## Installing

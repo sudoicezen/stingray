@@ -81,6 +81,13 @@ public sealed class RokuEcp(IHttpClientFactory httpClientFactory, ILogger<RokuEc
         return (name, string.Equals(root.Element("developer-enabled")?.Value, "true", StringComparison.OrdinalIgnoreCase));
     }
 
+    /// <summary>The media player's state on a Roku ("play", "pause", "buffer", "close", "stop"...), or null.</summary>
+    public async Task<string?> PlayerStateAsync(string ip, CancellationToken cancellationToken)
+    {
+        var xml = await GetXmlAsync(ip, "query/media-player", cancellationToken).ConfigureAwait(false);
+        return (string?)xml?.Root?.Attribute("state");
+    }
+
     /// <summary>Presses a remote button on a Roku (Up, Down, Left, Right, Select, Back, Home, Play, Rev, Fwd, InstantReplay, Info, VolumeUp...).</summary>
     public async Task<bool> KeyAsync(string ip, string key, CancellationToken cancellationToken)
     {

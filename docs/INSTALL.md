@@ -64,6 +64,19 @@ Without the plugin, each person can add a link in the app:
 The "Stingray Server" plugin for your Jellyfin server (Jellyfin 12.4) gives Stingray Multiview, Immich albums
 for everyone and Multiview recording. The rest of Stingray works without it.
 
+**The easy way: Jellyfin's plugin catalogue.** Jellyfin then installs it and keeps it up to date like any other
+plugin.
+
+1. In Jellyfin: **Dashboard > Plugins > Repositories** (the gear or **Manage repositories**), add a repository
+   named `Stingray` with the address `https://raw.githubusercontent.com/sudoicezen/stingray/stingray/manifest.json`.
+2. **Dashboard > Plugins > Catalog**: choose **Stingray Server** and install it, then restart Jellyfin when it
+   asks.
+3. If you installed it by hand before, stop Jellyfin and delete that folder (`plugins/StingrayServer` or
+   `plugins/ImmichSync`) first, so it isn't there twice. Your settings are kept: they're in
+   `plugins/configurations/Jellyfin.Plugin.ImmichSync.xml`, which isn't in either folder.
+
+**By hand:**
+
 1. Download `StingrayServer.zip` from the Releases page and unzip it.
 2. Put `Jellyfin.Plugin.ImmichSync.dll` in a folder `plugins/StingrayServer` inside Jellyfin's config folder
    (for Docker, the folder you mounted as `/config`). If you had the older "Immich Sync" plugin, replace the
@@ -90,6 +103,10 @@ subtitles per show), **Live TV** (channels, Multiview, Dispatcharr), **Photos**,
   not your Roku account password), or tick **Save the password on this server** to keep it for next time:
   it's stored encrypted (AES-GCM) in its own file, with the key in another, both readable only by Jellyfin's
   user. **Forget the saved password** deletes both. A password is saved only after an install with it worked.
+- **Automatic updates** (off by default): with the password saved, Stingray Server installs a newer Stingray by
+  itself at night, in a three-hour window from the hour you choose (server time; the page shows the server's clock,
+  which in Docker is often UTC). Only Rokus that already have Stingray and aren't playing or paused are updated,
+  each at most once a night; the result shows under each Roku and in Jellyfin's log.
 
 ### Encoding
 

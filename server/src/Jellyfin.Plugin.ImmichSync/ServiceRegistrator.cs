@@ -27,6 +27,8 @@ public class ServiceRegistrator : IPluginServiceRegistrator
         serviceCollection.AddSingleton<Rokus.DevPasswordStore>();
         serviceCollection.AddSingleton<Updates.UpdateService>();
         serviceCollection.AddHostedService(provider => provider.GetRequiredService<Updates.UpdateService>());
+        serviceCollection.AddSingleton<Updates.AutoInstallService>();
+        serviceCollection.AddHostedService(provider => provider.GetRequiredService<Updates.AutoInstallService>());
         serviceCollection.AddSingleton<Rokus.HomeScreenService>();
         serviceCollection.AddHostedService(provider => provider.GetRequiredService<Rokus.HomeScreenService>());
         serviceCollection.AddHostedService<DispatcharrCheck>();

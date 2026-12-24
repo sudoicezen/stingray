@@ -14,7 +14,7 @@ namespace Jellyfin.Plugin.ImmichSync.Api;
 [ApiController]
 [Route("Stingray")]
 [Authorize(Policy = "RequiresElevation")]
-public class UpdatesController(UpdateService updates, RokuEcp ecp, RokuInstaller installer, DevPasswordStore passwords, ISessionManager sessions) : ControllerBase
+public class UpdatesController(UpdateService updates, RokuEcp ecp, RokuInstaller installer, DevPasswordStore passwords, ISessionManager sessions, AutoInstallService autoInstall) : ControllerBase
 {
     /// <summary>What to install: which Rokus, the developer password (empty uses the saved one), and whether to save it.</summary>
     public sealed record InstallBody(List<string> Ips, string? Password, bool Remember);
@@ -28,7 +28,7 @@ public class UpdatesController(UpdateService updates, RokuEcp ecp, RokuInstaller
         var dropped = updates.Dropped();
         var newestApp = new[] { latest?.App, dropped?.Version }.Where(v => v is not null).Max();
         var server = ReleaseInfo.Parse(Plugin.Instance?.Version.ToString());
-        var rokus = await Task.WhenAll(KnownRokus().Select(async r =>
+        var rokus = await Task.WhenAll(RokuDirectory.Known(sessions).Select(async r =>
         {
             var who = await ecp.IdentifyAsync(r.Ip, HttpContext.RequestAborted).ConfigureAwait(false);
             var version = who is null ? null : await ecp.DevAppVersionAsync(r.Ip, HttpContext.RequestAborted).ConfigureAwait(false);
@@ -41,7 +41,8 @@ public class UpdatesController(UpdateService updates, RokuEcp ecp, RokuInstaller
                 DeveloperMode = who?.DeveloperMode ?? false,
                 Version = version,
                 Behind = installed is null || ReleaseInfo.IsNewer(installed, newestApp),
-                r.Added
+                r.Added,
+                Auto = autoInstall.LastResult.TryGetValue(r.Ip, out var last) ? last : null
             };
         })).ConfigureAwait(false);
 
@@ -57,6 +58,7 @@ public class UpdatesController(UpdateService updates, RokuEcp ecp, RokuInstaller
             DropFolder = updates.AppFolder,
             NewestApp = newestApp?.ToString(3),
             PasswordSaved = passwords.HasSaved,
+            ServerTime = DateTime.Now.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture),
             Rokus = rokus.OrderBy(r => r.Name)
         });
     }
@@ -164,30 +166,5 @@ public class UpdatesController(UpdateService updates, RokuEcp ecp, RokuInstaller
     {
         passwords.Forget();
         return NoContent();
-    }
-
-    // Rokus Stingray has been used on lately, those ticked for the home screen, and those added by address
-    private List<(string Ip, string Name, bool Added)> KnownRokus()
-    {
-        var config = Plugin.Instance?.Configuration;
-        var list = sessions.Sessions
-            .Where(s => s.Client == "Stingray" && RokuEcp.IsAddress(s.RemoteEndPoint))
-            .GroupBy(s => s.RemoteEndPoint)
-            .Select(g => (Ip: g.Key, Name: g.OrderByDescending(s => s.LastActivityDate).First().DeviceName, Added: false))
-            .ToList();
-        foreach (var ip in (config?.RokuDevices ?? []).Concat(config?.HomeScreenRokus ?? []))
-        {
-            if (list.All(r => r.Ip != ip))
-            {
-                list.Add((ip, string.Empty, config?.RokuDevices.Contains(ip) == true));
-            }
-            else if (config?.RokuDevices.Contains(ip) == true)
-            {
-                var i = list.FindIndex(r => r.Ip == ip);
-                list[i] = (list[i].Ip, list[i].Name, true);
-            }
-        }
-
-        return list;
     }
 }

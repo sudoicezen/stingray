@@ -55,3 +55,22 @@ jobs:
           gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || \
             gh release create "$GITHUB_REF_NAME" --prerelease --title "Stingray ${GITHUB_REF_NAME#v}" --notes-file release-notes.md
           gh release upload "$GITHUB_REF_NAME" dist/stingray.zip dist/StingrayServer.zip --clobber
+
+      # Jellyfin's plugin catalogue (manifest.json on the stingray branch): a release that names a new
+      # "Stingray Server" version is added, so servers with this repository get it under Dashboard > Plugins
+      - name: Add the plugin to the catalogue
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          server=$(grep -oE 'Stingray Server [0-9]+\.[0-9]+\.[0-9]+' release-notes.md | head -1 | awk '{print $3}')
+          if [ -z "$server" ]; then echo "This release doesn't change Stingray Server"; exit 0; fi
+          tail -n +2 release-notes.md > /tmp/plugin-changelog.md
+          cp dist/StingrayServer.zip /tmp/StingrayServer.zip
+          git fetch origin stingray
+          git checkout -B stingray origin/stingray
+          python3 tools/update-manifest.py "$server" /tmp/StingrayServer.zip \
+            "https://github.com/${{ github.repository }}/releases/download/${GITHUB_REF_NAME}/StingrayServer.zip" /tmp/plugin-changelog.md
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add manifest.json
+          git commit -m "Catalogue: Stingray Server $server" || exit 0
+          git push origin stingray
