@@ -3,6 +3,14 @@
     "guid": "7c0c6a1e-52a4-4d0b-9a43-6f3b0d6f5c1d",
     "versions": [
       {
+        "version": "0.22.0.0",
+        "changelog": "- **Hide channels**: Hide Channel in the guide's programme details; Settings > Stingray > Live TV > My Channels to\n  hide or show any. Hidden channels leave the guide, surfing, On Now and Game Day; per person, on every TV with\n  Stingray Server.\n- **What's on next** in the channel banner.\n- **Start on Live TV** (Settings > Stingray > Live TV): opens on the last channel watched.\n- **Search finds programmes** in the guide for the next 7 days, with Watch now, Remind me, Record it or Go to the\n  channel.\n- **Your Stingray settings on every TV** (Stingray Server): kept per person on the server, picked up at sign-in.\n- **Crash reports**: after a crash, the TV sends the Roku's crash report (scrubbed of addresses and tokens) to\n  Stingray Server's log.\n- **Doctor** on the Stingray status page: what isn't working and how to fix it.\n- **Backup and restore** of Stingray Server's settings and saved data (TVs tab).\n- **Faster surfing** (Stingray Server, with Dispatcharr): the next channel opens ahead of time when two streams\n  are free.\n- Fixed: guide results in Search only list programmes whose title matches.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/sudoicezen/stingray/releases/download/v0.17.0/StingrayServer.zip",
+        "checksum": "3173a7e81c0d675df86e64c84fc64f4f",
+        "timestamp": "2026-12-24T19:34:57Z"
+      },
+      {
         "version": "0.21.4.0",
         "changelog": "- **Scan the whole network** (Stingray Server, TVs tab): finds Rokus on the known Rokus' networks and on the LAN\n  networks set in Dashboard > Networking (up to a /16 each), in the background with progress, no range needed.\n- The TVs tab reads in order: Your Rokus (and Install), Find more Rokus (whole-network scan, a range, one\n  address), Stingray updates (update check, automatic nightly installs).",
         "targetAbi": "12.0.0.0",
