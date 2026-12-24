@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.19.0 / Stingray Server 0.23.0
+
+- **Bad picture button** in Live TV's playback controls (Stingray Server): with Dispatcharr, the channel switches
+  to its next feed and the server restarts its copy; everyone watching carries on. Without a backup feed, the
+  channel restarts.
+- **Night mode** (moon button in the playback controls; Settings > Playback): stereo sound evened out by the
+  server's Stereo Downmix Algorithm (Nightmode Dialogue for the full effect). Only the sound is converted.
+- **Lower quality when buffering** (Settings > Playback, on by default): after two stalls in three minutes, the
+  video carries on from the same spot at 8, then 4, 2 and 1 Mbps. Only that video; not Live TV.
+
 ## 0.18.0
 
 - **New home screen panels**, in every layout. The top of the panel beside the menu is a **spotlight** for the

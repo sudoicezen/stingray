@@ -16,11 +16,13 @@ public partial class StingrayController(LiveMultiviewService live, StreamTakeove
     /// <returns>Version and feature names.</returns>
     [HttpGet("Info")]
     [Authorize]
-    public ActionResult GetInfo() => Ok(new
+    public ActionResult GetInfo([FromServices] MediaBrowser.Common.Configuration.IConfigurationManager configuration) => Ok(new
     {
         Version = typeof(Plugin).Assembly.GetName().Version?.ToString(),
         Features = Features(),
-        KeepOpenMinutes = ChannelPool.DefaultKeepOpen.TotalMinutes
+        KeepOpenMinutes = ChannelPool.DefaultKeepOpen.TotalMinutes,
+        // Night mode on the TV asks for stereo sound; Jellyfin then downmixes with this (NightmodeDialogue evens it out)
+        DownMix = (configuration.GetConfiguration("encoding") as MediaBrowser.Model.Configuration.EncodingOptions)?.DownMixStereoAlgorithm.ToString() ?? "None"
     });
 
     private static string[] Features()
@@ -29,7 +31,7 @@ public partial class StingrayController(LiveMultiviewService live, StreamTakeove
         var config = Plugin.Instance?.Configuration;
         if (config?.LiveSharedChannels != false)
         {
-            features.AddRange(["live-shared", "live-open"]);
+            features.AddRange(["live-shared", "live-open", "bad-channel"]);
         }
 
         if (!string.IsNullOrWhiteSpace(config?.SeerrUrl) && !string.IsNullOrWhiteSpace(config?.SeerrApiKey))
@@ -183,6 +185,44 @@ public partial class StingrayController(LiveMultiviewService live, StreamTakeove
     /// <summary>Takes over a stream in use (from the list a refused channel came with), so a new channel can start.</summary>
     /// <param name="target">The stream's id from that list.</param>
     /// <returns>Nothing, or why not.</returns>
+    /// <summary>
+    /// "Bad picture" on a TV: asks Dispatcharr to switch the channel to its next feed (when the channel comes from
+    /// Dispatcharr and has one), then restarts the server's copy so the TVs watching pick up the new feed.
+    /// </summary>
+    /// <returns>{ Switched, Message }; 404 when the channel isn't open on the server.</returns>
+    [HttpPost("Live/BadChannel")]
+    [Authorize]
+    public async Task<ActionResult> BadChannel([FromQuery] Guid channel, [FromServices] DispatcharrClient dispatcharr)
+    {
+        var open = live.Pool.Get(channel);
+        if (open is null)
+        {
+            return NotFound(new { Switched = false, Message = "This channel isn't open on the server." });
+        }
+
+        var switched = false;
+        string message;
+        var dispatcharrId = DispatcharrClient.ChannelIdOf(open.Url);
+        if (dispatcharrId is not null && dispatcharr.IsConfigured)
+        {
+            var (ok, reason) = await dispatcharr.NextStreamAsync(dispatcharrId, HttpContext.RequestAborted).ConfigureAwait(false);
+            switched = ok;
+            message = ok ? "Switched to another feed." : $"No other feed: {reason} Restarted the channel instead.";
+            if (ok)
+            {
+                // Give Dispatcharr a moment to start the new feed before the copy reconnects
+                await Task.Delay(TimeSpan.FromSeconds(2), HttpContext.RequestAborted).ConfigureAwait(false);
+            }
+        }
+        else
+        {
+            message = "Restarted the channel.";
+        }
+
+        await live.Pool.RepairAsync(open, $"bad picture reported by {User.Identity?.Name ?? "a TV"}").ConfigureAwait(false);
+        return Ok(new { Switched = switched, Message = message });
+    }
+
     [HttpPost("Live/Takeover")]
     [Authorize]
     public async Task<ActionResult> TakeOver([FromQuery] string target)

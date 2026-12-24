@@ -3,5 +3,6 @@
 <component name="ServerFeaturesTask" extends="Task">
   <interface>
     <field id="features" type="array" />
+    <field id="downMix" type="string" />
   </interface>
 </component>

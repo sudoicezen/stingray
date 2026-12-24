@@ -157,6 +157,57 @@ public sealed partial class DispatcharrClient(IHttpClientFactory httpClientFacto
         }
     }
 
+    /// <summary>
+    /// Asks Dispatcharr to switch a running channel to its next stream (the channel's backup feeds, in their order).
+    /// Needs an administrator's key. Dispatcharr answers 404 when the channel isn't running or has no other stream.
+    /// </summary>
+    /// <returns>Whether it switched, and Dispatcharr's reason when it didn't.</returns>
+    public async Task<(bool Switched, string? Reason)> NextStreamAsync(string dispatcharrChannelId, CancellationToken cancellationToken)
+    {
+        try
+        {
+            using var client = httpClientFactory.CreateClient();
+            client.Timeout = TimeSpan.FromSeconds(15);
+            using var request = new HttpRequestMessage(HttpMethod.Post, $"{BaseUrl}/proxy/ts/next_stream/{Uri.EscapeDataString(dispatcharrChannelId)}");
+            request.Headers.Add("X-API-Key", ApiKey);
+            using var response = await client.SendAsync(request, cancellationToken).ConfigureAwait(false);
+            var body = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
+            logger.LogInformation("Dispatcharr: next stream for channel {Channel} answered {Code}", dispatcharrChannelId, (int)response.StatusCode);
+            if (response.IsSuccessStatusCode)
+            {
+                return (true, null);
+            }
+
+            return (false, ErrorOf(body) ?? $"Dispatcharr answered {(int)response.StatusCode}.");
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or InvalidOperationException or UriFormatException)
+        {
+            logger.LogWarning("Dispatcharr: next stream for channel {Channel} failed: {Message}", dispatcharrChannelId, ex.Message);
+            return (false, "Dispatcharr didn't answer.");
+        }
+    }
+
+    /// <summary>The "error" text in a Dispatcharr reply, or null (public for tests).</summary>
+    public static string? ErrorOf(string? body)
+    {
+        if (string.IsNullOrWhiteSpace(body))
+        {
+            return null;
+        }
+
+        try
+        {
+            using var doc = JsonDocument.Parse(body);
+            return doc.RootElement.ValueKind == JsonValueKind.Object && doc.RootElement.TryGetProperty("error", out var error) && error.ValueKind == JsonValueKind.String
+                ? error.GetString()
+                : null;
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+    }
+
     /// <summary>Dispatcharr's channel id in a stream address, or null.</summary>
     public static string? ChannelIdOf(string? url) =>
         url is not null && DispatcharrChannel().Match(url) is { Success: true } match ? match.Groups[1].Value.ToLowerInvariant() : null;

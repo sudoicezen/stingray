@@ -76,6 +76,16 @@ are "foreign parts only".
 providers in your subtitle language, most downloaded first. Choose one and it's added to the video; the video
 reloads from where you were, and the new subtitles are in the list.
 
+**Night mode** (the moon in the playback controls, or Settings > Playback > Night Mode): stereo sound with loud
+and quiet parts evened out. The video reloads from where you were. The server converts surround soundtracks with
+its **Stereo Downmix Algorithm**; for softer explosions and clearer speech, the server owner sets it to
+**Nightmode Dialogue** (Jellyfin Dashboard > Playback > Transcoding). Only the sound is converted. A soundtrack that
+is already stereo plays as it is.
+
+**Lower quality when buffering** (Settings > Playback, on unless you turn it off): if a film or episode stops to
+buffer twice within three minutes, Stingray carries on from the same spot at a lower quality: 8, then 4, 2 and
+1 Mbps. Only for that video; the next one starts at full quality. Not for Live TV.
+
 ## Live TV
 
 | Button | What it does |
@@ -165,6 +175,10 @@ shows the space left for recordings.
   to watch the programme from its beginning. The server keeps the last 30 minutes of each open channel (its
   administrator can keep more), so a programme that began longer ago starts as far back as it can. Choose it again
   to go back to live.
+- **Bad picture?** If a channel stutters or freezes, open the playback controls and choose the broken-TV button.
+  With Dispatcharr, the server switches the channel to its next feed (if the channel has more than one), then
+  restarts its copy; everyone watching that channel carries on with the new feed. Without a backup feed, it just
+  restarts the channel.
 
 ### Multiview (two to four channels)
 

@@ -710,6 +710,9 @@ public sealed class ChannelPool : IDisposable
         channel.UsualRate = SegmentHealth.Learn(channel.UsualRate, rate);
     }
 
+    /// <summary>Restarts a channel's copy now (someone pressed "Bad picture"); the TVs watching carry on.</summary>
+    public Task RepairAsync(PooledChannel channel, string reason) => RestartAsync(channel, reason);
+
     private async Task RestartAsync(PooledChannel channel, string reason)
     {
         await channel.StartLock.WaitAsync().ConfigureAwait(false);

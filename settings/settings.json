@@ -534,6 +534,20 @@
         "default": "50"
       },
       {
+        "title": "Night Mode",
+        "description": "Stereo sound with loud and quiet parts evened out, for films and episodes. The server converts surround soundtracks with its Stereo Downmix Algorithm: for the full effect, the server owner sets it to Nightmode Dialogue (Dashboard > Playback > Transcoding). Also a moon button in the player's controls.",
+        "settingName": "playback.stingray.nightMode",
+        "type": "bool",
+        "default": "false"
+      },
+      {
+        "title": "Lower Quality When Buffering",
+        "description": "If a film or episode stops to buffer twice within three minutes, Stingray carries on from the same spot at a lower quality (8, then 4, 2 and 1 Mbps). Only for that video; the next starts at full quality. Not for Live TV.",
+        "settingName": "playback.stingray.autoQuality",
+        "type": "bool",
+        "default": "true"
+      },
+      {
         "title": "Bitrate Limit",
         "description": "Configure the maximum playback bitrate.",
         "children": [

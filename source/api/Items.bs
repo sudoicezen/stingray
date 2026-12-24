@@ -64,6 +64,24 @@ function ItemPostPlaybackInfo(id as string, mediaSourceId = "" as string, audioT
 
     if audioTrackIndex > -1 then params.AudioStreamIndex = audioTrackIndex
 
+    ' Stingray: night mode asks for stereo sound, so Jellyfin converts surround soundtracks with its Stereo Downmix
+    ' Algorithm (Nightmode Dialogue evens out loud and quiet parts). The picture is untouched.
+    if chainLookupReturn(m.global, "session.user.settings.`playback.stingray.nightMode`", false) = true
+        params.MaxAudioChannels = 2
+        if not isValid(body.DeviceProfile.CodecProfiles) then body.DeviceProfile.CodecProfiles = []
+        body.DeviceProfile.CodecProfiles.push({
+            "Type": "VideoAudio",
+            "Conditions": [{ "Condition": "LessThanEqual", "Property": "AudioChannels", "Value": "2", "IsRequired": true }]
+        })
+    end if
+
+    ' Stingray: after repeated buffering this video plays at a lower bitrate (VideoPlayerView.lowerQuality)
+    cap = chainLookupReturn(m.global, "stingrayQualityCap", invalid)
+    if isValid(cap) and isStringEqual(cap.LookupCI("itemId") ?? "", id) and (cap.LookupCI("bps") ?? 0) > 0
+        params.MaxStreamingBitrate = cap.bps.toStr()
+        params.MaxStaticBitrate = cap.bps.toStr()
+    end if
+
     ' Only pass SubtitleStreamIndex if user has selected something
     if subtitleTrackIndex <> SubtitleSelection.NOTSET
         params.SubtitleStreamIndex = subtitleTrackIndex

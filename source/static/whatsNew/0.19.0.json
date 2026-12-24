@@ -1,0 +1,14 @@
+[
+  {
+    "description": "Bad picture button for Live TV: switches the channel to another feed (Stingray Server with Dispatcharr)",
+    "author": ""
+  },
+  {
+    "description": "Night mode: evened-out stereo sound, from the moon button or Settings > Playback",
+    "author": ""
+  },
+  {
+    "description": "Lower quality when buffering: carries on from the same spot at a lower bitrate",
+    "author": ""
+  }
+]

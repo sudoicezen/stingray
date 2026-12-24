@@ -9,6 +9,8 @@ end sub
 sub check()
     info = getJson(APIRequest("/Stingray/Info"))
     features = chainLookupReturn(info, "Features", invalid)
+    ' Night mode: which stereo downmix Jellyfin uses (NightmodeDialogue evens out loud and quiet parts)
+    m.top.downMix = chainLookupReturn(info, "DownMix", "") ?? ""
     if type(features) = "roArray"
         m.top.features = features
         return

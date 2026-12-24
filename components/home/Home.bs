@@ -536,6 +536,8 @@ sub onServerFeatures()
     features = m.featuresTask.features ?? []
     changed = features.join(",") <> (m.global.stingrayFeatures ?? []).join(",")
     m.global.stingrayFeatures = features
+    if not m.global.hasField("stingrayDownMix") then m.global.addFields({ stingrayDownMix: "" })
+    m.global.stingrayDownMix = m.featuresTask.downMix ?? ""
     if changed then buildMenu()
     ' A crash in the last session goes to Stingray Server's log, once
     if inArray(features, "crash-reports") and m.crashChecked <> true

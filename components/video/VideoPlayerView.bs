@@ -565,6 +565,18 @@ sub onOSDAction()
         return
     end if
 
+    if action = "stingraynightmode"
+        handleHideAction(false)
+        toggleNightMode()
+        return
+    end if
+
+    if action = "stingraybadchannel"
+        handleHideAction(false)
+        reportBadChannel()
+        return
+    end if
+
     if inArray(["stingrayguide", "stingraylast", "stingraysleep", "stingrayrecord", "stingraymultiview"], action)
         handleHideAction(false)
         if action = "stingrayguide" then showGuideOverlay()
@@ -1658,6 +1670,7 @@ sub onState(msg)
 
     ' When buffering, start timer to monitor buffering process
     if isStringEqual(m.top.state, MediaPlaybackState.BUFFERING) and m.bufferCheckTimer <> invalid
+        noteStall()
         startSpinnerWithPercent(0)
         ' start timer
         if m.attemptDirectPlaySetting and not m.top.content.live
@@ -3148,6 +3161,91 @@ sub onHandoffSent()
     m.global.sceneManager.callFunc("popScene")
 end sub
 
+' ---- Stingray: lower quality after repeated buffering ----
+' Two stalls within three minutes (not counting seeks or the start) reload this video, from here, at the next
+' bitrate down: 8, 4, 2, then 1 Mbps. Only this video; the next starts at full quality. Not Live TV: the server's
+' shared copy isn't converted per TV. Settings > Playback > Lower Quality When Buffering.
+
+sub noteStall()
+    if m.top.content.live or not m.playReported or m.osd.isSeeking = true then return
+    if chainLookupReturn(m.global.session, "user.settings.`playback.stingray.autoQuality`", true) <> true then return
+    now = CreateObject("roDateTime").AsSeconds()
+    if not isValid(m.stalls) then m.stalls = []
+    recent = []
+    for each time in m.stalls
+        if now - time <= 180 then recent.push(time)
+    end for
+    recent.push(now)
+    m.stalls = recent
+    if recent.count() >= 2 then lowerQuality()
+end sub
+
+sub lowerQuality()
+    m.stalls = []
+    current = 0
+    cap = chainLookupReturn(m.global, "stingrayQualityCap", invalid)
+    if isValid(cap) and isStringEqual(cap.LookupCI("itemId") ?? "", m.top.id) then current = cap.LookupCI("bps") ?? 0
+    nextCap = 0
+    for each bps in [8000000, 4000000, 2000000, 1000000]
+        if nextCap = 0 and (current = 0 or bps < current) then nextCap = bps
+    end for
+    if nextCap = 0 then return
+    if not m.global.hasField("stingrayQualityCap") then m.global.addFields({ stingrayQualityCap: {} })
+    m.global.stingrayQualityCap = { itemId: m.top.id, bps: nextCap }
+    showBannerMessage(Substitute(tr("Slow connection: lowering the quality to {0} Mbps"), Int(nextCap / 1000000).toStr()))
+    m.global.queueManager.callFunc("setTopStartingPoint", int(m.top.position) * 10000000&)
+    m.top.control = VideoControl.STOP
+    m.LoadMetaDataTask.mustTranscode = true
+    m.LoadMetaDataTask.itemId = m.top.id
+    m.LoadMetaDataTask.observeField("content", "onVideoContentLoaded")
+    m.LoadMetaDataTask.control = TaskControl.RUN
+end sub
+
+' ---- Stingray: night mode ----
+' Stereo sound converted by the server (see ItemPostPlaybackInfo); switching reloads from the same spot.
+
+function nightModeOn() as boolean
+    return chainLookupReturn(m.global.session, "user.settings.`playback.stingray.nightMode`", false) = true
+end function
+
+sub toggleNightMode()
+    turnOn = not nightModeOn()
+    set_user_setting("playback.stingray.nightMode", turnOn ? "true" : "false")
+    if turnOn
+        if isStringEqual(chainLookupReturn(m.global, "stingrayDownMix", ""), "NightmodeDialogue")
+            showBannerMessage(tr("Night mode on: louder speech, softer bangs"))
+        else
+            showBannerMessage(tr("Night mode on (stereo). For softer bangs, the server owner can set Stereo Downmix Algorithm to Nightmode Dialogue"))
+        end if
+    else
+        showBannerMessage(tr("Night mode off: full sound"))
+    end if
+    m.global.queueManager.callFunc("setTopStartingPoint", int(m.top.position) * 10000000&)
+    m.top.control = VideoControl.STOP
+    m.LoadMetaDataTask.itemId = m.top.id
+    m.LoadMetaDataTask.observeField("content", "onVideoContentLoaded")
+    m.LoadMetaDataTask.control = TaskControl.RUN
+end sub
+
+' ---- Stingray: Bad picture ----
+' Asks the server to switch the channel to another feed (Dispatcharr) and restart its copy; playback carries on.
+
+sub reportBadChannel()
+    channelId = currentChannelId()
+    if not isValidAndNotEmpty(channelId) then return
+    m.badChannelTask = CreateObject("roSGNode", "StingrayPostTask")
+    m.badChannelTask.path = "/Stingray/Live/BadChannel?channel=" + channelId
+    m.badChannelTask.observeField("done", "onBadChannel")
+    m.badChannelTask.control = TaskControl.RUN
+    showBannerMessage(tr("Trying another feed..."))
+end sub
+
+sub onBadChannel()
+    message = chainLookupReturn(m.badChannelTask.result, "Message", "")
+    if message = "" then message = m.badChannelTask.ok ? tr("Restarted the channel") : tr("Couldn't reach the server")
+    showBannerMessage(message)
+end sub
+
 ' ---- Stingray: Start Over ----
 ' Plays the channel from when the programme began, from what the server keeps of it; pressed again, back to live.
 
@@ -3466,7 +3564,11 @@ sub configureStingrayButtons()
         buttons.push({ id: "stingrayRecord", icon: "stingray-record.png" })
         ' Start Over needs the channel kept on the server (shared channels)
         if m.sharedChannel = true then buttons.push({ id: "stingrayStartOver", icon: "stingray-startover.png" })
+        ' Bad picture: the server switches to another feed and restarts its copy (shared channels)
+        if m.sharedChannel = true and inArray(m.global.stingrayFeatures ?? [], "bad-channel") then buttons.push({ id: "stingrayBadChannel", icon: "stingray-badchannel.png" })
     end if
+    ' Night mode: films and episodes (Live TV comes from the server's shared copy)
+    if not isLiveTvPlaying() then buttons.push({ id: "stingrayNightMode", icon: "stingray-night.png" })
     ' Send what's playing to another Stingray TV (Stingray Server)
     if inArray(m.global.stingrayFeatures ?? [], "handoff") then buttons.push({ id: "stingrayHandoff", icon: "stingray-handoff.png" })
     buttons.push({ id: "stingraySleep", icon: "stingray-sleep.png" })
@@ -3497,7 +3599,7 @@ sub onOptionButtonFocused()
         showVideoInfoPopup: tr("Playback info"), showVideoOverviewPopup: tr("About"), showCastCrewPopup: tr("Cast & crew"),
         chapterList: tr("Chapters"), showSubtitleMenu: tr("Subtitles"), showAudioMenu: tr("Audio"),
         stingrayBackToMultiview: tr("Back to Multiview"), stingrayGuide: tr("Guide"), stingrayLast: tr("Last channel"), stingrayMultiview: tr("Multiview: watch another channel too"),
-        stingrayRecord: tr("Record this programme"), stingrayStartOver: m.startedOver = true ? tr("Back to live") : tr("Start over: watch this programme from its beginning"), stingraySleep: tr("Sleep timer"), stingrayHandoff: tr("Send to another TV"), favoriteChannel: tr("Favourite channel"),
+        stingrayRecord: tr("Record this programme"), stingrayStartOver: m.startedOver = true ? tr("Back to live") : tr("Start over: watch this programme from its beginning"), stingraySleep: tr("Sleep timer"), stingrayHandoff: tr("Send to another TV"), stingrayBadChannel: tr("Bad picture? Try another feed"), stingrayNightMode: nightModeOn() ? tr("Night mode is on: press for full sound") : tr("Night mode: even out loud and quiet parts"), favoriteChannel: tr("Favourite channel"),
         stingrayClose: tr("Close the controls (or press Back)")
     }
     text = ""
