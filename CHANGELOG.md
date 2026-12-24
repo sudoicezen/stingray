@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.16.6 / Stingray Server 0.21.3
+
+- **Scan for Rokus** (Stingray Server, TVs tab): looks through a range of addresses (such as 192.168.30.0/24) for
+  Rokus, on any network the server can reach, and adds the ones you choose.
+- Install on ticked Rokus tries once more when a Roku drops the upload (seen on a Roku that was in standby).
+
 ## 0.16.5 / Stingray Server 0.21.2
 
 - **Install on ticked Rokus** really installs now: the Rokus refused the upload ("Form Error: mysubmit Field Not

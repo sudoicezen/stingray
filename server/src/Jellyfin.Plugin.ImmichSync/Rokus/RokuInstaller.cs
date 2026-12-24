@@ -64,6 +64,21 @@ public sealed class RokuInstaller(ILogger<RokuInstaller> logger)
             return new InstallResult(ip, false, "Not an address.");
         }
 
+        // A Roku waking from standby, or busy, sometimes drops the upload: once more after a pause
+        var result = await TryInstallAsync(ip, zip, password, cancellationToken).ConfigureAwait(false);
+        if (!result.Ok && result.Message.StartsWith("The upload failed", StringComparison.Ordinal))
+        {
+            await Task.Delay(TimeSpan.FromSeconds(5), cancellationToken).ConfigureAwait(false);
+            logger.LogInformation("Stingray install on Roku {Ip}: trying again", ip);
+            result = await TryInstallAsync(ip, zip, password, cancellationToken).ConfigureAwait(false);
+        }
+
+        return result;
+    }
+
+    private async Task<InstallResult> TryInstallAsync(string ip, byte[] zip, string password, CancellationToken cancellationToken)
+    {
+
         var url = $"http://{ip}/plugin_install";
         try
         {

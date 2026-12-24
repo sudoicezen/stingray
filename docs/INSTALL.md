@@ -95,6 +95,10 @@ subtitles per show), **Live TV** (channels, Multiview, Dispatcharr), **Photos**,
   shouldn't reach GitHub can use a folder instead: download `stingray.zip` and drop it into the folder shown
   (`plugins/configurations/Stingray/app` in Jellyfin's config folder); the newest zip there is used when it's at
   least as new as GitHub's.
+- **Scan for Rokus:** give a range of addresses (such as `192.168.30.0/24` or `192.168.30.10-200`, up to 1024)
+  and the server asks each one whether it's a Roku, then lists them with an **Add** button. It suggests the
+  ranges of the Rokus it already knows. This works across networks and VLANs the server can reach, where Roku's
+  own discovery (multicast) can't, for example from Jellyfin in Docker.
 - **Rokus:** every Roku that has used Stingray is listed with its Stingray version. **Add a Roku by address**
   adds a new or replacement TV that hasn't run Stingray yet (the server checks it's a Roku); added ones can be
   removed again.

@@ -146,6 +146,12 @@
       <h3>Rokus</h3>
       <div id="RokuList" style="margin:0.5em 0 1em 0"><p class="fieldDescription">Looking for Rokus...</p></div>
       <div class="inputContainer">
+        <input id="RokuScanRange" type="text" is="emby-input" label="Scan for Rokus: addresses to look through, such as 192.168.30.0/24 or 192.168.30.10-200" />
+        <div class="fieldDescription">The server asks each address whether it's a Roku, so this works on any network it can reach (Roku's own discovery doesn't cross networks or into Docker). Up to 1024 addresses; a /24 takes a few seconds.</div>
+      </div>
+      <p><button is="emby-button" type="button" id="RokuScan" class="raised"><span>Scan</span></button> <span id="RokuScanStatus"></span></p>
+      <div id="RokuScanResult" style="margin:0 0 1em 0"></div>
+      <div class="inputContainer">
         <input id="RokuAddIp" type="text" is="emby-input" label="Add a Roku by address (a new or replacement TV), such as 192.168.1.50" />
         <div class="fieldDescription">Find it on the Roku: Settings &gt; Network &gt; About. Its Control by mobile apps setting must be Permissive (Settings &gt; System &gt; Advanced system settings).</div>
       </div>
@@ -378,6 +384,7 @@
         field('UpdateStatus').innerHTML = lines.map(function (l) { return l.indexOf('<a ') === 0 ? l : esc(l); }).join('<br>');
         field('DropFolder').textContent = u.DropFolder || '';
         field('ServerTime').textContent = u.ServerTime || '?';
+        if (!field('RokuScanRange').value && (u.ScanSuggestions || []).length) field('RokuScanRange').value = u.ScanSuggestions[0];
         field('RokuForget').style.display = u.PasswordSaved ? '' : 'none';
         var box = field('RokuList');
         if (!u.Rokus.length) { box.innerHTML = '<p class="fieldDescription">No Rokus yet: open Stingray on a TV, or add one by address below.</p>'; return; }
@@ -403,6 +410,28 @@
       field('UpdateCheckNow').addEventListener('click', function () {
         field('UpdateStatus').textContent = 'Asking GitHub...';
         post('Stingray/Updates/Check').then(showUpdates, function () { field('UpdateStatus').textContent = 'GitHub couldn\'t be asked. Jellyfin\'s log may say why.'; });
+      });
+      function addRoku(ip) {
+        return post('Stingray/Rokus/Add?ip=' + encodeURIComponent(ip));
+      }
+      field('RokuScan').addEventListener('click', function () {
+        var status = field('RokuScanStatus'), out = field('RokuScanResult');
+        status.textContent = 'Scanning...'; out.innerHTML = '';
+        post('Stingray/Rokus/Scan?range=' + encodeURIComponent(field('RokuScanRange').value.trim())).then(function (r) {
+          status.textContent = 'Looked at ' + r.Scanned + ' addresses: ' + r.Found.length + (r.Found.length === 1 ? ' Roku.' : ' Rokus.');
+          out.innerHTML = r.Found.map(function (f) {
+            return '<div style="margin:0.3em 0">' + esc(f.Name) + ' <span style="opacity:0.6">' + esc(f.Ip) + (f.DeveloperMode ? '' : ' \u00b7 developer mode off') + '</span> '
+              + (f.Known ? '<span style="opacity:0.6">(listed above)</span>' : '<button is="emby-button" type="button" class="raised addFound" data-ip="' + esc(f.Ip) + '"><span>Add</span></button>') + '</div>';
+          }).join('');
+          out.querySelectorAll('.addFound').forEach(function (b) {
+            b.addEventListener('click', function () {
+              b.disabled = true;
+              addRoku(b.getAttribute('data-ip')).then(function () { b.textContent = 'Added'; loadUpdates(); }, function () { b.textContent = 'Couldn\'t add'; });
+            });
+          });
+        }, function (err) {
+          (err && err.json ? err.json() : Promise.reject()).then(function (b) { status.textContent = '\u2717 ' + b.Message; }, function () { status.textContent = '\u2717 The scan failed.'; });
+        });
       });
       field('RokuAdd').addEventListener('click', function () {
         var out = field('RokuAddResult');

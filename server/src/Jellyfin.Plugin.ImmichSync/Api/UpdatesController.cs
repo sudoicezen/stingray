@@ -14,7 +14,7 @@ namespace Jellyfin.Plugin.ImmichSync.Api;
 [ApiController]
 [Route("Stingray")]
 [Authorize(Policy = "RequiresElevation")]
-public class UpdatesController(UpdateService updates, RokuEcp ecp, RokuInstaller installer, DevPasswordStore passwords, ISessionManager sessions, AutoInstallService autoInstall) : ControllerBase
+public class UpdatesController(UpdateService updates, RokuEcp ecp, RokuInstaller installer, DevPasswordStore passwords, ISessionManager sessions, AutoInstallService autoInstall, RokuScanner scanner) : ControllerBase
 {
     /// <summary>What to install: which Rokus, the developer password (empty uses the saved one), and whether to save it.</summary>
     public sealed record InstallBody(List<string> Ips, string? Password, bool Remember);
@@ -59,6 +59,7 @@ public class UpdatesController(UpdateService updates, RokuEcp ecp, RokuInstaller
             NewestApp = newestApp?.ToString(3),
             PasswordSaved = passwords.HasSaved,
             ServerTime = DateTime.Now.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture),
+            ScanSuggestions = RokuScanner.Suggest(rokus.Select(r => r.Ip)),
             Rokus = rokus.OrderBy(r => r.Name)
         });
     }
@@ -96,6 +97,21 @@ public class UpdatesController(UpdateService updates, RokuEcp ecp, RokuInstaller
         }
 
         return Ok(new { Ip = ip, who.Name, who.DeveloperMode });
+    }
+
+    /// <summary>Scans a range of addresses for Rokus (Roku's own discovery doesn't cross networks).</summary>
+    /// <returns>The Rokus found, and whether each is already known.</returns>
+    [HttpPost("Rokus/Scan")]
+    public async Task<ActionResult> Scan([FromQuery] string range)
+    {
+        if (RokuScanner.Expand(range) is not { } addresses)
+        {
+            return BadRequest(new { Message = $"Give a range such as 192.168.30.0/24 or 192.168.30.10-200 (at most {RokuScanner.MaxAddresses} addresses)." });
+        }
+
+        var found = await scanner.ScanAsync(addresses, HttpContext.RequestAborted).ConfigureAwait(false);
+        var known = RokuDirectory.Known(sessions).Select(r => r.Ip).ToHashSet();
+        return Ok(new { Scanned = addresses.Count, Found = found.Select(f => new { f.Ip, f.Name, f.DeveloperMode, Known = known.Contains(f.Ip) }) });
     }
 
     /// <summary>Forgets a Roku (also untick it for the home screen).</summary>

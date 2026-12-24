@@ -82,3 +82,39 @@ public class DigestTests
         Assert.Contains("opaque=\"5ccc069c403ebaf9f0171e9517f40e41\"", header, StringComparison.Ordinal);
     }
 }
+
+public class ScanTests
+{
+    [Theory]
+    [InlineData("192.168.30.0/24", 254, "192.168.30.1", "192.168.30.254")]
+    [InlineData("192.168.30.77/24", 254, "192.168.30.1", "192.168.30.254")]
+    [InlineData("192.168.30.10-20", 11, "192.168.30.10", "192.168.30.20")]
+    [InlineData("192.168.30.250-192.168.31.5", 12, "192.168.30.250", "192.168.31.5")]
+    [InlineData("192.168.30.100", 1, "192.168.30.100", "192.168.30.100")]
+    [InlineData("10.0.0.0/22", 1022, "10.0.0.1", "10.0.3.254")]
+    public void RangesExpand(string range, int count, string first, string last)
+    {
+        var list = Jellyfin.Plugin.ImmichSync.Rokus.RokuScanner.Expand(range);
+        Assert.NotNull(list);
+        Assert.Equal(count, list!.Count);
+        Assert.Equal(first, list[0]);
+        Assert.Equal(last, list[^1]);
+    }
+
+    [Theory]
+    [InlineData("10.0.0.0/16")]
+    [InlineData("192.168.30.20-10")]
+    [InlineData("nonsense")]
+    [InlineData("")]
+    [InlineData("fe80::1/120")]
+    public void BadOrHugeRangesAreRefused(string range)
+    {
+        Assert.Null(Jellyfin.Plugin.ImmichSync.Rokus.RokuScanner.Expand(range));
+    }
+
+    [Fact]
+    public void SuggestsTheKnownNetworks()
+    {
+        Assert.Equal(new[] { "192.168.30.0/24" }, Jellyfin.Plugin.ImmichSync.Rokus.RokuScanner.Suggest(new[] { "192.168.30.100", "192.168.30.104" }));
+    }
+}
