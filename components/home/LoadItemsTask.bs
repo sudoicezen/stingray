@@ -182,6 +182,75 @@ function loadRecentlyWatched() as object
     return results
 end function
 
+' Stingray: one tile for the "Because you watched" rows
+function stingrayHomeItem(item as object) as object
+    tmp = CreateObject("roSGNode", "HomeData")
+    json = {
+        Id: item.LookupCI("Id"),
+        name: item.LookupCI("name"),
+        Type: item.LookupCI("Type"),
+        SeriesName: item.LookupCI("SeriesName"),
+        SeriesId: item.LookupCI("SeriesId"),
+        ProductionYear: item.LookupCI("ProductionYear"),
+        OfficialRating: item.LookupCI("OfficialRating"),
+        UserData: item.LookupCI("UserData")
+    }
+    json.Append(ItemImageFields(item))
+    tmp.json = json
+    return tmp
+end function
+
+function stingrayBecauseOn() as boolean
+    return chainLookupReturn(m.global.session, "user.settings.`stingray.becauseWatched`", true) <> false
+end function
+
+' Films like the one watched last (Jellyfin's "similar items" for it), leaving out ones already watched
+function loadBecauseMovie() as object
+    results = []
+    m.top.title = ""
+    if not stingrayBecauseOn() then return results
+    userId = m.global.session.user.id
+    last = getJson(APIRequest(`/Users/${userId}/Items`, {
+        Filters: "IsPlayed", Recursive: true, IncludeItemTypes: "Movie", SortBy: "DatePlayed", SortOrder: "Descending",
+        EnableTotalRecordCount: false, Limit: 1
+    }))
+    if not isChainValid(last, "Items") or last.Items.count() = 0 then return results
+    movie = last.Items[0]
+    data = getJson(APIRequest(`/Items/${movie.LookupCI("Id")}/Similar`, { userId: userId, limit: 30, Fields: "PrimaryImageAspectRatio,UserData" }))
+    if not isChainValid(data, "Items") then return results
+    for each item in data.Items
+        if isStringEqual(item.LookupCI("Type") ?? "", "Movie") and chainLookupReturn(item, "UserData.Played", false) = false
+            results.push(stingrayHomeItem(item))
+        end if
+        if results.count() >= 20 then exit for
+    end for
+    if results.count() > 0 then m.top.title = Substitute(tr("Because you watched {0}"), movie.LookupCI("Name") ?? "")
+    return results
+end function
+
+' Shows like the one watched last
+function loadBecauseShow() as object
+    results = []
+    m.top.title = ""
+    if not stingrayBecauseOn() then return results
+    userId = m.global.session.user.id
+    last = getJson(APIRequest(`/Users/${userId}/Items`, {
+        Filters: "IsPlayed", Recursive: true, IncludeItemTypes: "Episode", SortBy: "DatePlayed", SortOrder: "Descending",
+        Fields: "SeriesName", EnableTotalRecordCount: false, Limit: 1
+    }))
+    if not isChainValid(last, "Items") or last.Items.count() = 0 then return results
+    seriesId = last.Items[0].LookupCI("SeriesId")
+    seriesName = last.Items[0].LookupCI("SeriesName") ?? ""
+    if not isValidAndNotEmpty(seriesId) then return results
+    data = getJson(APIRequest(`/Shows/${seriesId}/Similar`, { userId: userId, limit: 20, Fields: "PrimaryImageAspectRatio,UserData" }))
+    if not isChainValid(data, "Items") then return results
+    for each item in data.Items
+        results.push(stingrayHomeItem(item))
+    end for
+    if results.count() > 0 then m.top.title = Substitute(tr("Because you watched {0}"), seriesName)
+    return results
+end function
+
 function loadSeasonOfEpisodes() as object
     results = []
 
@@ -1159,6 +1228,16 @@ sub loadItems()
 
     if isStringEqual(m.top.itemsToLoad, "recentlyWatched")
         m.top.content = loadRecentlyWatched()
+        return
+    end if
+
+    if isStringEqual(m.top.itemsToLoad, "becauseMovie")
+        m.top.content = loadBecauseMovie()
+        return
+    end if
+
+    if isStringEqual(m.top.itemsToLoad, "becauseShow")
+        m.top.content = loadBecauseShow()
         return
     end if
 

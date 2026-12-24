@@ -1,0 +1,43 @@
+import "pkg:/source/api/sdk.bs"
+import "pkg:/source/utils/misc.bs"
+
+' Stingray: the guide's Sports / Films / News / Kids filters. Jellyfin filters channels only by favourite, so these
+' ask for programmes of that kind on now or in the next few hours, and keep the channels showing them.
+
+function stingrayCategoryFlag(filter as dynamic) as string
+    flags = { sports: "isSports", movies: "isMovie", news: "isNews", kids: "isKids" }
+    return flags[LCase(filter ?? "")] ?? ""
+end function
+
+' Comma-separated channel ids for a category filter; "" when the filter isn't one. When nothing matches, an id no
+' channel has, so the list comes back empty instead of unfiltered.
+function stingrayCategoryChannelIds(filter as dynamic) as string
+    flag = stingrayCategoryFlag(filter)
+    if flag = "" then return ""
+    now = CreateObject("roDateTime")
+    later = CreateObject("roDateTime")
+    later.FromSeconds(now.AsSeconds() + 3 * 3600)
+    params = {
+        userId: m.global.session.user.id,
+        minEndDate: now.ToISOString(),
+        maxStartDate: later.ToISOString(),
+        limit: 500,
+        enableImages: false,
+        enableTotalRecordCount: false
+    }
+    params[flag] = true
+    data = api.liveTV.GetPrograms(params)
+    seen = {}
+    ids = []
+    if isChainValid(data, "Items")
+        for each item in data.Items
+            channelId = item.LookupCI("ChannelId") ?? ""
+            if channelId <> "" and not seen.DoesExist(channelId)
+                seen[channelId] = true
+                ids.push(channelId)
+            end if
+        end for
+    end if
+    if ids.count() = 0 then return "00000000000000000000000000000000"
+    return ids.join(",")
+end function

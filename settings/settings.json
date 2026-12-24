@@ -257,6 +257,13 @@
         "default": "true"
       },
       {
+        "title": "Because You Watched",
+        "description": "Home rows of films and shows like the ones you watched last, from your server's own suggestions.",
+        "settingName": "stingray.becauseWatched",
+        "type": "bool",
+        "default": "true"
+      },
+      {
         "title": "Server Notices",
         "description": "A short card when the Jellyfin server can't be reached, or (with Stingray Server) when the recordings folder is nearly full, the TV service isn't answering, or Jellyfin is about to restart.",
         "settingName": "stingray.serverNotices",

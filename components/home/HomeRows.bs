@@ -62,6 +62,11 @@ sub init()
     m.LoadPresetsTask.itemsToLoad = "presets"
     m.LoadRecentTask = createObject("roSGNode", "LoadItemsTask")
     m.LoadRecentTask.itemsToLoad = "recentlyWatched"
+    m.LoadBecauseMovieTask = createObject("roSGNode", "LoadItemsTask")
+    m.LoadBecauseMovieTask.itemsToLoad = "becauseMovie"
+    m.LoadBecauseShowTask = createObject("roSGNode", "LoadItemsTask")
+    m.LoadBecauseShowTask.itemsToLoad = "becauseShow"
+    m.becauseTitles = { movie: "", show: "" }
 
     m.LoadFavoritesTask = createObject("roSGNode", "LoadItemsTask")
     m.LoadFavoritesTask.itemsToLoad = "favorites"
@@ -137,6 +142,8 @@ sub processUserSections()
     m.expectedRowCount++
     ' ...and Game Day (sports), saved Multiview line-ups, and Recently Watched
     m.expectedRowCount += 3
+    ' ...and the two "Because you watched" rows
+    m.expectedRowCount += 2
 
     ' Add home sections in order based on user settings
     loadedSections = 0
@@ -170,6 +177,8 @@ sub processUserSections()
     createStingrayRow(m.LoadGameDayTask, "updateGameDayItems")
     createStingrayRow(m.LoadPresetsTask, "updatePresetItems")
     createStingrayRow(m.LoadRecentTask, "updateRecentItems")
+    createStingrayRow(m.LoadBecauseMovieTask, "updateBecauseMovieItems")
+    createStingrayRow(m.LoadBecauseShowTask, "updateBecauseShowItems")
 
     ' Favorites and My List aren't options in web settings. So if user has useWebSectionArrangement setting checked, add the sections to the bottom
     useWebSectionArrangement = chainLookupReturn(m.global, "session.user.settings.`ui.home.useWebSectionArrangement`", true)
@@ -576,6 +585,24 @@ end sub
 
 sub updateRecentItems()
     placeStingrayRow(m.LoadRecentTask, "updateRecentItems", tr("Recently Watched"), false, [tr("Next Up"), tr("Continue Watching")])
+end sub
+
+' The title names the film or show, so a row from an earlier load may have a different name
+sub updateBecauseMovieItems()
+    placeBecauseRow(m.LoadBecauseMovieTask, "movie", "updateBecauseMovieItems", [tr("Recently Watched"), tr("Next Up"), tr("Continue Watching")])
+end sub
+
+sub updateBecauseShowItems()
+    placeBecauseRow(m.LoadBecauseShowTask, "show", "updateBecauseShowItems", [m.becauseTitles.movie, tr("Recently Watched"), tr("Next Up"), tr("Continue Watching")])
+end sub
+
+sub placeBecauseRow(task as object, kind as string, handler as string, after as object)
+    title = task.title ?? ""
+    old = m.becauseTitles[kind]
+    if old <> "" and old <> title and sectionExists(old) then removeHomeSection(old)
+    m.becauseTitles[kind] = title
+    if title = "" then title = "Because-" + kind
+    placeStingrayRow(task, handler, title, false, after)
 end sub
 
 sub updatePresetItems()

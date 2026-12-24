@@ -7,6 +7,7 @@ import "pkg:/source/enums/ItemType.bs"
 import "pkg:/source/utils/config.bs"
 import "pkg:/source/utils/deviceCapabilities.bs"
 import "pkg:/source/utils/misc.bs"
+import "pkg:/source/utils/stingrayGuideFilter.bs"
 
 function loadFavoriteViewAllItems(params as object) as dynamic
     queryType = chainLookupReturn(m.top.metadata, "queryType", string.EMPTY)
@@ -226,6 +227,9 @@ sub loadItems()
         params.append({ Filters: "IsPlayed" })
     else if filter = "resumable"
         params.append({ Filters: "IsResumable" })
+    else if stingrayCategoryFlag(filter) <> ""
+        ' Stingray: channels showing sports, films, news or kids' programmes now or soon
+        params.ids = stingrayCategoryChannelIds(filter)
     else if filter = "features"
         if isChainValid(m.top.filterOptions, "Features")
             featureFilterList = m.top.filterOptions.Features

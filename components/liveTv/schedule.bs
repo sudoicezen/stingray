@@ -225,8 +225,13 @@ sub onChannelListLoaded()
     if channels.count() = 0
         m.LoadChannelsTask.channels = []
         stopLoadingSpinner()
+        ' Stingray: say why the guide is empty when a Sports / Films / News / Kids filter has nothing on
+        if inArray(["sports", "movies", "news", "kids"], LCase(m.top.filter ?? ""))
+            m.scheduleGrid.loadingDataText = tr("Nothing of that kind on now or in the next 3 hours. Press * to change the filter.")
+        end if
         return
     end if
+    m.scheduleGrid.loadingDataText = tr("Loading Data...")
 
     for each item in channels
         m.gridData.appendChild(item)

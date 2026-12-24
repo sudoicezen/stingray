@@ -297,6 +297,10 @@ sub showRowsFor(entry)
                 if collectionType = "tvshows" then copy = copyRow(row, invalid)
             else if inArray([tr("On Now"), tr("Tuned In"), tr("Game Day"), tr("Multiview Presets")], title)
                 if collectionType = "livetv" then copy = copyRow(row, invalid)
+            else if title.instr(tr("Because you watched {0}").replace("{0}", "")) = 0 and row.getChildCount() > 0
+                ' Stingray: the film row under Movies, the show row under Shows
+                kind = LCase(chainLookupReturn(row.getChild(0), "json.Type", ""))
+                if (kind = "movie" and collectionType = "movies") or (kind = "series" and collectionType = "tvshows") then copy = copyRow(row, invalid)
             else if isStringEqual(title, `${tr("Recently Added in")} ${name}`) or isStringEqual(title, name)
                 copy = copyRow(row, invalid)
             end if
@@ -573,7 +577,7 @@ sub onMyListLoaded()
 
     if not isValidAndNotEmpty(isInMyListData) then return
 
-    focusedItem = m.homeRows.content.getChild(m.homeRows.rowItemFocused[0]).getChild(m.homeRows.rowItemFocused[1])
+    focusedItem = optionsItem()
     if not isValid(focusedItem) then return
 
     dialogData = []
@@ -617,6 +621,13 @@ sub onMyListLoaded()
                 end if
             end if
         end if
+    end if
+
+    ' Stingray: Plex-style "Remove From Continue Watching" (forgets the resume point, keeps the watched state)
+    rows = m.optionsRows ?? m.homeRows
+    focusedRow = rows.content.getChild(rows.rowItemFocused[0])
+    if isValid(focusedRow) and inArray([tr("Continue Watching"), tr("Continue Listening")], focusedRow.title)
+        dialogData.unshift(tr("Remove From Continue Watching"))
     end if
 
     if inArray([ItemType.EPISODE, ItemType.SEASON], focusedItem.LookupCI("type"))
@@ -735,8 +746,10 @@ function onKeyEvent(key as string, press as boolean) as boolean
     end if
 
     if isStringEqual(key, KeyCode.OPTIONS)
-        if m.homeRows.hasFocus()
-            focusedItem = m.homeRows.content.getChild(m.homeRows.rowItemFocused[0]).getChild(m.homeRows.rowItemFocused[1])
+        ' Stingray: the rows on screen are focusRows (the menu entry's rows); remember which, for the dialog
+        if m.focusRows.hasFocus() then m.optionsRows = m.focusRows else m.optionsRows = m.homeRows
+        if m.optionsRows.hasFocus()
+            focusedItem = optionsItem()
             if not isValidAndNotEmpty(focusedItem) then return false
             if chainLookupReturn(focusedItem, "json.FavoriteViewAll", false) then return true
 
@@ -771,7 +784,7 @@ sub onMetaDataLoaded()
 
     m.favoritesOptionText = chainLookupReturn(data, "json.UserData.IsFavorite", false) ? tr("Remove From Favorites") : tr("Add To Favorites")
 
-    focusedItem = m.homeRows.content.getChild(m.homeRows.rowItemFocused[0]).getChild(m.homeRows.rowItemFocused[1])
+    focusedItem = optionsItem()
 
     m.loadItemsTask1.itemId = focusedItem.LookupCI("id")
     m.loadItemsTask1.control = TaskControl.RUN
@@ -992,3 +1005,12 @@ sub onHeroDetailsLoaded()
     if not isValid(details) or not isStringEqual(details.LookupCI("Id") ?? "", m.heroItemId ?? "") then return
     m.top.findNode("heroOverview").text = details.LookupCI("Overview") ?? ""
 end sub
+
+' Stingray: the tile the Options key was pressed on (in focusRows or, in older layouts, homeRows)
+function optionsItem() as dynamic
+    rows = m.optionsRows ?? m.homeRows
+    if not isValid(rows.content) or not isValidAndNotEmpty(rows.rowItemFocused) then return invalid
+    row = rows.content.getChild(rows.rowItemFocused[0])
+    if not isValid(row) then return invalid
+    return row.getChild(rows.rowItemFocused[1])
+end function

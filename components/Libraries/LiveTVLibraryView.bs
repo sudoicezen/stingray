@@ -227,7 +227,11 @@ sub setLiveTvOptions(options)
     ]
     options.filter = [
         { "Title": tr("All"), "Name": "All" },
-        { "Title": tr("Favorites"), "Name": "Favorites" }
+        { "Title": tr("Favorites"), "Name": "Favorites" },
+        { "Title": tr("Sports"), "Name": "Sports" },
+        { "Title": tr("Films"), "Name": "Movies" },
+        { "Title": tr("News"), "Name": "News" },
+        { "Title": tr("Kids"), "Name": "Kids" }
     ]
     options.favorite = [
         { "Title": tr("Favorite"), "Name": "Favorite" }

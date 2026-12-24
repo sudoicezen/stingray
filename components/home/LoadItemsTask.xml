@@ -9,5 +9,7 @@
     <field id="metadata" type="assocarray" />
     <field id="peopleList" type="array" />
     <field id="content" type="array" />
+    <!-- Stingray: a row title worked out with the items ("Because you watched ...") -->
+    <field id="title" type="string" value="" />
   </interface>
 </component>

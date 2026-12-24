@@ -3,6 +3,7 @@ import "pkg:/source/api/sdk.bs"
 import "pkg:/source/enums/LiveTVChannelTitle.bs"
 import "pkg:/source/utils/config.bs"
 import "pkg:/source/utils/misc.bs"
+import "pkg:/source/utils/stingrayGuideFilter.bs"
 
 sub init()
     m.top.filter = "All"
@@ -55,6 +56,9 @@ sub loadChannels()
     if m.top.filter = "Favorites"
         params.append({ isFavorite: true })
     end if
+    ' Stingray: Sports / Films / News / Kids
+    categoryIds = stingrayCategoryChannelIds(m.top.filter)
+    if categoryIds <> "" then params.ids = categoryIds
 
     data = api.items.Get(params)
 

@@ -2205,6 +2205,14 @@ sub processLibraryItemPopup(selectedPopupButton as string, itemID as string, par
         return
     end if
 
+    ' Stingray: forget the resume point, so it leaves Continue Watching (played state and favourites are kept)
+    if isStringEqual(selectedPopupButton, tr("Remove From Continue Watching"))
+        postJson(APIRequest(`/UserItems/${itemID}/UserData`, { userId: m.global.session.user.id }), FormatJson({ PlaybackPositionTicks: 0 }))
+        group = m.global.sceneManager.callFunc("getActiveScene")
+        if isValid(group) and isStringEqual(group.subtype(), "home") then group.callFunc("refresh")
+        return
+    end if
+
     ' Mark item as unplayed
     if isStringEqual(selectedPopupButton, tr("Mark As Unplayed"))
         MainAction.setPlayed(itemID, false)

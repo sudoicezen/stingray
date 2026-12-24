@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.15.0
+
+- **Remove From Continue Watching**: Options (\*) on a Continue Watching tile. It forgets the resume point, so the
+  tile leaves the row; played state and favourites are kept.
+- **Because you watched…** rows on Home: films like the last film you finished (unwatched ones only) and shows like
+  the last show you watched, from Jellyfin's "similar" suggestions. Also under Movies and Shows. Settings >
+  Stingray > Because You Watched.
+- **Guide filters**: Sports, Films, News and Kids next to All and Favorites in the guide's and channel list's
+  Options > Filter. They keep the channels showing that kind of programme now or in the next 3 hours.
+- Fixed: Options (\*) on Home's tiles did nothing since the menu redesign.
+
 ## 0.14.1 / Stingray Server 0.17.1
 
 - **Phone remote address**: Stingray Server's settings can now give the address phones use to reach Jellyfin

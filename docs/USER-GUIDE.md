@@ -27,7 +27,14 @@ When a video plays behind the menus, **Now Playing** appears at the top of the m
 3. **On Now**: what's on Live TV right now.
 4. **Next Up**: the next episode of shows you're watching.
 
-Then come the rest of your Jellyfin home rows. The **Live TV** menu entry shows Tuned In above On Now.
+Then come the rest of your Jellyfin home rows, and two **Because you watched…** rows: films like the last film
+you finished (ones you haven't seen), and shows like the last show you watched. The film row also appears under
+**Movies** and the show row under **Shows** (Settings > Stingray > Because You Watched). The **Live TV** menu entry
+shows Tuned In above On Now.
+
+**Options (\*)** on a tile lists what you can do with it: My List, Favorites, Playlist, Played, Go To Series and so
+on. On a **Continue Watching** tile it starts with **Remove From Continue Watching**, which forgets where you
+stopped so the tile leaves the row (whether it's marked played is unchanged).
 
 ## Watching a movie or episode
 
@@ -59,6 +66,10 @@ An episode that finishes behind the menus continues with the next one, still beh
 | Back | Send the channel behind the menus. |
 
 A banner shows the channel number, name, programme and when it ends whenever the channel changes.
+
+**Guide filters:** in the TV guide or the channel list, press **Options (\*)** > **Filter**. Besides All and
+Favorites there are **Sports**, **Films**, **News** and **Kids**: only the channels showing that kind of programme
+now or in the next 3 hours, going by the guide's own tags. If nothing matches, the guide says so.
 
 ### Shared channels (with Stingray Server)
 
