@@ -3,6 +3,14 @@
     "guid": "7c0c6a1e-52a4-4d0b-9a43-6f3b0d6f5c1d",
     "versions": [
       {
+        "version": "0.21.2.0",
+        "changelog": "- **Install on ticked Rokus** really installs now: the Rokus refused the upload (\"Form Error: mysubmit Field Not\n  Found\") because .NET leaves form field names unquoted. Parts are labelled as a browser labels them, an answer\n  that isn't a success is no longer reported as \"Sent\", and the Roku's own words go to Jellyfin's log.\n- **Foreign-parts-only subtitles**: choosing a forced subtitle track remembers it as such for the rest of the show\n  (episodes without one play without subtitles); Find Subtitles marks \"foreign parts only\" and machine-translated\n  results.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/sudoicezen/stingray/releases/download/v0.16.5/StingrayServer.zip",
+        "checksum": "51499e29e0b0b5487572a149bcd8a01c",
+        "timestamp": "2026-12-24T15:33:48Z"
+      },
+      {
         "version": "0.21.1.0",
         "changelog": "- **Install on ticked Rokus** failed with \"Error while copying content to a stream\" (shown as \"Is developer mode\n  on?\"): a Roku asks for the developer password only after an upload starts, then closes the connection. Stingray\n  Server now signs in first (digest), then uploads once, and shows the real error when something else goes wrong.",
         "targetAbi": "12.0.0.0",
