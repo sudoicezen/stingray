@@ -845,6 +845,13 @@ sub onSelectedItemEvent(msg)
             ' Stingray: Game Day's "watch at once", or a saved preset
             stopLoadingSpinner()
             m.global.sceneManager.callFunc("startMultiview", selectedItem.stingrayMultiview)
+        else if isStringEqual(selectedItemType, "stingraywish")
+            ' Stingray: a My List title not in the library yet opens its Requests page
+            stopLoadingSpinner()
+            screen = CreateObject("roSGNode", "SeerrTitleScreen")
+            screen.mediaType = selectedItem.stingrayMediaType
+            screen.tmdbId = selectedItem.stingrayTmdbId
+            m.global.sceneManager.callFunc("pushScene", screen)
         else if isStringEqual(selectedItemType, "stingrayphoto")
             ' Stingray: On This Day on Home
             stopLoadingSpinner()

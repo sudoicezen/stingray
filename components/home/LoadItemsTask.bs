@@ -914,6 +914,52 @@ function loadIsInMyList() as object
     return results
 end function
 
+' Stingray: My List's titles from Seerr that aren't in the library yet (Stingray Server). One that has arrived
+' is added to the My List playlist (made if need be) and leaves the wishlist; the rest become "Not here yet" tiles.
+function loadWishes(myListPlaylist as dynamic) as object
+    tiles = []
+    if not inArray(m.global.stingrayFeatures ?? [], "wishlist") then return tiles
+    wishes = getJson(APIRequest("/Stingray/UserPrefs/wishlist"))
+    if type(wishes) <> "roArray" or wishes.count() = 0 then return tiles
+    keep = []
+    arrived = []
+    for each wish in wishes
+        tmdb = wish.LookupCI("TmdbId") ?? 0
+        kind = wish.LookupCI("Type") ?? "movie"
+        title = getJson(APIRequest(`/Stingray/Seerr/Title/${kind}/${tmdb.toStr()}`))
+        jellyfinId = chainLookupReturn(title, "Title.JellyfinId", "")
+        if isValidAndNotEmpty(jellyfinId)
+            arrived.push(jellyfinId)
+        else
+            keep.push(wish)
+            status = chainLookupReturn(title, "Title.Progress", "")
+            if status = "" then status = chainLookupReturn(title, "Title.Status", "")
+            tile = CreateObject("roSGNode", "HomeData")
+            name = wish.LookupCI("Title") ?? ""
+            tile.json = { Name: name, Type: "StingrayWish", ProductionYear: wish.LookupCI("Year") ?? "", StingrayStatus: status, Overview: chainLookupReturn(title, "Title.Overview", "") }
+            tile.type = "StingrayWish"
+            tile.name = name
+            tile.posterURL = wish.LookupCI("Poster") ?? ""
+            tile.thumbnailURL = chainLookupReturn(title, "Title.Backdrop", "") ?? ""
+            if tile.thumbnailURL = "" then tile.thumbnailURL = tile.posterURL
+            tile.addFields({ stingrayTmdbId: tmdb, stingrayMediaType: kind })
+            tiles.push(tile)
+        end if
+    end for
+    if arrived.count() > 0
+        if isValid(myListPlaylist) and isValidAndNotEmpty(myListPlaylist.items)
+            api.playlists.Add(myListPlaylist.items[0].LookupCI("id"), { ids: arrived.join(","), userid: m.global.session.user.id })
+        else
+            api.playlists.Create({ name: "|My List|", ids: arrived, userid: m.global.session.user.id, mediatype: "Unknown", users: [{ userid: m.global.session.user.id, canedit: true }], ispublic: false })
+        end if
+        req = APIRequest("/Stingray/UserPrefs/wishlist")
+        req.SetRequest("POST")
+        req.AddHeader("Content-Type", "application/json")
+        req.PostFromString(FormatJson(keep))
+    end if
+    return tiles
+end function
+
 function loadMyList() as object
     results = []
 
@@ -934,7 +980,11 @@ function loadMyList() as object
         end if
     end for
 
-    if not isValid(myListPlaylist) or not isValidAndNotEmpty(myListPlaylist.items) then return results
+    wishes = loadWishes(myListPlaylist)
+    if not isValid(myListPlaylist) or not isValidAndNotEmpty(myListPlaylist.items)
+        results.Append(wishes)
+        return results
+    end if
 
     playlistID = myListPlaylist.items[0].LookupCI("id")
 
@@ -979,6 +1029,9 @@ function loadMyList() as object
         tmp.json = json
         results.push(tmp)
     end for
+
+    ' Stingray: titles not here yet, after the ones that are
+    results.Append(wishes)
 
     if myListData.Items.count() > 3
         tmp = CreateObject("roSGNode", "HomeData")

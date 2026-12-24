@@ -50,6 +50,13 @@ sub onLoaded()
     end if
     m.details = m.task.result
     title = m.details.LookupCI("Title") ?? {}
+    ' My List keeps titles not in the library yet (Stingray Server)
+    if not isValid(m.wishlist) and inArray(m.global.stingrayFeatures ?? [], "wishlist") and not isValidAndNotEmpty(title.LookupCI("JellyfinId"))
+        m.wishTask = CreateObject("roSGNode", "StingrayListTask")
+        m.wishTask.path = "/Stingray/UserPrefs/wishlist"
+        m.wishTask.observeField("done", "onWishlist")
+        m.wishTask.control = "RUN"
+    end if
     m.top.findNode("title").text = title.LookupCI("Title") ?? ""
     m.top.findNode("poster").uri = title.LookupCI("Poster") ?? ""
     m.top.findNode("backdrop").uri = title.LookupCI("Backdrop") ?? ""
@@ -95,8 +102,48 @@ sub showActions()
             m.buttons.push({ id: "request", text: tr("Request") })
         end if
     end if
+    if isValid(m.wishlist) and not isValidAndNotEmpty(title.LookupCI("JellyfinId"))
+        m.buttons.push({ id: "wish", text: wishIndex() >= 0 ? tr("Remove from My List") : tr("Add to My List") })
+    end if
     m.buttons.push({ id: "back", text: tr("Back") })
     fillList()
+end sub
+
+' ---- My List: titles not in the library yet ----
+
+sub onWishlist()
+    m.wishlist = m.wishTask.items ?? []
+    if isValid(m.details) and m.choosing <> true then showActions()
+end sub
+
+function wishIndex() as integer
+    for i = 0 to (m.wishlist ?? []).count() - 1
+        entry = m.wishlist[i]
+        if (entry.LookupCI("TmdbId") ?? 0) = m.top.tmdbId and isStringEqual(entry.LookupCI("Type") ?? "", m.top.mediaType) then return i
+    end for
+    return -1
+end function
+
+sub toggleWish()
+    index = wishIndex()
+    if index >= 0
+        m.wishlist.Delete(index)
+        setNote(tr("Removed from My List."))
+    else
+        title = m.details.LookupCI("Title") ?? {}
+        poster = title.LookupCI("Poster") ?? ""
+        if Left(poster, 23) <> "https://image.tmdb.org/" then poster = ""
+        m.wishlist.Unshift({ TmdbId: m.top.tmdbId, Type: m.top.mediaType, Title: title.LookupCI("Title") ?? "", Year: (title.LookupCI("Year") ?? "").toStr(), Poster: poster })
+        while m.wishlist.count() > 100
+            m.wishlist.Pop()
+        end while
+        setNote(tr("Added to My List. It moves into your list when it arrives."))
+    end if
+    m.wishSave = CreateObject("roSGNode", "StingrayPostTask")
+    m.wishSave.path = "/Stingray/UserPrefs/wishlist"
+    m.wishSave.body = FormatJson(m.wishlist)
+    m.wishSave.control = "RUN"
+    showActions()
 end sub
 
 ' Season list: OK ticks a season; the last line sends the request
@@ -163,6 +210,8 @@ sub onAction()
         send("decide", "approve")
     else if button.id = "decline"
         send("decide", "decline")
+    else if button.id = "wish"
+        toggleWish()
     else if button.id = "back"
         m.global.sceneManager.callFunc("popScene")
     end if

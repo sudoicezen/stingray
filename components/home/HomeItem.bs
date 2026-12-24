@@ -253,6 +253,16 @@ sub showItemContent()
         return
     end if
 
+    ' Stingray: a title in My List that isn't in the library yet
+    if itemDataType = "stingraywish"
+        m.itemText.text = itemData.name
+        m.itemPoster.uri = itemData.thumbnailURL
+        m.itemPoster.loadDisplayMode = "scaleToZoom"
+        status = chainLookupReturn(itemData, "json.StingrayStatus", "")
+        m.itemTextExtra.text = status = "" ? tr("Not here yet") : tr("Not here yet") + " · " + status
+        return
+    end if
+
     print `Unhandled Home Item Type ${itemDataType}`
 end sub
 

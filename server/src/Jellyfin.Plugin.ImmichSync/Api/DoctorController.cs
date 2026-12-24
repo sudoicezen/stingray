@@ -28,7 +28,9 @@ public class DoctorController(
     UpdateService updates,
     DispatcharrClient dispatcharr,
     UserPrefService userPrefs,
-    IApplicationPaths paths) : ControllerBase
+    IApplicationPaths paths,
+    MediaBrowser.Controller.Library.ILibraryManager library,
+    MediaBrowser.Controller.MediaSegments.IMediaSegmentManager segments) : ControllerBase
 {
     /// <summary>What a TV sends after a crash (its log already scrubbed of addresses and tokens).</summary>
     public sealed record CrashBody(string? ExitCode, string? When, string? AppVersion, string? Model, string? Firmware, string? Log);
@@ -81,6 +83,7 @@ public class DoctorController(
             findings.Add(new Finding("problem", "Dispatcharr isn't answering.", "Check it's running, and the address and API key on the Live TV tab (press Test the Dispatcharr link)."));
         }
 
+        findings.AddRange(SkipIntroFindings());
         findings.AddRange(DoctorRules.Events(Health.Since(TimeSpan.FromDays(1))));
         findings.AddRange(DoctorRules.Crashes(crashes.Recent(TimeSpan.FromDays(7))));
 
@@ -108,6 +111,41 @@ public class DoctorController(
         }
 
         return Ok(findings.OrderBy(f => f.Level switch { "problem" => 0, "warning" => 1, _ => 2 }));
+    }
+
+    // The 30 newest episodes of each TV library: do any have intro or credits markers?
+    private IEnumerable<Finding> SkipIntroFindings()
+    {
+        var found = new List<Finding>();
+        foreach (var folder in library.GetVirtualFolders().Where(f => f.CollectionType == MediaBrowser.Model.Entities.CollectionTypeOptions.tvshows))
+        {
+            if (!Guid.TryParse(folder.ItemId, out var folderId))
+            {
+                continue;
+            }
+
+            var episodes = library.GetItemList(new MediaBrowser.Controller.Entities.InternalItemsQuery
+            {
+                IncludeItemTypes = [Jellyfin.Data.Enums.BaseItemKind.Episode],
+                AncestorIds = [folderId],
+                Recursive = true,
+                OrderBy = [(Jellyfin.Data.Enums.ItemSortBy.DateCreated, Jellyfin.Database.Implementations.Enums.SortOrder.Descending)],
+                Limit = 30
+            });
+            if (episodes.Count == 0)
+            {
+                continue;
+            }
+
+            var marked = episodes.Count(e => segments.HasSegments(e.Id));
+            var providers = segments.GetSupportedProviders(episodes[0]).Count();
+            if (DoctorRules.SkipIntro(folder.Name, episodes.Count, marked, providers) is { } finding)
+            {
+                found.Add(finding);
+            }
+        }
+
+        return found;
     }
 
     /// <summary>A backup of Stingray Server's settings and per-person data, as one file (the Roku developer password isn't in it).</summary>

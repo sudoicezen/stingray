@@ -63,6 +63,27 @@ public static class DoctorRules
         }
     }
 
+    /// <summary>
+    /// Skip Intro and Skip Credits need media segments. A TV library whose latest episodes have none gets a finding:
+    /// no provider installed, or one installed but not producing markers for this library.
+    /// </summary>
+    /// <param name="library">The library's name.</param>
+    /// <param name="sampled">How many recent episodes were looked at.</param>
+    /// <param name="marked">How many of them have segments.</param>
+    /// <param name="providers">How many segment providers Jellyfin has for them.</param>
+    /// <returns>A finding, or null when markers are there (or too few episodes to tell).</returns>
+    public static Finding? SkipIntro(string library, int sampled, int marked, int providers)
+    {
+        if (sampled < 5 || marked > 0)
+        {
+            return null;
+        }
+
+        return providers == 0
+            ? new Finding("warning", $"Skip Intro won't show for \"{library}\": no intro or credits markers, and no segment provider is installed.", "Install a media segment provider such as the Intro Skipper plugin (Dashboard > Plugins > Catalog), enable it for this library (Dashboard > Libraries > the library > Media segment providers) and let it scan.")
+            : new Finding("warning", $"Skip Intro won't show for \"{library}\": none of its {sampled} newest episodes has intro or credits markers.", "Enable the segment provider for this library (Dashboard > Libraries > the library > Media segment providers), then run its scan from Dashboard > Scheduled Tasks.");
+    }
+
     /// <summary>The plugin's folder tells whether Jellyfin manages it (catalogue: "Stingray Server_0.21.4.0").</summary>
     /// <param name="folderName">The plugin folder's name.</param>
     /// <returns>A finding, or null when it came from the catalogue.</returns>

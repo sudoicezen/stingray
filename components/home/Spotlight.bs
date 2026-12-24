@@ -153,7 +153,9 @@ sub showMedia(data as object)
     m.next.text = ""
     m.facts.visible = false
     url = FirstItemImageURL(data, ["Backdrop", "Thumb", "Primary"], { maxWidth: 1280, maxHeight: 720 })
-    if isValidAndNotEmpty(url) then m.bg.uri = url
+    ' Tiles that aren't Jellyfin items (My List titles not here yet) bring their own picture
+    if not isValidAndNotEmpty(url) then url = chainLookupReturn(m.top.item, "thumbnailURL", "")
+    m.bg.uri = url ?? ""
 
     logoUrl = ItemImageURL(data, "Logo", { maxWidth: m.logoWidth, maxHeight: m.logoHeight })
     m.logo.uri = logoUrl

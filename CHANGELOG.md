@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.20.0 / Stingray Server 0.24.0
+
+- **My List keeps titles you don't have yet** (Requests): Add to My List on a title's Requests page. It sits at
+  the end of the My List row as "Not here yet", with its request state, and moves into My List when it arrives.
+- **Doctor checks Skip Intro**: a TV library whose newest episodes have no intro or credits markers gets a note:
+  no segment provider installed (such as Intro Skipper), or one not enabled for that library.
+
 ## 0.19.0 / Stingray Server 0.23.0
 
 - **Bad picture button** in Live TV's playback controls (Stingray Server): with Dispatcharr, the channel switches

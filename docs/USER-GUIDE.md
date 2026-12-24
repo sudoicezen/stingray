@@ -315,7 +315,9 @@ whatever Seerr allows your account.
   - a show: **Request All Seasons**, or **Choose Seasons...** to tick seasons with OK (`[x]`), then
     **Request Ticked Seasons**. Seasons already here or already asked for show `[--]` and can't be ticked;
   - from Waiting for Approval: **Approve** or **Decline**;
-  - once it has arrived: **Open in Library**.
+  - once it has arrived: **Open in Library**;
+  - not here yet: **Add to My List**. It shows at the end of your **My List** row as "Not here yet" (with its
+    request state), and moves into My List properly when it arrives. OK on it opens this page again.
 - **Search** also shows a row "Not in your library: request with Seerr"; OK opens the same page.
 
 **Notices.** A card appears in the top corner for 10 seconds, over whatever you're watching, when something you

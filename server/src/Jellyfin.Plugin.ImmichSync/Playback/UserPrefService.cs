@@ -19,7 +19,8 @@ public sealed class UserPrefService
     public static readonly IReadOnlyDictionary<string, int> Parts = new Dictionary<string, int>(StringComparer.Ordinal)
     {
         ["settings"] = 32 * 1024,
-        ["hiddenChannels"] = 64 * 1024
+        ["hiddenChannels"] = 64 * 1024,
+        ["wishlist"] = 32 * 1024
     };
 
     private readonly object _lock = new();
@@ -53,6 +54,8 @@ public sealed class UserPrefService
             {
                 "settings" when node is JsonObject o && o.All(kv => kv.Value is null or JsonValue) => node,
                 "hiddenChannels" when node is JsonArray a && a.All(v => v is JsonValue jv && jv.TryGetValue<string>(out var s) && Guid.TryParse(s, out _)) => node,
+                // Titles from Seerr not in the library yet: { TmdbId, Type (movie or tv), Title, Year, Poster }
+                "wishlist" when node is JsonArray w && w.Count <= 100 && w.All(IsWish) => node,
                 _ => null
             };
         }
@@ -61,6 +64,13 @@ public sealed class UserPrefService
             return null;
         }
     }
+
+    private static bool IsWish(JsonNode? node) =>
+        node is JsonObject o
+        && o["TmdbId"] is JsonValue id && id.TryGetValue<int>(out var tmdb) && tmdb > 0
+        && o["Type"] is JsonValue t && t.TryGetValue<string>(out var type) && type is "movie" or "tv"
+        && o.All(kv => kv.Key is "TmdbId" or "Type" or "Title" or "Year" or "Poster" && kv.Value is JsonValue)
+        && (o["Poster"] is not JsonValue p || !p.TryGetValue<string>(out var poster) || poster.Length == 0 || poster.StartsWith("https://image.tmdb.org/", StringComparison.Ordinal));
 
     public JsonNode? Get(Guid user, string part)
     {

@@ -28,4 +28,15 @@ public class UserPrefTests
         Assert.Null(UserPrefService.Check("anything", "{}"));
         Assert.Null(UserPrefService.Check("settings", "{\"a\":\"" + new string('x', 40000) + "\"}"));
     }
+
+    [Fact]
+    public void WishlistHoldsSeerrTitlesOnly()
+    {
+        Assert.NotNull(UserPrefService.Check("wishlist", "[{\"TmdbId\":603,\"Type\":\"movie\",\"Title\":\"The Matrix\",\"Year\":\"1999\",\"Poster\":\"https://image.tmdb.org/t/p/w342/x.jpg\"}]"));
+        Assert.NotNull(UserPrefService.Check("wishlist", "[]"));
+        Assert.Null(UserPrefService.Check("wishlist", "[{\"TmdbId\":0,\"Type\":\"movie\"}]"));
+        Assert.Null(UserPrefService.Check("wishlist", "[{\"TmdbId\":5,\"Type\":\"book\"}]"));
+        Assert.Null(UserPrefService.Check("wishlist", "[{\"TmdbId\":5,\"Type\":\"tv\",\"Poster\":\"http://elsewhere.example/p.jpg\"}]"));
+        Assert.Null(UserPrefService.Check("wishlist", "[{\"TmdbId\":5,\"Type\":\"tv\",\"Extra\":\"x\"}]"));
+    }
 }

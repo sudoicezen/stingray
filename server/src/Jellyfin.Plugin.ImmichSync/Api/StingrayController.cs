@@ -37,6 +37,8 @@ public partial class StingrayController(LiveMultiviewService live, StreamTakeove
         if (!string.IsNullOrWhiteSpace(config?.SeerrUrl) && !string.IsNullOrWhiteSpace(config?.SeerrApiKey))
         {
             features.Add("seerr");
+            // My List also keeps Seerr titles not in the library yet (UserPrefs part "wishlist")
+            features.Add("wishlist");
         }
 
         if (config?.OnThisDayEnabled != false && config?.ShareLinks.Any(l => !string.IsNullOrWhiteSpace(l)) == true)

@@ -93,7 +93,8 @@ subtitles per show), **Live TV** (channels, Multiview, Dispatcharr), **Photos**,
 **Dashboard > Plugins > Stingray** (or the link at the top of the settings) shows what every TV is playing, the
 channels open on the server and requests waiting. At the top, **Doctor** lists what isn't working and how to fix
 it: Rokus the server can't reach or control, developer mode off, TVs behind on Stingray, Dispatcharr not
-answering, a GPU encoder that fell back to the CPU, channels repaired over and over, crashes TVs reported, and a
+answering, a GPU encoder that fell back to the CPU, channels repaired over and over, crashes TVs reported, TV
+libraries whose episodes have no intro markers (so Skip Intro can't show), and a
 plugin installed by hand instead of from the catalogue.
 
 **Crash reports:** when Stingray starts after a crash, it sends the Roku's short report of the crash to Stingray
