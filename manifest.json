@@ -3,6 +3,14 @@
     "guid": "7c0c6a1e-52a4-4d0b-9a43-6f3b0d6f5c1d",
     "versions": [
       {
+        "version": "0.21.3.0",
+        "changelog": "- **Scan for Rokus** (Stingray Server, TVs tab): looks through a range of addresses (such as 192.168.30.0/24) for\n  Rokus, on any network the server can reach, and adds the ones you choose.\n- Install on ticked Rokus tries once more when a Roku drops the upload (seen on a Roku that was in standby).",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/sudoicezen/stingray/releases/download/v0.16.6/StingrayServer.zip",
+        "checksum": "3c2cfa5489e84fa4b308d8288ed6e6f4",
+        "timestamp": "2026-12-24T15:47:36Z"
+      },
+      {
         "version": "0.21.2.0",
         "changelog": "- **Install on ticked Rokus** really installs now: the Rokus refused the upload (\"Form Error: mysubmit Field Not\n  Found\") because .NET leaves form field names unquoted. Parts are labelled as a browser labels them, an answer\n  that isn't a success is no longer reported as \"Sent\", and the Roku's own words go to Jellyfin's log.\n- **Foreign-parts-only subtitles**: choosing a forced subtitle track remembers it as such for the rest of the show\n  (episodes without one play without subtitles); Find Subtitles marks \"foreign parts only\" and machine-translated\n  results.",
         "targetAbi": "12.0.0.0",
