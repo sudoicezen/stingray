@@ -3,6 +3,14 @@
     "guid": "7c0c6a1e-52a4-4d0b-9a43-6f3b0d6f5c1d",
     "versions": [
       {
+        "version": "0.21.1.0",
+        "changelog": "- **Install on ticked Rokus** failed with \"Error while copying content to a stream\" (shown as \"Is developer mode\n  on?\"): a Roku asks for the developer password only after an upload starts, then closes the connection. Stingray\n  Server now signs in first (digest), then uploads once, and shows the real error when something else goes wrong.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/sudoicezen/stingray/releases/download/v0.16.4/StingrayServer.zip",
+        "checksum": "ff1096c41d2bdb097ffd37bd3e3aa222",
+        "timestamp": "2026-12-24T15:19:12Z"
+      },
+      {
         "version": "0.21.0.0",
         "changelog": "- **Jellyfin plugin catalogue**: add `https://raw.githubusercontent.com/sudoicezen/stingray/stingray/manifest.json`\n  under Dashboard > Plugins > Repositories, and Stingray Server installs and updates like any other plugin. Each\n  release that changes the plugin adds itself to the catalogue.\n- **Automatic updates for the TVs** (Stingray Server, TVs tab, off by default): installs a newer Stingray at night\n  on Rokus that already have it and aren't playing anything, using the saved developer password.",
         "targetAbi": "12.0.0.0",
