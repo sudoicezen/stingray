@@ -259,3 +259,20 @@ bug that stops it from sending that request. **Now:** search the client's open i
 - **The Roku's form reader needs quoted field names.** `MultipartFormDataContent` writes `name=mysubmit`; the Roku
   answers 200 with "Form Error: mysubmit Field Not Found". Set each part's Content-Disposition with quoted names.
   And an unrecognised 200 answer is not a success: report it as a failure and log the page.
+
+## 2026-12-24: TV tests of 0.18–0.20
+
+- **FormatJson and key case.** An associative array written as a literal (`{ TmdbId: 1 }`) came out of
+  `FormatJson` with lower-case keys on a Roku. Set keys one by one (`aa["TmdbId"] = 1`) when the server
+  expects capitals, and make the server accept any case anyway.
+- **Seeking resumes playback.** On Roku, setting `seek` on a paused Video starts it playing again. Code that
+  pauses and then seeks (Watch Together's Pause command) leaves the video playing. Seek first, then pause once
+  the player reports playing at the new position.
+- **Messages before a reload vanish.** Anything shown just before stopping and reloading a video is hidden
+  by the reload; keep it and show it when the video plays again.
+- **Switch User and background video.** A video playing behind the menus kept playing after Switch User and
+  reported its progress as the next person. Stop background video before switching.
+- **Sign-in form.** After the user name, the form moves to the password box by itself; on some Rokus
+  "Save Credentials" starts ticked. Check both before pressing Submit when driving it over ECP.
+- **Jellyfin's Update Plugins task runs at start-up.** A restart fetches a newer catalogue version; a second
+  restart loads it.
