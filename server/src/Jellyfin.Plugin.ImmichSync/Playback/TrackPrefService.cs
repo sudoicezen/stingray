@@ -25,7 +25,7 @@ public sealed class TrackPrefService
         _prefs = Load();
     }
 
-    /// <summary>A language code as stored: 2 to 8 letters, lower case; "off" for subtitles off; null to forget.</summary>
+    /// <summary>A language code as stored: 2 to 8 letters, lower case, with ":forced" for a forced subtitle track (only the parts in another language); "off" for subtitles off; null if not valid.</summary>
     /// <param name="value">What the TV sent.</param>
     /// <param name="allowOff">Whether "off" is allowed (subtitles).</param>
     /// <returns>The cleaned value, or null.</returns>
@@ -35,6 +35,12 @@ public sealed class TrackPrefService
         if (allowOff && v == "off")
         {
             return v;
+        }
+
+        var forced = allowOff && v.EndsWith(":forced", StringComparison.Ordinal);
+        if (forced)
+        {
+            v = v[..^7];
         }
 
         if (v.Length is < 2 or > 8)
@@ -50,7 +56,7 @@ public sealed class TrackPrefService
             }
         }
 
-        return v;
+        return forced ? v + ":forced" : v;
     }
 
     public TrackPref? Get(Guid user, Guid series)

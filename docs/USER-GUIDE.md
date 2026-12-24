@@ -53,6 +53,13 @@ An episode that finishes behind the menus continues with the next one, still beh
 and the rest of that show starts that way, on this Roku, or on every TV with Stingray Server. Other shows keep
 your usual Jellyfin language settings.
 
+**Subtitles only for the parts in another language:** many films come with a *forced* subtitle track (shown as
+"Forced" in the list) that only covers the lines not in the film's main language, such as an alien language or a
+scene in Spanish. Choose that track and the show remembers it as such (an episode with no forced track then plays
+without subtitles). To have Jellyfin pick forced tracks for everything, set **Subtitle mode** to **Only forced**
+(or **Smart**) in your Jellyfin profile's Subtitles settings on the web. **Find Subtitles** marks results that
+are "foreign parts only".
+
 **Find Subtitles** (in the subtitle menu, if your account may manage subtitles): searches your server's subtitle
 providers in your subtitle language, most downloaded first. Choose one and it's added to the video; the video
 reloads from where you were, and the new subtitles are in the list.

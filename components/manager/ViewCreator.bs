@@ -323,7 +323,10 @@ sub processSubtitleSelection()
     if LCase(chainLookupReturn(m.selectedSubtitle, "track.description", "") ?? "") = "none"
         stingraySaveTrackPref(invalid, "off")
     else
-        stingraySaveTrackPref(invalid, chainLookupReturn(m.selectedSubtitle, "track.Language", invalid))
+        ' "eng:forced": a forced track (only the parts in another language), wanted as such for the rest of the show
+        language = chainLookupReturn(m.selectedSubtitle, "track.Language", invalid)
+        if isValidAndNotEmpty(language) and m.selectedSubtitle.LookupCI("IsForced") = true then language = language + ":forced"
+        stingraySaveTrackPref(invalid, language)
     end if
 
     ' The selected encoded subtitle did not change.

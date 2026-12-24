@@ -49,12 +49,12 @@ public sealed class RokuInstaller(ILogger<RokuInstaller> logger)
             return (true, "Already up to date.");
         }
 
-        if (page.Contains("Install Failure", StringComparison.OrdinalIgnoreCase) || page.Contains("Failed", StringComparison.OrdinalIgnoreCase))
+        if (page.Contains("Failure", StringComparison.OrdinalIgnoreCase) || page.Contains("Failed", StringComparison.OrdinalIgnoreCase))
         {
             return (false, "The Roku refused the app.");
         }
 
-        return (true, "Sent.");
+        return (false, "Sent.");
     }
 
     public async Task<InstallResult> InstallAsync(string ip, byte[] zip, string password, CancellationToken cancellationToken)
@@ -79,17 +79,28 @@ public sealed class RokuInstaller(ILogger<RokuInstaller> logger)
                     : $"The Roku's installer page answered {(int)probe.StatusCode}.");
             }
 
-            using var form = new MultipartFormDataContent();
-            form.Add(new StringContent("Install"), "mysubmit");
+            // The Roku's form reader wants quoted field names (name="archive"), as browsers send them; .NET leaves
+            // simple names unquoted, so set each part's header by hand
+            using var form = new MultipartFormDataContent("----StingrayServer" + Guid.NewGuid().ToString("N"));
+            var submit = new StringContent("Install");
+            submit.Headers.ContentType = null;
+            submit.Headers.ContentDisposition = new ContentDispositionHeaderValue("form-data") { Name = "\"mysubmit\"" };
+            form.Add(submit);
             var file = new ByteArrayContent(zip);
             file.Headers.ContentType = new MediaTypeHeaderValue("application/zip");
-            form.Add(file, "archive", "stingray.zip");
+            file.Headers.ContentDisposition = new ContentDispositionHeaderValue("form-data") { Name = "\"archive\"", FileName = "\"stingray.zip\"" };
+            form.Add(file);
             using var request = new HttpRequestMessage(HttpMethod.Post, url) { Content = form };
             request.Headers.Authorization = new AuthenticationHeaderValue("Digest", DigestAnswer(challenge.Parameter ?? string.Empty, "rokudev", password, "POST", "/plugin_install"));
             using var response = await client.SendAsync(request, cancellationToken).ConfigureAwait(false);
             var page = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
             var (ok, message) = Read((int)response.StatusCode, page);
             logger.LogInformation("Stingray install on Roku {Ip}: {Message}", ip, message);
+            if (!ok && message != "Wrong developer password.")
+            {
+                // An answer we don't recognise: keep what the Roku said, for the log
+                logger.LogWarning("Roku {Ip} answered the install with: {Page}", ip, Strip(page));
+            }
             return new InstallResult(ip, ok, message);
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
@@ -99,6 +110,14 @@ public sealed class RokuInstaller(ILogger<RokuInstaller> logger)
                 ? "The Roku took too long to answer."
                 : $"The upload failed: {ex.Message} Is the Roku on, and in developer mode?");
         }
+    }
+
+    // A page's text without its markup, short enough for a log line
+    private static string Strip(string page)
+    {
+        var text = Regex.Replace(Regex.Replace(page, "<script[\\s\\S]*?</script>|<style[\\s\\S]*?</style>", " "), "<[^>]+>", " ");
+        text = Regex.Replace(text, "\\s+", " ").Trim();
+        return text.Length > 300 ? text[..300] : text;
     }
 
     /// <summary>The Authorization value answering a digest challenge (RFC 2617, MD5, qop "auth" when offered).</summary>

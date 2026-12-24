@@ -38,14 +38,21 @@ function stingrayTrackPrefFor(seriesId as string) as object
     return stingrayTrackPrefLocal(seriesId)
 end function
 
-' The index of the first stream of a type in a language (subtitles: not forced, when there is a choice), or -1
+' The index of the first stream of a type in a language, or -1. Subtitles: "eng" prefers a full (not forced) track;
+' "eng:forced" wants a forced track (only the parts in another language) and nothing else.
 function stingrayStreamForLanguage(streams as dynamic, streamType as string, language as string) as integer
     if not isValidAndNotEmpty(streams) or language = "" then return -1
+    wantForced = false
+    if language.instr(":forced") > 0
+        wantForced = true
+        language = language.replace(":forced", "")
+    end if
     fallback = -1
     for each stream in streams
         if isStringEqual(stream.LookupCI("Type") ?? "", streamType) and isStringEqual(stream.LookupCI("Language") ?? "", language)
-            if stream.LookupCI("IsForced") <> true then return stream.LookupCI("Index")
-            if fallback = -1 then fallback = stream.LookupCI("Index")
+            forced = stream.LookupCI("IsForced") = true
+            if forced = wantForced then return stream.LookupCI("Index")
+            if fallback = -1 and not wantForced then fallback = stream.LookupCI("Index")
         end if
     end for
     return fallback

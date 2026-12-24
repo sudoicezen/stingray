@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.16.5 / Stingray Server 0.21.2
+
+- **Install on ticked Rokus** really installs now: the Rokus refused the upload ("Form Error: mysubmit Field Not
+  Found") because .NET leaves form field names unquoted. Parts are labelled as a browser labels them, an answer
+  that isn't a success is no longer reported as "Sent", and the Roku's own words go to Jellyfin's log.
+- **Foreign-parts-only subtitles**: choosing a forced subtitle track remembers it as such for the rest of the show
+  (episodes without one play without subtitles); Find Subtitles marks "foreign parts only" and machine-translated
+  results.
+
 ## 0.16.4 / Stingray Server 0.21.1
 
 - **Install on ticked Rokus** failed with "Error while copying content to a stream" (shown as "Is developer mode

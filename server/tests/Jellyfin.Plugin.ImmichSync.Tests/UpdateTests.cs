@@ -32,6 +32,8 @@ public class UpdateTests
     [InlineData(200, "Identical to previous version -- not replacing.", true, "Already up to date.")]
     [InlineData(401, "", false, "Wrong developer password.")]
     [InlineData(200, "Install Failure: Compilation Failed.", false, "The Roku refused the app.")]
+    [InlineData(200, "Roku Development Kit Failure: Form Error: mysubmit Field Not Found", false, "The Roku refused the app.")]
+    [InlineData(200, "<html>something else</html>", false, "Sent.")]
     public void InstallPageIsRead(int status, string page, bool ok, string message)
     {
         Assert.Equal((ok, message), RokuInstaller.Read(status, page));

@@ -857,7 +857,12 @@ sub applyStingrayTrackPref()
             m.top.selectedSubtitleIndex = SubtitleSelection.NONE
         else
             index = stingrayStreamForLanguage(streams, "Subtitle", pref.Subtitle)
-            if index >= 0 then m.top.selectedSubtitleIndex = index
+            if index >= 0
+                m.top.selectedSubtitleIndex = index
+            else if pref.Subtitle.instr(":forced") > 0
+                ' Only the foreign parts were wanted, and this episode has none marked: no subtitles
+                m.top.selectedSubtitleIndex = SubtitleSelection.NONE
+            end if
         end if
     end if
 end sub

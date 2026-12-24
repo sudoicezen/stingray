@@ -256,3 +256,6 @@ bug that stops it from sending that request. **Now:** search the client's open i
 - **Check where a plugin lives before replacing it.** The user moved to the catalogue, which installs to
   `plugins/Stingray Server_<version>`; a script copying into the old folder failed after stopping Jellyfin and left
   it down. Look first, and start Jellyfin again whatever happens.
+- **The Roku's form reader needs quoted field names.** `MultipartFormDataContent` writes `name=mysubmit`; the Roku
+  answers 200 with "Form Error: mysubmit Field Not Found". Set each part's Content-Disposition with quoted names.
+  And an unrecognised 200 answer is not a success: report it as a failure and log the page.

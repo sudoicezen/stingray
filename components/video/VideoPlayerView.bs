@@ -3737,6 +3737,8 @@ sub onSubtitlesFound()
         extra = [subtitle.LookupCI("ProviderName") ?? ""]
         if subtitle.LookupCI("IsHashMatch") = true then extra.push(tr("exact match"))
         if subtitle.LookupCI("HearingImpaired") = true then extra.push("SDH")
+        if subtitle.LookupCI("Forced") = true then extra.push(tr("foreign parts only"))
+        if subtitle.LookupCI("AiTranslated") = true or subtitle.LookupCI("MachineTranslated") = true then extra.push(tr("machine translated"))
         buttons.push(name + "  (" + extra.join(", ") + ")")
         m.findSubsResults.push(subtitle)
         if m.findSubsResults.count() >= 8 then exit for

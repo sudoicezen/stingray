@@ -16,6 +16,10 @@ public class TrackPrefTests
     [InlineData("e", false, null)]
     [InlineData("toolonglanguage", false, null)]
     [InlineData("en;drop", false, null)]
+    [InlineData("eng:forced", true, "eng:forced")]
+    [InlineData("ENG:FORCED", true, "eng:forced")]
+    [InlineData("eng:forced", false, null)]
+    [InlineData(":forced", true, null)]
     public void Clean(string? given, bool allowOff, string? expected)
     {
         Assert.Equal(expected, TrackPrefService.Clean(given, allowOff));
