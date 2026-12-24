@@ -4,6 +4,8 @@ A free, open-source Roku app for [Jellyfin](https://jellyfin.org) that looks and
 [Kodi](https://kodi.tv). Stingray is a fork of the official
 [Jellyfin Roku app](https://github.com/jellyfin/jellyfin-roku) (version 3.2.6).
 
+![Stingray's home screen in the Bingie layout](https://raw.githubusercontent.com/sudoicezen/stingray/screenshots/tv-11-layout-bingie.jpg)
+
 ## What it adds
 
 - **Kodi-style home screen** in six layouts after popular Kodi skins: Estuary (menu down the left),
@@ -31,6 +33,22 @@ A free, open-source Roku app for [Jellyfin](https://jellyfin.org) that looks and
 - Fixes, including opening photos from a library grid (upstream issue #1164).
 
 All of it is set under **Settings > Stingray**. The [user guide](docs/USER-GUIDE.md) lists every button.
+
+## Screenshots
+
+A real Roku TV on a real Jellyfin server; the plugin's pages are from a demo server with made-up TVs and people.
+
+![Home, in the Estuary layout: Continue Watching and On Now](https://raw.githubusercontent.com/sudoicezen/stingray/screenshots/tv-01-home.jpg)
+
+![The TV guide](https://raw.githubusercontent.com/sudoicezen/stingray/screenshots/tv-08-guide.jpg)
+
+![Multiview: four channels at once, combined on the server](https://raw.githubusercontent.com/sudoicezen/stingray/screenshots/tv-10-multiview.jpg)
+
+![The Aeon Nox layout](https://raw.githubusercontent.com/sudoicezen/stingray/screenshots/tv-12-layout-aeon-nox.jpg)
+
+![Stingray Server's TVs tab: your Rokus, Install, scan the whole network, updates](https://raw.githubusercontent.com/sudoicezen/stingray/screenshots/server-01-tvs-tab.jpg)
+
+More: **[every screen, large, in the gallery](https://github.com/sudoicezen/stingray/tree/screenshots#stingray-screenshots)**.
 
 ## Stingray Server (optional plugin)
 

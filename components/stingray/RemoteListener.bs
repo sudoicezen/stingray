@@ -29,6 +29,8 @@ sub onPaired()
 end sub
 
 sub check()
+    ' Nothing to ask while signed out or choosing a server
+    if not isValidAndNotEmpty(chainLookupReturn(m.global, "session.user.id", "")) then return
     if not listening()
         m.tick.control = "stop"
         return

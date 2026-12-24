@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.16.8
+
+- Fixed: Stingray crashed when you chose Switch User and went back to pick a server: the phone-remote listener
+  kept asking a server that wasn't set any more. Requests are skipped while there's no server.
+- Screenshots in the README and a gallery on the `screenshots` branch.
+
 ## 0.16.7 / Stingray Server 0.21.4
 
 - **Scan the whole network** (Stingray Server, TVs tab): finds Rokus on the known Rokus' networks and on the LAN

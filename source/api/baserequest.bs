@@ -99,6 +99,8 @@ function APIRequest(url as string, params = {} as object) as dynamic
 end function
 
 function getJson(req)
+    ' Stingray: no request when there's no server yet (signed out, choosing a server)
+    if not isValid(req) then return invalid
     'req.retainBodyOnError(True)
     data = req.GetToString()
     if data = invalid or data = ""
@@ -109,6 +111,8 @@ function getJson(req)
 end function
 
 function getJsonResponse(req) as object
+    ' Stingray: no request when there's no server yet (signed out, choosing a server)
+    if not isValid(req) then return invalid
     port = CreateObject("roMessagePort")
     req.setMessagePort(port)
     if req.AsyncGetToString()
@@ -123,6 +127,8 @@ function getJsonResponse(req) as object
 end function
 
 function postVoid(req, data = "" as string) as boolean
+    ' Stingray: no request when there's no server yet (signed out, choosing a server)
+    if not isValid(req) then return false
     req.setMessagePort(CreateObject("roMessagePort"))
     req.AddHeader("Content-Type", "application/json")
     req.AsyncPostFromString(data)
@@ -139,6 +145,8 @@ function postVoid(req, data = "" as string) as boolean
 end function
 
 function headVoid(req) as boolean
+    ' Stingray: no request when there's no server yet (signed out, choosing a server)
+    if not isValid(req) then return false
     req.setMessagePort(CreateObject("roMessagePort"))
     req.AddHeader("Content-Type", "application/json")
     req.AsyncHead()
@@ -155,6 +163,8 @@ function headVoid(req) as boolean
 end function
 
 function getVoid(req) as boolean
+    ' Stingray: no request when there's no server yet (signed out, choosing a server)
+    if not isValid(req) then return false
     req.setMessagePort(CreateObject("roMessagePort"))
     req.AddHeader("Content-Type", "application/json")
     req.AsyncGetToString()
@@ -172,6 +182,8 @@ function getVoid(req) as boolean
 end function
 
 function postJson(req, data = "" as string)
+    ' Stingray: no request when there's no server yet (signed out, choosing a server)
+    if not isValid(req) then return invalid
     req.setMessagePort(CreateObject("roMessagePort"))
     req.AddHeader("Content-Type", "application/json")
     req.AsyncPostFromString(data)
@@ -190,6 +202,8 @@ function postJson(req, data = "" as string)
 end function
 
 function deleteVoid(req)
+    ' Stingray: no request when there's no server yet (signed out, choosing a server)
+    if not isValid(req) then return false
     req.setMessagePort(CreateObject("roMessagePort"))
     req.AddHeader("Content-Type", "application/json")
     req.SetRequest("DELETE")
@@ -214,11 +228,15 @@ function get_url()
 end function
 
 function getString(req)
+    ' Stingray: no request when there's no server yet (signed out, choosing a server)
+    if not isValid(req) then return invalid
     data = req.GetToString()
     return data
 end function
 
 function postString(req, data = "" as string)
+    ' Stingray: no request when there's no server yet (signed out, choosing a server)
+    if not isValid(req) then return invalid
     req.setMessagePort(CreateObject("roMessagePort"))
     req.AddHeader("Content-Type", "application/json")
     req.AsyncPostFromString(data)
