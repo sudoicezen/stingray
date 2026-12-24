@@ -3,6 +3,14 @@
     "guid": "7c0c6a1e-52a4-4d0b-9a43-6f3b0d6f5c1d",
     "versions": [
       {
+        "version": "0.24.0.0",
+        "changelog": "- **My List keeps titles you don't have yet** (Requests): Add to My List on a title's Requests page. It sits at\n  the end of the My List row as \"Not here yet\", with its request state, and moves into My List when it arrives.\n- **Doctor checks Skip Intro**: a TV library whose newest episodes have no intro or credits markers gets a note:\n  no segment provider installed (such as Intro Skipper), or one not enabled for that library.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/sudoicezen/stingray/releases/download/v0.20.0/StingrayServer.zip",
+        "checksum": "1c9b2cb942a47c363579ac576b7f6978",
+        "timestamp": "2026-12-24T21:58:45Z"
+      },
+      {
         "version": "0.23.0.0",
         "changelog": "- **Bad picture button** in Live TV's playback controls (Stingray Server): with Dispatcharr, the channel switches\n  to its next feed and the server restarts its copy; everyone watching carries on. Without a backup feed, the\n  channel restarts.\n- **Night mode** (moon button in the playback controls; Settings > Playback): stereo sound evened out by the\n  server's Stereo Downmix Algorithm (Nightmode Dialogue for the full effect). Only the sound is converted.\n- **Lower quality when buffering** (Settings > Playback, on by default): after two stalls in three minutes, the\n  video carries on from the same spot at 8, then 4, 2 and 1 Mbps. Only that video; not Live TV.",
         "targetAbi": "12.0.0.0",
