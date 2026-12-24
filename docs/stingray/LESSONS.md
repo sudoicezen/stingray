@@ -237,3 +237,10 @@ bug that stops it from sending that request. **Now:** search the client's open i
 - **Phones and TVs aren't always on the same network.** The phone remote first used the address the TV uses, which
   a phone on another Wi-Fi or VLAN can't reach. Anything a phone opens needs an address the admin can set (usually
   the proxy's), with the TV's address only as the fallback.
+- **A copy of a live stream can go bad while its source stays up.** When Dispatcharr failed over to a backup feed
+  mid-stream, the long-running `-c copy` ffmpeg kept going but lost about three quarters of the frames (75 frames
+  in 5-second segments instead of 300), so the picture looked like a slow connection. A fresh connection was
+  perfect. Measure the output (frames per segment), not just whether the process runs, and restart in place with
+  `append_list` so the playlist continues after an `#EXT-X-DISCONTINUITY`.
+- **The queue's copy of an item isn't the item.** Episodes queued from a show's page lacked `SeriesId` and
+  `MediaStreams`; fetch the item when they're needed.

@@ -7,6 +7,7 @@ import "pkg:/source/enums/TimerControl.bs"
 import "pkg:/source/enums/TransportCommand.bs"
 import "pkg:/source/enums/TransportStatus.bs"
 import "pkg:/source/enums/VideoControl.bs"
+import "pkg:/source/utils/stingrayTrackPrefs.bs"
 
 const STILL_WATCHING_POPUP_TIMER_SECONDS = 60
 
@@ -243,6 +244,12 @@ sub onSelectSubtitlePressed()
         end if
     end if
 
+    ' Stingray: only for people Jellyfin lets manage subtitles (the server refuses the search otherwise)
+    policy = chainLookupReturn(m.global, "session.user.Policy", {}) ?? {}
+    if m.view.hasField("stingrayFindSubtitles") and (policy.LookupCI("EnableSubtitleManagement") = true or policy.LookupCI("IsAdministrator") = true)
+        buttons.push(tr("Find Subtitles"))
+    end if
+
     m.global.sceneManager.callFunc("radioDialog", tr("Select Subtitles"), subtitleData, buttons)
     m.global.sceneManager.observeField("returnData", "onSelectionMade")
 end sub
@@ -280,6 +287,14 @@ sub processAudioSelection()
 
     m.global.queueManager.callFunc("setPreferredAudioTrackName", selectedAudioTrack.LookupCI("RokuTrackName"))
 
+    ' Stingray: remember this language for the show
+    for each stream in m.view.fullAudioData ?? []
+        if stream.LookupCI("Index") = selectedAudioTrack.LookupCI("Index")
+            stingraySaveTrackPref(stream.LookupCI("Language"), invalid)
+            exit for
+        end if
+    end for
+
     for each audioTrack in m.view.availableAudioTracks
         if isStringEqual(audioTrack.LookupCI("name"), selectedAudioTrack.LookupCI("RokuTrackName"))
             m.global.queueManager.callFunc("setPreferredAudioTrackIndex", audioTrack.LookupCI("Track").toint())
@@ -303,6 +318,13 @@ end sub
 
 sub processSubtitleSelection()
     m.selectedSubtitle = m.global.sceneManager.returnData
+
+    ' Stingray: remember this choice for the show ("off" for None)
+    if LCase(chainLookupReturn(m.selectedSubtitle, "track.description", "") ?? "") = "none"
+        stingraySaveTrackPref(invalid, "off")
+    else
+        stingraySaveTrackPref(invalid, chainLookupReturn(m.selectedSubtitle, "track.Language", invalid))
+    end if
 
     ' The selected encoded subtitle did not change.
     if m.view.selectedSubtitle <> SubtitleSelection.NONE or m.selectedSubtitle.index <> SubtitleSelection.NONE
@@ -688,3 +710,22 @@ function handleTransportCommand(data as object) as object
 
     return ret
 end function
+
+' Stingray: keeps the audio or subtitle language chosen in an episode for the rest of its show
+sub stingraySaveTrackPref(audio as dynamic, subtitle as dynamic)
+    if not isValidAndNotEmpty(audio) and not isValidAndNotEmpty(subtitle) then return
+    seriesId = ""
+    if isValid(m.view) and m.view.hasField("stingraySeriesId") then seriesId = m.view.stingraySeriesId ?? ""
+    if seriesId = "" then return
+    stingrayTrackPrefRemember(seriesId, audio, subtitle)
+    if not inArray(m.global.stingrayFeatures ?? [], "trackprefs") then return
+    body = {}
+    if isValidAndNotEmpty(audio) then body.Audio = audio
+    if isValidAndNotEmpty(subtitle) then body.Subtitle = subtitle
+    task = CreateObject("roSGNode", "StingrayPostTask")
+    task.path = "/Stingray/TrackPrefs/" + seriesId
+    task.body = FormatJson(body)
+    task.control = "RUN"
+    m.stingrayTrackPrefTask = task
+end sub
+

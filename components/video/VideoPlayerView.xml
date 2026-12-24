@@ -3,6 +3,9 @@
   <interface>
     <field id="backPressed" type="boolean" alwaysNotify="true" />
     <field id="selectSubtitlePressed" type="boolean" alwaysNotify="true" />
+    <!-- Stingray: "Find Subtitles" in the subtitle menu -->
+    <field id="stingrayFindSubtitles" type="boolean" alwaysNotify="true" onChange="startFindSubtitles" />
+    <field id="stingraySeriesId" type="string" value="" />
     <field id="selectAudioPressed" type="boolean" alwaysNotify="true" />
     <field id="selectSpeedPressed" type="boolean" alwaysNotify="true" />
     <field id="selectPlaybackInfoPressed" type="boolean" alwaysNotify="true" />

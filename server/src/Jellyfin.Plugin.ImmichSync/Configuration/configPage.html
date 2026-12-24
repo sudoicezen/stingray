@@ -56,6 +56,10 @@
         <input id="LiveKeep" type="number" min="0" max="240" is="emby-input" label="Minutes a channel stays open after its last viewer leaves" />
         <div class="fieldDescription">Each Stingray TV can choose its own time in its Live TV settings. 0 closes channels straight away.</div>
       </div>
+      <div class="checkboxContainer checkboxContainer-withDescription">
+        <label><input id="LiveRepairStreams" type="checkbox" is="emby-checkbox" /><span>Repair channels that stall or lose frames</span></label>
+        <div class="fieldDescription">When the TV service switches a channel to a backup feed, or its picture starts losing frames or stops, Stingray Server restarts its copy of the channel. Viewers see a short blip instead of a choppy picture.</div>
+      </div>
       <div class="inputContainer">
         <input id="LiveMaxIdle" type="number" min="0" max="50" is="emby-input" label="Most channels kept open while nobody watches them" />
         <div class="fieldDescription">Each open channel uses one of your TV service's streams.</div>
@@ -167,6 +171,11 @@
       <div class="checkboxContainer checkboxContainer-withDescription">
         <label><input id="HandoffEnabled" type="checkbox" is="emby-checkbox" /><span>Let TVs send what's playing to another Stingray TV (same point, or same channel)</span></label>
       </div>
+      <h2>Audio and subtitles per show</h2>
+      <div class="checkboxContainer checkboxContainer-withDescription">
+        <label><input id="TrackPrefsEnabled" type="checkbox" is="emby-checkbox" /><span>Remember each person's audio and subtitle languages for each show, on every TV</span></label>
+        <div class="fieldDescription">When someone picks Japanese audio with English subtitles in an episode, the show's other episodes start that way. Other shows keep their Jellyfin language settings.</div>
+      </div>
       <h2>Seerr (optional)</h2>
       <p>Link <a href="https://github.com/seerr-team/seerr" target="_blank" rel="noopener">Seerr</a> (Overseerr / Jellyseerr) and Stingray gets a <b>Requests</b> menu entry: trending, popular and upcoming films and shows, a search of everything on TMDB, your requests and their progress, and for those Seerr lets manage requests, approving and declining. Nobody signs in on the TV: Stingray Server acts as the person using it, found by their Jellyfin account, so Seerr's own permissions and request limits apply. People must be imported into Seerr from Jellyfin first (Seerr: Users &gt; Import Jellyfin Users).</p>
       <div class="inputContainer">
@@ -243,6 +252,7 @@
           field('MultiviewBuffer').value = config.MultiviewBufferMinutes || 30;
           field('MultiviewCopyVideo').checked = config.MultiviewCopyVideo !== false;
           field('LiveShared').checked = config.LiveSharedChannels !== false;
+          field('LiveRepairStreams').checked = config.LiveRepairStreams !== false;
           field('LiveKeep').value = config.LiveKeepOpenMinutes == null ? 5 : config.LiveKeepOpenMinutes;
           field('LiveMaxIdle').value = config.LiveMaxIdleChannels == null ? 4 : config.LiveMaxIdleChannels;
           field('TakeoverEnabled').checked = config.TakeoverEnabled !== false;
@@ -256,6 +266,7 @@
           field('SeerrNotifyReady').checked = config.SeerrNotifyReady !== false;
           field('RemoteEnabled').checked = config.RemoteEnabled !== false;
           field('HandoffEnabled').checked = config.HandoffEnabled !== false;
+          field('TrackPrefsEnabled').checked = config.TrackPrefsEnabled !== false;
           field('ServerNoticesEnabled').checked = config.ServerNoticesEnabled !== false;
           field('DvrLowSpaceGb').value = config.DvrLowSpaceGb || 50;
           field('HomeScreenEnabled').checked = config.HomeScreenEnabled === true;
@@ -330,6 +341,7 @@
           config.LiveSharedChannels = field('LiveShared').checked;
           var keep = parseInt(field('LiveKeep').value, 10);
           config.LiveKeepOpenMinutes = isNaN(keep) ? 5 : keep;
+          config.LiveRepairStreams = field('LiveRepairStreams').checked;
           var idle = parseInt(field('LiveMaxIdle').value, 10);
           config.LiveMaxIdleChannels = isNaN(idle) ? 4 : idle;
           config.TakeoverEnabled = field('TakeoverEnabled').checked;
@@ -343,6 +355,7 @@
           config.SeerrNotifyReady = field('SeerrNotifyReady').checked;
           config.RemoteEnabled = field('RemoteEnabled').checked;
           config.HandoffEnabled = field('HandoffEnabled').checked;
+          config.TrackPrefsEnabled = field('TrackPrefsEnabled').checked;
           config.ServerNoticesEnabled = field('ServerNoticesEnabled').checked;
           config.DvrLowSpaceGb = Math.max(1, parseInt(field('DvrLowSpaceGb').value, 10) || 50);
           config.HomeScreenEnabled = field('HomeScreenEnabled').checked;

@@ -11,6 +11,7 @@ import "pkg:/source/enums/SubtitleSelection.bs"
 import "pkg:/source/utils/config.bs"
 import "pkg:/source/utils/deviceCapabilities.bs"
 import "pkg:/source/utils/misc.bs"
+import "pkg:/source/utils/stingrayTrackPrefs.bs"
 
 sub init()
     m.top.filter = "All"
@@ -39,6 +40,8 @@ sub loadItems()
             end if
         end if
     end if
+
+    applyStingrayTrackPref()
 
     if m.top.selectedAudioStreamIndex = 0
         currentItem = m.global.queueManager.callFunc("getCurrentItem")
@@ -818,3 +821,43 @@ function playSharedChannel(video as object) as boolean
     setCertificateAuthority(video.content)
     return true
 end function
+
+' Stingray: an episode of a show with remembered languages starts with them (unless chosen in this session already)
+sub applyStingrayTrackPref()
+    m.top.seriesId = ""
+    if m.top.isIntro then return
+    ' The queue item usually arrives with the default track already picked, so only a choice made this session wins
+    wantAudio = m.global.queueManager.callFunc("getPreferredAudioTrackIndex") < 0
+    wantSubtitle = m.top.selectedSubtitleIndex = SubtitleSelection.NOTSET
+
+    ' The queue's copy of the item may lack the show and the streams, so ask for the item itself
+    currentItem = m.global.queueManager.callFunc("getCurrentItem")
+    json = chainLookupReturn(currentItem, "json", {}) ?? {}
+    seriesId = json.LookupCI("SeriesId") ?? ""
+    streams = json.LookupCI("MediaStreams")
+    if seriesId = "" or not isValidAndNotEmpty(streams)
+        if not isStringEqual(json.LookupCI("Type") ?? "Episode", "Episode") then return
+        item = api.items.GetByID(m.top.itemId, { UserId: m.global.session.user.id })
+        if not isValid(item) then return
+        seriesId = item.LookupCI("SeriesId") ?? ""
+        streams = item.LookupCI("MediaStreams")
+    end if
+    if seriesId = "" or not isValidAndNotEmpty(streams) then return
+    ' For the player, which saves choices made during this episode
+    m.top.seriesId = seriesId
+    if not wantAudio and not wantSubtitle then return
+
+    pref = stingrayTrackPrefFor(seriesId)
+    if wantAudio and isValidAndNotEmpty(pref.LookupCI("Audio"))
+        index = stingrayStreamForLanguage(streams, "Audio", pref.Audio)
+        if index >= 0 then m.top.selectedAudioStreamIndex = index
+    end if
+    if wantSubtitle and isValidAndNotEmpty(pref.LookupCI("Subtitle"))
+        if pref.Subtitle = "off"
+            m.top.selectedSubtitleIndex = SubtitleSelection.NONE
+        else
+            index = stingrayStreamForLanguage(streams, "Subtitle", pref.Subtitle)
+            if index >= 0 then m.top.selectedSubtitleIndex = index
+        end if
+    end if
+end sub

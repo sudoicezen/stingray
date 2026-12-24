@@ -79,3 +79,52 @@ public class PlaylistTrimTests
         Assert.Equal(Playlist, Jellyfin.Plugin.ImmichSync.Api.StingrayController.TrimPlaylist(Playlist, 99));
     }
 }
+
+public class SegmentHealthTests
+{
+    [Fact]
+    public void LostFramesAreBad()
+    {
+        // FOX 7 after a feed switch: 75 frames in 5 seconds against 60 a second
+        var usual = Jellyfin.Plugin.ImmichSync.Live.SegmentHealth.Learn(null, 59.94);
+        var rate = Jellyfin.Plugin.ImmichSync.Live.SegmentHealth.Rate(75, 4.982);
+        Assert.NotNull(rate);
+        Assert.True(Jellyfin.Plugin.ImmichSync.Live.SegmentHealth.IsBad(usual, rate!.Value));
+    }
+
+    [Fact]
+    public void SmallDipsAndUnknownRatesAreFine()
+    {
+        Assert.False(Jellyfin.Plugin.ImmichSync.Live.SegmentHealth.IsBad(59.94, 50));
+        Assert.False(Jellyfin.Plugin.ImmichSync.Live.SegmentHealth.IsBad(null, 5));
+        Assert.False(Jellyfin.Plugin.ImmichSync.Live.SegmentHealth.IsBad(8, 1));
+        Assert.Null(Jellyfin.Plugin.ImmichSync.Live.SegmentHealth.Rate(0, 2));
+        Assert.Null(Jellyfin.Plugin.ImmichSync.Live.SegmentHealth.Rate(30, 0.1));
+    }
+
+    [Fact]
+    public void UsualRateIsTheHighestSeen()
+    {
+        Assert.Equal(59.94, Jellyfin.Plugin.ImmichSync.Live.SegmentHealth.Learn(29.97, 59.94));
+        Assert.Equal(59.94, Jellyfin.Plugin.ImmichSync.Live.SegmentHealth.Learn(59.94, 20));
+    }
+
+    [Fact]
+    public void RestartedCopyAppendsToThePlaylist()
+    {
+        var list = Jellyfin.Plugin.ImmichSync.Live.ChannelPool.TapArguments("http://a", "/tmp/c", true, 30, append: true).ToList();
+        Assert.Contains("append_list", list[list.IndexOf("-hls_flags") + 1], StringComparison.Ordinal);
+    }
+}
+
+public class PlaylistBreakTests
+{
+    private const string Playlist = "#EXTM3U\n#EXT-X-VERSION:3\n#EXT-X-TARGETDURATION:2\n#EXT-X-MEDIA-SEQUENCE:0\n#EXTINF:2.0,\nseg000000.ts\n#EXT-X-DISCONTINUITY\n#EXTINF:2.0,\nseg000001.ts\n#EXTINF:2.0,\nseg000002.ts\n#EXT-X-DISCONTINUITY\n#EXTINF:2.0,\nseg000003.ts\n";
+
+    [Fact]
+    public void BreaksStayWithTheirSegments()
+    {
+        var trimmed = Jellyfin.Plugin.ImmichSync.Api.StingrayController.TrimPlaylist(Playlist, 2);
+        Assert.Equal("#EXTM3U\n#EXT-X-VERSION:3\n#EXT-X-TARGETDURATION:2\n#EXT-X-MEDIA-SEQUENCE:2\n#EXTINF:2.0,\nseg000002.ts\n#EXT-X-DISCONTINUITY\n#EXTINF:2.0,\nseg000003.ts\n", trimmed);
+    }
+}

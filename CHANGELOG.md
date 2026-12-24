@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.16.0 / Stingray Server 0.18.1
+
+- **Find Subtitles** in the subtitle menu: searches the server's subtitle providers (such as the OpenSubtitles
+  plugin) and adds the one you choose, then reloads from where you were. For administrators and people allowed to
+  manage subtitles.
+- **Audio and subtitles per show**: the language chosen in an episode (or subtitles off) is used for the show's
+  other episodes. Kept on the Roku, and with Stingray Server on every TV (Stingray Server: Audio and subtitles per
+  show).
+- **Live channel repair** (Stingray Server): a shared channel whose copy stops, stalls for 20 seconds or loses
+  frames is restarted in place, with a discontinuity marker, so viewers see a short blip instead of a choppy
+  picture. Found when Dispatcharr failed over to a backup feed and the running copy lost three quarters of the
+  frames. Setting: Repair channels that stall or lose frames.
+- Playlists trimmed for Start Over keep their discontinuity markers with the right segments.
+
 ## 0.15.0
 
 - **Remove From Continue Watching**: Options (\*) on a Continue Watching tile. It forgets the resume point, so the

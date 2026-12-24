@@ -70,6 +70,21 @@ public sealed class PooledChannel
     public bool IsRecording => Recorder is { HasExited: false };
 
     public bool IsIdle => Holders.IsEmpty;
+
+    /// <summary>Gets or sets the channel's usual frame rate since the copy (re)started, for the watchdog.</summary>
+    public double? UsualRate { get; set; }
+
+    /// <summary>Gets or sets how many segments in a row lost frames.</summary>
+    public int BadSegments { get; set; }
+
+    /// <summary>Gets or sets the newest segment the watchdog has looked at.</summary>
+    public int CheckedSegment { get; set; } = -1;
+
+    /// <summary>Gets or sets when the copy was last restarted (or started).</summary>
+    public DateTimeOffset RestartedAt { get; set; } = DateTimeOffset.UtcNow;
+
+    /// <summary>Gets or sets how many times the watchdog restarted the copy.</summary>
+    public int Restarts { get; set; }
 }
 
 /// <summary>
@@ -337,7 +352,7 @@ public sealed class ChannelPool : IDisposable
     }
 
     /// <summary>ffmpeg arguments for one channel: video as it is (or re-encoded), audio as stereo AAC, HLS with a rolling buffer.</summary>
-    public static IReadOnlyList<string> TapArguments(string url, string folder, bool copyVideo, int bufferSegments)
+    public static IReadOnlyList<string> TapArguments(string url, string folder, bool copyVideo, int bufferSegments, bool append = false)
     {
         var args = new List<string> { "-hide_banner", "-loglevel", "warning" };
         if (url.StartsWith("http", StringComparison.OrdinalIgnoreCase))
@@ -361,7 +376,8 @@ public sealed class ChannelPool : IDisposable
             "-c:a", "aac", "-b:a", "160k", "-ac", "2", "-avoid_negative_ts", "make_zero",
             "-f", "hls", "-hls_time", SegmentSeconds.ToString(CultureInfo.InvariantCulture),
             "-hls_list_size", bufferSegments.ToString(CultureInfo.InvariantCulture),
-            "-hls_flags", "delete_segments+omit_endlist",
+            // A restarted copy carries on in the same playlist, after a discontinuity marker
+            "-hls_flags", append ? "delete_segments+omit_endlist+append_list" : "delete_segments+omit_endlist",
             "-hls_segment_filename", Path.Combine(folder, "seg%06d.ts"),
             Path.Combine(folder, "index.m3u8")
         ]);
@@ -576,6 +592,10 @@ public sealed class ChannelPool : IDisposable
                 {
                     Close(channel, channel.Ffmpeg.HasExited ? "source ended" : "nobody watching");
                 }
+                else if (Plugin.Instance?.Configuration.LiveRepairStreams != false)
+                {
+                    await WatchAsync(channel).ConfigureAwait(false);
+                }
             }
 
             // Not too many idle channels
@@ -603,6 +623,142 @@ public sealed class ChannelPool : IDisposable
         finally
         {
             Interlocked.Exchange(ref _reaping, 0);
+        }
+    }
+
+    // The watchdog: a copy that ended while people watch, stalled, or lost frames (a source that failed over to a
+    // backup feed mid-stream) is restarted, carrying on in the same playlist
+    private async Task WatchAsync(PooledChannel channel)
+    {
+        if (!IsReady(channel.Folder) || DateTimeOffset.UtcNow - channel.RestartedAt < SegmentHealth.RestartGap)
+        {
+            return;
+        }
+
+        if (channel.Ffmpeg.HasExited)
+        {
+            await RestartAsync(channel, "the copy stopped").ConfigureAwait(false);
+            return;
+        }
+
+        var segments = SegmentTimes(channel.Folder);
+        if (segments.Count < 2)
+        {
+            return;
+        }
+
+        var newest = Path.Combine(channel.Folder, $"seg{segments[^1].Number:D6}.ts");
+        if (DateTime.UtcNow - File.GetLastWriteTimeUtc(newest) > SegmentHealth.StallAfter)
+        {
+            await RestartAsync(channel, "no new video for 20 seconds").ConfigureAwait(false);
+            return;
+        }
+
+        // The newest finished segment (the last one is still being written)
+        var number = segments[^2].Number;
+        if (number == channel.CheckedSegment)
+        {
+            return;
+        }
+
+        channel.CheckedSegment = number;
+        var probe = await ProbeAsync(Path.Combine(channel.Folder, $"seg{number:D6}.ts")).ConfigureAwait(false);
+        if (probe is not { } found || SegmentHealth.Rate(found.Frames, found.Seconds) is not { } rate)
+        {
+            return;
+        }
+
+        if (SegmentHealth.IsBad(channel.UsualRate, rate))
+        {
+            channel.BadSegments++;
+            if (channel.BadSegments >= SegmentHealth.BadInARow)
+            {
+                await RestartAsync(channel, $"frames missing: {rate:0} a second instead of {channel.UsualRate:0}").ConfigureAwait(false);
+            }
+
+            return;
+        }
+
+        channel.BadSegments = 0;
+        channel.UsualRate = SegmentHealth.Learn(channel.UsualRate, rate);
+    }
+
+    private async Task RestartAsync(PooledChannel channel, string reason)
+    {
+        await channel.StartLock.WaitAsync().ConfigureAwait(false);
+        try
+        {
+            if (!_channels.TryGetValue(channel.ChannelId, out var current) || !ReferenceEquals(current, channel))
+            {
+                return;
+            }
+
+            Kill(channel.Ffmpeg);
+            channel.Ffmpeg = StartFfmpeg(TapArguments(channel.Url, channel.Folder, !channel.Converted, BufferSegments, append: true), $"channel {channel.Name}");
+            channel.RestartedAt = DateTimeOffset.UtcNow;
+            channel.UsualRate = null;
+            channel.BadSegments = 0;
+            channel.Restarts++;
+            _logger.LogInformation("Live channel {Channel}: copy restarted ({Reason}); restart {Count}", channel.Name, reason, channel.Restarts);
+        }
+        finally
+        {
+            channel.StartLock.Release();
+        }
+    }
+
+    // Video frames and length of one segment, by ffprobe (packets are counted, nothing is decoded)
+    private async Task<(long Frames, double Seconds)?> ProbeAsync(string file)
+    {
+        var probe = Path.Combine(Path.GetDirectoryName(_mediaEncoder.EncoderPath) ?? string.Empty, "ffprobe");
+        var start = new ProcessStartInfo(File.Exists(probe) ? probe : "ffprobe")
+        {
+            UseShellExecute = false,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            CreateNoWindow = true
+        };
+        foreach (var argument in new[] { "-v", "error", "-select_streams", "v:0", "-count_packets", "-show_entries", "stream=nb_read_packets:format=duration", "-of", "default=noprint_wrappers=1", file })
+        {
+            start.ArgumentList.Add(argument);
+        }
+
+        try
+        {
+            using var process = Process.Start(start);
+            if (process is null)
+            {
+                return null;
+            }
+
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+            var output = await process.StandardOutput.ReadToEndAsync(timeout.Token).ConfigureAwait(false);
+            await process.WaitForExitAsync(timeout.Token).ConfigureAwait(false);
+            long frames = 0;
+            double seconds = 0;
+            foreach (var line in output.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+            {
+                var parts = line.Split('=', 2);
+                if (parts.Length != 2)
+                {
+                    continue;
+                }
+
+                if (parts[0] == "nb_read_packets")
+                {
+                    _ = long.TryParse(parts[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out frames);
+                }
+                else if (parts[0] == "duration")
+                {
+                    _ = double.TryParse(parts[1], NumberStyles.Float, CultureInfo.InvariantCulture, out seconds);
+                }
+            }
+
+            return (frames, seconds);
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or IOException or OperationCanceledException or System.ComponentModel.Win32Exception)
+        {
+            return null;
         }
     }
 

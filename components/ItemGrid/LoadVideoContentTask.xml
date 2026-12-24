@@ -6,6 +6,8 @@
     <field id="selectedAudioStreamIndex" type="integer" value="0" />
     <field id="selectedSubtitleIndex" type="integer" value="-2" />
     <field id="isIntro" type="boolean" />
+    <!-- Stingray: the show of the episode being loaded (for per-show audio and subtitles) -->
+    <field id="seriesId" type="string" value="" />
     <field id="startIndex" type="integer" value="0" />
     <field id="itemType" type="string" value="" />
     <field id="metadata" type="assocarray" />

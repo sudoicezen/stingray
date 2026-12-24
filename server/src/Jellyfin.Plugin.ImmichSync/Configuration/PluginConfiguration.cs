@@ -31,6 +31,9 @@ public class PluginConfiguration : BasePluginConfiguration
     /// <summary>Gets or sets how long a live channel stays open after its last viewer leaves (a TV may ask for its own time).</summary>
     public int LiveKeepOpenMinutes { get; set; } = 5;
 
+    /// <summary>Gets or sets a value indicating whether a channel's copy is restarted when it stalls or loses frames (for example after the TV service fails over to a backup feed).</summary>
+    public bool LiveRepairStreams { get; set; } = true;
+
     /// <summary>Gets or sets the most channels kept open while nobody watches them.</summary>
     public int LiveMaxIdleChannels { get; set; } = 4;
 
@@ -84,6 +87,9 @@ public class PluginConfiguration : BasePluginConfiguration
 
     /// <summary>Gets or sets the address phones use to reach this server (for example the proxy's https address); empty means the address the TV uses.</summary>
     public string RemotePhoneUrl { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets a value indicating whether TVs remember audio and subtitle languages per show (on the server, for every TV).</summary>
+    public bool TrackPrefsEnabled { get; set; } = true;
 
     /// <summary>Gets or sets a value indicating whether Jellyfin's web app gets the Stingray look (one line in its Custom CSS).</summary>
     public bool WebThemeEnabled { get; set; }

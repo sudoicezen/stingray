@@ -49,6 +49,14 @@ stopped so the tile leaves the row (whether it's marked played is unchanged).
 
 An episode that finishes behind the menus continues with the next one, still behind the menus.
 
+**Audio and subtitles per show:** pick a language in an episode's audio or subtitle menu (or subtitles **None**)
+and the rest of that show starts that way, on this Roku, or on every TV with Stingray Server. Other shows keep
+your usual Jellyfin language settings.
+
+**Find Subtitles** (in the subtitle menu, if your account may manage subtitles): searches your server's subtitle
+providers in your subtitle language, most downloaded first. Choose one and it's added to the video; the video
+reloads from where you were, and the new subtitles are in the list.
+
 ## Live TV
 
 | Button | What it does |

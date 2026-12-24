@@ -82,6 +82,12 @@ it, and a channel stays open for a while after its last viewer leaves (**Minutes
 default 5). **Most channels kept open while nobody watches them** (default 4) caps how many idle channels
 hold on to your TV service's streams.
 
+**Repair channels that stall or lose frames** (on by default) watches each open channel. If its copy stops,
+writes nothing for 20 seconds, or starts losing frames (three segments in a row under 60% of the channel's usual
+frame rate), Stingray Server restarts the copy in place: viewers see a blip of a second or two and carry on, and
+pause and rewind still work. This happens most often when Dispatcharr fails over to a backup feed mid-stream.
+Each repair is logged ("Live channel CNN: copy restarted (...)").
+
 Every TV service allows only so many streams at once. If your channels come through
 [Dispatcharr](https://github.com/Dispatcharr/Dispatcharr), let Stingray Server read its limits:
 
@@ -172,6 +178,17 @@ a phone stays paired (12), and the address phones use to reach Jellyfin. Leave t
 TV uses. Set it (for example `https://jellyfin.example.com`, your proxy) when phones are on a different network
 or VLAN from the TVs, or the page won't load on the phone. A name without `http://` or `https://` gets `https://`.
 Pairings end when Jellyfin restarts.
+
+### Audio and subtitles per show
+
+**Remember each person's audio and subtitle languages for each show** (on by default): when someone picks, say,
+Japanese audio with English subtitles in an episode, the show's other episodes start that way on every TV.
+Without the plugin, each Roku remembers them by itself.
+
+**Find Subtitles** in a TV's subtitle menu uses Jellyfin's subtitle providers (install a subtitle plugin such as
+OpenSubtitles under **Dashboard > Plugins > Catalog**). It appears for administrators and for users with **Allow
+subtitle management** (Dashboard > Users > the user > Profile). A subtitle found this way is saved beside the
+video on the server, for everyone.
 
 ### Seerr (requests)
 

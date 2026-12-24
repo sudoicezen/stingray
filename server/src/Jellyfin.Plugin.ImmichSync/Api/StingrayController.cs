@@ -58,6 +58,11 @@ public partial class StingrayController(LiveMultiviewService live, StreamTakeove
             features.Add("handoff");
         }
 
+        if (config?.TrackPrefsEnabled != false)
+        {
+            features.Add("trackprefs");
+        }
+
         if (config?.RemindersEnabled != false)
         {
             features.Add("reminders");
@@ -461,9 +466,15 @@ public partial class StingrayController(LiveMultiviewService live, StreamTakeove
         var body = new List<string>();
         var first = -1;
         string? pendingInfo = null;
+        var pendingBreak = false;
         foreach (var line in lines)
         {
-            if (line.StartsWith("#EXTINF", StringComparison.Ordinal))
+            // A discontinuity (the copy was restarted) belongs to the segment after it: kept only with that segment
+            if (line == "#EXT-X-DISCONTINUITY")
+            {
+                pendingBreak = true;
+            }
+            else if (line.StartsWith("#EXTINF", StringComparison.Ordinal))
             {
                 pendingInfo = line;
             }
@@ -476,6 +487,11 @@ public partial class StingrayController(LiveMultiviewService live, StreamTakeove
                         first = number;
                     }
 
+                    if (pendingBreak)
+                    {
+                        body.Add("#EXT-X-DISCONTINUITY");
+                    }
+
                     if (pendingInfo is not null)
                     {
                         body.Add(pendingInfo);
@@ -485,6 +501,7 @@ public partial class StingrayController(LiveMultiviewService live, StreamTakeove
                 }
 
                 pendingInfo = null;
+                pendingBreak = false;
             }
             else if (body.Count == 0 && line.Length > 0)
             {

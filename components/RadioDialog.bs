@@ -26,6 +26,13 @@ sub onButtonSelected()
         return
     end if
 
+    ' Stingray: search the server's subtitle providers for this video
+    if isStringEqual(m.top.buttons[m.top.buttonSelected], tr("Find Subtitles"))
+        activeScene = m.global.sceneManager.callFunc("getActiveScene")
+        if isValid(activeScene) and activeScene.hasField("stingrayFindSubtitles") then activeScene.stingrayFindSubtitles = true
+        return
+    end if
+
     if isStringEqual(m.top.buttons[m.top.buttonSelected], tr("Adjust Subtitle Timing"))
         activeScene = m.global.sceneManager.callFunc("getActiveScene")
         if not isValid(activeScene) then return

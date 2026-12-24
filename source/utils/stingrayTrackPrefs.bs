@@ -1,0 +1,52 @@
+import "pkg:/source/api/baserequest.bs"
+import "pkg:/source/utils/misc.bs"
+
+' Stingray: audio and subtitle languages remembered per show. Kept on this Roku (registry) and, with Stingray
+' Server's "trackprefs", on the server so every TV uses them. Audio is a language code; subtitles a code or "off".
+
+function stingrayTrackPrefKey(seriesId as string) as string
+    return "track." + (chainLookupReturn(m.global, "session.user.id", "") ?? "") + "." + seriesId
+end function
+
+function stingrayTrackPrefLocal(seriesId as string) as object
+    text = CreateObject("roRegistrySection", "stingray").Read(stingrayTrackPrefKey(seriesId))
+    if text = "" then return {}
+    pref = ParseJson(text)
+    if type(pref) <> "roAssociativeArray" then return {}
+    return pref
+end function
+
+' Any thread: merges and keeps the choice on this Roku
+sub stingrayTrackPrefRemember(seriesId as string, audio as dynamic, subtitle as dynamic)
+    pref = stingrayTrackPrefLocal(seriesId)
+    if isValidAndNotEmpty(audio) then pref.Audio = LCase(audio)
+    if isValidAndNotEmpty(subtitle) then pref.Subtitle = LCase(subtitle)
+    section = CreateObject("roRegistrySection", "stingray")
+    section.Write(stingrayTrackPrefKey(seriesId), FormatJson(pref))
+    section.Flush()
+end sub
+
+' Task thread: the choice for a show, from the server when it keeps them, else this Roku's
+function stingrayTrackPrefFor(seriesId as string) as object
+    if not isValidAndNotEmpty(seriesId) then return {}
+    if inArray(m.global.stingrayFeatures ?? [], "trackprefs")
+        reply = getJson(APIRequest("/Stingray/TrackPrefs/" + seriesId))
+        if type(reply) = "roAssociativeArray" and (isValidAndNotEmpty(reply.LookupCI("Audio")) or isValidAndNotEmpty(reply.LookupCI("Subtitle")))
+            return { Audio: reply.LookupCI("Audio"), Subtitle: reply.LookupCI("Subtitle") }
+        end if
+    end if
+    return stingrayTrackPrefLocal(seriesId)
+end function
+
+' The index of the first stream of a type in a language (subtitles: not forced, when there is a choice), or -1
+function stingrayStreamForLanguage(streams as dynamic, streamType as string, language as string) as integer
+    if not isValidAndNotEmpty(streams) or language = "" then return -1
+    fallback = -1
+    for each stream in streams
+        if isStringEqual(stream.LookupCI("Type") ?? "", streamType) and isStringEqual(stream.LookupCI("Language") ?? "", language)
+            if stream.LookupCI("IsForced") <> true then return stream.LookupCI("Index")
+            if fallback = -1 then fallback = stream.LookupCI("Index")
+        end if
+    end for
+    return fallback
+end function

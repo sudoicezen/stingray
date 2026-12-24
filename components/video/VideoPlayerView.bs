@@ -971,6 +971,7 @@ sub onVideoContentLoaded()
     m.top.mediaSourceId = videoContent[0].mediaSourceId
     m.top.fullSubtitleData = videoContent[0].fullSubtitleData
     m.top.fullAudioData = videoContent[0].fullAudioData
+    m.top.stingraySeriesId = m.LoadMetaDataTask.seriesId ?? ""
     m.top.audioIndex = videoContent[0].audioIndex
     m.top.transcodeParams = videoContent[0].transcodeparams
     m.chapters = videoContent[0].chapters
@@ -3694,3 +3695,90 @@ function sharedSurfRing() as object
     m.surfRing = ring
     return ring
 end function
+
+' ---- Stingray: Find Subtitles (the server's subtitle providers, such as the OpenSubtitles plugin) ----
+
+function findSubtitlesItemId() as string
+    return chainLookupReturn(m.global.queueManager.callFunc("getCurrentItem"), "id", "") ?? ""
+end function
+
+sub startFindSubtitles()
+    ' The radio dialog stays up after its extra buttons; close it
+    scene = m.top.getScene()
+    if isValid(scene.dialog) then scene.dialog.close = true
+    if isLiveTvPlaying()
+        showBannerMessage(tr("Subtitles can't be searched for live TV"))
+        return
+    end if
+    itemId = findSubtitlesItemId()
+    if itemId = "" then return
+    m.findSubsLanguage = chainLookupReturn(m.global.session, "user.configuration.SubtitleLanguagePreference", "") ?? ""
+    if m.findSubsLanguage = "" then m.findSubsLanguage = "eng"
+    showBannerMessage(tr("Searching for subtitles") + "...")
+    m.findSubsTask = CreateObject("roSGNode", "StingrayListTask")
+    m.findSubsTask.path = `/Items/${itemId}/RemoteSearch/Subtitles/${m.findSubsLanguage}`
+    m.findSubsTask.observeField("done", "onSubtitlesFound")
+    m.findSubsTask.control = TaskControl.RUN
+end sub
+
+sub onSubtitlesFound()
+    found = m.findSubsTask.items ?? []
+    if found.count() = 0
+        showBannerMessage(Substitute(tr("No subtitles found ({0}). The server needs a subtitle plugin such as OpenSubtitles."), m.findSubsLanguage))
+        return
+    end if
+    ' Most downloaded first, at most 8
+    found.SortBy("DownloadCount", "r")
+    m.findSubsResults = []
+    buttons = []
+    for each subtitle in found
+        name = subtitle.LookupCI("Name") ?? subtitle.LookupCI("Id") ?? ""
+        if name.len() > 60 then name = name.left(57) + "..."
+        extra = [subtitle.LookupCI("ProviderName") ?? ""]
+        if subtitle.LookupCI("IsHashMatch") = true then extra.push(tr("exact match"))
+        if subtitle.LookupCI("HearingImpaired") = true then extra.push("SDH")
+        buttons.push(name + "  (" + extra.join(", ") + ")")
+        m.findSubsResults.push(subtitle)
+        if m.findSubsResults.count() >= 8 then exit for
+    end for
+    buttons.push(tr("Cancel"))
+    dialog = CreateObject("roSGNode", "StandardMessageDialog")
+    dialog.title = tr("Find Subtitles")
+    dialog.message = [tr("Choose one to add to this video. It's saved on the server for everyone.")]
+    dialog.buttons = buttons
+    dialog.palette = stingrayDialogPalette()
+    dialog.observeField("buttonSelected", "onSubtitlePicked")
+    m.findSubsDialog = dialog
+    m.top.getScene().dialog = dialog
+end sub
+
+sub onSubtitlePicked()
+    index = m.findSubsDialog.buttonSelected
+    m.findSubsDialog.close = true
+    if index < 0 or index >= m.findSubsResults.count() then return
+    subtitleId = m.findSubsResults[index].LookupCI("Id") ?? ""
+    itemId = findSubtitlesItemId()
+    if subtitleId = "" or itemId = "" then return
+    showBannerMessage(tr("Adding subtitles") + "...")
+    escaped = CreateObject("roUrlTransfer").Escape(subtitleId)
+    m.addSubsTask = CreateObject("roSGNode", "StingrayPostTask")
+    m.addSubsTask.path = `/Items/${itemId}/RemoteSearch/Subtitles/${escaped}`
+    m.addSubsTask.observeField("done", "onSubtitleAdded")
+    m.addSubsTask.control = TaskControl.RUN
+end sub
+
+sub onSubtitleAdded()
+    if not m.addSubsTask.ok
+        showBannerMessage(tr("The server couldn't add them. Your account may need subtitle management allowed."))
+        return
+    end if
+    showBannerMessage(tr("Subtitles added. Choose them under Subtitles."))
+    ' Reload from here, so the new track is in the list
+    m.global.queueManager.callFunc("setTopStartingPoint", int(m.top.position) * 10000000&)
+    m.top.control = VideoControl.STOP
+    m.LoadMetaDataTask.selectedSubtitleIndex = m.top.SelectedSubtitle
+    m.LoadMetaDataTask.itemId = m.top.id
+    m.LoadMetaDataTask.observeField("content", "onVideoContentLoaded")
+    m.LoadMetaDataTask.control = TaskControl.RUN
+end sub
+
