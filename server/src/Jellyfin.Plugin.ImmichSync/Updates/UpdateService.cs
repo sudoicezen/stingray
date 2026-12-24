@@ -30,6 +30,9 @@ public sealed class UpdateService(IApplicationPaths paths, IHttpClientFactory ht
 
     public LatestRelease? Latest { get; private set; }
 
+    /// <summary>Gets when the service started (the first check runs a minute later).</summary>
+    public DateTimeOffset StartedAt { get; } = DateTimeOffset.UtcNow;
+
     public string AppFolder => Path.Combine(paths.PluginConfigurationsPath, "Stingray", "app");
 
     /// <summary>The newest stingray*.zip in the app folder, by the version in its manifest.</summary>

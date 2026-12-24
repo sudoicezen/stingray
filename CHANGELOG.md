@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.17.1 / Stingray Server 0.22.1
+
+- `tools/demo`: set up the demo server (free films, made-up shows and live TV) and re-take and publish the
+  screenshots.
+- The doctor check no longer warns about the update check in the first ten minutes after Jellyfin starts.
+
 ## 0.17.0 / Stingray Server 0.22.0
 
 - **Hide channels**: Hide Channel in the guide's programme details; Settings > Stingray > Live TV > My Channels to

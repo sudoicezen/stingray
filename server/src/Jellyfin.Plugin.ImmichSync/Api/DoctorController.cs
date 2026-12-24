@@ -85,7 +85,7 @@ public class DoctorController(
         findings.AddRange(DoctorRules.Crashes(crashes.Recent(TimeSpan.FromDays(7))));
 
         var config = Plugin.Instance?.Configuration;
-        if (config?.UpdateCheckEnabled != false && updates.Latest is null)
+        if (config?.UpdateCheckEnabled != false && updates.Latest is null && DateTimeOffset.UtcNow - updates.StartedAt > TimeSpan.FromMinutes(10))
         {
             findings.Add(new Finding("warning", "Stingray Server couldn't ask GitHub for the newest release yet.", "The server needs to reach api.github.com, or drop stingray.zip into the app folder (TVs tab)."));
         }
