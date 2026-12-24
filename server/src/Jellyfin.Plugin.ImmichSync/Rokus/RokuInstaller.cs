@@ -1,7 +1,13 @@
 using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
 using System.Net;
 using System.Net.Http;
 using System.Net.Http.Headers;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
@@ -58,16 +64,29 @@ public sealed class RokuInstaller(ILogger<RokuInstaller> logger)
             return new InstallResult(ip, false, "Not an address.");
         }
 
+        var url = $"http://{ip}/plugin_install";
         try
         {
-            using var handler = new HttpClientHandler { Credentials = new NetworkCredential("rokudev", password), PreAuthenticate = false };
-            using var client = new HttpClient(handler) { Timeout = TimeSpan.FromMinutes(2) };
+            using var client = new HttpClient { Timeout = TimeSpan.FromMinutes(2) };
+
+            // The Roku asks for its digest sign-in only once an upload has begun, and then closes the connection, so
+            // the upload breaks. Ask first with an empty request, then upload once with the answer to its challenge.
+            using var probe = await client.GetAsync(url, cancellationToken).ConfigureAwait(false);
+            if (probe.StatusCode != HttpStatusCode.Unauthorized || probe.Headers.WwwAuthenticate.FirstOrDefault(h => h.Scheme.Equals("Digest", StringComparison.OrdinalIgnoreCase)) is not { } challenge)
+            {
+                return new InstallResult(ip, false, probe.IsSuccessStatusCode
+                    ? "The Roku didn't ask for the developer password; is this a Roku installer page?"
+                    : $"The Roku's installer page answered {(int)probe.StatusCode}.");
+            }
+
             using var form = new MultipartFormDataContent();
             form.Add(new StringContent("Install"), "mysubmit");
             var file = new ByteArrayContent(zip);
             file.Headers.ContentType = new MediaTypeHeaderValue("application/zip");
             form.Add(file, "archive", "stingray.zip");
-            using var response = await client.PostAsync($"http://{ip}/plugin_install", form, cancellationToken).ConfigureAwait(false);
+            using var request = new HttpRequestMessage(HttpMethod.Post, url) { Content = form };
+            request.Headers.Authorization = new AuthenticationHeaderValue("Digest", DigestAnswer(challenge.Parameter ?? string.Empty, "rokudev", password, "POST", "/plugin_install"));
+            using var response = await client.SendAsync(request, cancellationToken).ConfigureAwait(false);
             var page = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
             var (ok, message) = Read((int)response.StatusCode, page);
             logger.LogInformation("Stingray install on Roku {Ip}: {Message}", ip, message);
@@ -76,7 +95,52 @@ public sealed class RokuInstaller(ILogger<RokuInstaller> logger)
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
         {
             logger.LogWarning("Stingray install on Roku {Ip} failed: {Message}", ip, ex.Message);
-            return new InstallResult(ip, false, "The Roku didn't answer. Is developer mode on?");
+            return new InstallResult(ip, false, ex is TaskCanceledException
+                ? "The Roku took too long to answer."
+                : $"The upload failed: {ex.Message} Is the Roku on, and in developer mode?");
         }
+    }
+
+    /// <summary>The Authorization value answering a digest challenge (RFC 2617, MD5, qop "auth" when offered).</summary>
+    /// <param name="challenge">The challenge's parameters, as in WWW-Authenticate after "Digest".</param>
+    /// <param name="user">The user.</param>
+    /// <param name="password">The password.</param>
+    /// <param name="method">The request method.</param>
+    /// <param name="uri">The request path.</param>
+    /// <param name="cnonce">The client nonce (random when left out).</param>
+    /// <returns>The header value after "Digest ".</returns>
+    public static string DigestAnswer(string challenge, string user, string password, string method, string uri, string? cnonce = null)
+    {
+        var parts = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (Match m in Regex.Matches(challenge, "(\\w+)=(?:\"([^\"]*)\"|([^,\\s]*))"))
+        {
+            parts[m.Groups[1].Value] = m.Groups[2].Success && m.Groups[2].Length > 0 ? m.Groups[2].Value : m.Groups[3].Value;
+        }
+
+        parts.TryGetValue("realm", out var realm);
+        parts.TryGetValue("nonce", out var nonce);
+        parts.TryGetValue("opaque", out var opaque);
+        var qop = parts.TryGetValue("qop", out var q) && q.Split(',').Any(x => x.Trim() == "auth") ? "auth" : null;
+        cnonce ??= Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(8));
+        const string Nc = "00000001";
+
+        static string Md5(string text) => Convert.ToHexStringLower(MD5.HashData(Encoding.UTF8.GetBytes(text)));
+        var ha1 = Md5($"{user}:{realm}:{password}");
+        var ha2 = Md5($"{method}:{uri}");
+        var answer = qop is null ? Md5($"{ha1}:{nonce}:{ha2}") : Md5($"{ha1}:{nonce}:{Nc}:{cnonce}:{qop}:{ha2}");
+
+        var header = new StringBuilder();
+        header.Append(CultureInfo.InvariantCulture, $"username=\"{user}\", realm=\"{realm}\", nonce=\"{nonce}\", uri=\"{uri}\", response=\"{answer}\"");
+        if (qop is not null)
+        {
+            header.Append(CultureInfo.InvariantCulture, $", qop={qop}, nc={Nc}, cnonce=\"{cnonce}\"");
+        }
+
+        if (!string.IsNullOrEmpty(opaque))
+        {
+            header.Append(CultureInfo.InvariantCulture, $", opaque=\"{opaque}\"");
+        }
+
+        return header.ToString();
     }
 }

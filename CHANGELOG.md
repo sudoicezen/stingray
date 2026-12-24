@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.16.4 / Stingray Server 0.21.1
+
+- **Install on ticked Rokus** failed with "Error while copying content to a stream" (shown as "Is developer mode
+  on?"): a Roku asks for the developer password only after an upload starts, then closes the connection. Stingray
+  Server now signs in first (digest), then uploads once, and shows the real error when something else goes wrong.
+
 ## 0.16.3 / Stingray Server 0.21.0
 
 - **Jellyfin plugin catalogue**: add `https://raw.githubusercontent.com/sudoicezen/stingray/stingray/manifest.json`

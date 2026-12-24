@@ -249,3 +249,10 @@ bug that stops it from sending that request. **Now:** search the client's open i
   (hardware type, VA-API device, preset) every time, and fall back to the CPU only when the GPU encoder won't start.
 - **GitHub's "latest release" skips pre-releases.** Stingray's releases are pre-releases, so `/releases/latest`
   answers 404; list `/releases` and take the first that isn't a draft.
+- **A Roku's installer drops the upload to ask for the password.** .NET's built-in digest support sends the body
+  first, gets a 401 mid-upload and the connection closes ("Error while copying content to a stream"). Ask with an
+  empty request first, answer the challenge yourself, then upload once. And never word an unknown error as a
+  guess ("Is developer mode on?"): show the real one.
+- **Check where a plugin lives before replacing it.** The user moved to the catalogue, which installs to
+  `plugins/Stingray Server_<version>`; a script copying into the old folder failed after stopping Jellyfin and left
+  it down. Look first, and start Jellyfin again whatever happens.

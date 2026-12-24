@@ -65,3 +65,18 @@ public class AutoInstallTests
         Assert.Equal(idle, Jellyfin.Plugin.ImmichSync.Updates.AutoInstallService.IsIdle(state));
     }
 }
+
+public class DigestTests
+{
+    [Fact]
+    public void AnswersTheRfcExample()
+    {
+        // RFC 2617 section 3.5: Mufasa / Circle Of Life
+        var header = Jellyfin.Plugin.ImmichSync.Rokus.RokuInstaller.DigestAnswer(
+            "realm=\"testrealm@host.com\", qop=\"auth,auth-int\", nonce=\"dcd98b7102dd2f0e8b11d0f600bfb0c093\", opaque=\"5ccc069c403ebaf9f0171e9517f40e41\"",
+            "Mufasa", "Circle Of Life", "GET", "/dir/index.html", "0a4f113b");
+        Assert.Contains("response=\"6629fae49393a05397450978507c4ef1\"", header, StringComparison.Ordinal);
+        Assert.Contains("qop=auth, nc=00000001, cnonce=\"0a4f113b\"", header, StringComparison.Ordinal);
+        Assert.Contains("opaque=\"5ccc069c403ebaf9f0171e9517f40e41\"", header, StringComparison.Ordinal);
+    }
+}
