@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.14.1 / Stingray Server 0.17.1
+
+- **Phone remote address**: Stingray Server's settings can now give the address phones use to reach Jellyfin
+  (for example your proxy's https address). The QR code and the address on the TV use it, so phones on a different
+  network or VLAN from the TVs can connect. Empty keeps the old behaviour (the address the TV uses).
+
 ## 0.14.0 / Stingray Server 0.17.0
 
 - **My Stats** (menu entry): hours watched in the last 7 and 30 days (films and episodes), the shows watched most

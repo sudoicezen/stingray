@@ -50,7 +50,7 @@ sub onPaired()
     code = reply.LookupCI("Code") ?? ""
     m.top.findNode("code").text = code.left(3) + " " + code.mid(3)
     hours = Int((reply.LookupCI("Minutes") ?? 720) / 60)
-    m.top.findNode("expires").text = Substitute(tr("The phone stays connected for {0} hours, or until you choose Disconnect phones. It needs to reach the Jellyfin server at that address (the same network as this TV)."), hours.toStr())
+    m.top.findNode("expires").text = Substitute(tr("The phone stays connected for {0} hours, or until you choose Disconnect phones. It needs to reach the Jellyfin server at that address. If your phone is on another network, set the address phones use in Stingray Server's settings."), hours.toStr())
     drawQr(reply.LookupCI("Rows") ?? [])
     ' The listener starts asking for commands
     m.global.stingrayRemoteUntil = CreateObject("roDateTime").AsSeconds() + (reply.LookupCI("Minutes") ?? 720) * 60

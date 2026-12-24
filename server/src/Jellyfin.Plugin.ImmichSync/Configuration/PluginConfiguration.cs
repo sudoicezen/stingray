@@ -82,6 +82,9 @@ public class PluginConfiguration : BasePluginConfiguration
     /// <summary>Gets or sets how many hours a phone stays paired with a TV (1 to 168).</summary>
     public int RemoteHours { get; set; } = 12;
 
+    /// <summary>Gets or sets the address phones use to reach this server (for example the proxy's https address); empty means the address the TV uses.</summary>
+    public string RemotePhoneUrl { get; set; } = string.Empty;
+
     /// <summary>Gets or sets a value indicating whether Jellyfin's web app gets the Stingray look (one line in its Custom CSS).</summary>
     public bool WebThemeEnabled { get; set; }
 

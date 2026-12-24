@@ -22,6 +22,24 @@ public sealed class RemoteService
     private readonly ConcurrentDictionary<string, RemotePairing> _byToken = new();
     private readonly ConcurrentDictionary<string, ConcurrentQueue<RemoteCommand>> _queues = new();
 
+    /// <summary>The address in the phone's link: the admin's phone address when set, else the TV's.</summary>
+    /// <param name="configured">The "address phones use" setting.</param>
+    /// <param name="tvServer">The server address as the TV uses it.</param>
+    /// <returns>An address with a scheme and no trailing slash.</returns>
+    public static string PhoneBase(string? configured, string? tvServer)
+    {
+        var chosen = string.IsNullOrWhiteSpace(configured) ? tvServer : configured;
+        var url = (chosen ?? string.Empty).Trim().TrimEnd('/');
+        if (url.Length > 0 && !url.Contains("://", StringComparison.Ordinal))
+        {
+            // A bare name typed by the admin: proxies serve https
+            url = "https://" + url;
+        }
+
+        return url;
+    }
+
+    /// <summary>Gets how long a pairing lasts.</summary>
     public static TimeSpan Lifetime => TimeSpan.FromHours(Math.Clamp(Plugin.Instance?.Configuration.RemoteHours ?? 12, 1, 168));
 
     /// <summary>A new pairing for this TV; any earlier pairing for the same TV ends.</summary>

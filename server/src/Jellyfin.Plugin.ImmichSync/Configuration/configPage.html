@@ -145,12 +145,16 @@
         <div class="fieldDescription">"dev" when Stingray is sideloaded (developer mode).</div>
       </div>
       <h2>Phone remote</h2>
-      <p>On a TV, <b>Phone Remote</b> in the menu shows a QR code. A phone that scans it (or opens the address and types the 6-digit code) can search that TV user's libraries and send films, episodes, channels and music to that TV, without signing in. The phone must be able to reach this server at the address the TV uses.</p>
+      <p>On a TV, <b>Phone Remote</b> in the menu shows a QR code. A phone that scans it (or opens the address and types the 6-digit code) can search that TV user's libraries and send films, episodes, channels and music to that TV, without signing in. The phone must be able to reach this server at the address in the code.</p>
       <div class="checkboxContainer checkboxContainer-withDescription">
         <label><input id="RemoteEnabled" type="checkbox" is="emby-checkbox" /><span>Offer the phone remote on TVs</span></label>
       </div>
       <div class="inputContainer">
         <input id="RemoteHours" type="number" min="1" max="168" is="emby-input" label="Hours a phone stays paired (1 to 168)" />
+      </div>
+      <div class="inputContainer">
+        <input id="RemotePhoneUrl" type="text" is="emby-input" label="Address phones use to reach Jellyfin (optional)" />
+        <div class="fieldDescription">For example your proxy's address, such as https://jellyfin.example.com. Use this when phones are on a different network from the TVs. Leave empty to use the address the TV uses.</div>
       </div>
       <h2>Server notices on the TVs</h2>
       <div class="checkboxContainer checkboxContainer-withDescription">
@@ -267,6 +271,7 @@
           field('WebTheme').value = config.WebTheme || 'estuary';
           field('WebThemeAccent').value = config.WebThemeAccent || '#12a6dc';
           field('RemoteHours').value = config.RemoteHours || 12;
+          field('RemotePhoneUrl').value = config.RemotePhoneUrl || '';
           field('SeerrNotifyNewRequests').checked = config.SeerrNotifyNewRequests !== false;
           field('SeerrNoticeSeconds').value = config.SeerrNoticeSeconds || 120;
           Dashboard.hideLoadingMsg();
@@ -354,6 +359,7 @@
           config.WebThemeEnabled = field('WebThemeEnabled').checked;
           config.WebTheme = field('WebTheme').value || 'estuary';
           config.WebThemeAccent = (field('WebThemeAccent').value || '#12a6dc').toUpperCase();
+          config.RemotePhoneUrl = field('RemotePhoneUrl').value.trim();
           config.RemoteHours = Math.min(168, Math.max(1, parseInt(field('RemoteHours').value, 10) || 12));
           config.SeerrNotifyNewRequests = field('SeerrNotifyNewRequests').checked;
           config.SeerrNoticeSeconds = Math.max(30, parseInt(field('SeerrNoticeSeconds').value, 10) || 120);

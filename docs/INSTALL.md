@@ -167,8 +167,11 @@ sideloaded Stingray. The same network control lists each TV's apps for Stingray'
 
 TVs get a **Phone Remote** menu entry: a QR code that pairs a phone with that TV. The phone's page is served by
 this plugin at `/Stingray/Remote/Page`; it needs no Jellyfin sign-in (the pairing's secret is in the address) and
-can only search what that TV's user may see and send things to that TV. Settings: turn it off, and how many hours
-a phone stays paired (12). Pairings end when Jellyfin restarts.
+can only search what that TV's user may see and send things to that TV. Settings: turn it off, how many hours
+a phone stays paired (12), and the address phones use to reach Jellyfin. Leave that empty to use the address the
+TV uses. Set it (for example `https://jellyfin.example.com`, your proxy) when phones are on a different network
+or VLAN from the TVs, or the page won't load on the phone. A name without `http://` or `https://` gets `https://`.
+Pairings end when Jellyfin restarts.
 
 ### Seerr (requests)
 

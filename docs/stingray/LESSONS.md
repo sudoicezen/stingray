@@ -234,3 +234,6 @@ bug that stops it from sending that request. **Now:** search the client's open i
   `EnableTotalRecordCount` and `TotalRecordCount`.
 - **To test "server unreachable", stop the container for three minutes** and screenshot the TV every 10 seconds;
   change a plugin setting in its XML while Jellyfin is stopped to trigger a server-side notice, then put it back.
+- **Phones and TVs aren't always on the same network.** The phone remote first used the address the TV uses, which
+  a phone on another Wi-Fi or VLAN can't reach. Anything a phone opens needs an address the admin can set (usually
+  the proxy's), with the TV's address only as the fallback.

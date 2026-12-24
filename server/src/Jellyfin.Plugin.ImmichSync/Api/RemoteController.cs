@@ -37,7 +37,7 @@ public class RemoteController(RemoteService remote, IUserManager users, ILibrary
         }
 
         var pairing = remote.Pair(userId, device, User.FindFirst("Jellyfin-Device")?.Value ?? "TV");
-        var baseUrl = (server ?? string.Empty).Trim().TrimEnd('/');
+        var baseUrl = RemoteService.PhoneBase(Plugin.Instance?.Configuration.RemotePhoneUrl, server);
         var url = $"{baseUrl}/Stingray/Remote/Page?t={pairing.Token}";
         return Ok(new
         {
