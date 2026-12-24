@@ -12,6 +12,8 @@ sub init()
     m.theme = stingrayTheme()
     m.highlight.blendColor = stingrayColor(m.theme.accent)
     m.textWidth = 0
+    ' Settings > Stingray > Menu Size
+    m.title.font.size = stingrayMenuSize().font
     m.top.width = 300
     m.top.height = 56
     layout()

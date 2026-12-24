@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.20.2
+
+- **Menu Size** (Settings > Stingray): Small, Medium or Large side menu; Medium, slimmer than before, is the
+  new default.
+- Fixed: the highlighted card's swell and ring were cut off at the top and left; cards now have room round
+  them, and rows are a little further apart.
+
 ## 0.20.1 / Stingray Server 0.24.1
 
 - Fixed: Add to My List on a Requests page wasn't saved (the TV sent the fields in lower case; the server now

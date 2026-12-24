@@ -357,6 +357,7 @@ sign in. Without the plugin, each Roku keeps its own.
 
 | Setting | What it does |
 |---|---|
+| Menu Size | Small, Medium or Large: the side menu's width and text size (layouts with the menu down the side). Smaller leaves more room for the spotlight and rows. |
 | Home Layout | Where the menu goes: Estuary (left), Estuary Right, Embuary, Arctic (across the top), Aeon Nox (along the bottom) or Bingie. Every layout has the spotlight. |
 | Theme | Thirteen built-in themes, Custom, and any you download. |
 | Background Artwork | How strongly the highlighted item's artwork shows behind the home screen. |

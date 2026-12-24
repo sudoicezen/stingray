@@ -162,6 +162,14 @@ function stingrayLayoutId() as string
     return layoutId
 end function
 
+' Side menu size: { panel width, menu x and y, entry width and height, text size }
+function stingrayMenuSize() as object
+    size = chainLookupReturn(m.global.session, "user.settings.`stingray.menuSize`", "medium")
+    if size = "small" then return { id: "small", panel: 300, x: 26, y: 150, width: 248, height: 46, font: 25 }
+    if size = "large" then return { id: "large", panel: 400, x: 40, y: 170, width: 320, height: 56, font: 31 }
+    return { id: "medium", panel: 350, x: 32, y: 160, width: 286, height: 50, font: 28 }
+end function
+
 ' How strongly the highlighted item's artwork shows behind the home screen: 0 (off) to 1 (full)
 function stingrayArtworkLevel() as string
     level = chainLookupReturn(m.global.session, "user.settings.`stingray.artwork`", "normal")

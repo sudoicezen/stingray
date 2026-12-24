@@ -324,7 +324,8 @@ sub showRowsFor(entry)
     t = stingrayTheme()
     for each row in content.getChildren(-1, 0)
         cursor = row.cursorSize
-        sizes.push([Int(cursor[0] * scale), Int(261 * scale) + 70])
+        ' Each slot has a 20-pixel margin round the card (HomeItem), for the swell
+        sizes.push([Int(cursor[0] * scale) + 40, Int(261 * scale) + 110])
         variableWidth.push(inArray([tr("On Now"), tr("Tuned In"), tr("Game Day")], row.title))
         ' Each card draws itself smaller, with corners in the background colour and a ring in the accent
         for each item in row.getChildren(-1, 0)
@@ -334,7 +335,7 @@ sub showRowsFor(entry)
             item.stingrayAccent = stingrayColor(t.accent)
             if item.hasField("FHDItemWidth") and isValid(item.FHDItemWidth)
                 if item.stingrayArtWidth = 0 then item.stingrayArtWidth = item.FHDItemWidth
-                item.FHDItemWidth = Int(item.stingrayArtWidth * scale)
+                item.FHDItemWidth = Int(item.stingrayArtWidth * scale) + 40
             end if
         end for
     end for
@@ -953,7 +954,10 @@ end sub
 ' ---- Stingray: home layouts after popular Kodi skins ----
 sub applyLayout()
     layoutId = stingrayLayoutId()
-    if isStringEqual(layoutId, m.layout) then return
+    menuSize = stingrayMenuSize()
+    ' A new menu size redraws the layout too
+    if isStringEqual(layoutId, m.layout) and isStringEqual(menuSize.id, m.menuSizeId ?? "") then return
+    m.menuSizeId = menuSize.id
     hadFocus = isValid(m.menu) and m.menu.isInFocusChain()
     m.layout = layoutId
 
@@ -973,36 +977,40 @@ sub applyLayout()
     clock = m.top.findNode("kodiClock")
     ' Defaults, changed below by the layouts that differ
     sidePanel.translation = [0, 0]
-    m.vMenu.translation = [40, 170]
+    sidePanel.width = menuSize.panel
+    m.vMenu.translation = [menuSize.x, menuSize.y]
+    m.vMenu.itemSize = [menuSize.width, menuSize.height]
+    ' Where the panel beside the menu starts
+    left = menuSize.panel + 40
     clock.translation = [1640, 40]
 
     if isStringEqual(layoutId, "estuaryright")
         ' Estuary mirrored: menu down the right, rows on the left
-        sidePanel.translation = [1520, 0]
-        m.vMenu.translation = [1560, 170]
-        brand.translation = [1570, 60]
+        sidePanel.translation = [1920 - menuSize.panel, 0]
+        m.vMenu.translation = [1920 - menuSize.panel + menuSize.x, menuSize.y]
+        brand.translation = [1920 - menuSize.panel + menuSize.x + 10, 60]
         clock.translation = [60, 40]
-        setSpotlight([0, 0, 1520, 640], [60, 130], 1100, "left", false, false, 0.68)
+        setSpotlight([0, 0, 1920 - menuSize.panel, 640], [60, 130], 1100, "left", false, false, 0.68)
         m.focusRows.translation = [60, 640]
-        m.focusRows.itemSize = [1420, 300]
+        m.focusRows.itemSize = [1920 - menuSize.panel - 100, 300]
         m.focusRows.numRows = 2
         m.emptyText.translation = [60, 480]
         dimmer.opacity = 0.6
     else if isStringEqual(layoutId, "embuary")
         ' Embuary: slim menu down the left, spotlight of the highlighted item, rows below it
-        brand.translation = [50, 60]
-        setSpotlight([400, 0, 1520, 640], [440, 100], 1100, "left", false, false, 0.68)
-        m.focusRows.translation = [440, 640]
-        m.focusRows.itemSize = [1480, 300]
+        brand.translation = [menuSize.x + 10, 60]
+        setSpotlight([menuSize.panel, 0, 1920 - menuSize.panel, 640], [left, 100], 1100, "left", false, false, 0.68)
+        m.focusRows.translation = [left, 640]
+        m.focusRows.itemSize = [1920 - left, 300]
         m.focusRows.numRows = 2
         m.emptyText.translation = [440, 700]
         dimmer.opacity = 0.45
     else if vertical
         ' Estuary: menu down the left, rows on the right
-        brand.translation = [50, 60]
-        setSpotlight([400, 0, 1520, 640], [440, 100], 1100, "left", false, false, 0.68)
-        m.focusRows.translation = [440, 640]
-        m.focusRows.itemSize = [1480, 300]
+        brand.translation = [menuSize.x + 10, 60]
+        setSpotlight([menuSize.panel, 0, 1920 - menuSize.panel, 640], [left, 100], 1100, "left", false, false, 0.68)
+        m.focusRows.translation = [left, 640]
+        m.focusRows.itemSize = [1920 - left, 300]
         m.focusRows.numRows = 2
         m.emptyText.translation = [440, 480]
         dimmer.opacity = 0.6
@@ -1043,6 +1051,9 @@ sub applyLayout()
         dimmer.opacity = 0.45
     end if
 
+    ' The rows' slots have a 20-pixel margin (see setSpotlight): shift them so the cards line up
+    m.focusRows.translation = [m.focusRows.translation[0] - 20, m.focusRows.translation[1] - 20]
+
     ' Move the entries into the menu this layout uses
     if isValid(m.homeRows.libraries)
         m.menuBuilt = true
@@ -1065,7 +1076,11 @@ sub setSpotlight(region as object, textAt as object, textWidth as integer, fadeE
     m.spotlight.underBar = underBar
     m.spotlight.compact = compact
     m.shelfScale = scale
-    m.focusRows.itemSpacing = [0, 50]
+    ' Slots carry a 20-pixel margin: rows start 20 to the left so the cards line up with the text above,
+    ' row titles move back by the same, and the gap between slots shrinks to match
+    m.focusRows.itemSpacing = [0, 34]
+    m.focusRows.rowItemSpacing = [[0, 0]]
+    m.focusRows.rowLabelOffset = [[20, 0]]
 end sub
 
 ' Background artwork strength and the clock (Settings > Stingray); a video playing behind the menus hides the artwork

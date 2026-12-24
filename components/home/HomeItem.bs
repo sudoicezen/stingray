@@ -649,6 +649,9 @@ sub applyShelfStyle()
     if scale <= 0 then scale = 1
     art = m.top.findNode("art")
     art.scale = [scale, scale]
+    ' A margin inside the slot, so the swell and its ring never go past the slot's edges (rows clip there)
+    pad = scale < 1 ? 20 : 0
+    art.translation = [pad, pad]
     width = m.itemPoster.width
     height = ITEM_IMAGE_HEIGHT
     corners = m.top.findNode("corners")
@@ -658,23 +661,23 @@ sub applyShelfStyle()
     m.shownWidth = width * scale
     m.shownHeight = height * scale
     ring = m.top.findNode("ring")
-    ring.translation = [-8, -8]
+    ring.translation = [pad - 8, pad - 8]
     ring.width = m.shownWidth + 16
     ring.height = m.shownHeight + 16
     ring.blendColor = itemData.LookupCI("stingrayAccent") ?? "0xFFFFFFFF"
     if scale < 1
-        m.itemText.translation = [2, m.shownHeight + 10]
+        m.itemText.translation = [pad + 2, pad + m.shownHeight + 10]
         m.itemText.maxWidth = m.shownWidth - 4
         m.itemText.height = 30
         m.itemText.font.size = 23
         m.itemText.vertAlign = "top"
-        m.itemTextExtra.translation = [2, m.shownHeight + 40]
+        m.itemTextExtra.translation = [pad + 2, pad + m.shownHeight + 40]
         m.itemTextExtra.maxWidth = m.shownWidth - 4
         m.itemTextExtra.height = 26
         m.itemTextExtra.font.size = 19
     end if
-    ' Grows to the right, so the first card isn't cut off at the left edge
-    m.top.scaleRotateCenter = [0, m.shownHeight / 2]
+    ' Grows from its middle, into the margin
+    m.top.scaleRotateCenter = [pad + m.shownWidth / 2, pad + m.shownHeight / 2]
     onFocusPercent()
 end sub
 

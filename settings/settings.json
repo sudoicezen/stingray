@@ -37,6 +37,18 @@
         ]
       },
       {
+        "title": "Menu Size",
+        "description": "How wide the side menu is and how big its text, for the layouts with the menu down the side (Estuary, Estuary Right, Embuary). Smaller gives the spotlight and rows more room.",
+        "settingName": "stingray.menuSize",
+        "type": "radio",
+        "default": "medium",
+        "options": [
+          { "title": "Small", "id": "small" },
+          { "title": "Medium", "id": "medium" },
+          { "title": "Large", "id": "large" }
+        ]
+      },
+      {
         "title": "Theme",
         "description": "Colours for the whole app. Picking a theme replaces any colours set under User Interface > Colors.",
         "settingName": "stingray.theme",
