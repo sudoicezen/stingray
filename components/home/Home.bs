@@ -65,10 +65,13 @@ sub init()
     m.homeRows.observeField("redirectKey", "onRedirectedKey")
     ' Other code gives the hidden rows focus while the screen opens; take it back once that is over
     m.focusSettleTimer = m.top.findNode("focusSettleTimer")
-    ' Bingie spotlight: rows do not carry plots, so the highlighted item's details are fetched
-    m.heroTask = CreateObject("roSGNode", "LoadItemsTask")
-    m.heroTask.itemsToLoad = "metaData"
-    m.heroTask.observeField("content", "onHeroDetailsLoaded")
+    ' Stingray: the spotlight, and live facts for menu entries without rows
+    m.spotlight = m.top.findNode("spotlight")
+    m.cardTask = CreateObject("roSGNode", "MenuCardTask")
+    m.cardTask.observeField("card", "onMenuCard")
+    m.liveFactsTask = CreateObject("roSGNode", "MenuCardTask")
+    m.liveFactsTask.observeField("card", "onLiveFacts")
+    m.shelfScale = 0.68
     m.focusSettleTimer.observeField("fire", "onFocusSettled")
     m.tunedInTimer = m.top.findNode("tunedInTimer")
     m.tunedInTimer.observeField("fire", "onTunedInTimer")
@@ -161,9 +164,7 @@ sub applyHomeTheme()
     m.top.findNode("brand").color = stingrayColor(t.accent)
     m.hMenu.focusBitmapBlendColor = stingrayColor(t.accent)
     m.top.findNode("menuBar").color = stingrayColor(t.panel)
-    m.top.findNode("heroTitle").color = stingrayColor(t.text)
-    m.top.findNode("heroInfo").color = stingrayColor(t.accent)
-    m.top.findNode("heroOverview").color = stingrayColor(t.text)
+    m.spotlight.callFunc("applyColors")
     m.focusRows.focusBitmapBlendColor = stingrayColor(t.accent)
     m.focusRows.rowLabelColor = stingrayColor(t.text)
     m.emptyText.color = stingrayColor(t.subText)
@@ -204,7 +205,7 @@ end function
 
 ' Layouts with the spotlight (logo, details and plot of the highlighted item)
 function hasHero() as boolean
-    return inArray(["bingie", "embuary"], m.layout)
+    return true
 end function
 
 sub onFocusSettled()
@@ -212,6 +213,7 @@ sub onFocusSettled()
 end sub
 
 sub focusMenu()
+    m.spotlight.browsing = false
     dimMenu(false)
     m.menu.setFocus(true)
     setLastFocus(m.menu)
@@ -230,6 +232,7 @@ end sub
 sub focusRows()
     if not isValid(m.focusRows.content) or m.focusRows.content.getChildCount() = 0 then return
     m.focusRows.setFocus(true)
+    m.spotlight.browsing = true
     dimMenu(true)
     setLastFocus(m.focusRows)
     onRowItemFocused()
@@ -317,9 +320,23 @@ sub showRowsFor(entry)
 
     sizes = []
     variableWidth = []
+    scale = m.shelfScale
+    t = stingrayTheme()
     for each row in content.getChildren(-1, 0)
-        sizes.push(row.cursorSize)
+        cursor = row.cursorSize
+        sizes.push([Int(cursor[0] * scale), Int(261 * scale) + 70])
         variableWidth.push(inArray([tr("On Now"), tr("Tuned In"), tr("Game Day")], row.title))
+        ' Each card draws itself smaller, with corners in the background colour and a ring in the accent
+        for each item in row.getChildren(-1, 0)
+            if not item.hasField("stingrayScale") then item.addFields({ stingrayScale: scale, stingrayCornerColor: "", stingrayAccent: "", stingrayArtWidth: 0 })
+            item.stingrayScale = scale
+            item.stingrayCornerColor = stingrayColor(t.background)
+            item.stingrayAccent = stingrayColor(t.accent)
+            if item.hasField("FHDItemWidth") and isValid(item.FHDItemWidth)
+                if item.stingrayArtWidth = 0 then item.stingrayArtWidth = item.FHDItemWidth
+                item.FHDItemWidth = Int(item.stingrayArtWidth * scale)
+            end if
+        end for
     end for
     if sizes.count() > 0
         m.focusRows.rowItemSize = sizes
@@ -332,13 +349,74 @@ sub showRowsFor(entry)
         showBackdropFor(content.getChild(0).getChild(0))
     end if
 
-    m.emptyText.visible = content.getChildCount() = 0
-    ' The spotlight only shows something when there are rows to take it from
-    if hasHero()
-        m.top.findNode("hero").visible = content.getChildCount() > 0
-        if content.getChildCount() = 0 then m.backdrop.uri = ""
+    m.emptyText.visible = false
+    if content.getChildCount() = 0
+        showMenuCard(entry)
+    else
+        m.cardFor = ""
     end if
-    m.emptyText.text = `${tr("Press OK to open")} ${name}`
+    ' Live TV: the strip of counts under the programme
+    if entry.hasField("stingrayLibrary") and LCase(entry.stingrayLibrary.LookupCI("collectionType") ?? "") = "livetv"
+        loadLiveFacts(content)
+    else
+        m.spotlight.liveFacts = []
+    end if
+end sub
+
+' Stingray: a card of live facts for a menu entry without rows of its own
+sub showMenuCard(entry)
+    key = "library"
+    libraryId = ""
+    collectionType = ""
+    if entry.hasField("stingrayAction")
+        key = entry.stingrayAction
+    else if entry.hasField("stingrayLibrary")
+        libraryId = entry.stingrayLibrary.LookupCI("id") ?? ""
+        collectionType = entry.stingrayLibrary.LookupCI("collectionType") ?? ""
+    end if
+    cardKey = key + ":" + libraryId
+    if isStringEqual(m.cardFor ?? "", cardKey) then return
+    m.cardFor = cardKey
+    ' Show what's known straight away; the facts follow
+    m.spotlight.card = { key: key, title: entry.title, subtitle: "", facts: [], tiles: [], hint: Substitute(tr("Open {0}"), entry.title) }
+    m.cardTask.control = "STOP"
+    m.cardTask.key = key
+    m.cardTask.title = entry.title
+    m.cardTask.libraryId = libraryId
+    m.cardTask.collectionType = collectionType
+    m.cardTask.control = "RUN"
+end sub
+
+sub onMenuCard()
+    card = m.cardTask.card
+    if not isValid(card) or not isStringEqual(m.cardFor ?? "", (card.key ?? "") + ":" + m.cardTask.libraryId) then return
+    m.spotlight.card = card
+end sub
+
+' Live TV's counts: channels and recordings from the server, sports and tuned-in channels from the rows
+sub loadLiveFacts(content as object)
+    m.liveRows = {}
+    for each row in content.getChildren(-1, 0)
+        m.liveRows[row.title] = row.getChildCount()
+    end for
+    m.liveFactsTask.control = "STOP"
+    m.liveFactsTask.key = "live"
+    m.liveFactsTask.control = "RUN"
+end sub
+
+sub onLiveFacts()
+    card = m.liveFactsTask.card
+    if not isValid(card) then return
+    facts = []
+    for each fact in card.facts ?? []
+        facts.push(fact)
+    end for
+    rows = m.liveRows ?? {}
+    sports = rows[tr("Game Day")] ?? 0
+    if sports > 0 then facts.push({ value: sports.toStr(), label: tr("sports on now") })
+    tuned = rows[tr("Tuned In")] ?? 0
+    if tuned > 0 then facts.push({ value: tuned.toStr(), label: tr("tuned in elsewhere") })
+    m.spotlight.liveFacts = facts
 end sub
 
 ' HomeRows finished loading or refreshing a row: refresh the right side unless the user is in it
@@ -414,12 +492,13 @@ end sub
 
 sub showBackdropFor(item, backdropOnly = false as boolean)
     ' Libraries (backdropOnly) never replace the spotlight; only real items do
-    if hasHero() and not backdropOnly then updateHero(item)
+    if not backdropOnly
+        m.spotlight.item = item
+        return
+    end if
     if not isValid(item) or not isValid(item.LookupCI("json")) then return
-    ' Library cards have their name painted on them, so libraries only use a real backdrop
-    imageTypes = backdropOnly ? ["Backdrop"] : ["Backdrop", "Primary"]
-    url = FirstItemImageURL(item.json, imageTypes, { maxWidth: 1920, maxHeight: 1080 })
-    if isValidAndNotEmpty(url) then m.backdrop.uri = url
+    url = FirstItemImageURL(item.json, ["Backdrop"], { maxWidth: 1280, maxHeight: 720 })
+    if isValidAndNotEmpty(url) then m.spotlight.backdropUri = url
 end sub
 
 sub refresh()
@@ -876,8 +955,6 @@ sub applyLayout()
     m.top.findNode("sidePanel").visible = vertical
     menuBar = m.top.findNode("menuBar")
     menuBar.visible = not vertical
-    hero = m.top.findNode("hero")
-    hero.visible = hasHero()
     brand = m.top.findNode("brand")
     brand.visible = not isStringEqual(layoutId, "bingie")
     m.top.findNode("kodiClock").visible = not isStringEqual(layoutId, "bingie")
@@ -889,7 +966,6 @@ sub applyLayout()
     sidePanel.translation = [0, 0]
     m.vMenu.translation = [40, 170]
     clock.translation = [1640, 40]
-    hero.translation = [100, 110]
 
     if isStringEqual(layoutId, "estuaryright")
         ' Estuary mirrored: menu down the right, rows on the left
@@ -897,25 +973,27 @@ sub applyLayout()
         m.vMenu.translation = [1560, 170]
         brand.translation = [1570, 60]
         clock.translation = [60, 40]
-        m.focusRows.translation = [60, 150]
-        m.focusRows.itemSize = [1420, 330]
+        setSpotlight([0, 0, 1520, 640], [60, 130], 1100, "left", false, false, 0.68)
+        m.focusRows.translation = [60, 640]
+        m.focusRows.itemSize = [1420, 300]
         m.focusRows.numRows = 2
         m.emptyText.translation = [60, 480]
         dimmer.opacity = 0.6
     else if isStringEqual(layoutId, "embuary")
         ' Embuary: slim menu down the left, spotlight of the highlighted item, rows below it
         brand.translation = [50, 60]
-        hero.translation = [440, 90]
-        m.focusRows.translation = [440, 600]
-        m.focusRows.itemSize = [1480, 330]
+        setSpotlight([400, 0, 1520, 640], [440, 100], 1100, "left", false, false, 0.68)
+        m.focusRows.translation = [440, 640]
+        m.focusRows.itemSize = [1480, 300]
         m.focusRows.numRows = 2
         m.emptyText.translation = [440, 700]
         dimmer.opacity = 0.45
     else if vertical
         ' Estuary: menu down the left, rows on the right
         brand.translation = [50, 60]
-        m.focusRows.translation = [440, 150]
-        m.focusRows.itemSize = [1480, 330]
+        setSpotlight([400, 0, 1520, 640], [440, 100], 1100, "left", false, false, 0.68)
+        m.focusRows.translation = [440, 640]
+        m.focusRows.itemSize = [1480, 300]
         m.focusRows.numRows = 2
         m.emptyText.translation = [440, 480]
         dimmer.opacity = 0.6
@@ -925,8 +1003,9 @@ sub applyLayout()
         menuBar.translation = [0, 0]
         menuBar.height = 190
         m.hMenu.translation = [70, 104]
-        m.focusRows.translation = [80, 250]
-        m.focusRows.itemSize = [1840, 330]
+        setSpotlight([0, 0, 1920, 700], [80, 220], 1200, "left", true, true, 0.68)
+        m.focusRows.translation = [80, 690]
+        m.focusRows.itemSize = [1840, 300]
         m.focusRows.numRows = 2
         m.emptyText.translation = [80, 480]
         dimmer.opacity = 0.6
@@ -936,8 +1015,9 @@ sub applyLayout()
         menuBar.translation = [0, 790]
         menuBar.height = 120
         m.hMenu.translation = [70, 818]
-        m.focusRows.translation = [80, 380]
-        m.focusRows.itemSize = [1840, 330]
+        setSpotlight([0, 0, 1920, 560], [80, 110], 1200, "left", false, true, 0.62)
+        m.focusRows.translation = [80, 520]
+        m.focusRows.itemSize = [1840, 260]
         m.focusRows.numRows = 1
         m.emptyText.translation = [80, 560]
         dimmer.opacity = 0.35
@@ -946,8 +1026,9 @@ sub applyLayout()
         menuBar.translation = [0, 0]
         menuBar.height = 90
         m.hMenu.translation = [70, 14]
-        m.focusRows.translation = [100, 600]
-        m.focusRows.itemSize = [1820, 330]
+        setSpotlight([0, 0, 1920, 640], [100, 130], 1100, "left", true, false, 0.68)
+        m.focusRows.translation = [100, 650]
+        m.focusRows.itemSize = [1820, 300]
         m.focusRows.numRows = 2
         m.emptyText.translation = [100, 700]
         dimmer.opacity = 0.45
@@ -966,14 +1047,27 @@ sub applyLayout()
     m.layoutDim = dimmer.opacity
 end sub
 
+' Stingray: where the spotlight's artwork and text go, and how small the shelf cards are, in this layout
+sub setSpotlight(region as object, textAt as object, textWidth as integer, fadeEdge as string, underBar as boolean, compact as boolean, scale as float)
+    m.spotlight.region = region
+    m.spotlight.textAt = textAt
+    m.spotlight.textWidth = textWidth
+    m.spotlight.fadeEdge = fadeEdge
+    m.spotlight.underBar = underBar
+    m.spotlight.compact = compact
+    m.shelfScale = scale
+    m.focusRows.itemSpacing = [0, 50]
+end sub
+
 ' Background artwork strength and the clock (Settings > Stingray); a video playing behind the menus hides the artwork
 sub applyLookOptions()
     active = m.top.getScene().backgroundVideoActive = true
     level = stingrayArtworkLevel()
     dimmer = m.top.findNode("dim")
     base = m.layoutDim ?? dimmer.opacity
-    m.backdrop.visible = not active and level <> "off"
-    dimmer.visible = not active
+    m.backdrop.visible = false
+    dimmer.visible = false
+    m.spotlight.artLevel = active ? "video" : level
     if level = "bright"
         dimmer.opacity = base * 0.6
     else if level = "dark"
@@ -987,50 +1081,6 @@ sub applyLookOptions()
 end sub
 
 ' Bingie spotlight: logo (or title), a details line and the plot of the highlighted item
-sub updateHero(item)
-    data = chainLookupReturn(item, "json", invalid)
-    if not isValid(data) then return
-    logo = m.top.findNode("heroLogo")
-    title = m.top.findNode("heroTitle")
-    logoUrl = ItemImageURL(data, "Logo", { maxWidth: 620, maxHeight: 200 })
-    logo.uri = logoUrl
-    logo.visible = isValidAndNotEmpty(logoUrl)
-    title.visible = not logo.visible
-    name = data.LookupCI("SeriesName") ?? data.LookupCI("Name") ?? ""
-    title.text = name
-
-    parts = []
-    if isValid(data.LookupCI("ProductionYear")) then parts.push(data.ProductionYear.toStr())
-    if isValidAndNotEmpty(data.LookupCI("OfficialRating")) then parts.push(data.OfficialRating)
-    if isStringEqual(LCase(data.LookupCI("Type") ?? ""), "episode")
-        parts.push(`S${data.LookupCI("ParentIndexNumber") ?? "?"} E${data.LookupCI("IndexNumber") ?? "?"}  ${data.LookupCI("Name") ?? ""}`)
-    end if
-    if isValid(data.LookupCI("CommunityRating")) then parts.push(`${tr("Rating")} ${Int(data.CommunityRating * 10) / 10}`)
-    info = ""
-    for each part in parts
-        if info <> "" then info = info + "   •   "
-        info = info + part
-    end for
-    m.top.findNode("heroInfo").text = info
-    overview = data.LookupCI("Overview") ?? ""
-    m.top.findNode("heroOverview").text = overview
-    if overview = "" and isValidAndNotEmpty(data.LookupCI("Id"))
-        m.heroItemId = data.Id
-        m.heroTask.control = "STOP"
-        m.heroTask.itemId = data.Id
-        m.heroTask.control = "RUN"
-    end if
-end sub
-
-sub onHeroDetailsLoaded()
-    content = m.heroTask.content
-    if not isValidAndNotEmpty(content) then return
-    details = chainLookupReturn(content[0], "json", invalid)
-    ' Ignore answers for an item the user has already moved past
-    if not isValid(details) or not isStringEqual(details.LookupCI("Id") ?? "", m.heroItemId ?? "") then return
-    m.top.findNode("heroOverview").text = details.LookupCI("Overview") ?? ""
-end sub
-
 ' Stingray: the tile the Options key was pressed on (in focusRows or, in older layouts, homeRows)
 function optionsItem() as dynamic
     rows = m.optionsRows ?? m.homeRows

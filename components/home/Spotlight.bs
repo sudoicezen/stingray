@@ -1,0 +1,612 @@
+import "pkg:/source/api/baserequest.bs"
+import "pkg:/source/api/Image.bs"
+import "pkg:/source/utils/config.bs"
+import "pkg:/source/utils/misc.bs"
+import "pkg:/source/utils/stingrayTheme.bs"
+
+sub init()
+    m.bg = m.top.findNode("bg")
+    m.shade = m.top.findNode("shade")
+    m.media = m.top.findNode("media")
+    m.cardGroup = m.top.findNode("card")
+    m.logo = m.top.findNode("logo")
+    m.title = m.top.findNode("title")
+    m.meta = m.top.findNode("meta")
+    m.overview = m.top.findNode("overview")
+    m.progress = m.top.findNode("progress")
+    m.next = m.top.findNode("next")
+    m.facts = m.top.findNode("facts")
+    m.hints = m.top.findNode("hints")
+    m.channelLogo = m.top.findNode("channelLogo")
+    m.liveChip = m.top.findNode("liveChip")
+    ' Rows don't carry plots or genres: they are fetched for the highlighted item
+    m.detailsTask = CreateObject("roSGNode", "LoadItemsTask")
+    m.detailsTask.itemsToLoad = "metaData"
+    m.detailsTask.observeField("content", "onDetails")
+    m.channelTask = CreateObject("roSGNode", "ChannelInfoTask")
+    m.channelTask.observeField("info", "onChannelInfo")
+    m.kind = ""
+    applyColors()
+    layout()
+end sub
+
+sub applyColors(_ = invalid as dynamic)
+    t = stingrayTheme()
+    m.theme = t
+    for each id in ["fadeSide", "fadeBottom", "fadeTop"]
+        m.top.findNode(id).blendColor = stingrayColor(t.background)
+    end for
+    m.title.color = stingrayColor(t.text)
+    m.meta.color = stingrayColor(t.text)
+    m.overview.color = stingrayColor(t.subText)
+    m.top.findNode("progressText").color = stingrayColor(t.subText)
+    m.top.findNode("progressFill").blendColor = stingrayColor(t.accent)
+    m.next.color = stingrayColor(t.accent)
+    m.top.findNode("cardTitle").color = stingrayColor(t.text)
+    m.top.findNode("cardRule").color = stingrayColor(t.accent)
+    m.top.findNode("cardSubtitle").color = stingrayColor(t.subText)
+    m.top.findNode("cardTilesTitle").color = stingrayColor(t.text)
+end sub
+
+' Places the artwork, its fades, and the text for the current layout
+sub layout()
+    region = m.top.region
+    if not isValid(region) or region.count() < 4 then region = [400, 0, 1520, 640]
+    x = region[0]
+    y = region[1]
+    w = region[2]
+    h = region[3]
+    for each node in [m.bg, m.shade]
+        node.translation = [x, y]
+        node.width = w
+        node.height = h
+    end for
+    m.bg.loadWidth = 1280
+    m.bg.loadHeight = 720
+    side = m.top.findNode("fadeSide")
+    edge = m.top.fadeEdge
+    side.visible = edge <> "none"
+    side.uri = edge = "right" ? "pkg:/images/stingray/fade-right.png" : "pkg:/images/stingray/fade-left.png"
+    side.width = Int(w * 0.8)
+    side.height = h
+    side.translation = edge = "right" ? [x + w - side.width, y] : [x, y]
+    bottom = m.top.findNode("fadeBottom")
+    bottom.width = w
+    bottom.height = Int(h * 0.5)
+    bottom.translation = [x, y + h - bottom.height]
+    ' Artwork that runs up under a menu bar fades into it too
+    top = m.top.findNode("fadeTop")
+    top.visible = m.top.underBar
+    top.width = w
+    top.height = 220
+    top.translation = [x, y]
+
+    at = m.top.textAt
+    if not isValid(at) or at.count() < 2 then at = [x + 40, y + 110]
+    m.textX = at[0]
+    m.textY = at[1]
+    tw = m.top.textWidth
+    m.overview.width = tw
+    m.meta.width = tw
+    m.title.width = tw
+    m.next.width = tw
+    compact = m.top.compact
+    m.title.font.size = compact ? 48 : 62
+    m.overview.visible = not compact
+    m.logoWidth = compact ? 440 : 560
+    m.logoHeight = compact ? 130 : 190
+    m.logo.width = m.logoWidth
+    m.logo.height = m.logoHeight
+    m.logo.loadWidth = m.logoWidth
+    m.logo.loadHeight = m.logoHeight
+    arrange()
+    arrangeCard()
+end sub
+
+sub applyArtLevel()
+    level = m.top.artLevel
+    ' A video playing behind the menus shows through: no artwork and no fades
+    m.top.findNode("art").visible = level <> "video"
+    m.bg.visible = level <> "off"
+    base = m.kind = "live" ? 0.5 : 0.3
+    if level = "bright"
+        m.shade.opacity = base * 0.4
+    else if level = "dark"
+        m.shade.opacity = base + 0.4
+    else
+        m.shade.opacity = base
+    end if
+end sub
+
+sub onBackdropUri()
+    if m.kind = "card" or not isValidAndNotEmpty(m.top.backdropUri) then return
+    m.bg.uri = m.top.backdropUri
+end sub
+
+' ---------- a film, episode, show or programme ----------
+
+sub showItem()
+    item = m.top.item
+    data = chainLookupReturn(item, "json", invalid)
+    m.cardGroup.visible = false
+    if not isValid(data)
+        m.media.visible = false
+        return
+    end if
+    m.media.visible = true
+    kind = LCase(data.LookupCI("Type") ?? "")
+    m.kind = kind = "program" ? "live" : "media"
+    m.data = data
+    applyArtLevel()
+
+    if m.kind = "live"
+        showProgramme(data)
+    else
+        showMedia(data)
+    end if
+    arrange()
+end sub
+
+sub showMedia(data as object)
+    m.channelLogo.visible = false
+    m.liveChip.visible = false
+    m.next.text = ""
+    m.facts.visible = false
+    url = FirstItemImageURL(data, ["Backdrop", "Thumb", "Primary"], { maxWidth: 1280, maxHeight: 720 })
+    if isValidAndNotEmpty(url) then m.bg.uri = url
+
+    logoUrl = ItemImageURL(data, "Logo", { maxWidth: m.logoWidth, maxHeight: m.logoHeight })
+    m.logo.uri = logoUrl
+    m.logo.visible = isValidAndNotEmpty(logoUrl)
+    name = data.LookupCI("SeriesName") ?? data.LookupCI("Name") ?? ""
+    m.title.text = name
+    m.title.visible = not m.logo.visible
+
+    m.meta.text = metaLine(data)
+    m.overview.text = data.LookupCI("Overview") ?? ""
+    showProgress(data)
+    showHints()
+
+    ' Plot and genres come from the item itself
+    id = data.LookupCI("Id") ?? ""
+    if id <> "" and (m.overview.text = "" or not isValid(data.LookupCI("Genres")) or not isValid(data.LookupCI("RunTimeTicks")))
+        m.detailsFor = id
+        m.detailsTask.control = "STOP"
+        m.detailsTask.itemId = id
+        m.detailsTask.control = "RUN"
+    end if
+end sub
+
+function metaLine(data as object) as string
+    parts = []
+    kind = LCase(data.LookupCI("Type") ?? "")
+    if kind = "episode"
+        parts.push(`S${data.LookupCI("ParentIndexNumber") ?? "?"} E${data.LookupCI("IndexNumber") ?? "?"}  ${data.LookupCI("Name") ?? ""}`)
+    end if
+    if isValid(data.LookupCI("ProductionYear")) and kind <> "episode" then parts.push(data.ProductionYear.toStr())
+    if isValidAndNotEmpty(data.LookupCI("OfficialRating")) then parts.push(data.OfficialRating)
+    ticks = data.LookupCI("RunTimeTicks")
+    if isValid(ticks) and ticks > 0 and kind <> "series" then parts.push(duration(ticks / 10000000))
+    if kind = "series" and isValid(data.LookupCI("ChildCount")) then parts.push(Substitute(tr("{0} seasons"), data.ChildCount.toStr()))
+    genres = data.LookupCI("Genres")
+    if type(genres) = "roArray" and genres.count() > 0
+        shown = []
+        for each genre in genres
+            if shown.count() < 3 then shown.push(genre)
+        end for
+        parts.push(shown.Join(", "))
+    end if
+    if isValid(data.LookupCI("CommunityRating")) then parts.push("★ " + (Int(data.CommunityRating * 10) / 10).toStr())
+    return parts.Join("   ·   ")
+end function
+
+' "2h 24m" or "45m"
+function duration(seconds as dynamic) as string
+    minutes = Int(seconds / 60)
+    if minutes >= 60 then return `${Int(minutes / 60)}h ${minutes mod 60}m`
+    return `${minutes}m`
+end function
+
+sub showProgress(data as object)
+    position = chainLookupReturn(data, "UserData.PlaybackPositionTicks", 0)
+    total = data.LookupCI("RunTimeTicks") ?? 0
+    if position > 0 and total > 0
+        setProgress(position / total, Substitute(tr("{0} left"), duration((total - position) / 10000000)))
+    else
+        m.progress.visible = false
+    end if
+end sub
+
+sub setProgress(fraction as float, label as string)
+    if fraction < 0 then fraction = 0
+    if fraction > 1 then fraction = 1
+    m.progress.visible = true
+    m.top.findNode("progressFill").width = Int(500 * fraction)
+    m.top.findNode("progressText").text = label
+end sub
+
+sub onDetails()
+    content = m.detailsTask.content
+    if not isValidAndNotEmpty(content) then return
+    details = chainLookupReturn(content[0], "json", invalid)
+    if not isValid(details) or not isStringEqual(details.LookupCI("Id") ?? "", m.detailsFor ?? "") then return
+    if not isValid(m.data) or not isStringEqual(m.data.LookupCI("Id") ?? "", m.detailsFor ?? "") then return
+    ' Rows leave out the plot, genres, running time and ratings
+    for each field in ["Overview", "ChildCount", "RunTimeTicks", "CommunityRating", "OfficialRating", "ProductionYear", "UserData"]
+        if not isValid(m.data.LookupCI(field)) and isValid(details.LookupCI(field)) then m.data[field] = details.LookupCI(field)
+    end for
+    m.data.Genres = details.LookupCI("Genres") ?? []
+    showProgress(m.data)
+    showHints()
+    m.overview.text = m.data.LookupCI("Overview") ?? ""
+    m.meta.text = metaLine(m.data)
+    arrange()
+end sub
+
+sub showProgramme(data as object)
+    m.logo.visible = false
+    m.title.visible = true
+    m.title.text = data.LookupCI("Name") ?? ""
+    channelId = data.LookupCI("ChannelId") ?? ""
+    channel = { Id: channelId, PrimaryImageTag: data.LookupCI("ChannelPrimaryImageTag") }
+    logoUrl = ItemImageURL(channel, "Primary", { maxWidth: 170, maxHeight: 100 }, false)
+    m.channelLogo.uri = logoUrl
+    m.channelLogo.visible = isValidAndNotEmpty(logoUrl)
+    m.liveChip.visible = true
+    ' Only a wide picture makes a background; a zoomed-in portrait poster doesn't
+    url = FirstItemImageURL(data, ["Backdrop", "Thumb"], { maxWidth: 1280, maxHeight: 720 }, false)
+    if not isValidAndNotEmpty(url) and (data.LookupCI("PrimaryImageAspectRatio") ?? 0) >= 1.3 then url = ItemImageURL(data, "Primary", { maxWidth: 1280, maxHeight: 720 }, false)
+    m.bg.uri = url ?? ""
+
+    parts = [data.LookupCI("ChannelName") ?? ""]
+    starts = data.LookupCI("StartDate") ?? ""
+    ends = data.LookupCI("EndDate") ?? ""
+    if starts <> "" and ends <> "" then parts.push(clockTime(starts) + " – " + clockTime(ends))
+    episode = data.LookupCI("EpisodeTitle")
+    if isValidAndNotEmpty(episode) then parts.push(episode)
+    tuned = data.LookupCI("StingrayTunedIn")
+    if isValidAndNotEmpty(tuned) then parts.push(tuned)
+    m.meta.text = parts.Join("   ·   ")
+    m.overview.text = data.LookupCI("Overview") ?? ""
+
+    m.progress.visible = false
+    showAiring(starts, ends)
+    m.next.text = ""
+    m.facts.visible = isValid(m.top.liveFacts) and m.top.liveFacts.count() > 0
+    if channelId <> ""
+        m.channelFor = channelId
+        m.channelTask.control = "STOP"
+        m.channelTask.channelId = channelId
+        m.channelTask.control = "RUN"
+    end if
+    showHints()
+end sub
+
+' How far through the programme is, from its start and end
+sub showAiring(starts as string, ends as string)
+    if starts <> "" and ends <> ""
+        s = CreateObject("roDateTime")
+        s.FromISO8601String(starts)
+        e = CreateObject("roDateTime")
+        e.FromISO8601String(ends)
+        now = CreateObject("roDateTime").AsSeconds()
+        length = e.AsSeconds() - s.AsSeconds()
+        if length > 0 and now >= s.AsSeconds() and now < e.AsSeconds()
+            setProgress((now - s.AsSeconds()) / length, Substitute(tr("{0} left"), duration(e.AsSeconds() - now)))
+        end if
+    end if
+end sub
+
+sub onChannelInfo()
+    info = m.channelTask.info
+    if not isValid(info) or m.kind <> "live" or not isStringEqual(m.channelTask.channelId, m.channelFor ?? "") then return
+    m.next.text = info.LookupCI("next") ?? ""
+    ' Rows of tiles don't always carry the programme's times
+    if not m.progress.visible and isValidAndNotEmpty(info.LookupCI("starts")) and isValidAndNotEmpty(info.LookupCI("endsIso"))
+        showAiring(info.starts, info.endsIso)
+        if m.meta.text.instr(" – ") < 0 then m.meta.text = m.meta.text + "   ·   " + clockTime(info.starts) + " – " + clockTime(info.endsIso)
+    end if
+    arrange()
+end sub
+
+sub showLiveFacts()
+    clearChildren(m.facts)
+    facts = m.top.liveFacts
+    if not isValid(facts) then return
+    for each fact in facts
+        m.facts.appendChild(factChip(fact.LookupCI("value") ?? "", fact.LookupCI("label") ?? ""))
+    end for
+    m.facts.visible = m.kind = "live" and facts.count() > 0
+    arrange()
+end sub
+
+' A small tile: a big number and what it counts
+function factChip(value as string, label as string) as object
+    chip = CreateObject("roSGNode", "Poster")
+    chip.uri = "pkg:/images/stingray/tile.9.png"
+    chip.blendColor = stingrayColor(m.theme.panel)
+    chip.opacity = 0.92
+    big = chip.createChild("Label")
+    big.font = makeFont("font:BoldSystemFontFile", 38)
+    big.color = stingrayColor(m.theme.text)
+    big.text = value
+    big.translation = [22, 14]
+    small = chip.createChild("Label")
+    small.font = makeFont("font:SystemFontFile", 22)
+    small.color = stingrayColor(m.theme.subText)
+    small.text = label
+    rect = big.boundingRect()
+    small.translation = [22 + rect.width + 14, 28]
+    chip.width = 22 + rect.width + 14 + small.boundingRect().width + 24
+    chip.height = 76
+    return chip
+end function
+
+' What the remote's keys do on the highlighted item, shown while the rows have the focus
+sub showHints()
+    clearChildren(m.hints)
+    if m.kind = "card" or not isValid(m.data) then return
+    kind = LCase(m.data.LookupCI("Type") ?? "")
+    position = chainLookupReturn(m.data, "UserData.PlaybackPositionTicks", 0)
+    hints = []
+    if kind = "program"
+        hints.push({ key: "OK", text: tr("Watch"), main: true })
+    else if inArray(["movie", "episode", "video", "musicvideo"], kind)
+        hints.push({ key: "▶", text: position > 0 ? tr("Resume") : tr("Play"), main: true })
+        hints.push({ key: "OK", text: tr("Details"), main: false })
+    else
+        hints.push({ key: "OK", text: tr("Open"), main: true })
+        if inArray(["series", "season", "boxset", "playlist", "musicalbum"], kind) then hints.push({ key: "▶", text: tr("Play"), main: false })
+    end if
+    hints.push({ key: "✱", text: tr("Options"), main: false })
+    ' The Roku's font has no play or options symbols: those keys are drawn as icons
+    icons = { "▶": "pkg:/images/icons/play.png", "✱": "pkg:/images/icons/options.png" }
+    for each hint in hints
+        icon = icons[hint.key] ?? ""
+        m.hints.appendChild(hintPill(icon = "" ? hint.key + "  " + hint.text : hint.text, hint.main, icon))
+    end for
+    m.hints.visible = m.top.browsing
+end sub
+
+function hintPill(text as string, main as boolean, icon = "" as string) as object
+    pill = CreateObject("roSGNode", "Poster")
+    pill.uri = main ? "pkg:/images/stingray/pill.9.png" : "pkg:/images/stingray/pill-outline.9.png"
+    pill.blendColor = main ? stingrayColor(m.theme.accent) : stingrayColor(m.theme.text, "AA")
+    label = pill.createChild("Label")
+    label.font = makeFont(main ? "font:BoldSystemFontFile" : "font:SystemFontFile", 24)
+    label.color = main ? stingrayColor(m.theme.background) : stingrayColor(m.theme.text)
+    label.text = text
+    textX = 26
+    if icon <> ""
+        glyph = pill.createChild("Poster")
+        glyph.uri = icon
+        glyph.width = 26
+        glyph.height = 26
+        glyph.translation = [22, 12]
+        glyph.blendColor = label.color
+        textX = 58
+    end if
+    label.translation = [textX, 0]
+    label.height = 50
+    label.vertAlign = "center"
+    pill.width = label.boundingRect().width + textX + 26
+    pill.height = 50
+    return pill
+end function
+
+' Stacks the text from the top, skipping what is empty or hidden
+sub arrange()
+    if not isValid(m.textX) then return
+    x = m.textX
+    y = m.textY
+    compact = m.top.compact
+    if m.kind = "live"
+        m.channelLogo.translation = [x, y]
+        m.liveChip.translation = [x + (m.channelLogo.visible ? 200 : 0), y + 28]
+        y += compact ? 90 : 120
+        m.title.translation = [x, y]
+        y += m.title.boundingRect().height + 10
+    else
+        if m.logo.visible
+            m.logo.translation = [x, y]
+            y += m.logoHeight + 20
+        else
+            m.title.translation = [x, y + (compact ? 0 : 40)]
+            y += (compact ? 0 : 40) + m.title.boundingRect().height + 14
+        end if
+    end if
+    m.meta.translation = [x, y]
+    y += 44
+    if m.overview.visible and m.overview.text <> ""
+        m.overview.translation = [x, y]
+        y += m.overview.boundingRect().height + 18
+    end if
+    if m.progress.visible
+        m.progress.translation = [x, y + 12]
+        y += 44
+    end if
+    if m.next.text <> ""
+        m.next.translation = [x, y]
+        y += 44
+    end if
+    if m.facts.visible
+        m.facts.translation = [x, y + 8]
+        y += 100
+    end if
+    m.hints.translation = [x, y + 10]
+end sub
+
+' ---------- a menu entry without rows ----------
+
+sub showCard()
+    card = m.top.card
+    if not isValid(card) then return
+    m.kind = "card"
+    m.data = invalid
+    m.media.visible = false
+    m.cardGroup.visible = true
+    ' The card sits on the plain background
+    m.bg.uri = card.LookupCI("backdrop") ?? ""
+    m.top.findNode("cardTitle").text = card.LookupCI("title") ?? ""
+    m.top.findNode("cardSubtitle").text = card.LookupCI("subtitle") ?? ""
+
+    facts = m.top.findNode("cardFacts")
+    clearChildren(facts)
+    for each fact in card.LookupCI("facts") ?? []
+        facts.appendChild(factTile(fact))
+    end for
+
+    m.top.findNode("cardTilesTitle").text = card.LookupCI("tilesTitle") ?? ""
+    tiles = m.top.findNode("cardTiles")
+    clearChildren(tiles)
+    for each tile in card.LookupCI("tiles") ?? []
+        if tiles.getChildCount() < 4 then tiles.appendChild(smallTile(tile))
+    end for
+
+    hints = m.top.findNode("cardHints")
+    clearChildren(hints)
+    if isValidAndNotEmpty(card.LookupCI("hint")) then hints.appendChild(hintPill("OK  " + card.hint, true))
+    arrangeCard()
+end sub
+
+' One of the three facts: a small heading, a big value, a detail line
+function factTile(fact as object) as object
+    w = m.factWidth ?? 450
+    tile = CreateObject("roSGNode", "Poster")
+    tile.uri = "pkg:/images/stingray/tile.9.png"
+    tile.blendColor = stingrayColor(m.theme.panel)
+    tile.width = w
+    tile.height = 180
+    kicker = tile.createChild("Label")
+    kicker.font = makeFont("font:BoldSystemFontFile", 20)
+    kicker.color = stingrayColor(m.theme.accent)
+    kicker.text = UCase(fact.LookupCI("kicker") ?? "")
+    kicker.translation = [30, 24]
+    value = tile.createChild("Label")
+    value.font = makeFont("font:BoldSystemFontFile", 42)
+    value.color = stingrayColor(m.theme.text)
+    value.text = fact.LookupCI("value") ?? ""
+    value.width = w - 60
+    value.translation = [30, 56]
+    detail = tile.createChild("Label")
+    detail.font = makeFont("font:SystemFontFile", 24)
+    detail.color = stingrayColor(m.theme.subText)
+    detail.text = fact.LookupCI("detail") ?? ""
+    detail.width = w - 60
+    detail.translation = [30, 126]
+    return tile
+end function
+
+' One of up to four tiles under the facts: optional picture, a kicker, a title and a detail
+function smallTile(info as object) as object
+    w = m.tileWidth ?? 340
+    tile = CreateObject("roSGNode", "Poster")
+    tile.uri = "pkg:/images/stingray/tile.9.png"
+    tile.blendColor = stingrayColor(m.theme.itemBackground ?? m.theme.panel)
+    tile.width = w
+    tile.height = 170
+    textX = 24
+    image = info.LookupCI("image") ?? ""
+    if image <> ""
+        pic = tile.createChild("Poster")
+        pic.uri = image
+        pic.loadDisplayMode = "scaleToFit"
+        pic.width = 96
+        pic.height = 130
+        pic.loadWidth = 96
+        pic.loadHeight = 130
+        pic.translation = [18, 20]
+        textX = 132
+    end if
+    kicker = tile.createChild("Label")
+    kicker.font = makeFont("font:BoldSystemFontFile", 18)
+    kicker.color = stingrayColor(m.theme.accent)
+    kicker.text = UCase(info.LookupCI("kicker") ?? "")
+    kicker.width = w - textX - 16
+    kicker.translation = [textX, 22]
+    title = tile.createChild("Label")
+    title.font = makeFont("font:BoldSystemFontFile", 28)
+    title.color = stingrayColor(m.theme.text)
+    title.text = info.LookupCI("title") ?? ""
+    title.width = w - textX - 16
+    title.wrap = true
+    title.maxLines = 2
+    title.translation = [textX, 52]
+    detail = tile.createChild("Label")
+    detail.font = makeFont("font:SystemFontFile", 22)
+    detail.color = stingrayColor(m.theme.subText)
+    detail.text = info.LookupCI("detail") ?? ""
+    detail.width = w - textX - 16
+    detail.translation = [textX, 128]
+    return tile
+end function
+
+sub arrangeCard()
+    if not isValid(m.textX) then return
+    x = m.textX
+    y = m.textY
+    ' The card uses the panel's whole width
+    region = m.top.region
+    tw = m.top.textWidth
+    if isValid(region) and region.count() >= 4 then tw = region[0] + region[2] - x - 60
+    if tw > 1500 then tw = 1500
+    compact = m.top.compact
+    ' Three facts, and four tiles, share the width
+    m.factWidth = Int((tw - 48) / 3)
+    m.tileWidth = Int((tw - 66) / 4)
+    for each tile in m.top.findNode("cardFacts").getChildren(-1, 0)
+        tile.width = m.factWidth
+    end for
+    for each tile in m.top.findNode("cardTiles").getChildren(-1, 0)
+        tile.width = m.tileWidth
+    end for
+    m.top.findNode("cardTitle").translation = [x, y]
+    y += 86
+    m.top.findNode("cardRule").translation = [x + 2, y]
+    y += 22
+    subtitle = m.top.findNode("cardSubtitle")
+    subtitle.translation = [x, y]
+    subtitle.width = tw
+    y += 66
+    facts = m.top.findNode("cardFacts")
+    facts.translation = [x, y]
+    if facts.getChildCount() > 0 then y += 216
+    tilesTitle = m.top.findNode("cardTilesTitle")
+    tiles = m.top.findNode("cardTiles")
+    tilesTitle.visible = not compact and tiles.getChildCount() > 0
+    tiles.visible = tilesTitle.visible
+    if tiles.visible
+        tilesTitle.translation = [x, y]
+        y += 56
+        tiles.translation = [x, y]
+        y += 210
+    end if
+    m.top.findNode("cardHints").translation = [x, y]
+end sub
+
+sub clearChildren(node as object)
+    while node.getChildCount() > 0
+        node.removeChildIndex(0)
+    end while
+end sub
+
+' "1:30 PM" in local time, from an ISO 8601 date
+function clockTime(iso as string) as string
+    date = CreateObject("roDateTime")
+    date.FromISO8601String(iso)
+    date.ToLocalTime()
+    hour = date.GetHours()
+    suffix = hour >= 12 ? "PM" : "AM"
+    hour = hour mod 12
+    if hour = 0 then hour = 12
+    minutes = date.GetMinutes().ToStr()
+    if minutes.len() < 2 then minutes = "0" + minutes
+    return `${hour}:${minutes} ${suffix}`
+end function
+
+function makeFont(uri as string, size as integer) as object
+    font = CreateObject("roSGNode", "Font")
+    font.uri = uri
+    font.size = size
+    return font
+end function

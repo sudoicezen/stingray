@@ -1,0 +1,289 @@
+import "pkg:/source/api/baserequest.bs"
+import "pkg:/source/api/Image.bs"
+import "pkg:/source/utils/misc.bs"
+import "pkg:/source/utils/stingrayTheme.bs"
+
+sub init()
+    m.top.functionName = "load"
+end sub
+
+' Every card has a title, a line saying what the entry is for, and what OK does; most add live facts and tiles
+sub load()
+    key = m.top.key
+    card = { key: key, title: m.top.title, subtitle: describe(key), facts: [], tiles: [], tilesTitle: "", hint: Substitute(tr("Open {0}"), m.top.title) }
+    try
+        if key = "dvr" then dvrCard(card)
+        if key = "requests" then requestsCard(card)
+        if key = "apps" then appsCard(card)
+        if key = "picker" then pickerCard(card)
+        if key = "stats" then statsCard(card)
+        if key = "multiview" then multiviewCard(card)
+        if key = "together" then togetherCard(card)
+        if key = "search" then searchCard(card)
+        if key = "users" then usersCard(card)
+        if key = "settings" then settingsCard(card)
+        if key = "library" then libraryCard(card)
+        if key = "live" then liveFacts(card)
+    catch e
+        ' A fact that can't be fetched is left out; the card still says what the entry is for
+    end try
+    m.top.card = card
+end sub
+
+function describe(key as string) as string
+    lines = {
+        dvr: tr("Your recordings and what's coming up"),
+        requests: tr("Ask for films and shows you don't have yet, and see how they're coming along"),
+        apps: tr("Your other apps and TV inputs, without the Roku home screen"),
+        immich: tr("Photos and videos from your albums"),
+        picker: tr("Can't decide? Stingray picks something you haven't seen"),
+        stats: tr("What you've been watching"),
+        multiview: tr("Up to four channels at once"),
+        together: tr("Watch in step with another TV: pause and seek together"),
+        remote: tr("Use your phone to search, play and control this TV"),
+        search: tr("Films, shows, people, and what's on TV this week"),
+        users: tr("Change who's watching"),
+        settings: tr("Layout, theme, playback and Live TV choices"),
+        library: tr("Everything in this library")
+    }
+    return lines[key] ?? ""
+end function
+
+function totalOf(path as string, params as object) as integer
+    params.Limit = 0
+    params.EnableTotalRecordCount = true
+    reply = getJson(APIRequest(path, params))
+    return chainLookupReturn(reply, "TotalRecordCount", 0)
+end function
+
+function plural(n as integer, one as string, many as string) as string
+    if n = 1 then return Substitute(one, n.toStr())
+    return Substitute(many, n.toStr())
+end function
+
+sub dvrCard(card as object)
+    timers = getJson(APIRequest("/LiveTv/Timers"))
+    upcoming = []
+    recordingNow = 0
+    now = CreateObject("roDateTime").AsSeconds()
+    for each timer in chainLookupReturn(timers, "Items", [])
+        status = timer.LookupCI("Status") ?? ""
+        ends = CreateObject("roDateTime")
+        ends.FromISO8601String(timer.LookupCI("EndDate") ?? "")
+        if status = "InProgress" then recordingNow++
+        if not inArray(["Completed", "Cancelled", "Aborted"], status) and ends.AsSeconds() > now then upcoming.push(timer)
+    end for
+    upcoming.SortBy("StartDate")
+    series = chainLookupReturn(getJson(APIRequest("/LiveTv/SeriesTimers")), "Items", [])
+    if upcoming.count() > 0
+        first = upcoming[0]
+        card.facts.push({ kicker: recordingNow > 0 ? tr("Recording now") : tr("Next recording"), value: first.LookupCI("Name") ?? "", detail: whenText(first.LookupCI("StartDate") ?? "") + "  ·  " + (first.LookupCI("ChannelName") ?? "") })
+    else
+        card.facts.push({ kicker: tr("Next recording"), value: tr("Nothing"), detail: tr("Record from the guide or Search") })
+    end if
+    card.facts.push({ kicker: tr("Scheduled"), value: plural(upcoming.count(), tr("{0} programme"), tr("{0} programmes")), detail: plural(series.count(), tr("{0} series"), tr("{0} series")) })
+    if inArray(m.global.stingrayFeatures ?? [], "dvr-status")
+        status = getJson(APIRequest("/Stingray/Recordings/Status"))
+        free = chainLookupReturn(status, "FreeBytes", invalid)
+        if isValid(free)
+            card.facts.push({ kicker: tr("Space left"), value: sizeText(free), detail: Substitute(tr("about {0} hours of HD"), Int(free / 3000000000#).toStr()) })
+        end if
+    end if
+    card.tilesTitle = tr("Coming up")
+    for each timer in upcoming
+        if card.tiles.count() < 4 then card.tiles.push({ kicker: whenText(timer.LookupCI("StartDate") ?? ""), title: timer.LookupCI("Name") ?? "", detail: timer.LookupCI("ChannelName") ?? "" })
+    end for
+end sub
+
+sub requestsCard(card as object)
+    if not inArray(m.global.stingrayFeatures ?? [], "seerr") then return
+    me = getJson(APIRequest("/Stingray/Seerr/Me"))
+    if chainLookupReturn(me, "Linked", false) <> true then return
+    mine = getJson(APIRequest("/Stingray/Seerr/Requests", { filter: "mine", take: 30 }))
+    if type(mine) <> "roArray" then mine = []
+    waiting = 0
+    coming = 0
+    ready = 0
+    for each request in mine
+        availability = LCase(request.LookupCI("Availability") ?? "")
+        status = LCase(request.LookupCI("Status") ?? "")
+        if availability = "available"
+            ready++
+        else if status = "pending"
+            waiting++
+        else if status = "approved"
+            coming++
+        end if
+    end for
+    card.facts.push({ kicker: tr("Waiting for approval"), value: waiting.toStr(), detail: tr("your requests") })
+    card.facts.push({ kicker: tr("On the way"), value: coming.toStr(), detail: tr("approved, not here yet") })
+    if chainLookupReturn(me, "CanManage", false) = true
+        pending = getJson(APIRequest("/Stingray/Seerr/Requests", { filter: "pending", take: 30 }))
+        n = type(pending) = "roArray" ? pending.count() : 0
+        card.facts.push({ kicker: tr("To approve"), value: n.toStr(), detail: tr("from everyone") })
+    else
+        card.facts.push({ kicker: tr("Ready to watch"), value: ready.toStr(), detail: tr("of your requests") })
+    end if
+    card.tilesTitle = tr("Your latest requests")
+    for each request in mine
+        if card.tiles.count() < 4
+            state = request.LookupCI("Progress") ?? ""
+            if state = "" then state = request.LookupCI("Availability") ?? request.LookupCI("Status") ?? ""
+            card.tiles.push({ kicker: state, title: request.LookupCI("Title") ?? "", detail: request.LookupCI("Year") ?? "", image: request.LookupCI("Poster") ?? "" })
+        end if
+    end for
+end sub
+
+sub appsCard(card as object)
+    apps = []
+    if inArray(m.global.stingrayFeatures ?? [], "apps")
+        reply = getJson(APIRequest("/Stingray/Apps"))
+        if type(reply) = "roArray" then apps = reply
+    end if
+    inputs = 0
+    for each app in apps
+        if app.LookupCI("Input") = true then inputs++
+    end for
+    if apps.count() > 0
+        card.facts.push({ kicker: tr("Apps"), value: (apps.count() - inputs).toStr(), detail: tr("on this TV") })
+        if inputs > 0 then card.facts.push({ kicker: tr("TV inputs"), value: inputs.toStr(), detail: tr("HDMI, antenna...") })
+    end if
+    card.tilesTitle = tr("Open straight away")
+    for each app in apps
+        if card.tiles.count() < 4 then card.tiles.push({ kicker: app.LookupCI("Input") = true ? tr("Input") : tr("App"), title: app.LookupCI("Name") ?? "", detail: "", image: buildURL(app.LookupCI("Icon") ?? "") ?? "" })
+    end for
+end sub
+
+sub pickerCard(card as object)
+    userId = m.global.session.user.id
+    films = totalOf(`/Users/${userId}/Items`, { Recursive: true, IncludeItemTypes: "Movie", Filters: "IsUnplayed" })
+    shows = totalOf(`/Users/${userId}/Items`, { Recursive: true, IncludeItemTypes: "Series", Filters: "IsUnplayed" })
+    card.facts.push({ kicker: tr("Films you haven't seen"), value: films.toStr(), detail: "" })
+    card.facts.push({ kicker: tr("Shows you haven't started"), value: shows.toStr(), detail: "" })
+    reply = getJson(APIRequest(`/Users/${userId}/Items`, { Recursive: true, IncludeItemTypes: "Movie", Filters: "IsUnplayed", SortBy: "Random", Limit: 4, Fields: "ProductionYear", ImageTypeLimit: 1 }))
+    card.tilesTitle = tr("A few ideas")
+    for each item in chainLookupReturn(reply, "Items", [])
+        card.tiles.push({ kicker: tr("Film"), title: item.LookupCI("Name") ?? "", detail: (item.LookupCI("ProductionYear") ?? "").toStr(), image: ItemImageURL(item, "Primary", { maxWidth: 96, maxHeight: 130 }) })
+    end for
+end sub
+
+sub statsCard(card as object)
+    userId = m.global.session.user.id
+    data = getJson(APIRequest(`/Users/${userId}/Items`, { Filters: "IsPlayed", Recursive: true, IncludeItemTypes: "Movie,Episode", SortBy: "DatePlayed", SortOrder: "Descending", Fields: "UserData,RunTimeTicks", EnableImages: false, Limit: 300 }))
+    now = CreateObject("roDateTime").AsSeconds()
+    hours = 0#
+    films = 0
+    episodes = 0
+    for each item in chainLookupReturn(data, "Items", [])
+        played = CreateObject("roDateTime")
+        played.FromISO8601String(chainLookupReturn(item, "UserData.LastPlayedDate", ""))
+        if now - played.AsSeconds() <= 7 * 86400
+            hours += (item.LookupCI("RunTimeTicks") ?? 0) / 36000000000#
+            if item.LookupCI("Type") = "Movie" then films++ else episodes++
+        end if
+    end for
+    card.facts.push({ kicker: tr("This week"), value: Substitute(tr("{0} hours"), Int(hours + 0.5).toStr()), detail: tr("watched") })
+    card.facts.push({ kicker: tr("Films"), value: films.toStr(), detail: tr("this week") })
+    card.facts.push({ kicker: tr("Episodes"), value: episodes.toStr(), detail: tr("this week") })
+end sub
+
+sub multiviewCard(card as object)
+    if not inArray(m.global.stingrayFeatures ?? [], "multiview-presets") then return
+    presets = getJson(APIRequest("/Stingray/Multiview/Presets"))
+    if type(presets) <> "roArray" then return
+    card.facts.push({ kicker: tr("Saved line-ups"), value: presets.count().toStr(), detail: tr("start one with a press") })
+    card.tilesTitle = tr("Your line-ups")
+    for each preset in presets
+        names = []
+        for each channel in preset.LookupCI("Channels") ?? []
+            names.push(channel.LookupCI("Name") ?? "")
+        end for
+        if card.tiles.count() < 4 then card.tiles.push({ kicker: plural(names.count(), tr("{0} channel"), tr("{0} channels")), title: preset.LookupCI("Name") ?? "", detail: names.Join(", ") })
+    end for
+    card.hint = tr("Open your last Multiview")
+end sub
+
+sub togetherCard(card as object)
+    groups = getJson(APIRequest("/SyncPlay/List"))
+    if type(groups) <> "roArray" then groups = []
+    card.facts.push({ kicker: tr("Groups open now"), value: groups.count().toStr(), detail: tr("join one, or start your own") })
+    card.tilesTitle = tr("Open groups")
+    for each group in groups
+        people = group.LookupCI("Participants") ?? []
+        if card.tiles.count() < 4 then card.tiles.push({ kicker: plural(people.count(), tr("{0} watching"), tr("{0} watching")), title: group.LookupCI("GroupName") ?? "", detail: people.Join(", ") })
+    end for
+end sub
+
+sub searchCard(card as object)
+    counts = getJson(APIRequest("/Items/Counts", { userId: m.global.session.user.id }))
+    if not isValid(counts) then return
+    card.facts.push({ kicker: tr("Films"), value: (counts.LookupCI("MovieCount") ?? 0).toStr(), detail: "" })
+    card.facts.push({ kicker: tr("Shows"), value: (counts.LookupCI("SeriesCount") ?? 0).toStr(), detail: plural(counts.LookupCI("EpisodeCount") ?? 0, tr("{0} episode"), tr("{0} episodes")) })
+    card.facts.push({ kicker: tr("Also searched"), value: tr("TV guide"), detail: tr("the next 7 days") })
+end sub
+
+sub usersCard(card as object)
+    users = getJson(APIRequest("/Users/Public"))
+    if type(users) <> "roArray" then return
+    card.facts.push({ kicker: tr("Watching now"), value: m.global.session.user.name ?? "", detail: "" })
+    card.tilesTitle = tr("Profiles")
+    for each user in users
+        if card.tiles.count() < 4 then card.tiles.push({ kicker: "", title: user.LookupCI("Name") ?? "", detail: "" })
+    end for
+end sub
+
+sub settingsCard(card as object)
+    theme = stingrayTheme()
+    card.facts.push({ kicker: tr("Theme"), value: theme.name ?? "", detail: "" })
+    info = CreateObject("roAppInfo")
+    card.facts.push({ kicker: tr("Stingray"), value: info.GetVersion(), detail: tr("What's New is at the bottom of Settings") })
+end sub
+
+sub libraryCard(card as object)
+    id = m.top.libraryId
+    if id = "" then return
+    userId = m.global.session.user.id
+    reply = getJson(APIRequest(`/Users/${userId}/Items`, { ParentId: id, Limit: 4, SortBy: "DateCreated", SortOrder: "Descending", EnableTotalRecordCount: true, Fields: "ProductionYear,ChildCount" }))
+    total = chainLookupReturn(reply, "TotalRecordCount", 0)
+    card.facts.push({ kicker: tr("In this library"), value: total.toStr(), detail: "" })
+    card.tilesTitle = tr("Newest")
+    for each item in chainLookupReturn(reply, "Items", [])
+        card.tiles.push({ kicker: item.LookupCI("Type") ?? "", title: item.LookupCI("Name") ?? "", detail: (item.LookupCI("ProductionYear") ?? "").toStr(), image: ItemImageURL(item, "Primary", { maxWidth: 96, maxHeight: 130 }) })
+    end for
+end sub
+
+' Live TV's strip: how many channels, and what's recording ([{ value, label }])
+sub liveFacts(card as object)
+    channels = getJson(APIRequest("/LiveTv/Channels", { userId: m.global.session.user.id, Limit: 0, EnableTotalRecordCount: true }))
+    total = chainLookupReturn(channels, "TotalRecordCount", 0)
+    if total > 0 then card.facts.push({ value: total.toStr(), label: tr("channels") })
+    timers = getJson(APIRequest("/LiveTv/Timers", { isActive: true }))
+    recording = chainLookupReturn(timers, "Items", []).count()
+    if recording > 0 then card.facts.push({ value: recording.toStr(), label: tr("recording now") })
+end sub
+
+' "TODAY 3:00 PM", "TOMORROW 6:30 PM" or "SAT 7:00 PM"
+function whenText(iso as string) as string
+    if iso = "" then return ""
+    date = CreateObject("roDateTime")
+    date.FromISO8601String(iso)
+    date.ToLocalTime()
+    today = CreateObject("roDateTime")
+    today.ToLocalTime()
+    days = Int((date.AsSeconds() - (today.AsSeconds() - today.GetHours() * 3600 - today.GetMinutes() * 60 - today.GetSeconds())) / 86400)
+    hour = date.GetHours()
+    suffix = hour >= 12 ? "PM" : "AM"
+    hour = hour mod 12
+    if hour = 0 then hour = 12
+    minutes = date.GetMinutes().ToStr()
+    if minutes.len() < 2 then minutes = "0" + minutes
+    time = `${hour}:${minutes} ${suffix}`
+    if days = 0 then return tr("Today") + " " + time
+    if days = 1 then return tr("Tomorrow") + " " + time
+    return Left(date.GetWeekday(), 3) + " " + time
+end function
+
+function sizeText(bytes as dynamic) as string
+    if bytes >= 1000000000000# then return (Int(bytes / 100000000000#) / 10).toStr() + " TB"
+    return Int(bytes / 1000000000#).toStr() + " GB"
+end function

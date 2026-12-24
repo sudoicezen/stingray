@@ -1,0 +1,39 @@
+import "pkg:/source/utils/misc.bs"
+import "pkg:/source/utils/stingrayTheme.bs"
+
+sub init()
+    m.highlight = m.top.findNode("highlight")
+    m.name = m.top.findNode("name")
+    m.value = m.top.findNode("value")
+    t = stingrayTheme()
+    m.theme = t
+    m.highlight.blendColor = stingrayColor(t.accent)
+end sub
+
+sub showContent()
+    item = m.top.itemContent
+    if not isValid(item) then return
+    m.name.text = item.title
+    m.value.text = item.LookupCI("stingrayValue") ?? ""
+    showFocus()
+end sub
+
+' The highlighted row fills with the accent colour; while a choice on the right has the focus it stays faintly marked
+sub showFocus()
+    width = m.top.width
+    if width > 0
+        m.highlight.width = width
+        m.value.translation = [width - 220, 0]
+        m.name.width = width - 240
+    end if
+    percent = m.top.focusPercent
+    if m.top.listHasFocus
+        m.highlight.opacity = percent
+    else
+        m.highlight.opacity = percent * 0.3
+    end if
+    focused = m.top.listHasFocus and percent > 0.5
+    m.name.color = focused ? stingrayColor(m.theme.background) : stingrayColor(m.theme.text)
+    m.value.color = focused ? stingrayColor(m.theme.background) : stingrayColor(m.theme.subText)
+    m.name.font.size = focused ? 29 : 28
+end sub

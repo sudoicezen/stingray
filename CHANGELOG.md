@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.18.0
+
+- **New home screen panels**, in every layout. The top of the panel beside the menu is a **spotlight** for the
+  highlighted item: its backdrop, logo, details, plot, time left, and what Play, OK and Options do. **Live TV**
+  shows the highlighted channel: LIVE, the programme's times and time left, what's next, and counts of channels,
+  recordings, sports on now and channels tuned in elsewhere. Rows below have rounded cards that swell with a ring
+  in the theme's colour, and progress bars on programmes.
+- **Cards for menu entries without rows**, in place of "Press OK to open": DVR (next recording, scheduled, space
+  left, coming up), Requests (waiting, on the way, to approve, latest requests), Apps, Multiview line-ups, Watch
+  Together groups, What should I watch? (ideas), My Stats (this week), Search, Switch User, Settings, and libraries
+  such as Collections (size and newest).
+- **New Settings screen**: each row shows the setting's current value; the panel shows the value, what the
+  setting does and its choices, sized to fit; submenus list what's inside; Theme shows a preview of the
+  highlighted theme.
+
 ## 0.17.1 / Stingray Server 0.22.1
 
 - `tools/demo`: set up the demo server (free films, made-up shows and live TV) and re-take and publish the

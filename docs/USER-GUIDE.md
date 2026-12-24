@@ -18,6 +18,18 @@ Multiview (after you've used it), Watch Together, Search, Switch User and Settin
 
 When a video plays behind the menus, **Now Playing** appears at the top of the menu as another way back.
 
+**The spotlight.** The top of the panel beside the menu shows the highlighted film, episode or show over its
+backdrop: its logo (or name), year, rating, running time, genres, score, plot, and how much is left if you've
+started it. While you're in the rows, buttons under it say what Play, OK and Options (\*) will do. Under
+**Live TV** it shows the highlighted channel instead: a LIVE mark, the programme, its times and how long is left,
+what's on next, and how many channels there are, what's recording, sports on now and channels tuned in elsewhere.
+Every layout has the spotlight; the Home Layout setting only moves the menu.
+
+Menu entries without rows of their own (DVR, Requests, Apps, Multiview, Watch Together, What should I watch?,
+My Stats, Search, Switch User, Settings and libraries such as Collections) show a **card** instead: what the
+entry is for, a few live facts (your next recording and space left, requests waiting and on the way, saved
+Multiview line-ups...) and a few tiles to show what's inside. OK opens the entry.
+
 **Home** starts with the rows you're most likely to want:
 
 1. **Tuned In** (with Stingray Server): channels already open on the server, from any Stingray TV in the
@@ -329,7 +341,7 @@ sign in. Without the plugin, each Roku keeps its own.
 
 | Setting | What it does |
 |---|---|
-| Home Layout | Estuary, Estuary Right, Embuary, Arctic, Aeon Nox or Bingie. |
+| Home Layout | Where the menu goes: Estuary (left), Estuary Right, Embuary, Arctic (across the top), Aeon Nox (along the bottom) or Bingie. Every layout has the spotlight. |
 | Theme | Thirteen built-in themes, Custom, and any you download. |
 | Background Artwork | How strongly the highlighted item's artwork shows behind the home screen. |
 | Show Clock | The time in the corner. |

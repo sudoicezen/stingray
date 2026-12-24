@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <component name="HomeItem" extends="Group">
   <children>
+    <!-- Stingray: the picture part, scaled down for the spotlight layouts (itemContent.stingrayScale) -->
+    <Group id="art">
     <Rectangle id="backdrop" width="464" height="261" />
     <Poster id="itemIcon" width="100" height="100" translation="[190,85]" loadDisplayMode="scaleToFit" />
     <Poster id="itemPoster" width="464" height="261" loadDisplayMode="scaleToZoom">
@@ -10,6 +12,10 @@
     <Rectangle id="progressBackground" visible="false" width="464" height="8" translation="[0,253]">
       <Rectangle id="progress" width="0" height="8" />
     </Rectangle>
+      <!-- rounded corners: the background colour outside a rounded rectangle -->
+      <Poster id="corners" uri="pkg:/images/stingray/card-corners.9.png" width="464" height="261" />
+    </Group>
+    <Poster id="ring" uri="pkg:/images/stingray/focus-ring.9.png" opacity="0" />
 
     <ScrollingText id="itemText" horizAlign="center" vertAlign="center" font="font:SmallBoldSystemFont" height="64" maxWidth="456" translation="[8,267]" repeatCount="0" />
     <ScrollingText id="itemTextExtra" horizAlign="left" vertAlign="center" font="font:SmallBoldSystemFont" height="32" maxWidth="456" translation="[8,300]" visible="false" repeatCount="0" />
@@ -21,5 +27,7 @@
   <interface>
     <field id="itemContent" type="node" onChange="itemContentChanged" />
     <field id="itemHasFocus" type="boolean" onChange="focusChanged" />
+    <field id="focusPercent" type="float" onChange="onFocusPercent" />
+    <field id="rowListHasFocus" type="boolean" onChange="onFocusPercent" />
   </interface>
 </component>

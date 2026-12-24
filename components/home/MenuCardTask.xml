@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Stingray: live facts for a menu entry without rows (DVR, Requests, Apps...), shown by the Spotlight as a card -->
+<component name="MenuCardTask" extends="Task">
+  <interface>
+    <!-- the menu entry: an extra's key (dvr, requests, apps...) or "library" -->
+    <field id="key" type="string" />
+    <field id="title" type="string" />
+    <field id="libraryId" type="string" />
+    <field id="collectionType" type="string" />
+    <field id="card" type="assocarray" />
+  </interface>
+</component>

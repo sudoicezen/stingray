@@ -77,6 +77,11 @@ sub initItemIcon()
 end sub
 
 sub itemContentChanged()
+    showItemContent()
+    applyShelfStyle()
+end sub
+
+sub showItemContent()
     itemData = m.top.itemContent
 
     if not isValid(itemData) then return
@@ -450,6 +455,9 @@ sub displayProgramInfo(itemData as object)
 
     if isValid(itemData.FHDItemWidth)
         realWidth = itemData.FHDItemWidth
+        ' Stingray: the slot is scaled for the shelf; the picture is drawn at full size and scaled with it
+        artWidth = itemData.LookupCI("stingrayArtWidth") ?? 0
+        if artWidth > 0 then realWidth = artWidth
         m.itemPoster.width = realWidth
         m.itemText.maxWidth = realWidth - 8
         m.itemTextExtra.maxWidth = realWidth - 8
@@ -459,6 +467,22 @@ sub displayProgramInfo(itemData as object)
     ' Set Episode title if available
     if isValid(itemData.json.EpisodeTitle)
         m.itemTextExtra.text = itemData.json.EpisodeTitle
+    end if
+    ' Stingray: how far through the programme is
+    starts = itemData.json.LookupCI("StartDate") ?? ""
+    ends = itemData.json.LookupCI("EndDate") ?? ""
+    if starts <> "" and ends <> ""
+        s = CreateObject("roDateTime")
+        s.FromISO8601String(starts)
+        e = CreateObject("roDateTime")
+        e.FromISO8601String(ends)
+        now = CreateObject("roDateTime").AsSeconds()
+        length = e.AsSeconds() - s.AsSeconds()
+        if length > 0 and now >= s.AsSeconds() and now < e.AsSeconds()
+            m.itemProgressBackground.width = m.itemPoster.width
+            m.itemProgressBackground.visible = true
+            m.itemProgress.width = Int(m.itemPoster.width * (now - s.AsSeconds()) / length)
+        end if
     end if
     ' Stingray: a channel already open on the server says so, and how many are watching
     if isValidAndNotEmpty(itemData.json.LookupCI("StingrayTunedIn"))
@@ -604,4 +628,52 @@ sub onPosterLoadStatusChanged()
         m.backdrop.visible = true
         m.itemIcon.visible = true
     end if
+end sub
+
+' Stingray: the shelf look. The picture is scaled to the layout's size with rounded corners; the titles sit
+' under it at a readable size; the highlighted card swells and gets a ring in the theme's accent colour.
+sub applyShelfStyle()
+    itemData = m.top.itemContent
+    if not isValid(itemData) then return
+    scale = itemData.LookupCI("stingrayScale") ?? 1
+    if scale <= 0 then scale = 1
+    art = m.top.findNode("art")
+    art.scale = [scale, scale]
+    width = m.itemPoster.width
+    height = ITEM_IMAGE_HEIGHT
+    corners = m.top.findNode("corners")
+    corners.width = width
+    corners.height = height
+    corners.blendColor = itemData.LookupCI("stingrayCornerColor") ?? "0x000000FF"
+    m.shownWidth = width * scale
+    m.shownHeight = height * scale
+    ring = m.top.findNode("ring")
+    ring.translation = [-8, -8]
+    ring.width = m.shownWidth + 16
+    ring.height = m.shownHeight + 16
+    ring.blendColor = itemData.LookupCI("stingrayAccent") ?? "0xFFFFFFFF"
+    if scale < 1
+        m.itemText.translation = [2, m.shownHeight + 10]
+        m.itemText.maxWidth = m.shownWidth - 4
+        m.itemText.height = 30
+        m.itemText.font.size = 23
+        m.itemText.vertAlign = "top"
+        m.itemTextExtra.translation = [2, m.shownHeight + 40]
+        m.itemTextExtra.maxWidth = m.shownWidth - 4
+        m.itemTextExtra.height = 26
+        m.itemTextExtra.font.size = 19
+    end if
+    ' Grows to the right, so the first card isn't cut off at the left edge
+    m.top.scaleRotateCenter = [0, m.shownHeight / 2]
+    onFocusPercent()
+end sub
+
+sub onFocusPercent()
+    percent = m.top.focusPercent
+    if not isValid(m.shownWidth) then return
+    ' Only while the rows have the focus; the menu keeps it otherwise
+    if not m.top.rowListHasFocus then percent = 0
+    grow = 1 + 0.07 * percent
+    m.top.scale = [grow, grow]
+    m.top.findNode("ring").opacity = percent
 end sub

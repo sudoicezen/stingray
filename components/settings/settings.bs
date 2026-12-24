@@ -21,13 +21,24 @@ sub init()
 
     m.settingsMenu = m.top.findNode("settingsMenu")
     m.settingsMenu.focusBitmapBlendColor = chainLookupReturn(m.global.session, "user.settings.colorCursor", ColorPalette.HIGHLIGHT)
-    m.settingsMenu.focusFootprintBlendColor = ColorPalette.TRANSPARENT
-    m.settingsMenu.focusedColor = ColorPalette.WHITE
 
-    testRectangle = m.top.findNode("testRectangle")
-    testRectangle.blendColor = ColorPalette.ELEMENTBACKGROUND
+    ' Stingray: the panel and its text in the theme's colours
+    t = stingrayTheme()
+    m.panel = m.top.findNode("testRectangle")
+    m.panel.blendColor = stingrayColor(t.panel)
+    m.settingTitle = m.top.findNode("settingTitle")
+    m.settingTitle.color = stingrayColor(t.text)
+    m.valueChip = m.top.findNode("valueChip")
+    m.valueChip.blendColor = stingrayColor(t.background)
+    m.valueChipText = m.top.findNode("valueChipText")
+    m.valueChipText.color = stingrayColor(t.accent)
+    m.submenuList = m.top.findNode("submenuList")
+    m.submenuList.color = stingrayColor(t.subText)
+    m.themePreview = m.top.findNode("themePreview")
 
     m.settingDesc = m.top.findNode("settingDesc")
+    m.settingDesc.color = stingrayColor(t.subText)
+    m.settingDesc.font.size = 28
     m.path = m.top.findNode("path")
 
     m.version = m.top.findNode("version")
@@ -68,6 +79,7 @@ sub init()
 
     m.boolSetting.observeField("checkedItem", "boolSettingChanged")
     m.radioSetting.observeField("checkedItem", "radioSettingChanged")
+    m.radioSetting.observeField("itemFocused", "onRadioFocused")
     m.colorgrid.observeField("itemSelected", "onColorSelected")
     m.slider.observeField("value", "onSliderSelected")
 
@@ -100,6 +112,7 @@ sub onSliderSelected()
     end for
 
     set_user_setting(selectedSetting.settingName, m.slider.value)
+    refreshValue()
     m.settingsMenu.setFocus(true)
 end sub
 
@@ -161,6 +174,7 @@ sub onKeyGridSubmit()
         return
     end if
     set_user_setting(selectedSetting.settingName, m.integerSetting.text)
+    refreshValue()
     m.settingsMenu.setFocus(true)
 end sub
 
@@ -213,6 +227,7 @@ sub LoadMenu(configSection, appendPath = true as boolean)
         listItem.title = tr(item.title)
         listItem.Description = tr(item.description)
         listItem.id = item.id
+        listItem.addFields({ stingrayValue: valueOf(item) })
     end for
 
     if configSection.selectedIndex <> invalid and configSection.selectedIndex > -1
@@ -233,6 +248,7 @@ sub settingFocused()
     selectedSetting = m.userLocation.peek().children[m.settingsMenu.itemFocused]
     m.settingDesc.text = tr(selectedSetting.Description)
     m.top.overhangTitle = tr(selectedSetting.Title)
+    showPanel(selectedSetting)
 
     ' Hide Settings
     m.boolSetting.visible = false
@@ -246,6 +262,7 @@ sub settingFocused()
     if isStringEqual(selectedSetting.type, "colorgrid")
         m.colorgrid.setting = selectedSetting
         m.colorgrid.visible = true
+        fitPanel(m.colorgrid, 620)
         return
     end if
 
@@ -259,11 +276,13 @@ sub settingFocused()
 
         m.slider.options = sliderOptions
         m.slider.visible = true
+        fitPanel(m.slider, 120)
         return
     end if
 
     if isStringEqual(selectedSetting.type, "bool")
         m.boolSetting.visible = true
+        fitPanel(m.boolSetting, 160)
 
         if m.global.session.user.settings[selectedSetting.settingName] = true
             m.boolSetting.checkedItem = 1
@@ -280,6 +299,7 @@ sub settingFocused()
             m.integerSetting.text = integerValue
         end if
         m.integerSetting.visible = true
+        fitPanel(m.integerSetting, 420)
 
         return
     end if
@@ -322,6 +342,12 @@ sub settingFocused()
         m.radioSetting.content = radioContent
 
         m.radioSetting.visible = true
+        ' Theme: show the chosen theme until the highlight moves
+        m.themePreview.visible = isStringEqual(selectedSetting.settingName, "stingray.theme")
+        if m.themePreview.visible then previewTheme(m.radioSetting.checkedItem)
+        rows = itemIndex
+        if rows > 6 then rows = 6
+        fitPanel(m.radioSetting, rows * 74 + 20)
 
         return
     end if
@@ -412,6 +438,7 @@ sub boolSettingChanged()
         end if
     end if
 
+    refreshValue()
     if isStringEqual(selectedSetting.settingName, "ui.home.useWebSectionArrangement")
         refreshMenu()
     end if
@@ -421,6 +448,7 @@ sub radioSettingChanged()
     if m.radioSetting.focusedChild = invalid then return
     selectedSetting = m.userLocation.peek().children[m.settingsMenu.itemFocused]
     set_user_setting(selectedSetting.settingName, m.radioSetting.content.getChild(m.radioSetting.checkedItem).id)
+    refreshValue()
 
     if isStringEqual(selectedSetting.settingName, "imageBackground")
         scene = m.top.getScene()
@@ -455,6 +483,123 @@ sub radioSettingChanged()
             m.global.queueManager.callFunc("setForceTranscode", PlaybackMethod.PLAYNORMALLY)
         end if
     end if
+end sub
+
+' ---- Stingray: the Settings panel ----
+
+' What a row shows on its right: the current value, or › for a submenu or a screen of its own
+function valueOf(item as object) as string
+    if isValid(item.children) and item.children.count() > 0 then return "›"
+    kind = item.type ?? ""
+    name = item.settingName ?? ""
+    if kind = "" then return ""
+    if inArray(["menueditor", "themestore", "livealerts", "mvpresets", "mychannels", "pineditor"], kind) then return "›"
+    value = invalid
+    if name <> "" then value = m.global.session.user.settings[name]
+    if kind = "bool"
+        return value = true ? tr("On") : tr("Off")
+    end if
+    if kind = "radio"
+        options = []
+        if isValid(item.options) then options.Append(item.options)
+        if name = "stingray.theme"
+            extra = stingrayExtraThemes()
+            for each id in extra
+                options.push({ title: extra[id].name, id: id })
+            end for
+        end if
+        if not isValid(value) then value = item.default
+        for each option in options
+            if isStringEqual(option.id, value ?? "") then return tr(option.title)
+        end for
+        return ""
+    end if
+    if inArray(["integer", "slider"], kind) and isValid(value) then return value.toStr()
+    return ""
+end function
+
+' Updates the highlighted row's value after a change
+sub refreshValue()
+    index = m.settingsMenu.itemFocused
+    row = m.settingsMenu.content.getChild(index)
+    setting = m.userLocation.peek().children[index]
+    if not isValid(row) or not isValid(setting) then return
+    value = valueOf(setting)
+    row.stingrayValue = value
+    showChip(value)
+end sub
+
+sub showChip(value as string)
+    m.valueChip.visible = value <> "" and value <> "›"
+    if not m.valueChip.visible then return
+    m.valueChipText.text = Substitute(tr("Now: {0}"), value)
+    m.valueChip.width = m.valueChipText.boundingRect().width + 44
+end sub
+
+' Title, value and description; the control (placed by fitPanel) follows below
+sub showPanel(setting as object)
+    m.settingTitle.text = tr(setting.title ?? "")
+    value = valueOf(setting)
+    showChip(value)
+    y = 220 + 76
+    if m.valueChip.visible then y += 60
+    m.settingDesc.translation = [760, y]
+    m.descBottom = y + m.settingDesc.boundingRect().height
+    m.themePreview.visible = false
+    m.submenuList.visible = false
+    ' A submenu lists what's inside it
+    if isValid(setting.children) and setting.children.count() > 0
+        names = []
+        for each child in setting.children
+            if not isValid(child.visible) or child.visible = true then names.push(tr(child.title ?? ""))
+        end for
+        m.submenuList.text = tr("Inside:") + "  " + names.Join("   ·   ")
+        m.submenuList.translation = [760, m.descBottom + 30]
+        m.submenuList.visible = true
+        fitPanel(invalid, m.submenuList.boundingRect().height + 30)
+        return
+    end if
+    fitPanel(invalid, 0)
+end sub
+
+' Puts the control under the description and sizes the panel to hold it
+sub fitPanel(control as dynamic, height as integer)
+    top = m.descBottom + 36
+    if isValid(control) then control.translation = [760, top]
+    if m.themePreview.visible
+        m.themePreview.translation = [1380, top]
+        if height < 260 then height = 260
+    end if
+    bottom = top + height + 30
+    if bottom < 480 then bottom = 480
+    if bottom > 1050 then bottom = 1050
+    m.panel.height = bottom - 180
+end sub
+
+' Theme: paints the small preview in the highlighted theme's colours
+sub onRadioFocused()
+    if m.themePreview.visible then previewTheme(m.radioSetting.itemFocused)
+end sub
+
+sub previewTheme(index as integer)
+    item = m.radioSetting.content.getChild(index)
+    if not isValid(item) then return
+    theme = stingrayThemes()[item.id]
+    if not isValid(theme) then return
+    m.top.findNode("previewBack").color = stingrayColor(theme.background)
+    m.top.findNode("previewSide").color = stingrayColor(theme.panel)
+    m.top.findNode("previewAccent").color = stingrayColor(theme.accent)
+    m.top.findNode("previewLine1").color = stingrayColor(theme.subText)
+    m.top.findNode("previewLine2").color = stingrayColor(theme.subText)
+    m.top.findNode("previewCard1").color = stingrayColor(theme.itemBackground ?? theme.panel)
+    m.top.findNode("previewCard2").color = stingrayColor(theme.itemBackground ?? theme.panel)
+    m.top.findNode("previewRing").color = stingrayColor(theme.accent)
+    title = m.top.findNode("previewTitle")
+    title.color = stingrayColor(theme.text)
+    title.text = theme.name ?? ""
+    subtitle = m.top.findNode("previewSub")
+    subtitle.color = stingrayColor(theme.subText)
+    subtitle.text = tr("Highlight and text")
 end sub
 
 ' JFScreen hook that gets ran as needed.

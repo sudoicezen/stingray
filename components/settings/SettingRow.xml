@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Stingray: one row of the Settings list: the setting's name, and its current value (or › for a submenu) -->
+<component name="SettingRow" extends="Group">
+  <children>
+    <Poster id="highlight" uri="pkg:/images/stingray/tile.9.png" width="600" height="58" opacity="0" />
+    <Label id="name" translation="[24, 0]" height="58" vertAlign="center" width="380">
+      <Font role="font" uri="font:SystemFontFile" size="28" />
+    </Label>
+    <Label id="value" translation="[380, 0]" height="58" vertAlign="center" width="196" horizAlign="right">
+      <Font role="font" uri="font:SystemFontFile" size="22" />
+    </Label>
+  </children>
+  <interface>
+    <field id="itemContent" type="node" onChange="showContent" />
+    <field id="focusPercent" type="float" onChange="showFocus" />
+    <field id="listHasFocus" type="boolean" onChange="showFocus" />
+    <field id="width" type="float" onChange="showFocus" />
+    <field id="height" type="float" />
+  </interface>
+</component>

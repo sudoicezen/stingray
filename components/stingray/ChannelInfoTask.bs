@@ -22,6 +22,7 @@ sub loadInfo()
         info.starts = program[0].LookupCI("StartDate") ?? ""
         ends = program[0].LookupCI("EndDate") ?? ""
         if ends <> "" then info.ends = clockTime(ends)
+        info.endsIso = ends
         ' Stingray: what's on next (the first programme starting when this one ends)
         if ends <> ""
             upcoming = getJson(APIRequest("/LiveTv/Programs", { channelIds: id, minStartDate: ends, limit: 1, sortBy: "StartDate", userId: m.global.session.user.id, enableImages: false }))

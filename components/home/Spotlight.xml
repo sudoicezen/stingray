@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Stingray: the spotlight at the top of every Home panel. Shows the highlighted film, episode, show or programme
+     over its backdrop, or, for menu entries without rows, a card of live facts (see MenuCardTask). -->
+<component name="Spotlight" extends="Group">
+  <children>
+    <Group id="art">
+      <Poster id="bg" loadDisplayMode="scaleToZoom" />
+      <Rectangle id="shade" color="0x000000FF" opacity="0.25" />
+      <Poster id="fadeSide" uri="pkg:/images/stingray/fade-left.png" />
+      <Poster id="fadeBottom" uri="pkg:/images/stingray/fade-bottom.png" />
+      <Poster id="fadeTop" uri="pkg:/images/stingray/fade-top.png" visible="false" />
+    </Group>
+
+    <!-- A film, episode, show or programme -->
+    <Group id="media">
+      <Poster id="channelLogo" width="170" height="100" loadDisplayMode="scaleToFit" loadWidth="170" loadHeight="100" />
+      <Poster id="liveChip" uri="pkg:/images/stingray/pill.9.png" blendColor="0xE53935FF" width="96" height="42">
+        <Label id="liveText" text="LIVE" width="96" height="42" horizAlign="center" vertAlign="center" color="0xFFFFFFFF">
+          <Font role="font" uri="font:BoldSystemFontFile" size="24" />
+        </Label>
+      </Poster>
+      <Poster id="logo" loadDisplayMode="scaleToFit" />
+      <Label id="title" wrap="true" maxLines="2">
+        <Font role="font" uri="font:BoldSystemFontFile" size="62" />
+      </Label>
+      <Label id="meta">
+        <Font role="font" uri="font:SystemFontFile" size="26" />
+      </Label>
+      <Label id="overview" wrap="true" maxLines="2" lineSpacing="6">
+        <Font role="font" uri="font:SystemFontFile" size="25" />
+      </Label>
+      <Group id="progress">
+        <Poster id="progressBack" uri="pkg:/images/stingray/pill.9.png" width="500" height="10" opacity="0.25" />
+        <Poster id="progressFill" uri="pkg:/images/stingray/pill.9.png" width="0" height="10" />
+        <Label id="progressText" translation="[520, -12]">
+          <Font role="font" uri="font:SystemFontFile" size="24" />
+        </Label>
+      </Group>
+      <Label id="next">
+        <Font role="font" uri="font:BoldSystemFontFile" size="26" />
+      </Label>
+      <LayoutGroup id="facts" layoutDirection="horiz" itemSpacings="[20]" />
+      <LayoutGroup id="hints" layoutDirection="horiz" itemSpacings="[18]" />
+    </Group>
+
+    <!-- A menu entry without rows: heading, three facts, a few tiles, and what OK does -->
+    <Group id="card" visible="false">
+      <Label id="cardTitle">
+        <Font role="font" uri="font:BoldSystemFontFile" size="66" />
+      </Label>
+      <Rectangle id="cardRule" width="86" height="5" />
+      <Label id="cardSubtitle">
+        <Font role="font" uri="font:SystemFontFile" size="28" />
+      </Label>
+      <LayoutGroup id="cardFacts" layoutDirection="horiz" itemSpacings="[24]" />
+      <Label id="cardTilesTitle">
+        <Font role="font" uri="font:BoldSystemFontFile" size="32" />
+      </Label>
+      <LayoutGroup id="cardTiles" layoutDirection="horiz" itemSpacings="[22]" />
+      <LayoutGroup id="cardHints" layoutDirection="horiz" itemSpacings="[18]" />
+    </Group>
+  </children>
+  <interface>
+    <!-- Where the artwork goes [x, y, width, height], and where the text starts [x, y] and how wide it may be -->
+    <field id="region" type="array" onChange="layout" />
+    <field id="textAt" type="array" onChange="layout" />
+    <field id="textWidth" type="integer" value="1100" onChange="layout" />
+    <!-- left (menu on the left), right (menu on the right) or none: which edge the artwork fades into -->
+    <field id="fadeEdge" type="string" value="left" onChange="layout" />
+    <!-- true when a menu bar runs across the top over the artwork: the artwork fades into it -->
+    <field id="underBar" type="boolean" value="false" onChange="layout" />
+    <!-- true for layouts with little room: no plot, smaller title -->
+    <field id="compact" type="boolean" value="false" onChange="layout" />
+    <!-- normal, bright, dark or off (Settings > Stingray > Background Artwork); video while one plays behind the menus -->
+    <field id="artLevel" type="string" value="normal" onChange="applyArtLevel" />
+    <!-- true while the rows have the focus: the button hints show -->
+    <field id="browsing" type="boolean" value="false" onChange="showHints" />
+    <field id="item" type="node" onChange="showItem" />
+    <!-- Live TV's strip: [{ value, label }] -->
+    <field id="liveFacts" type="array" onChange="showLiveFacts" />
+    <!-- MenuCardTask's answer: { title, subtitle, facts: [{ kicker, value, detail }], tilesTitle, tiles: [{ kicker, title, detail, image }], hint } -->
+    <field id="card" type="assocarray" onChange="showCard" />
+    <!-- The backdrop of a library, used when the highlighted entry has no rows of its own -->
+    <field id="backdropUri" type="string" onChange="onBackdropUri" />
+    <function name="applyColors" />
+  </interface>
+</component>
