@@ -23,6 +23,10 @@ public class ServiceRegistrator : IPluginServiceRegistrator
         serviceCollection.AddSingleton<Multiview.PresetService>();
         serviceCollection.AddSingleton<Playback.TrackPrefService>();
         serviceCollection.AddSingleton<Rokus.RokuEcp>();
+        serviceCollection.AddSingleton<Rokus.RokuInstaller>();
+        serviceCollection.AddSingleton<Rokus.DevPasswordStore>();
+        serviceCollection.AddSingleton<Updates.UpdateService>();
+        serviceCollection.AddHostedService(provider => provider.GetRequiredService<Updates.UpdateService>());
         serviceCollection.AddSingleton<Rokus.HomeScreenService>();
         serviceCollection.AddHostedService(provider => provider.GetRequiredService<Rokus.HomeScreenService>());
         serviceCollection.AddHostedService<DispatcharrCheck>();

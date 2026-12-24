@@ -17,7 +17,7 @@ namespace Jellyfin.Plugin.ImmichSync.Api;
 /// </summary>
 [ApiController]
 [Route("Stingray/Remote")]
-public class RemoteController(RemoteService remote, IUserManager users, ILibraryManager library) : ControllerBase
+public class RemoteController(RemoteService remote, IUserManager users, ILibraryManager library, MediaBrowser.Controller.Session.ISessionManager sessions, Jellyfin.Plugin.ImmichSync.Rokus.RokuEcp ecp) : ControllerBase
 {
     /// <summary>Called by a TV: a new pairing, with the phone page's address (also as QR code rows) and a code.</summary>
     /// <param name="server">The server address as the TV uses it, which phones on the same network can use too.</param>
@@ -178,6 +178,74 @@ public class RemoteController(RemoteService remote, IUserManager users, ILibrary
         remote.Send(pairing, new RemoteCommand(action == "open" ? "open" : "play", id.ToString("N"), item.GetBaseItemKind().ToString(), item.Name));
         return NoContent();
     }
+
+    private static readonly System.Collections.Generic.HashSet<string> Keys = new(StringComparer.Ordinal)
+    {
+        "Up", "Down", "Left", "Right", "Select", "Back", "Home", "Play", "Rev", "Fwd", "InstantReplay", "Info",
+        "VolumeUp", "VolumeDown", "VolumeMute", "ChannelUp", "ChannelDown"
+    };
+
+    /// <summary>Presses a remote button on the paired TV (the server sends it to the Roku on the network).</summary>
+    /// <returns>Nothing, or why not.</returns>
+    [HttpPost("Key")]
+    [AllowAnonymous]
+    public async System.Threading.Tasks.Task<ActionResult> Key([FromQuery] string t, [FromQuery] string key)
+    {
+        var pairing = remote.ByToken(t);
+        if (pairing is null)
+        {
+            return NotFound(new { Message = "This pairing has ended. Open Phone Remote on the TV and scan again." });
+        }
+
+        if (!Keys.Contains(key ?? string.Empty))
+        {
+            return BadRequest(new { Message = "Unknown button." });
+        }
+
+        if (TvSession(pairing) is not { } session || !Jellyfin.Plugin.ImmichSync.Rokus.RokuEcp.IsAddress(session.RemoteEndPoint))
+        {
+            return NotFound(new { Message = "The TV isn't connected to the server right now." });
+        }
+
+        return await ecp.KeyAsync(session.RemoteEndPoint, key!, HttpContext.RequestAborted).ConfigureAwait(false)
+            ? NoContent()
+            : StatusCode(502, new { Message = "The TV didn't take the button. On the Roku: Settings > System > Advanced system settings > Control by mobile apps > Permissive." });
+    }
+
+    /// <summary>What the paired TV is playing: title, show, position and length, paused.</summary>
+    /// <returns>Now playing, or Playing false.</returns>
+    [HttpGet("Now")]
+    [AllowAnonymous]
+    public ActionResult Now([FromQuery] string t)
+    {
+        var pairing = remote.ByToken(t);
+        if (pairing is null)
+        {
+            return NotFound(new { Message = "This pairing has ended. Open Phone Remote on the TV and scan again." });
+        }
+
+        var item = TvSession(pairing)?.NowPlayingItem;
+        if (item is null)
+        {
+            return Ok(new { Playing = false });
+        }
+
+        var state = TvSession(pairing)!.PlayState;
+        return Ok(new
+        {
+            Playing = true,
+            item.Name,
+            Show = item.SeriesName ?? item.ChannelName,
+            Detail = item.Type == Jellyfin.Data.Enums.BaseItemKind.Episode ? $"S{item.ParentIndexNumber}E{item.IndexNumber}" : null,
+            PositionSeconds = (state?.PositionTicks ?? 0) / 10_000_000,
+            LengthSeconds = (item.RunTimeTicks ?? 0) / 10_000_000,
+            Paused = state?.IsPaused ?? false,
+            Image = $"/Items/{(item.SeriesId ?? item.Id):N}/Images/Primary?maxHeight=240&quality=80"
+        });
+    }
+
+    private MediaBrowser.Controller.Session.SessionInfo? TvSession(RemotePairing pairing) =>
+        sessions.Sessions.Where(s => s.DeviceId == pairing.DeviceId).OrderByDescending(s => s.LastActivityDate).FirstOrDefault();
 
     private string? DeviceId => User.FindFirst("Jellyfin-DeviceId")?.Value is { Length: > 0 } d ? d : null;
 }

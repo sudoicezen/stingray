@@ -45,6 +45,8 @@ Jellyfin app (which it does not replace).
 - **Remove:** on the installer page click **Delete**, or remove it from the Roku's app list.
 - A Roku holds **one** developer app at a time: installing another one replaces Stingray.
 - Developer apps don't update themselves. Turning developer mode off removes Stingray.
+- **With Stingray Server**, the plugin's **TVs** tab does this for you: it shows each Roku's Stingray version,
+  and **Install on ticked Rokus** uploads the newest app (see below).
 
 ## Photos (Immich)
 
@@ -69,6 +71,32 @@ for everyone and Multiview recording. The rest of Stingray works without it.
 3. Restart Jellyfin.
 4. In Jellyfin go to **Dashboard > Plugins > Stingray Server**: paste Immich album share links, and adjust the
    Multiview buffer if you like.
+
+The settings page has tabs: **TVs** (updates, Rokus, home screen, phone remote, notices, hand-off, audio and
+subtitles per show), **Live TV** (channels, Multiview, Dispatcharr), **Photos**, **Requests** (Seerr) and **Web**.
+
+### Updates and Rokus (TVs tab)
+
+- **Update check:** Stingray Server asks GitHub once a day for the newest release (turn it off if you like).
+  Administrators' TVs then show a notice when their Stingray, or the server plugin, is behind. A server that
+  shouldn't reach GitHub can use a folder instead: download `stingray.zip` and drop it into the folder shown
+  (`plugins/configurations/Stingray/app` in Jellyfin's config folder); the newest zip there is used when it's at
+  least as new as GitHub's.
+- **Rokus:** every Roku that has used Stingray is listed with its Stingray version. **Add a Roku by address**
+  adds a new or replacement TV that hasn't run Stingray yet (the server checks it's a Roku); added ones can be
+  removed again.
+- **Install on ticked Rokus** uploads the newest app to each ticked Roku, as the Roku's developer page would.
+  Each must be in developer mode. Type the developer password (the one chosen when developer mode was turned on;
+  not your Roku account password), or tick **Save the password on this server** to keep it for next time:
+  it's stored encrypted (AES-GCM) in its own file, with the key in another, both readable only by Jellyfin's
+  user. **Forget the saved password** deletes both. A password is saved only after an install with it worked.
+
+### Encoding
+
+What Stingray Server encodes itself (Multiview pictures, and a channel that can't be copied as it is) follows
+Jellyfin's own transcoding settings (**Dashboard > Playback > Transcoding**): NVIDIA (NVENC), Intel QSV, VA-API,
+AMD AMF or VideoToolbox when hardware encoding is on, with the encoder preset set there; the CPU otherwise. If the
+hardware encoder won't start, it falls back to the CPU and says so in Jellyfin's log.
 
 To update the plugin, stop Jellyfin, replace the file, then start Jellyfin. (Replacing it while Jellyfin runs
 works too, but then Stingray Server can't tidy up when Jellyfin stops; it does so on the next start instead.)
@@ -173,7 +201,9 @@ sideloaded Stingray. The same network control lists each TV's apps for Stingray'
 
 TVs get a **Phone Remote** menu entry: a QR code that pairs a phone with that TV. The phone's page is served by
 this plugin at `/Stingray/Remote/Page`; it needs no Jellyfin sign-in (the pairing's secret is in the address) and
-can only search what that TV's user may see and send things to that TV. Settings: turn it off, how many hours
+can only search what that TV's user may see and send things to that TV. Its **Remote** tab is a full remote
+(arrows, OK, Back, Home, Options, playback, and volume and channel on Roku TVs), sent by the server to the Roku
+over its network control, with what's playing on that TV. Settings: turn it off, how many hours
 a phone stays paired (12), and the address phones use to reach Jellyfin. Leave that empty to use the address the
 TV uses. Set it (for example `https://jellyfin.example.com`, your proxy) when phones are on a different network
 or VLAN from the TVs, or the page won't load on the phone. A name without `http://` or `https://` gets `https://`.

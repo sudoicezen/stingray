@@ -248,7 +248,9 @@ On a Roku TV, set Settings > System > Power > Power on to **Home** so Stingray o
 
 **Phone Remote** in the menu shows a QR code. Scan it with your phone's camera (or open the address shown and
 type the 6-digit code): the page that opens searches your libraries, and **Play** or **Open** sends a film,
-episode, channel or album to this TV. The phone stays connected for 12 hours (the server's setting) or until you
+episode, channel or album to this TV. The page opens on **Remote**: arrows, OK, Back, Home, Options, rewind,
+play/pause, fast forward, Replay, and channel and volume (on Roku TVs), with what's playing on the TV and how far
+in. **Search** switches to searching. The phone stays connected for 12 hours (the server's setting) or until you
 choose **Disconnect phones**; **New code** makes a fresh one. The phone needs to reach the Jellyfin server at the
 address shown. If your phone is on a different network from the TV (another Wi-Fi or VLAN), the server's admin
 can set the address phones use, such as your proxy's https address, and the code will use that.

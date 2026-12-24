@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.IO;
 using System.Threading.Tasks;
 using Jellyfin.Plugin.ImmichSync.Live;
@@ -13,7 +14,7 @@ namespace Jellyfin.Plugin.ImmichSync.Api;
 [ApiController]
 [Route("Stingray/Recordings")]
 [Authorize]
-public class RecordingsController(IConfigurationManager configuration, DispatcharrClient dispatcharr, MediaBrowser.Controller.IServerApplicationHost host) : ControllerBase
+public class RecordingsController(IConfigurationManager configuration, DispatcharrClient dispatcharr, MediaBrowser.Controller.IServerApplicationHost host, Updates.UpdateService updates) : ControllerBase
 {
     /// <summary>
     /// Things worth a note on the TVs: the recordings folder nearly full, the TV service (Dispatcharr) not answering,
@@ -46,6 +47,23 @@ public class RecordingsController(IConfigurationManager configuration, Dispatcha
         if (host.HasPendingRestart)
         {
             notices.Add(new { Key = "restart", Kind = "restart", Text = "Jellyfin will restart soon to finish an update. Playback may stop for a minute." });
+        }
+
+        // Administrators hear about a newer Stingray (this TV's app, or the server plugin)
+        if (User.IsInRole("Administrator"))
+        {
+            var newestApp = new[] { updates.Latest?.App, updates.Dropped()?.Version }.Where(v => v is not null).Max();
+            var thisTv = Updates.ReleaseInfo.Parse(User.FindFirst("Jellyfin-Version")?.Value);
+            if (Updates.ReleaseInfo.IsNewer(thisTv, newestApp))
+            {
+                notices.Add(new { Key = $"app-{newestApp}", Kind = "update", Text = $"Stingray {newestApp!.ToString(3)} is out (this TV has {thisTv!.ToString(3)}). Install it from Dashboard > Plugins > Stingray Server > Updates." });
+            }
+
+            var server = Updates.ReleaseInfo.Parse(Plugin.Instance?.Version.ToString());
+            if (Updates.ReleaseInfo.IsNewer(server, updates.Latest?.Server))
+            {
+                notices.Add(new { Key = $"server-{updates.Latest!.Server}", Kind = "update", Text = $"Stingray Server {updates.Latest.Server!.ToString(3)} is out (the server has {server!.ToString(3)}). Download StingrayServer.zip from the release on GitHub." });
+            }
         }
 
         return Ok(notices);

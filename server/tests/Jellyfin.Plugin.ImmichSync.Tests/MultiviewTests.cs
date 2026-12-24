@@ -128,3 +128,46 @@ public class PlaylistBreakTests
         Assert.Equal("#EXTM3U\n#EXT-X-VERSION:3\n#EXT-X-TARGETDURATION:2\n#EXT-X-MEDIA-SEQUENCE:2\n#EXTINF:2.0,\nseg000002.ts\n#EXT-X-DISCONTINUITY\n#EXTINF:2.0,\nseg000003.ts\n", trimmed);
     }
 }
+
+public class VideoEncoderTests
+{
+    [Fact]
+    public void GpuServersEncodeOnTheGpu()
+    {
+        var urls = new[] { "/a/index.m3u8", "/b/index.m3u8" };
+        var nvenc = Jellyfin.Plugin.ImmichSync.Multiview.MultiviewService.BuildArguments(urls, Jellyfin.Plugin.ImmichSync.Multiview.MultiviewLayout.SideBySide, 0, "/tmp/x", new Jellyfin.Plugin.ImmichSync.Multiview.EncoderChoice("nvenc", null, "auto")).ToList();
+        Assert.Equal("h264_nvenc", nvenc[nvenc.IndexOf("-c:v") + 1]);
+        Assert.Equal(2, nvenc.Count(a => a == "-hwaccel"));
+        var cpu = Jellyfin.Plugin.ImmichSync.Multiview.MultiviewService.BuildArguments(urls, Jellyfin.Plugin.ImmichSync.Multiview.MultiviewLayout.SideBySide, 0, "/tmp/x").ToList();
+        Assert.Equal("libx264", cpu[cpu.IndexOf("-c:v") + 1]);
+        Assert.DoesNotContain("-hwaccel", cpu);
+        Assert.Equal("veryfast", cpu[cpu.IndexOf("-preset") + 1]);
+    }
+
+    [Fact]
+    public void VaapiUploadsThePictureAndJellyfinsPresetIsUsed()
+    {
+        var urls = new[] { "/a/index.m3u8", "/b/index.m3u8" };
+        var vaapi = Jellyfin.Plugin.ImmichSync.Multiview.MultiviewService.BuildArguments(urls, Jellyfin.Plugin.ImmichSync.Multiview.MultiviewLayout.SideBySide, 0, "/tmp/x", new Jellyfin.Plugin.ImmichSync.Multiview.EncoderChoice("vaapi", "/dev/dri/renderD128", "auto")).ToList();
+        Assert.Equal("h264_vaapi", vaapi[vaapi.IndexOf("-c:v") + 1]);
+        Assert.Single(vaapi, a => a == "-init_hw_device");
+        Assert.EndsWith("hwupload[vout]", vaapi[vaapi.IndexOf("-filter_complex") + 1], StringComparison.Ordinal);
+        Assert.Equal("[vout]", vaapi[vaapi.IndexOf("-map") + 1]);
+        var slow = Jellyfin.Plugin.ImmichSync.Multiview.VideoEncoder.OutputArguments(new Jellyfin.Plugin.ImmichSync.Multiview.EncoderChoice("cpu", null, "medium"), 6000).ToList();
+        Assert.Equal("medium", slow[slow.IndexOf("-preset") + 1]);
+        var nv = Jellyfin.Plugin.ImmichSync.Multiview.VideoEncoder.OutputArguments(new Jellyfin.Plugin.ImmichSync.Multiview.EncoderChoice("nvenc", null, "veryfast"), 6000).ToList();
+        Assert.Equal("p2", nv[nv.IndexOf("-preset") + 1]);
+    }
+
+    [Theory]
+    [InlineData("nvenc", "nvenc")]
+    [InlineData("Nvenc", "nvenc")]
+    [InlineData("qsv", "qsv")]
+    [InlineData("vaapi", "vaapi")]
+    [InlineData("none", "cpu")]
+    [InlineData(null, "cpu")]
+    public void KindsFallBackToTheCpu(string? type, string expected)
+    {
+        Assert.Equal(expected, Jellyfin.Plugin.ImmichSync.Multiview.VideoEncoder.Kind(type));
+    }
+}

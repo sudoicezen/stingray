@@ -27,14 +27,40 @@
   .note { color: var(--sub); text-align: center; padding: 24px 12px; }
   #toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: #26313c; padding: 10px 16px; border-radius: 10px; display: none; }
   #join { padding: 24px 16px; }
+  #tabs { display: flex; gap: 8px; margin-top: 10px; }
+  #tabs button { flex: 1; background: #26313c; }
+  #tabs button.on { background: var(--accent); }
+  #pad { padding: 12px 16px 40px; }
+  #now { display: flex; gap: 12px; align-items: center; background: var(--card); border-radius: 12px; padding: 10px; min-height: 64px; }
+  #now img { width: 48px; height: 72px; object-fit: cover; border-radius: 6px; background: #222c36; }
+  #now .bar { height: 4px; background: #26313c; border-radius: 2px; margin-top: 6px; overflow: hidden; }
+  #now .bar div { height: 100%; background: var(--accent); width: 0; }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 18px auto 0; max-width: 320px; }
+  .grid button { padding: 18px 0; font-size: 18px; background: #26313c; border-radius: 14px; }
+  .grid button.ok { background: var(--accent); border-radius: 50%; aspect-ratio: 1; }
+  .grid .gap { visibility: hidden; }
 </style>
 </head>
 <body>
 <header>
   <h1>Stingray remote</h1>
   <div id="who"></div>
+  <div id="tabs" hidden><button id="tabRemote" class="on">Remote</button><button id="tabSearch">Search</button></div>
   <input id="q" type="search" placeholder="Search films, shows, channels, music" autocomplete="off" enterkeyhint="search" hidden>
 </header>
+<div id="pad" hidden>
+  <div id="now"><div class="note" style="padding:8px">Nothing playing</div></div>
+  <div class="grid">
+    <button data-key="Back">&#8617; Back</button><button data-key="Home">&#8962; Home</button><button data-key="Info">&#10033; Options</button>
+    <span class="gap"></span><button data-key="Up">&#9650;</button><span class="gap"></span>
+    <button data-key="Left">&#9664;</button><button data-key="Select" class="ok">OK</button><button data-key="Right">&#9654;</button>
+    <span class="gap"></span><button data-key="Down">&#9660;</button><span class="gap"></span>
+    <button data-key="Rev">&#9664;&#9664;</button><button data-key="Play">&#9654; &#10074;&#10074;</button><button data-key="Fwd">&#9654;&#9654;</button>
+    <button data-key="InstantReplay">&#8634; Replay</button><button data-key="ChannelDown">CH &#8722;</button><button data-key="ChannelUp">CH +</button>
+    <button data-key="VolumeDown">Vol &#8722;</button><button data-key="VolumeMute">Mute</button><button data-key="VolumeUp">Vol +</button>
+  </div>
+  <p class="note" style="font-size:13px">Volume and channel buttons work on Roku TVs; on other Rokus, use the TV's remote.</p>
+</div>
 <div id="join" hidden>
   <p>Type the 6-digit code shown on the TV (Phone Remote).</p>
   <input id="code" inputmode="numeric" maxlength="7" placeholder="123456" autocomplete="one-time-code">
@@ -67,6 +93,7 @@
   function showJoin(message) {
     document.getElementById('join').hidden = false;
     q.hidden = true; results.innerHTML = '';
+    document.getElementById('tabs').hidden = true; document.getElementById('pad').hidden = true;
     who.textContent = message || '';
   }
 
@@ -75,15 +102,54 @@
       sessionStorage.setItem('stingrayRemote', token);
       if (params.get('t')) history.replaceState(null, '', location.pathname);
       document.getElementById('join').hidden = true;
-      q.hidden = false;
-      who.textContent = 'Connected to ' + hello.Tv + (hello.User ? ' as ' + hello.User : '') + '. Search, then Play or Open on the TV.';
+      document.getElementById('tabs').hidden = false;
+      showTab('remote');
+      who.textContent = 'Connected to ' + hello.Tv + (hello.User ? ' as ' + hello.User : '') + '. Use the buttons, or Search to send something to the TV.';
       results.innerHTML = '<p class="note">What would you like to watch?</p>';
-      q.focus();
     }, function (err) {
       sessionStorage.removeItem('stingrayRemote');
       showJoin(err.message);
     });
   }
+
+  // ---- Remote buttons and what's playing ----
+  var nowTimer = null;
+  function showTab(name) {
+    var remoteOn = name === 'remote';
+    document.getElementById('pad').hidden = !remoteOn;
+    q.hidden = remoteOn; results.hidden = remoteOn;
+    document.getElementById('tabRemote').className = remoteOn ? 'on' : '';
+    document.getElementById('tabSearch').className = remoteOn ? '' : 'on';
+    clearInterval(nowTimer);
+    if (remoteOn) { refreshNow(); nowTimer = setInterval(refreshNow, 5000); } else { q.focus(); }
+  }
+  function clock(s) { s = Math.max(0, s | 0); var h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, x = s % 60; return (h ? h + ':' + (m < 10 ? '0' : '') : '') + m + ':' + (x < 10 ? '0' : '') + x; }
+  function refreshNow() {
+    api('/Now?t=' + encodeURIComponent(token)).then(function (now) {
+      var box = document.getElementById('now');
+      if (!now.Playing) { box.innerHTML = '<div class="note" style="padding:8px;flex:1">Nothing playing</div>'; return; }
+      box.innerHTML = '';
+      var img = document.createElement('img'); img.src = now.Image; img.alt = ''; img.onerror = function () { img.style.visibility = 'hidden'; };
+      var text = document.createElement('div'); text.className = 'text'; text.style.flex = '1'; text.style.minWidth = '0';
+      var name = document.createElement('div'); name.className = 'name'; name.textContent = (now.Paused ? '\u23F8 ' : '') + now.Name;
+      var sub = document.createElement('div'); sub.className = 'sub'; sub.textContent = [now.Show, now.Detail, now.LengthSeconds ? clock(now.PositionSeconds) + ' / ' + clock(now.LengthSeconds) : 'Live'].filter(Boolean).join(' \u00b7 ');
+      var bar = document.createElement('div'); bar.className = 'bar'; var fill = document.createElement('div');
+      if (now.LengthSeconds) fill.style.width = Math.min(100, 100 * now.PositionSeconds / now.LengthSeconds) + '%';
+      bar.appendChild(fill);
+      text.appendChild(name); text.appendChild(sub); text.appendChild(bar);
+      box.appendChild(img); box.appendChild(text);
+    }, function () {});
+  }
+  document.querySelectorAll('#pad [data-key]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      if (navigator.vibrate) navigator.vibrate(15);
+      api('/Key?t=' + encodeURIComponent(token) + '&key=' + b.getAttribute('data-key'), 'POST').then(function () {
+        if (['Play', 'Select', 'Back'].indexOf(b.getAttribute('data-key')) >= 0) setTimeout(refreshNow, 1200);
+      }, function (err) { toast(err.message); });
+    });
+  });
+  document.getElementById('tabRemote').onclick = function () { showTab('remote'); };
+  document.getElementById('tabSearch').onclick = function () { showTab('search'); };
 
   function label(item) {
     var type = { Movie: 'Film', Series: 'Show', Episode: 'Episode', TvChannel: 'Channel', MusicAlbum: 'Album', Audio: 'Song' }[item.Type] || item.Type;

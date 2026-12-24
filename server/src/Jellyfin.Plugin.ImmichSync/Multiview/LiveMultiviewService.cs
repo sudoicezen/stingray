@@ -197,7 +197,8 @@ public sealed class LiveMultiviewService : IDisposable
             var gridFolder = Path.Combine(session.Folder, $"grid{session.GridRevision}");
             Directory.CreateDirectory(gridFolder);
             var inputs = session.Channels.Select(c => Path.Combine(_pool.Get(c)!.Folder, "index.m3u8")).ToList();
-            session.Grid = StartFfmpeg(GridArguments(inputs, layout, session.Audio, gridFolder), $"grid {session.Id:N}");
+            var encoder = VideoEncoder.FromJellyfin(_config);
+            session.Grid = StartFfmpeg(GridArguments(inputs, layout, session.Audio, gridFolder, encoder), $"grid {session.Id:N}");
             _logger.LogInformation("Live Multiview {Id}: {Channels}, {Layout}", session.Id, string.Join(" + ", session.Channels), layout);
 
             for (var i = 0; i < 120; i++)
@@ -209,7 +210,15 @@ public sealed class LiveMultiviewService : IDisposable
 
                 if (session.Grid.HasExited)
                 {
-                    break;
+                    if (encoder.Kind == VideoEncoder.Cpu)
+                    {
+                        break;
+                    }
+
+                    // The GPU encoder wouldn't start: the CPU instead
+                    _logger.LogWarning("Live Multiview {Id}: the {Encoder} encoder didn't start; using the CPU", session.Id, encoder);
+                    encoder = EncoderChoice.Cpu;
+                    session.Grid = StartFfmpeg(GridArguments(inputs, layout, session.Audio, gridFolder, encoder), $"grid {session.Id:N}");
                 }
 
                 await Task.Delay(500, cancellationToken).ConfigureAwait(false);
@@ -293,10 +302,10 @@ public sealed class LiveMultiviewService : IDisposable
     public static IReadOnlyList<string> TapArguments(string url, string folder, bool copyVideo, int bufferSegments) =>
         ChannelPool.TapArguments(url, folder, copyVideo, bufferSegments);
 
-    private static IReadOnlyList<string> GridArguments(IReadOnlyList<string> urls, MultiviewLayout layout, int audioFrom, string folder)
+    private static IReadOnlyList<string> GridArguments(IReadOnlyList<string> urls, MultiviewLayout layout, int audioFrom, string folder, EncoderChoice encoder)
     {
         // The single-use Multiview's arguments, with a long rolling buffer instead of a few segments
-        var args = MultiviewService.BuildArguments(urls, layout, audioFrom, folder).ToList();
+        var args = MultiviewService.BuildArguments(urls, layout, audioFrom, folder, encoder).ToList();
         var listSize = args.IndexOf("-hls_list_size");
         args[listSize + 1] = BufferSegments.ToString(CultureInfo.InvariantCulture);
         var segment = args.IndexOf("-hls_segment_filename");

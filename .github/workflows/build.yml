@@ -49,6 +49,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          # The notes are the changelog's newest section ("## 0.16.0 / Stingray Server 0.18.1" and its list):
+          # Stingray Server reads the versions from them to tell server owners an update is out
+          awk 'BEGIN{n=0} /^## /{n++} n==1{print}' CHANGELOG.md > release-notes.md
           gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || \
-            gh release create "$GITHUB_REF_NAME" --prerelease --title "Stingray ${GITHUB_REF_NAME#v}" --notes "See CHANGELOG.md."
+            gh release create "$GITHUB_REF_NAME" --prerelease --title "Stingray ${GITHUB_REF_NAME#v}" --notes-file release-notes.md
           gh release upload "$GITHUB_REF_NAME" dist/stingray.zip dist/StingrayServer.zip --clobber

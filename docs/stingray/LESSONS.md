@@ -244,3 +244,8 @@ bug that stops it from sending that request. **Now:** search the client's open i
   `append_list` so the playlist continues after an `#EXT-X-DISCONTINUITY`.
 - **The queue's copy of an item isn't the item.** Episodes queued from a show's page lacked `SeriesId` and
   `MediaStreams`; fetch the item when they're needed.
+- **Encode the way the server is set up to.** Multiview's grid used libx264 regardless of the server, and took
+  eight CPU cores on a server with an NVIDIA GPU set up for NVENC in Jellyfin. Read Jellyfin's EncodingOptions
+  (hardware type, VA-API device, preset) every time, and fall back to the CPU only when the GPU encoder won't start.
+- **GitHub's "latest release" skips pre-releases.** Stingray's releases are pre-releases, so `/releases/latest`
+  answers 404; list `/releases` and take the first that isn't a draft.

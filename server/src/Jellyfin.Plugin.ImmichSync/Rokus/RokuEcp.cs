@@ -61,6 +61,41 @@ public sealed class RokuEcp(IHttpClientFactory httpClientFactory, ILogger<RokuEc
         return new RokuState(home ? string.Empty : id, name, home, active.Root.Element("screensaver") is not null, power);
     }
 
+    /// <summary>The version of the sideloaded app ("dev") on a Roku, or null when there is none.</summary>
+    public async Task<string?> DevAppVersionAsync(string ip, CancellationToken cancellationToken)
+    {
+        var xml = await GetXmlAsync(ip, "query/apps", cancellationToken).ConfigureAwait(false);
+        return xml?.Root?.Elements("app").Where(a => (string?)a.Attribute("id") == "dev").Select(a => (string?)a.Attribute("version")).FirstOrDefault();
+    }
+
+    /// <summary>Whether an address is a Roku: its name and whether it's in developer mode, or null.</summary>
+    public async Task<(string Name, bool DeveloperMode)?> IdentifyAsync(string ip, CancellationToken cancellationToken)
+    {
+        var info = await GetXmlAsync(ip, "query/device-info", cancellationToken).ConfigureAwait(false);
+        if (info?.Root is not { } root || root.Name.LocalName != "device-info")
+        {
+            return null;
+        }
+
+        var name = root.Element("user-device-name")?.Value is { Length: > 0 } n ? n : root.Element("friendly-device-name")?.Value ?? root.Element("model-name")?.Value ?? "Roku";
+        return (name, string.Equals(root.Element("developer-enabled")?.Value, "true", StringComparison.OrdinalIgnoreCase));
+    }
+
+    /// <summary>Presses a remote button on a Roku (Up, Down, Left, Right, Select, Back, Home, Play, Rev, Fwd, InstantReplay, Info, VolumeUp...).</summary>
+    public async Task<bool> KeyAsync(string ip, string key, CancellationToken cancellationToken)
+    {
+        try
+        {
+            using var content = new StringContent(string.Empty);
+            using var response = await Client().PostAsync($"http://{ip}:8060/keypress/{Uri.EscapeDataString(key)}", content, cancellationToken).ConfigureAwait(false);
+            return response.IsSuccessStatusCode;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        {
+            return false;
+        }
+    }
+
     public async Task<string?> NameAsync(string ip, CancellationToken cancellationToken)
     {
         var info = await GetXmlAsync(ip, "query/device-info", cancellationToken).ConfigureAwait(false);

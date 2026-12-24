@@ -43,14 +43,17 @@ public sealed class MultiviewService : IDisposable
     private readonly IApplicationPaths _paths;
     private readonly ILogger<MultiviewService> _logger;
     private readonly Timer _reaper;
+    private readonly MediaBrowser.Controller.Configuration.IServerConfigurationManager _configuration;
 
     public MultiviewService(
         ILibraryManager libraryManager,
         ITunerHostManager tunerHostManager,
         IMediaEncoder mediaEncoder,
         IApplicationPaths paths,
+        MediaBrowser.Controller.Configuration.IServerConfigurationManager configuration,
         ILogger<MultiviewService> logger)
     {
+        _configuration = configuration;
         _libraryManager = libraryManager;
         _tunerHostManager = tunerHostManager;
         _mediaEncoder = mediaEncoder;
@@ -61,8 +64,9 @@ public sealed class MultiviewService : IDisposable
 
     public string Root => Path.Combine(_paths.TempDirectory, "stingray-multiview");
 
-    public async Task<MultiviewSession> StartAsync(IReadOnlyList<Guid> channels, MultiviewLayout layout, int audioFrom, CancellationToken cancellationToken)
+    public async Task<MultiviewSession> StartAsync(IReadOnlyList<Guid> channels, MultiviewLayout layout, int audioFrom, CancellationToken cancellationToken, EncoderChoice? encoder = null)
     {
+        encoder ??= VideoEncoder.FromJellyfin(_configuration);
         if (channels.Count < 2 || channels.Count > 4)
         {
             throw new ArgumentException("Multiview needs two to four channels.", nameof(channels));
@@ -97,7 +101,7 @@ public sealed class MultiviewService : IDisposable
             RedirectStandardError = true,
             CreateNoWindow = true
         };
-        foreach (var argument in BuildArguments(urls, layout, audioFrom, folder))
+        foreach (var argument in BuildArguments(urls, layout, audioFrom, folder, encoder))
         {
             start.ArgumentList.Add(argument);
         }
@@ -121,11 +125,18 @@ public sealed class MultiviewService : IDisposable
         }
 
         Stop(id);
+        if (process.HasExited && encoder.Kind != VideoEncoder.Cpu)
+        {
+            // The GPU encoder wouldn't start (busy, or not usable from here): the CPU instead
+            _logger.LogWarning("Multiview: the {Encoder} encoder didn't start; using the CPU", encoder);
+            return await StartAsync(channels, layout, audioFrom, cancellationToken, EncoderChoice.Cpu).ConfigureAwait(false);
+        }
+
         throw new InvalidOperationException("The combined stream did not start. One of the channels may be off the air.");
     }
 
     /// <summary>ffmpeg arguments: two to four inputs, one 1080p picture, audio from one channel, live HLS out.</summary>
-    public static IReadOnlyList<string> BuildArguments(IReadOnlyList<string> urls, MultiviewLayout layout, int audioFrom, string folder)
+    public static IReadOnlyList<string> BuildArguments(IReadOnlyList<string> urls, MultiviewLayout layout, int audioFrom, string folder, EncoderChoice? encoder = null)
     {
         const string Fit = "force_original_aspect_ratio=decrease";
         static string Tile(int input, int width, int height, string label)
@@ -153,6 +164,7 @@ public sealed class MultiviewService : IDisposable
         }
 
         var arguments = new List<string> { "-hide_banner", "-loglevel", "warning" };
+        var firstInput = true;
         foreach (var url in urls)
         {
             if (url.StartsWith("http", StringComparison.OrdinalIgnoreCase))
@@ -165,17 +177,19 @@ public sealed class MultiviewService : IDisposable
                 arguments.AddRange(["-live_start_index", "-3"]);
             }
 
+            arguments.AddRange(VideoEncoder.InputArguments(encoder, firstInput));
+            firstInput = false;
             arguments.AddRange(["-fflags", "+genpts", "-i", url]);
         }
 
         arguments.AddRange([
-            "-filter_complex", filter,
-            "-map", "[v]",
-            "-map", $"{audioFrom}:a:0?",
-            "-c:v", "libx264", "-preset", "veryfast", "-tune", "zerolatency", "-pix_fmt", "yuv420p",
-            "-profile:v", "high", "-level", "4.1",
-            "-b:v", "6000k", "-maxrate", "6000k", "-bufsize", "12000k",
-            "-g", "60", "-keyint_min", "60", "-sc_threshold", "0",
+            // For VA-API the finished picture goes to the GPU before encoding
+            "-filter_complex", VideoEncoder.UploadFilter(encoder) is { Length: > 0 } upload ? filter + ";[v]" + upload + "[vout]" : filter,
+            "-map", VideoEncoder.UploadFilter(encoder).Length > 0 ? "[vout]" : "[v]",
+            "-map", $"{audioFrom}:a:0?"
+        ]);
+        arguments.AddRange(VideoEncoder.OutputArguments(encoder, 6000));
+        arguments.AddRange([
             "-c:a", "aac", "-b:a", "160k", "-ac", "2",
             "-f", "hls", "-hls_time", "2", "-hls_list_size", "8",
             "-hls_flags", "delete_segments+independent_segments+omit_endlist",

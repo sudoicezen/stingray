@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.16.1 / Stingray Server 0.20.0
+
+- **Updates and Rokus** (Stingray Server, TVs tab): a daily check of GitHub for the newest Stingray (or a
+  stingray.zip dropped into the server's app folder), each Roku's Stingray version, and a notice on
+  administrators' TVs when an update is out. **Install on ticked Rokus** uploads the app to each Roku in developer
+  mode; the developer password can be saved, encrypted. **Add a Roku by address** for new or replacement TVs.
+- **Phone remote as a full remote**: arrows, OK, Back, Home, Options, playback, channel and volume, and what's
+  playing on the TV.
+- **Encoding follows Jellyfin's transcoding settings**: Multiview pictures (and channels that must be converted)
+  use NVENC, QSV, VA-API, AMF or VideoToolbox when Jellyfin is set to, with its preset, and fall back to the CPU.
+  A two-channel Multiview went from about eight CPU cores to under one on an NVIDIA server.
+- The plugin's settings page is split into tabs: TVs, Live TV, Photos, Requests, Web.
+- Release notes now carry the changelog section, so Stingray Server can read the versions.
+
 ## 0.16.0 / Stingray Server 0.18.1
 
 - **Find Subtitles** in the subtitle menu: searches the server's subtitle providers (such as the OpenSubtitles

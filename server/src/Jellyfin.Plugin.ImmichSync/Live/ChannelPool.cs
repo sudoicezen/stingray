@@ -52,6 +52,9 @@ public sealed class PooledChannel
 
     public bool Converted { get; set; }
 
+    /// <summary>Gets or sets the video encoder when converted (see <see cref="VideoEncoder"/>).</summary>
+    public EncoderChoice Encoder { get; set; } = EncoderChoice.Cpu;
+
     public DateTimeOffset StartedAt { get; } = DateTimeOffset.UtcNow;
 
     public ConcurrentDictionary<string, ChannelHolder> Holders { get; } = new();
@@ -107,6 +110,7 @@ public sealed class ChannelPool : IDisposable
     private readonly IMediaEncoder _mediaEncoder;
     private readonly IApplicationPaths _paths;
     private readonly DispatcharrClient _dispatcharr;
+    private readonly MediaBrowser.Controller.Configuration.IServerConfigurationManager _configuration;
     private readonly ILogger<ChannelPool> _logger;
     private readonly Timer _reaper;
     private int _reaping;
@@ -116,6 +120,7 @@ public sealed class ChannelPool : IDisposable
         ILibraryManager libraryManager,
         IMediaEncoder mediaEncoder,
         IApplicationPaths paths,
+        MediaBrowser.Controller.Configuration.IServerConfigurationManager configuration,
         DispatcharrClient dispatcharr,
         ILogger<ChannelPool> logger)
     {
@@ -123,6 +128,7 @@ public sealed class ChannelPool : IDisposable
         _libraryManager = libraryManager;
         _mediaEncoder = mediaEncoder;
         _paths = paths;
+        _configuration = configuration;
         _dispatcharr = dispatcharr;
         _logger = logger;
 
@@ -352,7 +358,7 @@ public sealed class ChannelPool : IDisposable
     }
 
     /// <summary>ffmpeg arguments for one channel: video as it is (or re-encoded), audio as stereo AAC, HLS with a rolling buffer.</summary>
-    public static IReadOnlyList<string> TapArguments(string url, string folder, bool copyVideo, int bufferSegments, bool append = false)
+    public static IReadOnlyList<string> TapArguments(string url, string folder, bool copyVideo, int bufferSegments, bool append = false, EncoderChoice? encoder = null)
     {
         var args = new List<string> { "-hide_banner", "-loglevel", "warning" };
         if (url.StartsWith("http", StringComparison.OrdinalIgnoreCase))
@@ -361,6 +367,11 @@ public sealed class ChannelPool : IDisposable
         }
 
         // igndts/discardcorrupt: some sources send packets without timestamps, which a straight copy can't take
+        if (!copyVideo)
+        {
+            args.AddRange(VideoEncoder.InputArguments(encoder));
+        }
+
         args.AddRange(["-fflags", "+genpts+discardcorrupt+igndts", "-i", url, "-map", "0:v:0", "-map", "0:a:0?"]);
         if (copyVideo)
         {
@@ -368,8 +379,12 @@ public sealed class ChannelPool : IDisposable
         }
         else
         {
-            args.AddRange(["-c:v", "libx264", "-preset", "veryfast", "-b:v", "8000k", "-maxrate", "8000k", "-bufsize", "16000k",
-                "-g", "60", "-keyint_min", "60", "-sc_threshold", "0", "-pix_fmt", "yuv420p"]);
+            if (VideoEncoder.UploadFilter(encoder) is { Length: > 0 } upload)
+            {
+                args.AddRange(["-vf", upload]);
+            }
+
+            args.AddRange(VideoEncoder.OutputArguments(encoder, 8000));
         }
 
         args.AddRange([
@@ -452,14 +467,16 @@ public sealed class ChannelPool : IDisposable
         var folder = Path.Combine(Root, $"c{channelId:N}-{DateTime.UtcNow.Ticks:x}");
         Directory.CreateDirectory(folder);
         var copy = Plugin.Instance?.Configuration.MultiviewCopyVideo ?? true;
+        var encoder = copy ? EncoderChoice.Cpu : VideoEncoder.FromJellyfin(_configuration);
         var channel = new PooledChannel
         {
             ChannelId = channelId,
             Name = name,
             Folder = folder,
             Url = url,
-            Ffmpeg = StartFfmpeg(TapArguments(url, folder, copy, BufferSegments), $"channel {name}"),
-            Converted = !copy
+            Ffmpeg = StartFfmpeg(TapArguments(url, folder, copy, BufferSegments, encoder: encoder), $"channel {name}"),
+            Converted = !copy,
+            Encoder = encoder
         };
 
         // Two people tuning the same channel at the same moment: the first one wins, the other joins it
@@ -496,7 +513,16 @@ public sealed class ChannelPool : IDisposable
                         _logger.LogInformation("Live channel {Channel}: copying failed, converting it instead", channel.Name);
                         channel.Ffmpeg.Dispose();
                         channel.Converted = true;
-                        channel.Ffmpeg = StartFfmpeg(TapArguments(channel.Url, channel.Folder, false, BufferSegments), $"channel {channel.Name}");
+                        channel.Encoder = VideoEncoder.FromJellyfin(_configuration);
+                        channel.Ffmpeg = StartFfmpeg(TapArguments(channel.Url, channel.Folder, false, BufferSegments, encoder: channel.Encoder), $"channel {channel.Name}");
+                    }
+                    else if (channel.Ffmpeg.HasExited && channel.Encoder.Kind != VideoEncoder.Cpu)
+                    {
+                        // The GPU encoder wouldn't start: the CPU instead
+                        _logger.LogWarning("Live channel {Channel}: the {Encoder} encoder didn't start; using the CPU", channel.Name, channel.Encoder);
+                        channel.Ffmpeg.Dispose();
+                        channel.Encoder = EncoderChoice.Cpu;
+                        channel.Ffmpeg = StartFfmpeg(TapArguments(channel.Url, channel.Folder, false, BufferSegments, encoder: channel.Encoder), $"channel {channel.Name}");
                     }
                     else if (channel.Ffmpeg.HasExited)
                     {
@@ -694,7 +720,7 @@ public sealed class ChannelPool : IDisposable
             }
 
             Kill(channel.Ffmpeg);
-            channel.Ffmpeg = StartFfmpeg(TapArguments(channel.Url, channel.Folder, !channel.Converted, BufferSegments, append: true), $"channel {channel.Name}");
+            channel.Ffmpeg = StartFfmpeg(TapArguments(channel.Url, channel.Folder, !channel.Converted, BufferSegments, append: true, encoder: channel.Encoder), $"channel {channel.Name}");
             channel.RestartedAt = DateTimeOffset.UtcNow;
             channel.UsualRate = null;
             channel.BadSegments = 0;
