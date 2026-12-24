@@ -3,6 +3,14 @@
     "guid": "7c0c6a1e-52a4-4d0b-9a43-6f3b0d6f5c1d",
     "versions": [
       {
+        "version": "0.23.0.0",
+        "changelog": "- **Bad picture button** in Live TV's playback controls (Stingray Server): with Dispatcharr, the channel switches\n  to its next feed and the server restarts its copy; everyone watching carries on. Without a backup feed, the\n  channel restarts.\n- **Night mode** (moon button in the playback controls; Settings > Playback): stereo sound evened out by the\n  server's Stereo Downmix Algorithm (Nightmode Dialogue for the full effect). Only the sound is converted.\n- **Lower quality when buffering** (Settings > Playback, on by default): after two stalls in three minutes, the\n  video carries on from the same spot at 8, then 4, 2 and 1 Mbps. Only that video; not Live TV.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/sudoicezen/stingray/releases/download/v0.19.0/StingrayServer.zip",
+        "checksum": "edc40af88bd2b4390ad4606338f03886",
+        "timestamp": "2026-12-24T21:53:40Z"
+      },
+      {
         "version": "0.22.1.0",
         "changelog": "- `tools/demo`: set up the demo server (free films, made-up shows and live TV) and re-take and publish the\n  screenshots.\n- The doctor check no longer warns about the update check in the first ten minutes after Jellyfin starts.",
         "targetAbi": "12.0.0.0",
