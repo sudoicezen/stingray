@@ -477,6 +477,10 @@ end sub
 ' Set starting point for top item in the queue
 sub setTopStartingPoint(positionTicks)
     if getCount() = 0 then return
+    ' Stingray: some item nodes (a Search result) have no startingPoint field, so the position was lost and a
+    ' reload (a seek in a converted video, an error retry) started again from the beginning
+    item = m.queue[0]
+    if type(item) = "roSGNode" and not item.hasField("startingPoint") then item.addField("startingPoint", "longinteger", false)
     m.queue[0].startingPoint = positionTicks
 end sub
 

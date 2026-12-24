@@ -276,3 +276,14 @@ bug that stops it from sending that request. **Now:** search the client's open i
   "Save Credentials" starts ticked. Check both before pressing Submit when driving it over ECP.
 - **Jellyfin's Update Plugins task runs at start-up.** A restart fetches a newer catalogue version; a second
   restart loads it.
+
+## 2026-12-24: Watch Together and other fixes (0.20.3)
+
+- **Types Roku refuses silently.** `video.seek = x` needs a Float: a LongInteger / Integer (e.g. ticks divided
+  by 10000000) is refused with "Type mismatch" in the debug console and nothing happens. A Timer's `duration`
+  is the same. Divide by `10000000#` / `1000#`. The debug console (port 8085) shows these errors; read it.
+- **Item nodes without `startingPoint`.** Search results (SearchData) had no `startingPoint` field, so
+  `setTopStartingPoint` failed and every reload started from 0. The queue now adds the field when missing.
+- **Restart after stop.** Setting `seek` while a Video is stopped is often ignored; set `content.PlayStart`.
+- **Focus after an overlay.** Walking `focusedChild` to the deepest node goes inside lists (ArrayGrid); giving
+  focus back there leaves keys going nowhere. Stop at the list.

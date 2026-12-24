@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.20.3
+
+- Fixed **Watch Together**: TVs now start together, stay in step (a TV more than 2 seconds out catches up),
+  and pause and resume together. The group's position was a whole number, which Roku refuses for seeking, and
+  the timer for "at this moment" commands refused its delay, so commands ran early.
+- Fixed: a film started from Search went back to the beginning when it reloaded (after a seek in a converted
+  video, or a playback error), and an error retry could restart from the beginning too.
+- Fixed: after the screensaver, the remote was stuck on Home (only Back worked, asking to exit).
+- Fixed: Live TV's playback controls ran off the screen (Favourite channel was cut off). Chapters and Cast &
+  crew aren't shown on Live TV, and buttons narrow when there are many.
+
 ## 0.20.2
 
 - **Menu Size** (Settings > Stingray): Small, Medium or Large side menu; Medium, slimmer than before, is the
@@ -20,8 +31,6 @@
 - Night mode has its own icon (a speech bubble); the moon is the sleep timer.
 - Now Playing in the menu has its own card ("OK: back to full screen").
 - The Bad picture message reads properly; Tuned In cards don't repeat the channel name.
-- Known: Watch Together can drift apart (a TV that stalls at the start stays behind), and a pause from one TV
-  may not stop the other. Being looked into.
 
 ## 0.20.0 / Stingray Server 0.24.0
 

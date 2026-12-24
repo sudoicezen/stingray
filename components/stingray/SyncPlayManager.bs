@@ -21,6 +21,8 @@ sub resetGroup()
     m.awaitingReady = false
     m.readyAfterSeek = false
     m.pending = invalid
+    m.groupAnchor = invalid
+    m.pauseAt = invalid
     m.top.inGroup = false
     m.top.groupName = ""
     m.top.participants = []
@@ -148,12 +150,12 @@ sub onPlayQueue(queue)
     m.playlistItemId = entry.LookupCI("PlaylistItemId")
     m.itemId = LCase(entry.LookupCI("ItemId"))
     startTicks = queue.LookupCI("StartPositionTicks") ?? 0
-    m.readyTarget = startTicks / 10000000
+    m.readyTarget = startTicks / 10000000#
 
     video = getVideo()
     if isValid(video) and LCase(video.videoId ?? "") = m.itemId
         ' Already playing it (we started it): go to the group's position, then pause and report ready
-        seekThenReady(video, startTicks / 10000000)
+        seekThenReady(video, startTicks / 10000000#)
     else
         m.awaitingReady = true
         m.top.getScene().jumpTo = { selectionType: "syncPlayItem", itemId: m.itemId, startTicks: startTicks }
@@ -161,6 +163,7 @@ sub onPlayQueue(queue)
 end sub
 
 sub onCommand(command)
+    print "[SyncPlay] command " command.LookupCI("Command") " at " command.LookupCI("PositionTicks") " when " command.LookupCI("When")
     emitted = syncIsoToMs(command.LookupCI("EmittedAt") ?? "")
     if emitted < m.enabledAt then return
     kind = command.LookupCI("Command") ?? ""
@@ -173,7 +176,10 @@ sub onCommand(command)
     delay = m.pending.whenServer - serverNowMs()
     m.commandTimer.control = "stop"
     if delay > 20
-        m.commandTimer.duration = delay / 1000
+        ' A Timer's duration must be a Float: a LongInteger was refused, and the command ran at once instead
+        ' of at the moment the server set (so TVs started apart)
+        seconds# = delay
+        m.commandTimer.duration = seconds# / 1000#
         m.commandTimer.control = "start"
     else
         runPendingCommand()
@@ -190,16 +196,30 @@ sub runPendingCommand()
         return
     end if
     if not isValid(video) then return
-    target = command.positionTicks / 10000000
-    late = (serverNowMs() - command.whenServer) / 1000
+    target = command.positionTicks / 10000000#
+    lateMs# = serverNowMs() - command.whenServer
+    late = lateMs# / 1000#
+    print "[SyncPlay] run " command.kind " target " target " late " late " at " video.position " state " video.state
     if command.kind = "Unpause"
+        ' Where the group is: this position at this server time; onTick keeps the TV near it
+        m.groupAnchor = { position: command.positionTicks / 10000000#, serverMs: command.whenServer }
+        m.lastCorrection = syncNowMs()
         if late > 0.05 then target += late
         if Abs(video.position - target) > 0.4 then video.seek = target
         video.control = "resume"
     else if command.kind = "Pause"
-        pauseVideo()
-        if Abs(video.position - target) > 0.4 then video.seek = target
+        m.groupAnchor = invalid
+        ' Roku starts playing again after a seek, even when paused: seek first, and onTick pauses once the
+        ' player is there
+        if Abs(video.position - target) > 0.4
+            video.seek = target
+            m.pauseAt = target
+            m.pauseDeadline = syncNowMs() + 10000
+        else
+            pauseVideo()
+        end if
     else if command.kind = "Seek"
+        m.groupAnchor = invalid
         seekThenReady(video, target)
     end if
 end sub
@@ -233,6 +253,34 @@ sub onTick()
         return
     end if
 
+    ' A Pause that needed a seek: pause once the player has got there (or after 10 seconds anyway)
+    if isValid(m.pauseAt)
+        arrived = Abs(video.position - m.pauseAt) < 1.5 or syncNowMs() > m.pauseDeadline
+        if arrived and state = "playing"
+            print "[SyncPlay] paused at " video.position " after seeking to " m.pauseAt
+            m.pauseAt = invalid
+            pauseVideo()
+        else if arrived and state = "paused"
+            ' This Roku stayed paused after the seek: nothing more to do
+            m.pauseAt = invalid
+        end if
+        return
+    end if
+
+    ' While the group plays: a TV more than 2 seconds from where the group is (a stall, a slow start) jumps
+    ' back into step; at most every 15 seconds, so a seek has time to land
+    if isValid(m.groupAnchor) and state = "playing" and syncNowMs() - (m.lastCorrection ?? 0) > 15000
+        sinceMs# = serverNowMs() - m.groupAnchor.serverMs
+        expected = m.groupAnchor.position + sinceMs# / 1000#
+        drift = video.position - expected
+        if Abs(drift) > 2
+            print "[SyncPlay] drift " drift "s: seeking to " expected
+            m.lastCorrection = syncNowMs()
+            ' A seek takes a moment to land: aim a little ahead
+            video.seek = expected + 1
+        end if
+    end if
+
     ' The user started something else themselves: it becomes the group's video
     videoId = LCase(video.videoId ?? "")
     if not m.awaitingReady and videoId <> "" and videoId <> m.itemId and state = "playing" and not isLive()
@@ -242,6 +290,7 @@ sub onTick()
 end sub
 
 sub sendReady(video)
+    print "[SyncPlay] ready at " video.position
     ' Roku seeks to the nearest keyframe, which can land half a second away; the server accepts only
     ' half a second, so report the position it asked for when the player is close to it
     position = video.position

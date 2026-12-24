@@ -727,6 +727,7 @@ sub configureFavoriteChannelButton(video as object)
         m.favoriteChannelButton.background = ColorPalette.DARKGREY
         m.favoriteChannelButton.focusBackground = chainLookupReturn(m.global.session, "user.settings.colorCursor", ColorPalette.HIGHLIGHT)
         m.optioncontrols.appendChild(m.favoriteChannelButton)
+        fitOptionButtons()
     end if
 
     m.channelIsFavorite = chainLookupReturn(video, "isFavoriteChannel", false)
@@ -1749,6 +1750,7 @@ sub onState(msg)
                 ' Stop and restart playback from current position
                 currentPosition = m.top.position
                 m.top.control = VideoControl.STOP
+                if isValid(m.top.content) then m.top.content.PlayStart = currentPosition
                 m.top.seek = currentPosition
                 m.top.control = VideoControl.PLAY
             else
@@ -2005,6 +2007,7 @@ sub bufferCheck(msg)
                 ' Stop and restart playback from current position
                 currentPosition = m.top.position
                 m.top.control = VideoControl.STOP
+                if isValid(m.top.content) then m.top.content.PlayStart = currentPosition
                 m.top.seek = currentPosition
                 m.top.control = VideoControl.PLAY
             else
@@ -3593,6 +3596,32 @@ sub configureStingrayButtons()
         button.focusBackground = chainLookupReturn(m.global.session, "user.settings.colorCursor", ColorPalette.HIGHLIGHT)
         m.optioncontrols.appendChild(button)
         m.stingrayButtons.push(button)
+    end for
+    fitOptionButtons()
+end sub
+
+' Stingray: the row of buttons must fit the screen. Live TV has no chapters or cast, so those go; then the
+' buttons narrow (and close up) when there are many, e.g. all of Live TV's plus Favourite channel.
+sub fitOptionButtons()
+    if isLiveTvPlaying()
+        for each id in ["chapterList", "showCastCrewPopup"]
+            button = m.optioncontrols.findNode(id)
+            if isValid(button) then m.optioncontrols.removeChild(button)
+        end for
+    end if
+    count = m.optioncontrols.getChildCount()
+    if count = 0 then return
+    available = 1920 - 103 * 2
+    spacing = 20
+    width = 100
+    if count * (width + spacing) > available
+        spacing = 12
+        width = Int(available / count) - spacing
+        if width < 64 then width = 64
+    end if
+    m.optioncontrols.itemSpacings = [spacing]
+    for each button in m.optioncontrols.getChildren(-1, 0)
+        button.width = width
     end for
 end sub
 

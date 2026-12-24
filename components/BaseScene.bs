@@ -39,6 +39,9 @@ sub checkIdle()
     ' Remember the focused node, to give focus back when the screensaver closes
     node = m.top
     while true
+        ' Stop at a list: the nodes inside it aren't meant to take the focus, and giving it back to one left
+        ' the remote stuck (arrows did nothing, Back asked to exit)
+        if node.isSubType("ArrayGrid") then exit while
         child = node.focusedChild
         if not isValid(child) or child.isSameNode(node) then exit while
         node = child

@@ -2,6 +2,7 @@
 <component name="SearchData" extends="JFContentItem">
   <interface>
     <field id="id" type="string" />
+    <field id="startingPoint" type="longinteger" value="0" />
     <field id="title" type="string" />
     <field id="trackNumber" type="integer" />
     <field id="RunTimeTicks" type="float" />
