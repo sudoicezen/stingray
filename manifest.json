@@ -3,6 +3,14 @@
     "guid": "7c0c6a1e-52a4-4d0b-9a43-6f3b0d6f5c1d",
     "versions": [
       {
+        "version": "0.21.4.0",
+        "changelog": "- **Scan the whole network** (Stingray Server, TVs tab): finds Rokus on the known Rokus' networks and on the LAN\n  networks set in Dashboard > Networking (up to a /16 each), in the background with progress, no range needed.\n- The TVs tab reads in order: Your Rokus (and Install), Find more Rokus (whole-network scan, a range, one\n  address), Stingray updates (update check, automatic nightly installs).",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/sudoicezen/stingray/releases/download/v0.16.7/StingrayServer.zip",
+        "checksum": "13070a5a69bae10a6f75545f376699c8",
+        "timestamp": "2026-12-24T16:02:10Z"
+      },
+      {
         "version": "0.21.3.0",
         "changelog": "- **Scan for Rokus** (Stingray Server, TVs tab): looks through a range of addresses (such as 192.168.30.0/24) for\n  Rokus, on any network the server can reach, and adds the ones you choose.\n- Install on ticked Rokus tries once more when a Roku drops the upload (seen on a Roku that was in standby).",
         "targetAbi": "12.0.0.0",
