@@ -118,3 +118,14 @@ public class ScanTests
         Assert.Equal(new[] { "192.168.30.0/24" }, Jellyfin.Plugin.ImmichSync.Rokus.RokuScanner.Suggest(new[] { "192.168.30.100", "192.168.30.104" }));
     }
 }
+
+public class WholeNetworkTests
+{
+    [Fact]
+    public void KnownNetworksComeFirstThenTheLan()
+    {
+        var ranges = Jellyfin.Plugin.ImmichSync.Rokus.RokuScanner.WholeNetwork(new[] { "192.168.30.100" }, new[] { "192.168.0.0/16", "10.0.0.0/8", "fe80::/10" });
+        Assert.Equal(new[] { "192.168.30.0/24", "192.168.0.0/16" }, ranges);
+        Assert.Equal(65534, Jellyfin.Plugin.ImmichSync.Rokus.RokuScanner.Expand("192.168.0.0/16", 65536, 16)!.Count);
+    }
+}

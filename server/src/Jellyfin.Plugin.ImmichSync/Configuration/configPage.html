@@ -136,39 +136,46 @@
         <label class="inputLabel" for="WebThemeAccent" style="display:block">Custom colour (for "Custom colour")</label>
         <input id="WebThemeAccent" type="color" style="width:6em;height:2.4em;border:0;background:none" />
       </div>
-      <h2>Updates and Rokus</h2>
+      <h2>Your Rokus</h2>
+      <p class="fieldDescription">Every Roku Stingray Server knows, with the Stingray it has. Tick the ones to update and press Install. Each must be in developer mode (on its remote: Home 3 times, Up 2, Right, Left, Right, Left, Right).</p>
+      <div id="RokuList" style="margin:0.5em 0 1em 0"><p class="fieldDescription">Looking for Rokus...</p></div>
+      <div class="inputContainer">
+        <input id="RokuDevPassword" type="password" autocomplete="new-password" is="emby-input" label="Roku developer password (leave empty to use the saved one)" />
+        <div class="fieldDescription">The one chosen when developer mode was turned on; not your Roku account password.</div>
+      </div>
+      <div class="checkboxContainer checkboxContainer-withDescription">
+        <label><input id="RokuDevRemember" type="checkbox" is="emby-checkbox" /><span>Save the password on this server</span></label>
+        <div class="fieldDescription">Kept encrypted in its own file, readable only by Jellyfin, for one-click and automatic updates. Anyone who can administer this server could install apps on your Rokus with it.</div>
+      </div>
+      <p><button is="emby-button" type="button" id="RokuInstall" class="raised button-submit"><span>Install Stingray on ticked Rokus</span></button>
+        <button is="emby-button" type="button" id="RokuForget" class="raised" style="display:none"><span>Forget the saved password</span></button></p>
+      <div id="RokuInstallResult" style="white-space:pre-line;margin-bottom:1.5em"></div>
+
+      <h2>Find more Rokus</h2>
+      <p class="fieldDescription">For a new or replacement TV, or one that hasn't run Stingray yet. The server asks addresses whether they're a Roku, so this works on any network it can reach. Each Roku's Settings &gt; System &gt; Advanced system settings &gt; Control by mobile apps must be <b>Permissive</b>.</p>
+      <h3>Scan the whole network</h3>
+      <p class="fieldDescription">Looks through <span id="ScanPlan">your networks</span>: the networks of the Rokus already known first, then the LAN networks set in <b>Dashboard &gt; Networking &gt; LAN networks</b> (up to a /16 each). To scan somewhere else, add it there, or use a range below. A /16 can take several minutes; it runs in the background.</p>
+      <p><button is="emby-button" type="button" id="RokuScanAll" class="raised button-submit"><span>Scan the whole network</span></button>
+        <button is="emby-button" type="button" id="RokuScanAllStop" class="raised" style="display:none"><span>Stop</span></button> <span id="RokuScanAllStatus"></span></p>
+      <div id="RokuScanAllResult" style="margin:0 0 1em 0"></div>
+      <h3>Scan a range, or add one address</h3>
+      <div class="inputContainer">
+        <input id="RokuScanRange" type="text" is="emby-input" label="Range, such as 192.168.30.0/24 or 192.168.30.10-200 (up to 1024 addresses)" />
+      </div>
+      <p><button is="emby-button" type="button" id="RokuScan" class="raised"><span>Scan this range</span></button> <span id="RokuScanStatus"></span></p>
+      <div id="RokuScanResult" style="margin:0 0 1em 0"></div>
+      <div class="inputContainer">
+        <input id="RokuAddIp" type="text" is="emby-input" label="One Roku's address, such as 192.168.1.50 (Roku: Settings > Network > About)" />
+      </div>
+      <p><button is="emby-button" type="button" id="RokuAdd" class="raised"><span>Add this Roku</span></button> <span id="RokuAddResult"></span></p>
+
+      <h2>Stingray updates</h2>
       <p id="UpdateStatus">Checking for updates...</p>
+      <p><button is="emby-button" type="button" id="UpdateCheckNow" class="raised"><span>Check now</span></button></p>
       <div class="checkboxContainer checkboxContainer-withDescription">
         <label><input id="UpdateCheckEnabled" type="checkbox" is="emby-checkbox" /><span>Check GitHub once a day for a newer Stingray</span></label>
         <div class="fieldDescription">Administrators' TVs show a notice when one is out. Or download stingray.zip yourself and drop it into <code id="DropFolder"></code>; it's used when it's at least as new as GitHub's.</div>
       </div>
-      <p><button is="emby-button" type="button" id="UpdateCheckNow" class="raised"><span>Check now</span></button></p>
-      <h3>Rokus</h3>
-      <div id="RokuList" style="margin:0.5em 0 1em 0"><p class="fieldDescription">Looking for Rokus...</p></div>
-      <div class="inputContainer">
-        <input id="RokuScanRange" type="text" is="emby-input" label="Scan for Rokus: addresses to look through, such as 192.168.30.0/24 or 192.168.30.10-200" />
-        <div class="fieldDescription">The server asks each address whether it's a Roku, so this works on any network it can reach (Roku's own discovery doesn't cross networks or into Docker). Up to 1024 addresses; a /24 takes a few seconds.</div>
-      </div>
-      <p><button is="emby-button" type="button" id="RokuScan" class="raised"><span>Scan</span></button> <span id="RokuScanStatus"></span></p>
-      <div id="RokuScanResult" style="margin:0 0 1em 0"></div>
-      <div class="inputContainer">
-        <input id="RokuAddIp" type="text" is="emby-input" label="Add a Roku by address (a new or replacement TV), such as 192.168.1.50" />
-        <div class="fieldDescription">Find it on the Roku: Settings &gt; Network &gt; About. Its Control by mobile apps setting must be Permissive (Settings &gt; System &gt; Advanced system settings).</div>
-      </div>
-      <p><button is="emby-button" type="button" id="RokuAdd" class="raised"><span>Add this Roku</span></button> <span id="RokuAddResult"></span></p>
-      <h3>Install Stingray on the ticked Rokus</h3>
-      <p class="fieldDescription">Each Roku must be in developer mode (on its remote: Home 3 times, Up 2, Right, Left, Right, Left, Right). The developer password is the one chosen then; it isn't your Roku account password. Installing replaces the Stingray on that TV and restarts it there.</p>
-      <div class="inputContainer">
-        <input id="RokuDevPassword" type="password" autocomplete="new-password" is="emby-input" label="Roku developer password (leave empty to use the saved one)" />
-      </div>
-      <div class="checkboxContainer checkboxContainer-withDescription">
-        <label><input id="RokuDevRemember" type="checkbox" is="emby-checkbox" /><span>Save the password on this server</span></label>
-        <div class="fieldDescription">Kept encrypted in its own file, readable only by Jellyfin, so the next update is one click. Anyone who can administer this server could install apps on your Rokus with it.</div>
-      </div>
-      <p><button is="emby-button" type="button" id="RokuInstall" class="raised button-submit"><span>Install on ticked Rokus</span></button>
-        <button is="emby-button" type="button" id="RokuForget" class="raised" style="display:none"><span>Forget the saved password</span></button></p>
-      <div id="RokuInstallResult" style="white-space:pre-line"></div>
-      <h3>Automatic updates</h3>
       <div class="checkboxContainer checkboxContainer-withDescription">
         <label><input id="AutoInstallApp" type="checkbox" is="emby-checkbox" /><span>Install a newer Stingray on the Rokus by itself, at night</span></label>
         <div class="fieldDescription">Only on Rokus that already have Stingray and aren't playing anything, once a night each, using the saved developer password (save it with an install above first). The TV's Stingray restarts when it's updated.</div>
@@ -419,20 +426,46 @@
         status.textContent = 'Scanning...'; out.innerHTML = '';
         post('Stingray/Rokus/Scan?range=' + encodeURIComponent(field('RokuScanRange').value.trim())).then(function (r) {
           status.textContent = 'Looked at ' + r.Scanned + ' addresses: ' + r.Found.length + (r.Found.length === 1 ? ' Roku.' : ' Rokus.');
-          out.innerHTML = r.Found.map(function (f) {
-            return '<div style="margin:0.3em 0">' + esc(f.Name) + ' <span style="opacity:0.6">' + esc(f.Ip) + (f.DeveloperMode ? '' : ' \u00b7 developer mode off') + '</span> '
-              + (f.Known ? '<span style="opacity:0.6">(listed above)</span>' : '<button is="emby-button" type="button" class="raised addFound" data-ip="' + esc(f.Ip) + '"><span>Add</span></button>') + '</div>';
-          }).join('');
-          out.querySelectorAll('.addFound').forEach(function (b) {
-            b.addEventListener('click', function () {
-              b.disabled = true;
-              addRoku(b.getAttribute('data-ip')).then(function () { b.textContent = 'Added'; loadUpdates(); }, function () { b.textContent = 'Couldn\'t add'; });
-            });
-          });
+          showFound(out, r.Found);
         }, function (err) {
           (err && err.json ? err.json() : Promise.reject()).then(function (b) { status.textContent = '\u2717 ' + b.Message; }, function () { status.textContent = '\u2717 The scan failed.'; });
         });
       });
+      // ---- Whole-network scan (runs on the server; this page asks how far it has got) ----
+      var scanTimer = null;
+      function showFound(box, found) {
+        box.innerHTML = found.map(function (f) {
+          return '<div style="margin:0.3em 0">' + esc(f.Name) + ' <span style="opacity:0.6">' + esc(f.Ip) + (f.DeveloperMode ? '' : ' \u00b7 developer mode off') + '</span> '
+            + (f.Known ? '<span style="opacity:0.6">(in Your Rokus)</span>' : '<button is="emby-button" type="button" class="raised addFound" data-ip="' + esc(f.Ip) + '"><span>Add</span></button>') + '</div>';
+        }).join('');
+        box.querySelectorAll('.addFound').forEach(function (b) {
+          b.addEventListener('click', function () {
+            b.disabled = true;
+            addRoku(b.getAttribute('data-ip')).then(function () { b.textContent = 'Added'; loadUpdates(); }, function () { b.textContent = 'Couldn\'t add'; });
+          });
+        });
+      }
+      function showScanAll(st) {
+        field('ScanPlan').textContent = (st.Plan || []).length ? st.Plan.join(', ') : 'no networks yet (set LAN networks in Dashboard > Networking)';
+        field('RokuScanAllStop').style.display = st.Running ? '' : 'none';
+        if (!st.Started) { field('RokuScanAllStatus').textContent = ''; return; }
+        var pct = st.Total ? Math.floor(100 * st.Done / st.Total) : 100;
+        field('RokuScanAllStatus').textContent = (st.Running ? 'Scanning... ' + pct + '% (' + st.Done + ' of ' + st.Total + ')' : 'Scanned ' + st.Done + ' of ' + st.Total + ' addresses') + ': ' + st.Found.length + (st.Found.length === 1 ? ' Roku' : ' Rokus') + ' found.';
+        showFound(field('RokuScanAllResult'), st.Found);
+        clearTimeout(scanTimer);
+        if (st.Running) scanTimer = setTimeout(function () { ApiClient.getJSON(ApiClient.getUrl('Stingray/Rokus/ScanAll')).then(showScanAll); }, 2000);
+      }
+      ApiClient.getJSON(ApiClient.getUrl('Stingray/Rokus/ScanAll')).then(showScanAll, function () {});
+      field('RokuScanAll').addEventListener('click', function () {
+        field('RokuScanAllStatus').textContent = 'Starting...';
+        post('Stingray/Rokus/ScanAll').then(showScanAll, function (err) {
+          (err && err.json ? err.json() : Promise.reject()).then(function (b) { field('RokuScanAllStatus').textContent = '\u2717 ' + b.Message; }, function () { field('RokuScanAllStatus').textContent = '\u2717 The scan didn\'t start.'; });
+        });
+      });
+      field('RokuScanAllStop').addEventListener('click', function () {
+        post('Stingray/Rokus/ScanAll', null, 'DELETE').then(function () { ApiClient.getJSON(ApiClient.getUrl('Stingray/Rokus/ScanAll')).then(showScanAll); });
+      });
+
       field('RokuAdd').addEventListener('click', function () {
         var out = field('RokuAddResult');
         out.textContent = 'Looking...';
@@ -464,7 +497,7 @@
       // ---- Tabs: each heading's section belongs to one tab ----
       (function () {
         var tabs = [
-          ['TVs', ['Updates and Rokus', 'Stingray as the home screen', 'Phone remote', 'Server notices on the TVs', 'Hand-off', 'Audio and subtitles per show']],
+          ['TVs', ['Your Rokus', 'Find more Rokus', 'Stingray updates', 'Stingray as the home screen', 'Phone remote', 'Server notices on the TVs', 'Hand-off', 'Audio and subtitles per show']],
           ['Live TV', ['Live TV', 'Multiview', 'Dispatcharr (optional)']],
           ['Photos', ['Immich albums', 'Photo library (optional)']],
           ['Requests', ['Seerr (optional)']],

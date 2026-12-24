@@ -14,7 +14,7 @@ namespace Jellyfin.Plugin.ImmichSync.Api;
 [ApiController]
 [Route("Stingray")]
 [Authorize(Policy = "RequiresElevation")]
-public class UpdatesController(UpdateService updates, RokuEcp ecp, RokuInstaller installer, DevPasswordStore passwords, ISessionManager sessions, AutoInstallService autoInstall, RokuScanner scanner) : ControllerBase
+public class UpdatesController(UpdateService updates, RokuEcp ecp, RokuInstaller installer, DevPasswordStore passwords, ISessionManager sessions, AutoInstallService autoInstall, RokuScanner scanner, MediaBrowser.Common.Configuration.IConfigurationManager configuration) : ControllerBase
 {
     /// <summary>What to install: which Rokus, the developer password (empty uses the saved one), and whether to save it.</summary>
     public sealed record InstallBody(List<string> Ips, string? Password, bool Remember);
@@ -113,6 +113,56 @@ public class UpdatesController(UpdateService updates, RokuEcp ecp, RokuInstaller
         var known = RokuDirectory.Known(sessions).Select(r => r.Ip).ToHashSet();
         return Ok(new { Scanned = addresses.Count, Found = found.Select(f => new { f.Ip, f.Name, f.DeveloperMode, Known = known.Contains(f.Ip) }) });
     }
+
+    /// <summary>Starts scanning the whole network in the background: the known Rokus' networks, then Jellyfin's LAN networks.</summary>
+    /// <returns>The scan's state.</returns>
+    [HttpPost("Rokus/ScanAll")]
+    public ActionResult ScanAll()
+    {
+        var ranges = RokuScanner.WholeNetwork(RokuDirectory.Known(sessions).Select(r => r.Ip), LanSubnets());
+        if (ranges.Count == 0)
+        {
+            return BadRequest(new { Message = "No networks to scan: set your LAN networks in Dashboard > Networking, or scan a range below." });
+        }
+
+        scanner.StartWholeNetwork(ranges);
+        return ScanAllStatus();
+    }
+
+    /// <summary>How far the whole-network scan has got, and the Rokus found so far.</summary>
+    /// <returns>The scan's state, or Running false when none has run.</returns>
+    [HttpGet("Rokus/ScanAll")]
+    public ActionResult ScanAllStatus()
+    {
+        var plan = RokuScanner.WholeNetwork(RokuDirectory.Known(sessions).Select(r => r.Ip), LanSubnets());
+        if (scanner.Job is not { } job)
+        {
+            return Ok(new { Running = false, Started = false, Plan = plan });
+        }
+
+        var known = RokuDirectory.Known(sessions).Select(r => r.Ip).ToHashSet();
+        return Ok(new
+        {
+            Running = !job.Finished,
+            Started = true,
+            Plan = plan,
+            job.Ranges,
+            Done = job.DoneCount,
+            job.Total,
+            Found = job.Found.OrderBy(f => Version.TryParse(f.Ip, out var v) ? v : new Version()).Select(f => new { f.Ip, f.Name, f.DeveloperMode, Known = known.Contains(f.Ip) })
+        });
+    }
+
+    /// <summary>Stops the whole-network scan.</summary>
+    /// <returns>Nothing.</returns>
+    [HttpDelete("Rokus/ScanAll")]
+    public ActionResult StopScanAll()
+    {
+        scanner.Job?.Cancel.Cancel();
+        return NoContent();
+    }
+
+    private string[] LanSubnets() => (configuration.GetConfiguration("network") as MediaBrowser.Common.Net.NetworkConfiguration)?.LocalNetworkSubnets ?? [];
 
     /// <summary>Forgets a Roku (also untick it for the home screen).</summary>
     /// <returns>Nothing.</returns>

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.16.7 / Stingray Server 0.21.4
+
+- **Scan the whole network** (Stingray Server, TVs tab): finds Rokus on the known Rokus' networks and on the LAN
+  networks set in Dashboard > Networking (up to a /16 each), in the background with progress, no range needed.
+- The TVs tab reads in order: Your Rokus (and Install), Find more Rokus (whole-network scan, a range, one
+  address), Stingray updates (update check, automatic nightly installs).
+
 ## 0.16.6 / Stingray Server 0.21.3
 
 - **Scan for Rokus** (Stingray Server, TVs tab): looks through a range of addresses (such as 192.168.30.0/24) for
