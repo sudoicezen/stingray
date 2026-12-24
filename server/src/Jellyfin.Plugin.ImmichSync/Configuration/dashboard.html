@@ -15,7 +15,14 @@
       #StingrayDashboardPage .sdBar { height: 0.8em; background: rgba(128,128,128,0.25); border-radius: 0.4em; overflow: hidden; max-width: 24em; margin: 0.4em 0 1em; }
       #StingrayDashboardPage .sdBar div { height: 100%; background: #00a4dc; }
       #StingrayDashboardPage .sdNone { opacity: 0.6; margin: 0.3em 0 2em; }
+      #StingrayDashboardPage .sdFinding { border-left: 0.3em solid #888; padding: 0.4em 0.8em; margin: 0.5em 0; background: rgba(128,128,128,0.1); max-width: 60em; }
+      #StingrayDashboardPage .sdFinding.problem { border-color: #e05252; }
+      #StingrayDashboardPage .sdFinding.warning { border-color: #e0a030; }
+      #StingrayDashboardPage .sdFinding.ok { border-color: #40b060; }
+      #StingrayDashboardPage .sdFinding .fix { opacity: 0.75; font-size: 0.92em; margin-top: 0.2em; }
     </style>
+    <h2>Doctor</h2>
+    <div id="sdDoctor"><p class="sdNone">Checking...</p></div>
     <h2>TVs and apps</h2>
     <div id="sdTvs"></div>
     <h2>Live channels open on the server</h2>
@@ -98,7 +105,20 @@
         el('sdUpdated').textContent = 'Updated ' + new Date().toLocaleTimeString() + '. Refreshes every 10 seconds.';
       }
 
+      // The doctor check asks every Roku, so it runs when the page opens and once a minute, not every 10 seconds
+      var doctorAt = 0;
+      function doctor() {
+        doctorAt = Date.now();
+        ApiClient.getJSON(ApiClient.getUrl('Stingray/Doctor')).then(function (findings) {
+          el('sdDoctor').innerHTML = findings.map(function (f) {
+            return '<div class="sdFinding ' + esc(f.Level) + '"><div><b>' + esc(f.Level === 'problem' ? 'Problem' : f.Level === 'warning' ? 'Worth a look' : 'OK') + ':</b> ' + esc(f.Title) + '</div>'
+              + (f.Fix ? '<div class="fix">' + esc(f.Fix) + '</div>' : '') + '</div>';
+          }).join('');
+        }, function () { el('sdDoctor').innerHTML = none('The doctor check could not run.'); });
+      }
+
       function load() {
+        if (Date.now() - doctorAt > 60000) doctor();
         ApiClient.getJSON(ApiClient.getUrl('Stingray/Dashboard')).then(show, function (err) {
           el('sdUpdated').textContent = 'Could not load (' + ((err && err.status) || 'no answer') + ').';
         });

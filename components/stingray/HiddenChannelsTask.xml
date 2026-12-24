@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Stingray: hidden channels. action "hide"/"show" (channelId), "list" (all channels with their state), "save" (ids) -->
+<component name="HiddenChannelsTask" extends="Task">
+  <interface>
+    <field id="action" type="string" value="list" />
+    <field id="channelId" type="string" />
+    <field id="ids" type="array" />
+    <field id="channels" type="array" />
+    <field id="done" type="boolean" alwaysNotify="true" />
+  </interface>
+</component>

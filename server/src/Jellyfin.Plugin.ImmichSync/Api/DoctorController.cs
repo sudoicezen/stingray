@@ -1,0 +1,205 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using System.Threading.Tasks;
+using Jellyfin.Plugin.ImmichSync.Diagnostics;
+using Jellyfin.Plugin.ImmichSync.Doctor;
+using Jellyfin.Plugin.ImmichSync.Live;
+using Jellyfin.Plugin.ImmichSync.Playback;
+using Jellyfin.Plugin.ImmichSync.Rokus;
+using Jellyfin.Plugin.ImmichSync.Updates;
+using MediaBrowser.Common.Configuration;
+using MediaBrowser.Controller.Session;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+
+namespace Jellyfin.Plugin.ImmichSync.Api;
+
+/// <summary>Crash reports from TVs, the doctor check, and the settings backup.</summary>
+[ApiController]
+[Route("Stingray")]
+public class DoctorController(
+    CrashReportService crashes,
+    RokuEcp ecp,
+    ISessionManager sessions,
+    UpdateService updates,
+    DispatcharrClient dispatcharr,
+    UserPrefService userPrefs,
+    IApplicationPaths paths) : ControllerBase
+{
+    /// <summary>What a TV sends after a crash (its log already scrubbed of addresses and tokens).</summary>
+    public sealed record CrashBody(string? ExitCode, string? When, string? AppVersion, string? Model, string? Firmware, string? Log);
+
+    /// <summary>A TV reports that Stingray crashed in its last session.</summary>
+    /// <returns>Nothing.</returns>
+    [HttpPost("CrashReports")]
+    [Authorize]
+    public ActionResult Crash([FromBody] CrashBody body)
+    {
+        static string Cut(string? s, int max) => (s ?? string.Empty).Length > max ? s![..max] : s ?? string.Empty;
+        crashes.Add(new CrashReport(
+            DateTimeOffset.UtcNow,
+            Cut(User.FindFirst("Jellyfin-Device")?.Value, 80),
+            Cut(User.FindFirst("Jellyfin-UserName")?.Value ?? User.Identity?.Name, 80),
+            Cut(body.ExitCode, 80),
+            Cut(body.AppVersion, 20),
+            Cut(body.Model, 40),
+            Cut(body.Firmware, 20),
+            Cut(body.Log, 4000)));
+        return NoContent();
+    }
+
+    /// <summary>The doctor check: what isn't working, and how to fix it.</summary>
+    /// <returns>Findings, problems first.</returns>
+    [HttpGet("Doctor")]
+    [Authorize(Policy = "RequiresElevation")]
+    public async Task<ActionResult> Doctor()
+    {
+        var ct = HttpContext.RequestAborted;
+        var findings = new List<Finding>();
+        var newestApp = new[] { updates.Latest?.App, updates.Dropped()?.Version }.Where(v => v is not null).Max();
+
+        var looks = await Task.WhenAll(RokuDirectory.Known(sessions).Select(async r =>
+        {
+            var who = await ecp.IdentifyAsync(r.Ip, ct).ConfigureAwait(false);
+            if (who is null)
+            {
+                return new RokuLook(r.Ip, r.Name, false, string.Empty, false, null);
+            }
+
+            var mode = await ecp.ControlModeAsync(r.Ip, ct).ConfigureAwait(false);
+            var version = ReleaseInfo.Parse(await ecp.DevAppVersionAsync(r.Ip, ct).ConfigureAwait(false));
+            return new RokuLook(r.Ip, who.Value.Name, true, mode, who.Value.DeveloperMode, version);
+        })).ConfigureAwait(false);
+        findings.AddRange(DoctorRules.Rokus(looks, newestApp));
+
+        if (dispatcharr.IsConfigured && await dispatcharr.GetStatusAsync(ct).ConfigureAwait(false) is null)
+        {
+            findings.Add(new Finding("problem", "Dispatcharr isn't answering.", "Check it's running, and the address and API key on the Live TV tab (press Test the Dispatcharr link)."));
+        }
+
+        findings.AddRange(DoctorRules.Events(Health.Since(TimeSpan.FromDays(1))));
+        findings.AddRange(DoctorRules.Crashes(crashes.Recent(TimeSpan.FromDays(7))));
+
+        var config = Plugin.Instance?.Configuration;
+        if (config?.UpdateCheckEnabled != false && updates.Latest is null)
+        {
+            findings.Add(new Finding("warning", "Stingray Server couldn't ask GitHub for the newest release yet.", "The server needs to reach api.github.com, or drop stingray.zip into the app folder (TVs tab)."));
+        }
+
+        var server = ReleaseInfo.Parse(Plugin.Instance?.Version.ToString());
+        if (ReleaseInfo.IsNewer(server, updates.Latest?.Server))
+        {
+            findings.Add(new Finding("warning", $"Stingray Server {updates.Latest!.Server!.ToString(3)} is out (this server has {server!.ToString(3)}).", "Dashboard > Plugins: update it (or Scheduled Tasks > Update Plugins), then restart Jellyfin."));
+        }
+
+        var folder = Path.GetFileName(Path.GetDirectoryName(Plugin.Instance?.AssemblyFilePath ?? string.Empty) ?? string.Empty);
+        if (DoctorRules.InstalledByHand(folder) is { } byHand)
+        {
+            findings.Add(byHand);
+        }
+
+        if (findings.Count == 0)
+        {
+            findings.Add(new Finding("ok", "Everything looks fine.", string.Empty));
+        }
+
+        return Ok(findings.OrderBy(f => f.Level switch { "problem" => 0, "warning" => 1, _ => 2 }));
+    }
+
+    /// <summary>A backup of Stingray Server's settings and per-person data, as one file (the Roku developer password isn't in it).</summary>
+    /// <returns>JSON to download.</returns>
+    [HttpGet("Backup")]
+    [Authorize(Policy = "RequiresElevation")]
+    public ActionResult Backup()
+    {
+        var folder = Path.Combine(paths.PluginConfigurationsPath, "Stingray");
+        var files = new JsonObject();
+        foreach (var name in BackupFiles)
+        {
+            var path = Path.Combine(folder, name);
+            if (System.IO.File.Exists(path))
+            {
+                try
+                {
+                    files[name] = JsonNode.Parse(System.IO.File.ReadAllText(path));
+                }
+                catch (JsonException)
+                {
+                }
+            }
+        }
+
+        var backup = new JsonObject
+        {
+            ["Kind"] = "Stingray Server backup",
+            ["Version"] = Plugin.Instance?.Version.ToString(),
+            ["Made"] = DateTimeOffset.UtcNow.ToString("O"),
+            ["Settings"] = JsonSerializer.SerializeToNode(Plugin.Instance?.Configuration),
+            ["UserPrefs"] = userPrefs.Export(),
+            ["Files"] = files
+        };
+        Response.Headers.ContentDisposition = $"attachment; filename=\"stingray-server-backup-{DateTime.Now:yyyy-MM-dd}.json\"";
+        return Content(backup.ToJsonString(new JsonSerializerOptions { WriteIndented = true }), "application/json");
+    }
+
+    /// <summary>Restores a backup made by Backup: settings, per-person data and saved lists.</summary>
+    /// <returns>Nothing, or why not.</returns>
+    [HttpPost("Restore")]
+    [Authorize(Policy = "RequiresElevation")]
+    public async Task<ActionResult> Restore()
+    {
+        using var reader = new StreamReader(Request.Body);
+        var text = await reader.ReadToEndAsync(HttpContext.RequestAborted).ConfigureAwait(false);
+        JsonObject? backup;
+        try
+        {
+            backup = JsonNode.Parse(text) as JsonObject;
+        }
+        catch (JsonException)
+        {
+            backup = null;
+        }
+
+        if (backup is null || (string?)backup["Kind"] != "Stingray Server backup" || backup["Settings"] is not JsonObject settings)
+        {
+            return BadRequest(new { Message = "That isn't a Stingray Server backup." });
+        }
+
+        var restored = settings.Deserialize<Configuration.PluginConfiguration>();
+        if (restored is null || Plugin.Instance is null)
+        {
+            return BadRequest(new { Message = "The backup's settings couldn't be read." });
+        }
+
+        Plugin.Instance.UpdateConfiguration(restored);
+        if (backup["UserPrefs"] is JsonObject prefs)
+        {
+            userPrefs.Import(prefs);
+        }
+
+        if (backup["Files"] is JsonObject files)
+        {
+            var folder = Path.Combine(paths.PluginConfigurationsPath, "Stingray");
+            Directory.CreateDirectory(folder);
+            foreach (var (name, value) in files)
+            {
+                if (BackupFiles.Contains(name) && value is not null)
+                {
+                    await System.IO.File.WriteAllTextAsync(Path.Combine(folder, name), value.ToJsonString(), HttpContext.RequestAborted).ConfigureAwait(false);
+                }
+            }
+        }
+
+        return Ok(new { Message = "Restored. Restart Jellyfin so every part picks up the restored data." });
+    }
+
+    // Saved lists in plugins/configurations/Stingray that belong in a backup (not crash reports or the password)
+    private static readonly HashSet<string> BackupFiles = new(StringComparer.Ordinal)
+    {
+        "multiview-presets.json", "reminders.json", "track-prefs.json"
+    };
+}

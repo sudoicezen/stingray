@@ -458,6 +458,31 @@ sub onServerFeatures()
     changed = features.join(",") <> (m.global.stingrayFeatures ?? []).join(",")
     m.global.stingrayFeatures = features
     if changed then buildMenu()
+    ' A crash in the last session goes to Stingray Server's log, once
+    if inArray(features, "crash-reports") and m.crashChecked <> true
+        m.crashChecked = true
+        m.crashTask = CreateObject("roSGNode", "CrashReportTask")
+        m.crashTask.control = "RUN"
+    end if
+
+    ' Stingray settings saved on the server (from this person's other TVs), once per sign-in
+    userId = chainLookupReturn(m.global, "session.user.id", "") ?? ""
+    if inArray(features, "userprefs") and m.settingsSyncedFor <> userId
+        m.settingsSyncedFor = userId
+        m.settingsSync = CreateObject("roSGNode", "SettingsSyncTask")
+        m.settingsSync.action = "pull"
+        m.settingsSync.observeField("done", "onSettingsSynced")
+        m.settingsSync.control = "RUN"
+    end if
+end sub
+
+' Settings came from the server: redraw the home screen in them
+sub onSettingsSynced()
+    if m.settingsSync.changed <> true then return
+    applyHomeTheme()
+    applyLayout()
+    applyLookOptions()
+    buildMenu()
 end sub
 
 sub onTunedInTimer()

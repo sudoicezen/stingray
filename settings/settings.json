@@ -334,6 +334,13 @@
             ]
           },
           {
+            "title": "Start on Live TV",
+            "description": "Open Stingray straight onto the channel you watched last, like a cable box. Back sends it behind the menus as usual.",
+            "settingName": "stingray.startOnLiveTv",
+            "type": "bool",
+            "default": "false"
+          },
+          {
             "title": "Channel Left/Right",
             "description": "Which channels Left/Right step through while watching Live TV.",
             "settingName": "stingray.channelStep",
@@ -447,6 +454,11 @@
                 "id": "12"
               }
             ]
+          },
+          {
+            "title": "My Channels",
+            "description": "Hide channels you never watch from your guide, channel surfing, On Now and Game Day (or show them again). Only for you; with Stingray Server, on every TV you use.",
+            "type": "mychannels"
           },
           {
             "title": "Multiview Presets",

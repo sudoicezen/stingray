@@ -1,0 +1,36 @@
+import "pkg:/source/api/baserequest.bs"
+import "pkg:/source/utils/misc.bs"
+import "pkg:/source/utils/stingrayHidden.bs"
+
+sub init()
+    m.top.functionName = "doHidden"
+end sub
+
+sub doHidden()
+    action = m.top.action
+    hidden = stingrayHiddenSet()
+    if action = "hide" or action = "show"
+        id = LCase((m.top.channelId ?? "").Replace("-", ""))
+        if id <> ""
+            if action = "hide" then hidden[id] = true else hidden.Delete(id)
+            stingrayHiddenSave(hidden)
+        end if
+    else if action = "save"
+        fresh = {}
+        for each id in m.top.ids ?? []
+            fresh[LCase(id.Replace("-", ""))] = true
+        end for
+        stingrayHiddenSave(fresh)
+    else
+        ' Every channel, in guide order, with whether it's hidden
+        data = getJson(APIRequest("/LiveTv/Channels", { userId: m.global.session.user.id, sortBy: "SortName", enableImages: false, enableUserData: false }))
+        list = []
+        if isChainValid(data, "Items")
+            for each item in data.Items
+                list.push({ Id: item.LookupCI("Id"), Name: item.LookupCI("Name") ?? "", Number: item.LookupCI("ChannelNumber") ?? "", Hidden: stingrayIsHidden(hidden, item.LookupCI("Id")) })
+            end for
+        end if
+        m.top.channels = list
+    end if
+    m.top.done = true
+end sub

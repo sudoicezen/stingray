@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Stingray: at start, if the last session ended in a crash, sends a short report to Stingray Server's log -->
+<component name="CrashReportTask" extends="Task">
+  <interface>
+    <field id="done" type="boolean" alwaysNotify="true" />
+  </interface>
+</component>

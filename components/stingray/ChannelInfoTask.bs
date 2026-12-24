@@ -7,7 +7,7 @@ end sub
 
 sub loadInfo()
     id = m.top.channelId
-    info = { name: "", number: "", program: "", ends: "", programId: "", starts: "" }
+    info = { name: "", number: "", program: "", ends: "", programId: "", starts: "", next: "" }
     channel = getJson(APIRequest(`/LiveTv/Channels/${id}`, { userId: m.global.session.user.id }))
     if isValid(channel)
         info.name = channel.LookupCI("Name") ?? ""
@@ -21,18 +21,29 @@ sub loadInfo()
         ' Stingray: for Start Over
         info.starts = program[0].LookupCI("StartDate") ?? ""
         ends = program[0].LookupCI("EndDate") ?? ""
+        if ends <> "" then info.ends = clockTime(ends)
+        ' Stingray: what's on next (the first programme starting when this one ends)
         if ends <> ""
-            date = CreateObject("roDateTime")
-            date.FromISO8601String(ends)
-            date.ToLocalTime()
-            hour = date.GetHours()
-            suffix = hour >= 12 ? "PM" : "AM"
-            hour = hour mod 12
-            if hour = 0 then hour = 12
-            minutes = date.GetMinutes().ToStr()
-            if minutes.len() < 2 then minutes = "0" + minutes
-            info.ends = `${hour}:${minutes} ${suffix}`
+            upcoming = getJson(APIRequest("/LiveTv/Programs", { channelIds: id, minStartDate: ends, limit: 1, sortBy: "StartDate", userId: m.global.session.user.id, enableImages: false }))
+            nextItems = chainLookupReturn(upcoming, "Items", [])
+            if type(nextItems) = "roArray" and nextItems.count() > 0
+                info.next = Substitute(tr("Next: {0} at {1}"), nextItems[0].LookupCI("Name") ?? "", clockTime(nextItems[0].LookupCI("StartDate") ?? ends))
+            end if
         end if
     end if
     m.top.info = info
 end sub
+
+' "1:30 PM" in local time, from an ISO 8601 date
+function clockTime(iso as string) as string
+    date = CreateObject("roDateTime")
+    date.FromISO8601String(iso)
+    date.ToLocalTime()
+    hour = date.GetHours()
+    suffix = hour >= 12 ? "PM" : "AM"
+    hour = hour mod 12
+    if hour = 0 then hour = 12
+    minutes = date.GetMinutes().ToStr()
+    if minutes.len() < 2 then minutes = "0" + minutes
+    return `${hour}:${minutes} ${suffix}`
+end function

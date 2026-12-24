@@ -1,0 +1,49 @@
+import "pkg:/source/api/baserequest.bs"
+import "pkg:/source/utils/misc.bs"
+
+' Stingray: channels a person has hidden. Kept on the server (Stingray Server's "userprefs") so every TV agrees,
+' and on this Roku (registry) as the copy used without the plugin.
+
+function stingrayHiddenKey() as string
+    return "hidden." + (chainLookupReturn(m.global, "session.user.id", "") ?? "")
+end function
+
+' Task thread: the hidden channel ids as a set (lower case, no dashes)
+function stingrayHiddenSet() as object
+    ids = invalid
+    if inArray(m.global.stingrayFeatures ?? [], "userprefs")
+        reply = getJson(APIRequest("/Stingray/UserPrefs/hiddenChannels"))
+        if type(reply) = "roArray" then ids = reply
+    end if
+    if not isValid(ids)
+        text = CreateObject("roRegistrySection", "stingray").Read(stingrayHiddenKey())
+        parsed = invalid
+        if text <> "" then parsed = ParseJson(text)
+        if type(parsed) = "roArray" then ids = parsed else ids = []
+    end if
+    hidden = {}
+    for each id in ids
+        if isString(id) then hidden[LCase(id.Replace("-", ""))] = true
+    end for
+    return hidden
+end function
+
+' Task thread: saves the hidden ids (on this Roku, and on the server when it keeps them)
+sub stingrayHiddenSave(hidden as object)
+    ids = []
+    for each id in hidden
+        ids.push(id)
+    end for
+    text = FormatJson(ids)
+    section = CreateObject("roRegistrySection", "stingray")
+    section.Write(stingrayHiddenKey(), text)
+    section.Flush()
+    if inArray(m.global.stingrayFeatures ?? [], "userprefs")
+        postVoid(APIRequest("/Stingray/UserPrefs/hiddenChannels"), text)
+    end if
+end sub
+
+function stingrayIsHidden(hidden as object, channelId as dynamic) as boolean
+    if not isValidAndNotEmpty(channelId) then return false
+    return hidden.DoesExist(LCase(channelId.Replace("-", "")))
+end function

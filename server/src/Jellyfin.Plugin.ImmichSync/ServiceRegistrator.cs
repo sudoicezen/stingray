@@ -22,6 +22,8 @@ public class ServiceRegistrator : IPluginServiceRegistrator
         serviceCollection.AddSingleton<Live.ReminderService>();
         serviceCollection.AddSingleton<Multiview.PresetService>();
         serviceCollection.AddSingleton<Playback.TrackPrefService>();
+        serviceCollection.AddSingleton<Playback.UserPrefService>();
+        serviceCollection.AddSingleton<Doctor.CrashReportService>();
         serviceCollection.AddSingleton<Rokus.RokuEcp>();
         serviceCollection.AddSingleton<Rokus.RokuInstaller>();
         serviceCollection.AddSingleton<Rokus.RokuScanner>();

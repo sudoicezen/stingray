@@ -1,0 +1,87 @@
+import "pkg:/source/enums/KeyCode.bs"
+import "pkg:/source/utils/misc.bs"
+import "pkg:/source/utils/stingrayTheme.bs"
+
+sub init()
+    m.top.optionsAvailable = false
+    m.top.overhangVisible = false
+    t = stingrayTheme()
+    m.top.findNode("background").color = stingrayColor(t.background)
+    m.top.findNode("heading").color = stingrayColor(t.accent)
+    m.top.findNode("intro").color = stingrayColor(t.subText)
+    m.top.findNode("status").color = stingrayColor(t.subText)
+    m.list = m.top.findNode("list")
+    m.list.color = stingrayColor(t.text)
+    m.list.focusedColor = stingrayColor(t.text)
+    m.list.focusBitmapBlendColor = stingrayColor(t.accent)
+    m.list.observeField("itemSelected", "onSelected")
+    m.channels = []
+    m.changed = false
+    m.task = CreateObject("roSGNode", "HiddenChannelsTask")
+    m.task.action = "list"
+    m.task.observeField("done", "onLoaded")
+    m.task.control = "RUN"
+end sub
+
+sub OnScreenShown()
+    m.list.setFocus(true)
+end sub
+
+function rowText(channel as object) as string
+    number = channel.Number ?? ""
+    if number <> "" then number = number + "   "
+    return number + channel.Name + "      " + (channel.Hidden ? tr("HIDDEN") : "")
+end function
+
+sub onLoaded()
+    m.channels = m.task.channels ?? []
+    content = CreateObject("roSGNode", "ContentNode")
+    for each channel in m.channels
+        content.createChild("ContentNode").title = rowText(channel)
+    end for
+    m.list.content = content
+    updateStatus()
+end sub
+
+sub updateStatus()
+    hidden = 0
+    for each channel in m.channels
+        if channel.Hidden then hidden++
+    end for
+    m.top.findNode("status").text = Substitute(tr("{0} channels, {1} hidden"), m.channels.count().toStr(), hidden.toStr())
+end sub
+
+sub onSelected()
+    index = m.list.itemSelected
+    if index < 0 or index >= m.channels.count() then return
+    channel = m.channels[index]
+    channel.Hidden = not channel.Hidden
+    m.channels[index] = channel
+    m.list.content.getChild(index).title = rowText(channel)
+    m.changed = true
+    updateStatus()
+end sub
+
+' Saved when leaving the screen, in one go
+sub save()
+    if not m.changed then return
+    ids = []
+    for each channel in m.channels
+        if channel.Hidden then ids.push(channel.Id)
+    end for
+    m.saveTask = CreateObject("roSGNode", "HiddenChannelsTask")
+    m.saveTask.action = "save"
+    m.saveTask.ids = ids
+    m.saveTask.control = "RUN"
+    m.changed = false
+end sub
+
+function onKeyEvent(key as string, press as boolean) as boolean
+    if not press then return false
+    if key = KeyCode.BACK
+        save()
+        m.global.sceneManager.callFunc("popScene")
+        return true
+    end if
+    return false
+end function

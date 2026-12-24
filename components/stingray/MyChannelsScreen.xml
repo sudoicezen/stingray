@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Stingray: Settings > Stingray > Live TV > My Channels. OK hides or shows a channel in the guide, surfing and On Now. -->
+<component name="MyChannelsScreen" extends="JFScreen">
+  <children>
+    <Rectangle id="background" width="1920" height="1080" color="0x000000FF" />
+    <Label id="heading" text="My Channels" font="font:MediumBoldSystemFont" translation="[100, 60]" />
+    <Label id="intro" translation="[100, 130]" width="1600" wrap="true" font="font:SmallSystemFont" lineSpacing="6"
+      text="OK hides a channel from your guide, channel surfing, On Now and Game Day, or shows it again. Only for you; with Stingray Server, on every TV you use." />
+    <Label id="status" translation="[100, 230]" width="1600" font="font:SmallSystemFont" text="Loading..." />
+    <LabelList id="list" translation="[100, 290]" itemSize="[1600, 58]" numRows="12" vertFocusAnimationStyle="floatingFocus" />
+  </children>
+</component>

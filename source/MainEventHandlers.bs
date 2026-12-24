@@ -1495,6 +1495,12 @@ sub onItemSelectedEvent(msg)
         openStingrayPhoto(node)
         return
     end if
+    if isStringEqual(node.type, "StingrayAiring")
+        ' Stingray: a programme from the guide, found by Search
+        stopLoadingSpinner()
+        stingrayAiringActions(node)
+        return
+    end if
     if isStringEqual(node.type, "SeerrTitle")
         ' Stingray: a title from Seerr, not in the library yet
         stopLoadingSpinner()
@@ -2348,3 +2354,66 @@ sub openStingrayPhoto(node as object)
     viewer.index = node.json.LookupCI("StingrayIndex") ?? 0
     m.global.sceneManager.callFunc("pushScene", viewer)
 end sub
+
+' Stingray: what to do with a programme found in the guide: watch it (on now), be reminded, or record it
+sub stingrayAiringActions(node as object)
+    json = node.json ?? {}
+    start = CreateObject("roDateTime")
+    start.FromISO8601String(json.LookupCI("StartDate") ?? "")
+    onNow = start.AsSeconds() <= CreateObject("roDateTime").AsSeconds()
+    actions = []
+    labels = []
+    if onNow
+        actions.push("watch")
+        labels.push(tr("Watch now"))
+    else if inArray(m.global.stingrayFeatures ?? [], "reminders")
+        actions.push("remind")
+        labels.push(tr("Remind me when it starts"))
+    end if
+    if chainLookupReturn(m.global.session, "user.Policy.EnableLiveTvManagement", false) = true
+        if isValidAndNotEmpty(json.LookupCI("TimerId"))
+            actions.push("unrecord")
+            labels.push(tr("Cancel the recording"))
+        else
+            actions.push("record")
+            labels.push(tr("Record it"))
+        end if
+    end if
+    actions.push("channel")
+    labels.push(tr("Go to the channel"))
+    labels.push(tr("Cancel"))
+
+    port = CreateObject("roMessagePort")
+    dialog = CreateObject("roSGNode", "StandardMessageDialog")
+    dialog.title = json.LookupCI("Name") ?? ""
+    dialog.message = [node.LookupCI("SubTitle") ?? ""]
+    dialog.buttons = labels
+    dialog.palette = stingrayDialogPalette()
+    dialog.observeField("buttonSelected", port)
+    dialog.observeField("wasClosed", port)
+    m.scene.dialog = dialog
+    msg = wait(0, port)
+    pressed = dialog.buttonSelected
+    closed = type(msg) = "roSGNodeEvent" and msg.getField() = "wasClosed"
+    dialog.unobserveField("buttonSelected")
+    dialog.unobserveField("wasClosed")
+    dialog.close = true
+    if closed or pressed < 0 or pressed >= actions.count() then return
+    action = actions[pressed]
+    programId = json.LookupCI("Id") ?? ""
+    if action = "watch" or action = "channel"
+        quickplay.tvChannel({ id: json.LookupCI("ChannelId"), type: "TvChannel", json: { Id: json.LookupCI("ChannelId"), Type: "TvChannel" } })
+        m.global.queueManager.callFunc("playQueue")
+    else if action = "remind"
+        ok = isValid(postJson(APIRequest("/Stingray/Reminders", { programId: programId })))
+        message_dialog(ok ? tr("You'll be reminded when it starts, on any Stingray TV.") : tr("Stingray Server couldn't set the reminder."))
+    else if action = "record"
+        defaults = getJson(APIRequest("LiveTv/Timers/Defaults", { programId: programId }))
+        ok = isValid(defaults) and postVoid(APIRequest("LiveTv/Timers"), FormatJson(defaults))
+        message_dialog(ok ? tr("It will be recorded.") : tr("Jellyfin couldn't schedule the recording."))
+    else if action = "unrecord"
+        ok = deleteVoid(APIRequest("LiveTv/Timers/" + json.LookupCI("TimerId")))
+        message_dialog(ok ? tr("Recording cancelled.") : tr("Jellyfin couldn't cancel the recording."))
+    end if
+end sub
+

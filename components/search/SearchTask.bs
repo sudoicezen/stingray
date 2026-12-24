@@ -56,9 +56,81 @@ function seerrSearch(query as string, have as object) as object
     return found
 end function
 
+' Stingray: the guide's programmes matching the search, on now or in the next 7 days (one airing each, soonest first)
+function guideSearch(query as string) as object
+    found = []
+    now = CreateObject("roDateTime")
+    later = CreateObject("roDateTime")
+    later.FromSeconds(now.AsSeconds() + 7 * 86400)
+    data = getJson(APIRequest("/LiveTv/Programs", {
+        userId: m.global.session.user.id, searchTerm: query, minEndDate: now.ToISOString(), maxStartDate: later.ToISOString(),
+        sortBy: "StartDate", limit: 300, fields: "ChannelInfo", imageTypeLimit: 1, enableTotalRecordCount: false
+    }))
+    if not isChainValid(data, "Items") then return found
+    seen = {}
+    for each item in data.Items
+        name = item.LookupCI("Name") ?? ""
+        ' The same show on the same channel: only its next airing
+        key = LCase(name) + "|" + (item.LookupCI("ChannelId") ?? "")
+        ' Jellyfin also matches descriptions (some guides repeat channel names there): keep titles that match
+        if name <> "" and LCase(name).instr(LCase(query)) >= 0 and not seen.DoesExist(key) and found.count() < 30
+            seen[key] = true
+            node = CreateObject("roSGNode", "SearchData")
+            node.id = item.LookupCI("Id")
+            node.type = "StingrayAiring"
+            node.title = name
+            node.json = { Type: "Program", Id: item.LookupCI("Id"), Name: name, ChannelId: item.LookupCI("ChannelId"), ChannelName: item.LookupCI("ChannelName") ?? "",
+                StartDate: item.LookupCI("StartDate") ?? "", EndDate: item.LookupCI("EndDate") ?? "", TimerId: item.LookupCI("TimerId") ?? "" }
+            tag = chainLookupReturn(item, "ImageTags.Primary", "")
+            if isValidAndNotEmpty(tag)
+                node.posterURL = ImageURL(item.LookupCI("Id"), "Primary", { maxHeight: 260, tag: tag })
+            else if isValidAndNotEmpty(item.LookupCI("ChannelPrimaryImageTag"))
+                node.posterURL = ImageURL(item.LookupCI("ChannelId"), "Primary", { maxHeight: 260, tag: item.LookupCI("ChannelPrimaryImageTag") })
+            end if
+            ' The tile's second line: when and where
+            when = airingWhen(item.LookupCI("StartDate") ?? "", now) + " · " + (item.LookupCI("ChannelName") ?? "")
+            if node.hasField("SubTitle") then node.SubTitle = when else node.addFields({ SubTitle: when })
+            found.push(node)
+        end if
+    end for
+    return found
+end function
+
+' "On now", "Today 7:00 PM", "Thu 7:00 PM"
+function airingWhen(iso as string, now as object) as string
+    start = CreateObject("roDateTime")
+    start.FromISO8601String(iso)
+    if start.AsSeconds() <= now.AsSeconds() then return tr("On now")
+    start.ToLocalTime()
+    localNow = CreateObject("roDateTime")
+    localNow.ToLocalTime()
+    hour = start.GetHours()
+    suffix = hour >= 12 ? "PM" : "AM"
+    hour = hour mod 12
+    if hour = 0 then hour = 12
+    minutes = start.GetMinutes().ToStr()
+    if minutes.len() < 2 then minutes = "0" + minutes
+    day = start.GetWeekday().left(3)
+    if start.GetDayOfMonth() = localNow.GetDayOfMonth() then day = tr("Today")
+    return `${day} ${hour}:${minutes} ${suffix}`
+end function
+
 sub search()
     if m.top.query <> invalid and m.top.query <> ""
         results = searchMedia(m.top.query)
+        airings = guideSearch(m.top.query)
+        if airings.count() > 0
+            if type(results) <> "roAssociativeArray" then results = { Items: [], TotalRecordCount: 0 }
+            if not isValid(results.Items) then results.Items = []
+            ' The guide row replaces the plain programme row
+            kept = []
+            for each item in results.Items
+                if not isStringEqual(item.type, "Program") then kept.push(item)
+            end for
+            kept.Append(airings)
+            results.Items = kept
+            results.TotalRecordCount = kept.count()
+        end if
         ' Stingray: with Seerr linked, titles not in the library yet, to request
         if inArray(m.global.stingrayFeatures ?? [], "seerr")
             extra = seerrSearch(m.top.query, libraryTitles(results))

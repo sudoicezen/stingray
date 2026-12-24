@@ -58,6 +58,12 @@
                             <Poster id="recordSeriesOutline" visible="false" uri="pkg:/images/hd_focus.9.png" />
                             <Text id="recordSeriesButtonLabel" text="Record Series" translation="[20,20]" />
                         </Group>
+                        <!-- Stingray: hide this channel from the guide (My Channels in Settings shows it again) -->
+                        <Group id="hideButton" opacity="0">
+                            <Poster id="hideButtonBackground" uri="pkg:/images/white.9.png" blendColor="#000000" />
+                            <Poster id="hideOutline" visible="false" uri="pkg:/images/hd_focus.9.png" />
+                            <Text id="hideButtonLabel" text="Hide Channel" translation="[20,20]" />
+                        </Group>
                         <!-- Stingray: a reminder when it starts (Stingray Server) -->
                         <Group id="remindButton" opacity="0" visible="false">
                             <Poster id="remindButtonBackground" uri="pkg:/images/white.9.png" blendColor="#000000" />
@@ -80,6 +86,7 @@
             <FloatFieldInterpolator id="recordFocusAnimationOpacity" key="[0.0, 1]" fieldToInterp="recordButton.opacity" />
             <FloatFieldInterpolator id="recordSeriesFocusAnimationOpacity" key="[0.0, 1]" fieldToInterp="recordSeriesButton.opacity" />
             <FloatFieldInterpolator id="remindFocusAnimationOpacity" key="[0.0, 1]" fieldToInterp="remindButton.opacity" />
+            <FloatFieldInterpolator id="hideFocusAnimationOpacity" key="[0.0, 1]" fieldToInterp="hideButton.opacity" />
         </Animation>
     </children>
     <interface>
@@ -89,6 +96,7 @@
         <field id="recordSeriesSelectedChannel" type="boolean" value="false" />
         <!-- Stingray: reminders. remindOn says whether this programme has one; remindSelected when Remind Me is pressed -->
         <field id="remindSelected" type="boolean" value="false" alwaysNotify="true" />
+        <field id="hideSelected" type="boolean" value="false" alwaysNotify="true" />
         <field id="remindOn" type="boolean" value="false" onChange="updateRemindLabel" />
         <field id="channel" type="node" onchange="channelUpdated" />
         <field id="favorite" type="node" onchange="channelUpdated" />

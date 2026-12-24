@@ -129,3 +129,34 @@ public class WholeNetworkTests
         Assert.Equal(65534, Jellyfin.Plugin.ImmichSync.Rokus.RokuScanner.Expand("192.168.0.0/16", 65536, 16)!.Count);
     }
 }
+
+public class DoctorTests
+{
+    [Fact]
+    public void RokuProblemsAreFound()
+    {
+        var newest = new System.Version(0, 17, 0);
+        var found = Jellyfin.Plugin.ImmichSync.Doctor.DoctorRules.Rokus(new[]
+        {
+            new Jellyfin.Plugin.ImmichSync.Doctor.RokuLook("10.0.0.1", "Den", false, "", false, null),
+            new Jellyfin.Plugin.ImmichSync.Doctor.RokuLook("10.0.0.2", "Bedroom", true, "limited", true, new System.Version(0, 16, 0)),
+            new Jellyfin.Plugin.ImmichSync.Doctor.RokuLook("10.0.0.3", "Kitchen", true, "permissive", false, null),
+            new Jellyfin.Plugin.ImmichSync.Doctor.RokuLook("10.0.0.4", "Lounge", true, "permissive", true, new System.Version(0, 17, 0)),
+        }, newest).ToList();
+        Assert.Contains(found, f => f.Level == "problem" && f.Title.StartsWith("Den", System.StringComparison.Ordinal));
+        Assert.Contains(found, f => f.Level == "problem" && f.Title.Contains("limited", System.StringComparison.Ordinal));
+        Assert.Contains(found, f => f.Title.StartsWith("Bedroom", System.StringComparison.Ordinal) && f.Title.Contains("0.17.0", System.StringComparison.Ordinal));
+        Assert.Contains(found, f => f.Title.StartsWith("Kitchen", System.StringComparison.Ordinal) && f.Title.Contains("developer mode", System.StringComparison.Ordinal));
+        Assert.DoesNotContain(found, f => f.Title.StartsWith("Lounge", System.StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void RepeatedRepairsAndHandInstallsAreMentioned()
+    {
+        var now = System.DateTimeOffset.UtcNow;
+        var events = new[] { 1, 2, 3 }.Select(_ => new Jellyfin.Plugin.ImmichSync.Diagnostics.HealthEvent(now, "repair", "CNN", "frames missing")).ToList();
+        Assert.Single(Jellyfin.Plugin.ImmichSync.Doctor.DoctorRules.Events(events));
+        Assert.Null(Jellyfin.Plugin.ImmichSync.Doctor.DoctorRules.InstalledByHand("Stingray Server_0.22.0.0"));
+        Assert.NotNull(Jellyfin.Plugin.ImmichSync.Doctor.DoctorRules.InstalledByHand("ImmichSync"));
+    }
+}

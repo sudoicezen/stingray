@@ -4,6 +4,7 @@ import "pkg:/source/enums/LiveTVChannelTitle.bs"
 import "pkg:/source/utils/config.bs"
 import "pkg:/source/utils/misc.bs"
 import "pkg:/source/utils/stingrayGuideFilter.bs"
+import "pkg:/source/utils/stingrayHidden.bs"
 
 sub init()
     m.top.filter = "All"
@@ -74,7 +75,10 @@ sub loadChannels()
     ' and defer logo-URL building. Both otherwise allocate a regex per row.
     titleFormat = chainLookupReturn(m.global.session, "user.settings.tvChannelTitleInfo", LiveTVChannelTitle.NUMBERANDNAME)
 
+    ' Stingray: channels this person has hidden stay out of the guide and channel surfing
+    hidden = stingrayHiddenSet()
     for each item in data.Items
+        if stingrayIsHidden(hidden, item.LookupCI("Id")) then continue for
         channel = createObject("roSGNode", "ChannelData")
         channel.titleFormat = titleFormat
         channel.deferPoster = true

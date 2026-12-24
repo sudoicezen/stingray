@@ -129,6 +129,7 @@ public sealed class MultiviewService : IDisposable
         {
             // The GPU encoder wouldn't start (busy, or not usable from here): the CPU instead
             _logger.LogWarning("Multiview: the {Encoder} encoder didn't start; using the CPU", encoder);
+            Diagnostics.Health.Record("encoder", encoder.Kind, "Multiview");
             return await StartAsync(channels, layout, audioFrom, cancellationToken, EncoderChoice.Cpu).ConfigureAwait(false);
         }
 

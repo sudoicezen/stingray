@@ -68,6 +68,13 @@ public sealed class RokuEcp(IHttpClientFactory httpClientFactory, ILogger<RokuEc
         return xml?.Root?.Elements("app").Where(a => (string?)a.Attribute("id") == "dev").Select(a => (string?)a.Attribute("version")).FirstOrDefault();
     }
 
+    /// <summary>A Roku's "Control by mobile apps" setting: permissive, enabled, limited or disabled (empty when unknown).</summary>
+    public async Task<string> ControlModeAsync(string ip, CancellationToken cancellationToken)
+    {
+        var info = await GetXmlAsync(ip, "query/device-info", cancellationToken).ConfigureAwait(false);
+        return info?.Root?.Element("ecp-setting-mode")?.Value?.Trim().ToLowerInvariant() ?? string.Empty;
+    }
+
     /// <summary>Whether an address is a Roku: its name and whether it's in developer mode, or null.</summary>
     public async Task<(string Name, bool DeveloperMode)?> IdentifyAsync(string ip, CancellationToken cancellationToken)
     {

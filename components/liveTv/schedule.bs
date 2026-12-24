@@ -42,6 +42,7 @@ sub init()
     m.detailsPane.observeField("recordSeriesSelectedChannel", "onRecordSeriesChannelSelected")
     ' Stingray: reminders (Stingray Server)
     m.detailsPane.observeField("remindSelected", "onRemindSelected")
+    m.detailsPane.observeField("hideSelected", "onHideSelected")
     m.reminderIds = {}
     if inArray(m.global.stingrayFeatures ?? [], "reminders")
         m.reminderListTask = CreateObject("roSGNode", "ReminderTask")
@@ -758,3 +759,31 @@ sub onRemindDone()
     if m.remindTurningOn then m.reminderIds.Delete(m.remindId) else m.reminderIds[m.remindId] = true
     m.detailsPane.remindOn = not m.remindTurningOn
 end sub
+
+' ---- Stingray: Hide Channel ----
+
+sub onHideSelected()
+    channel = m.detailsPane.channel
+    if not isValid(channel) then return
+    m.hideTask = CreateObject("roSGNode", "HiddenChannelsTask")
+    m.hideTask.action = "hide"
+    m.hideTask.channelId = channel.Id
+    m.hideTask.observeField("done", "onHideDone")
+    m.hideTask.control = "RUN"
+end sub
+
+' Load the guide again without the hidden channel
+sub onHideDone()
+    m.scheduleGrid.jumpToChannel = 0
+    if m.LoadChannelsTask.state = TaskControl.RUN then m.LoadChannelsTask.control = TaskControl.STOP
+    m.gridData = createObject("roSGNode", "ContentNode")
+    m.scheduleGrid.content = m.gridData
+    m.LoadChannelsTask.channels = []
+    m.loadedChannels = {}
+    m.channelIdList = []
+    m.channelIndex = {}
+    resetScheduleProgress()
+    loadChannelList()
+    m.scheduleGrid.setFocus(true)
+end sub
+

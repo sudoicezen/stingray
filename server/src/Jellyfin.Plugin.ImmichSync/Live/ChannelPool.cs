@@ -520,6 +520,7 @@ public sealed class ChannelPool : IDisposable
                     {
                         // The GPU encoder wouldn't start: the CPU instead
                         _logger.LogWarning("Live channel {Channel}: the {Encoder} encoder didn't start; using the CPU", channel.Name, channel.Encoder);
+                        Diagnostics.Health.Record("encoder", channel.Encoder.Kind, channel.Name);
                         channel.Ffmpeg.Dispose();
                         channel.Encoder = EncoderChoice.Cpu;
                         channel.Ffmpeg = StartFfmpeg(TapArguments(channel.Url, channel.Folder, false, BufferSegments, encoder: channel.Encoder), $"channel {channel.Name}");
@@ -726,6 +727,7 @@ public sealed class ChannelPool : IDisposable
             channel.BadSegments = 0;
             channel.Restarts++;
             _logger.LogInformation("Live channel {Channel}: copy restarted ({Reason}); restart {Count}", channel.Name, reason, channel.Restarts);
+            Diagnostics.Health.Record("repair", channel.Name, reason);
         }
         finally
         {
@@ -785,6 +787,70 @@ public sealed class ChannelPool : IDisposable
         catch (Exception ex) when (ex is InvalidOperationException or IOException or OperationCanceledException or System.ComponentModel.Win32Exception)
         {
             return null;
+        }
+    }
+
+    private List<(Guid Id, double Number)>? _channelOrder;
+    private DateTimeOffset _channelOrderAt;
+
+    /// <summary>The channel after another, by channel number (for pre-warming), or null.</summary>
+    /// <param name="order">Channels with their numbers, in any order.</param>
+    /// <param name="current">The channel being watched.</param>
+    /// <returns>The next channel, wrapping round.</returns>
+    public static Guid? NextChannel(IReadOnlyList<(Guid Id, double Number)> order, Guid current)
+    {
+        var sorted = order.OrderBy(c => c.Number).ToList();
+        var index = sorted.FindIndex(c => c.Id == current);
+        if (index < 0 || sorted.Count < 2)
+        {
+            return null;
+        }
+
+        return sorted[(index + 1) % sorted.Count].Id;
+    }
+
+    /// <summary>
+    /// Faster surfing: opens the next channel quietly, for a minute and a half, so Channel Up starts at once. Only with
+    /// Dispatcharr linked and at least two streams free (one stays free for anyone else), and only when it isn't open.
+    /// </summary>
+    /// <param name="current">The channel just tuned.</param>
+    /// <returns>A task.</returns>
+    public async Task PrewarmNextAsync(Guid current)
+    {
+        try
+        {
+            if (Plugin.Instance?.Configuration.LivePrewarm == false || !_dispatcharr.IsConfigured)
+            {
+                return;
+            }
+
+            if (_channelOrder is null || DateTimeOffset.UtcNow - _channelOrderAt > TimeSpan.FromMinutes(10))
+            {
+                _channelOrder = _libraryManager.GetItemList(new MediaBrowser.Controller.Entities.InternalItemsQuery { IncludeItemTypes = [Jellyfin.Data.Enums.BaseItemKind.TvChannel] })
+                    .Select(i => (i.Id, double.TryParse((i as MediaBrowser.Controller.LiveTv.LiveTvChannel)?.Number, NumberStyles.Float, CultureInfo.InvariantCulture, out var n) ? n : double.MaxValue))
+                    .ToList();
+                _channelOrderAt = DateTimeOffset.UtcNow;
+            }
+
+            if (NextChannel(_channelOrder, current) is not { } next || _channels.ContainsKey(next))
+            {
+                return;
+            }
+
+            var free = await _dispatcharr.FreeStreamsAsync(null, CancellationToken.None).ConfigureAwait(false);
+            if (free is not >= 2)
+            {
+                return;
+            }
+
+            var channel = await StartChannelAsync(next, CancellationToken.None).ConfigureAwait(false);
+            // Nobody holds it: it closes by itself unless someone tunes it within the time
+            channel.CloseAt ??= DateTimeOffset.UtcNow + TimeSpan.FromSeconds(90);
+            _logger.LogInformation("Live channel {Channel} opened ahead of time (faster surfing)", channel.Name);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            _logger.LogDebug(ex, "Pre-warming the next channel failed");
         }
     }
 

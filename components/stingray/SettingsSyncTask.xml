@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Stingray: Stingray settings kept per person on Stingray Server. action "pull" (at sign-in) or "push" (after a change) -->
+<component name="SettingsSyncTask" extends="Task">
+  <interface>
+    <field id="action" type="string" value="pull" />
+    <field id="changed" type="boolean" value="false" />
+    <field id="done" type="boolean" alwaysNotify="true" />
+  </interface>
+</component>

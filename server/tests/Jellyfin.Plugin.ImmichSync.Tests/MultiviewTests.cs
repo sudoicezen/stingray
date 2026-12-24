@@ -171,3 +171,16 @@ public class VideoEncoderTests
         Assert.Equal(expected, Jellyfin.Plugin.ImmichSync.Multiview.VideoEncoder.Kind(type));
     }
 }
+
+public class PrewarmTests
+{
+    [Fact]
+    public void NextChannelIsByNumberAndWraps()
+    {
+        var a = System.Guid.NewGuid(); var b = System.Guid.NewGuid(); var c = System.Guid.NewGuid();
+        var order = new System.Collections.Generic.List<(System.Guid, double)> { (c, 36), (a, 7), (b, 24) };
+        Assert.Equal(b, Jellyfin.Plugin.ImmichSync.Live.ChannelPool.NextChannel(order, a));
+        Assert.Equal(a, Jellyfin.Plugin.ImmichSync.Live.ChannelPool.NextChannel(order, c));
+        Assert.Null(Jellyfin.Plugin.ImmichSync.Live.ChannelPool.NextChannel(order, System.Guid.NewGuid()));
+    }
+}

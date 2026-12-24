@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.17.0 / Stingray Server 0.22.0
+
+- **Hide channels**: Hide Channel in the guide's programme details; Settings > Stingray > Live TV > My Channels to
+  hide or show any. Hidden channels leave the guide, surfing, On Now and Game Day; per person, on every TV with
+  Stingray Server.
+- **What's on next** in the channel banner.
+- **Start on Live TV** (Settings > Stingray > Live TV): opens on the last channel watched.
+- **Search finds programmes** in the guide for the next 7 days, with Watch now, Remind me, Record it or Go to the
+  channel.
+- **Your Stingray settings on every TV** (Stingray Server): kept per person on the server, picked up at sign-in.
+- **Crash reports**: after a crash, the TV sends the Roku's crash report (scrubbed of addresses and tokens) to
+  Stingray Server's log.
+- **Doctor** on the Stingray status page: what isn't working and how to fix it.
+- **Backup and restore** of Stingray Server's settings and saved data (TVs tab).
+- **Faster surfing** (Stingray Server, with Dispatcharr): the next channel opens ahead of time when two streams
+  are free.
+- Fixed: guide results in Search only list programmes whose title matches.
+
 ## 0.16.8
 
 - Fixed: Stingray crashed when you chose Switch User and went back to pick a server: the phone-remote listener

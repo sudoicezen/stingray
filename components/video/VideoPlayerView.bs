@@ -2959,6 +2959,7 @@ sub showChannelBanner(channelId as string, nameHint = "" as string)
     m.top.findNode("channelBannerStripe").color = stingrayColor(stingrayTheme().accent)
     m.top.findNode("channelBannerName").text = nameHint
     m.top.findNode("channelBannerProgram").text = ""
+    m.top.findNode("channelBannerNext").text = ""
     banner.visible = not m.top.isBackground
     timer = m.top.findNode("channelBannerTimer")
     timer.observeField("fire", "hideChannelBanner")
@@ -2981,6 +2982,7 @@ sub onChannelInfo()
     if isValidAndNotEmpty(info.ends) then program += `   •   ${tr("until")} ${info.ends}`
     if sleepMinutesLeft() > 0 then program += `   •   ${tr("Sleep in")} ${sleepMinutesLeft()} min`
     m.top.findNode("channelBannerProgram").text = program
+    m.top.findNode("channelBannerNext").text = info.LookupCI("next") ?? ""
 end sub
 
 ' A short message in the banner (sleep timer, recording), without reloading the channel details
@@ -3006,6 +3008,10 @@ sub rememberChannel(channelId as string)
     if isStringEqual(m.global.stingrayChannel, channelId) then return
     if isValidAndNotEmpty(m.global.stingrayChannel) then m.global.stingrayLastChannel = m.global.stingrayChannel
     m.global.stingrayChannel = channelId
+    ' Kept on this Roku too, for "Start on Live TV"
+    section = CreateObject("roRegistrySection", "stingray")
+    section.Write("lastChannel." + (chainLookupReturn(m.global, "session.user.id", "") ?? ""), channelId)
+    section.Flush()
 end sub
 
 sub goToLastChannel()

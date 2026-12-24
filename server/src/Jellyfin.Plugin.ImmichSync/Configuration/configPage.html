@@ -58,6 +58,10 @@
         <div class="fieldDescription">Each Stingray TV can choose its own time in its Live TV settings. 0 closes channels straight away.</div>
       </div>
       <div class="checkboxContainer checkboxContainer-withDescription">
+        <label><input id="LivePrewarm" type="checkbox" is="emby-checkbox" /><span>Open the next channel ahead of time, for faster surfing</span></label>
+        <div class="fieldDescription">When someone tunes a channel, the one after it starts quietly for a minute and a half, so Channel Up is instant. Only with Dispatcharr linked and at least two streams free, so it never takes the last stream.</div>
+      </div>
+      <div class="checkboxContainer checkboxContainer-withDescription">
         <label><input id="LiveRepairStreams" type="checkbox" is="emby-checkbox" /><span>Repair channels that stall or lose frames</span></label>
         <div class="fieldDescription">When the TV service switches a channel to a backup feed, or its picture starts losing frames or stops, Stingray Server restarts its copy of the channel. Viewers see a short blip instead of a choppy picture.</div>
       </div>
@@ -184,6 +188,11 @@
         <input id="AutoInstallHour" type="number" min="0" max="23" is="emby-input" label="Hour the three-hour update window starts (server time, 0 to 23)" />
         <div class="fieldDescription">The server's clock says <b id="ServerTime">?</b> now. In Docker it's often UTC unless the container has a TZ setting.</div>
       </div>
+      <h2>Backup</h2>
+      <p class="fieldDescription">Stingray Server's settings and what people keep on the server (Stingray settings, hidden channels, audio and subtitle choices, Multiview presets, reminders) in one file, for moving to a new server. The Roku developer password isn't in it; the Seerr and Dispatcharr keys are, so keep the file safe.</p>
+      <p><button is="emby-button" type="button" id="BackupDownload" class="raised"><span>Download a backup</span></button>
+        <button is="emby-button" type="button" id="BackupRestore" class="raised"><span>Restore from a backup...</span></button>
+        <input id="BackupFile" type="file" accept=".json,application/json" style="display:none" /> <span id="BackupStatus"></span></p>
       <h2>Stingray as the home screen</h2>
       <p>Skip the Roku home screen and its adverts: Stingray Server opens Stingray when a ticked Roku turns on or lands on its home screen, and brings it back when you leave Netflix or another app. Pressing Home in Stingray gives you the Roku home screen (for Roku's own settings) for the time below before Stingray takes over again. TV inputs (HDMI) are never touched. The Roku must allow network control: Settings &gt; System &gt; Advanced system settings &gt; Control by mobile apps &gt; Permissive (or Enabled).</p>
       <div class="checkboxContainer checkboxContainer-withDescription">
@@ -302,6 +311,7 @@
           field('MultiviewCopyVideo').checked = config.MultiviewCopyVideo !== false;
           field('LiveShared').checked = config.LiveSharedChannels !== false;
           field('LiveRepairStreams').checked = config.LiveRepairStreams !== false;
+          field('LivePrewarm').checked = config.LivePrewarm !== false;
           field('LiveKeep').value = config.LiveKeepOpenMinutes == null ? 5 : config.LiveKeepOpenMinutes;
           field('LiveMaxIdle').value = config.LiveMaxIdleChannels == null ? 4 : config.LiveMaxIdleChannels;
           field('TakeoverEnabled').checked = config.TakeoverEnabled !== false;
@@ -431,6 +441,30 @@
           (err && err.json ? err.json() : Promise.reject()).then(function (b) { status.textContent = '\u2717 ' + b.Message; }, function () { status.textContent = '\u2717 The scan failed.'; });
         });
       });
+      // ---- Backup ----
+      field('BackupDownload').addEventListener('click', function () {
+        ApiClient.ajax({ type: 'GET', url: ApiClient.getUrl('Stingray/Backup'), dataType: 'text' }).then(function (text) {
+          var blob = new Blob([typeof text === 'string' ? text : JSON.stringify(text, null, 2)], { type: 'application/json' });
+          var a = document.createElement('a');
+          a.href = URL.createObjectURL(blob);
+          a.download = 'stingray-server-backup-' + new Date().toISOString().slice(0, 10) + '.json';
+          document.body.appendChild(a); a.click(); a.remove();
+          field('BackupStatus').textContent = 'Downloaded.';
+        }, function () { field('BackupStatus').textContent = 'The backup could not be made.'; });
+      });
+      field('BackupRestore').addEventListener('click', function () { field('BackupFile').click(); });
+      field('BackupFile').addEventListener('change', function () {
+        var file = field('BackupFile').files[0];
+        if (!file) return;
+        if (!confirm('Replace Stingray Server\'s settings and saved data with this backup?')) return;
+        file.text().then(function (text) {
+          return ApiClient.ajax({ type: 'POST', url: ApiClient.getUrl('Stingray/Restore'), data: text, contentType: 'application/json', dataType: 'json' });
+        }).then(function (r) { field('BackupStatus').textContent = '\u2713 ' + r.Message; }, function (err) {
+          (err && err.json ? err.json() : Promise.reject()).then(function (b) { field('BackupStatus').textContent = '\u2717 ' + b.Message; }, function () { field('BackupStatus').textContent = '\u2717 The restore failed.'; });
+        });
+        field('BackupFile').value = '';
+      });
+
       // ---- Whole-network scan (runs on the server; this page asks how far it has got) ----
       var scanTimer = null;
       function showFound(box, found) {
@@ -497,7 +531,7 @@
       // ---- Tabs: each heading's section belongs to one tab ----
       (function () {
         var tabs = [
-          ['TVs', ['Your Rokus', 'Find more Rokus', 'Stingray updates', 'Stingray as the home screen', 'Phone remote', 'Server notices on the TVs', 'Hand-off', 'Audio and subtitles per show']],
+          ['TVs', ['Your Rokus', 'Find more Rokus', 'Stingray updates', 'Backup', 'Stingray as the home screen', 'Phone remote', 'Server notices on the TVs', 'Hand-off', 'Audio and subtitles per show']],
           ['Live TV', ['Live TV', 'Multiview', 'Dispatcharr (optional)']],
           ['Photos', ['Immich albums', 'Photo library (optional)']],
           ['Requests', ['Seerr (optional)']],
@@ -546,6 +580,7 @@
           var keep = parseInt(field('LiveKeep').value, 10);
           config.LiveKeepOpenMinutes = isNaN(keep) ? 5 : keep;
           config.LiveRepairStreams = field('LiveRepairStreams').checked;
+          config.LivePrewarm = field('LivePrewarm').checked;
           var idle = parseInt(field('LiveMaxIdle').value, 10);
           config.LiveMaxIdleChannels = isNaN(idle) ? 4 : idle;
           config.TakeoverEnabled = field('TakeoverEnabled').checked;

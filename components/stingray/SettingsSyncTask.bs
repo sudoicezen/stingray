@@ -1,0 +1,58 @@
+import "pkg:/source/api/baserequest.bs"
+import "pkg:/source/utils/config.bs"
+import "pkg:/source/utils/misc.bs"
+import "pkg:/source/utils/session.bs"
+
+sub init()
+    m.top.functionName = "sync"
+end sub
+
+' This person's Stingray settings on this Roku ("stingray.*" in their registry section)
+function localStingraySettings() as object
+    userId = chainLookupReturn(m.global, "session.user.id", "") ?? ""
+    out = {}
+    if userId = "" then return out
+    all = RegistryReadAll(userId)
+    for each key in all
+        if Left(key, 9) = "stingray." then out[key] = all[key]
+    end for
+    return out
+end function
+
+sub sync()
+    userId = chainLookupReturn(m.global, "session.user.id", "") ?? ""
+    if userId = "" or not inArray(m.global.stingrayFeatures ?? [], "userprefs")
+        m.top.done = true
+        return
+    end if
+    local = localStingraySettings()
+    if m.top.action = "push"
+        postVoid(APIRequest("/Stingray/UserPrefs/settings"), FormatJson(local))
+        m.top.done = true
+        return
+    end if
+
+    ' pull: the server's copy wins; a first TV with nothing on the server yet sends its own
+    remote = getJson(APIRequest("/Stingray/UserPrefs/settings"))
+    if type(remote) <> "roAssociativeArray"
+        if local.count() > 0 then postVoid(APIRequest("/Stingray/UserPrefs/settings"), FormatJson(local))
+        m.top.done = true
+        return
+    end if
+    changed = false
+    for each key in remote
+        value = remote[key]
+        if Left(key, 9) = "stingray." and isValid(value)
+            text = value
+            if type(value) = "Boolean" or type(value) = "roBoolean" then text = value ? "true" : "false"
+            if not isString(text) then text = text.toStr()
+            if local.LookupCI(key) <> text
+                registry_write(key, text, userId)
+                session.user.settings.Save(key, text)
+                changed = true
+            end if
+        end if
+    end for
+    m.top.changed = changed
+    m.top.done = true
+end sub

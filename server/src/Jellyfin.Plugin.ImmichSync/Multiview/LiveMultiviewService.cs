@@ -217,6 +217,7 @@ public sealed class LiveMultiviewService : IDisposable
 
                     // The GPU encoder wouldn't start: the CPU instead
                     _logger.LogWarning("Live Multiview {Id}: the {Encoder} encoder didn't start; using the CPU", session.Id, encoder);
+                    Diagnostics.Health.Record("encoder", encoder.Kind, "Multiview");
                     encoder = EncoderChoice.Cpu;
                     session.Grid = StartFfmpeg(GridArguments(inputs, layout, session.Audio, gridFolder, encoder), $"grid {session.Id:N}");
                 }

@@ -86,6 +86,19 @@ A banner shows the channel number, name, programme and when it ends whenever the
 Favorites there are **Sports**, **Films**, **News** and **Kids**: only the channels showing that kind of programme
 now or in the next 3 hours, going by the guide's own tags. If nothing matches, the guide says so.
 
+**Hide channels you never watch:** in the guide, choose a programme and press **Hide Channel**. It's gone from your
+guide, channel surfing, On Now and Game Day. **Settings > Stingray > Live TV > My Channels** lists every channel;
+OK hides or shows one. Only for you; with Stingray Server, on every TV you use.
+
+**What's on next:** the channel banner shows the programme after this one and when it starts.
+
+**Start on Live TV:** Settings > Stingray > Live TV > Start on Live TV opens Stingray straight onto the channel you
+watched last, like a cable box.
+
+**Find a programme:** Search also looks through the guide for the next 7 days. Programmes show in **On TV: now and
+coming up** with when and where; OK offers **Watch now** (on now), **Remind me when it starts** (with Stingray
+Server), **Record it** (if Jellyfin lets you record) or **Go to the channel**.
+
 ### Shared channels (with Stingray Server)
 
 With the Stingray Server plugin, live channels are shared between every Stingray TV in the house:
@@ -305,6 +318,12 @@ Watch in sync with other Jellyfin apps (web, phones, other TVs).
 4. **Leave the group** in Watch Together, or close Stingray.
 
 Watch Together needs Stingray connected to the server's plain `http://` address.
+
+## Your settings on every TV
+
+With Stingray Server, your Stingray settings (layout, theme, clock, menu and the rest under Settings > Stingray)
+are kept on the server. Change them on one TV and every TV you sign in to uses them; a TV picks them up when you
+sign in. Without the plugin, each Roku keeps its own.
 
 ## Settings > Stingray
 

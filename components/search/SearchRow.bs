@@ -22,7 +22,7 @@ function getData()
     end if
 
     ' Do this to keep the ordering, AssociateArrays have no order
-    type_array = [ItemType.MOVIE, ItemType.SERIES, ItemType.TVCHANNEL, ItemType.EPISODE, ItemType.MUSICARTIST, ItemType.MUSICALBUM, ItemType.AUDIO, ItemType.PERSON, ItemType.PLAYLIST, ItemType.PROGRAM, "SeerrTitle"]
+    type_array = [ItemType.MOVIE, ItemType.SERIES, ItemType.TVCHANNEL, ItemType.EPISODE, ItemType.MUSICARTIST, ItemType.MUSICALBUM, ItemType.AUDIO, ItemType.PERSON, ItemType.PLAYLIST, ItemType.PROGRAM, "StingrayAiring", "SeerrTitle"]
     content_types = {
         "movie": { "label": "Movies", "count": 0, size: [230, 405], imageDimensions: [230, 340] },
         "episode": { "label": "Episodes", "count": 0, size: [400, 330], imageDimensions: [400, 260] },
@@ -34,6 +34,7 @@ function getData()
         "series": { "label": "Shows", "count": 0, size: [400, 330], imageDimensions: [400, 260] },
         "person": { "label": "People", "count": 0, size: [230, 385], imageDimensions: [230, 340] },
         "playlist": { "label": "Playlists", "count": 0, size: [330, 330], imageDimensions: [330, 260] },
+        "stingrayairing": { "label": "On TV: now and coming up", "count": 0, size: [400, 330], imageDimensions: [400, 260] },
         "seerrtitle": { "label": "Not in your library: request with Seerr", "count": 0, size: [230, 405], imageDimensions: [230, 340] }
     }
 

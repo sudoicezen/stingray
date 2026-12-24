@@ -76,6 +76,15 @@ sub set_user_setting(key as string, value as dynamic)
     if m.global.session.user.id = invalid then return
     session.user.settings.Save(key, value)
     registry_write(key, value, m.global.session.user.id)
+    ' Stingray: Stingray settings follow the person to every TV (Stingray Server)
+    if Left(key, 9) = "stingray." and inArray(m.global.stingrayFeatures ?? [], "userprefs")
+        task = CreateObject("roSGNode", "SettingsSyncTask")
+        if isValid(task)
+            task.action = "push"
+            task.control = "RUN"
+            m.stingraySettingsPush = task
+        end if
+    end if
 end sub
 
 sub unset_user_setting(key as string)

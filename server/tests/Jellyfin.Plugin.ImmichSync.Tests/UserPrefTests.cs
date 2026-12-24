@@ -1,0 +1,31 @@
+namespace Jellyfin.Plugin.ImmichSync.Tests;
+
+using Jellyfin.Plugin.ImmichSync.Playback;
+using Xunit;
+
+public class UserPrefTests
+{
+    [Fact]
+    public void SettingsAreAnObjectOfSimpleValues()
+    {
+        Assert.NotNull(UserPrefService.Check("settings", "{\"stingray.layout\":\"bingie\",\"stingray.clock\":true}"));
+        Assert.Null(UserPrefService.Check("settings", "{\"a\":{\"nested\":1}}"));
+        Assert.Null(UserPrefService.Check("settings", "[1,2]"));
+        Assert.Null(UserPrefService.Check("settings", "not json"));
+    }
+
+    [Fact]
+    public void HiddenChannelsAreAListOfIds()
+    {
+        Assert.NotNull(UserPrefService.Check("hiddenChannels", "[\"9b0b418863e8ffb41e25bf64a5e8c0e7\"]"));
+        Assert.Null(UserPrefService.Check("hiddenChannels", "[\"nope\"]"));
+        Assert.Null(UserPrefService.Check("hiddenChannels", "{}"));
+    }
+
+    [Fact]
+    public void OnlyKnownPartsAndNotTooBig()
+    {
+        Assert.Null(UserPrefService.Check("anything", "{}"));
+        Assert.Null(UserPrefService.Check("settings", "{\"a\":\"" + new string('x', 40000) + "\"}"));
+    }
+}

@@ -88,6 +88,23 @@ plugin.
 The settings page has tabs: **TVs** (updates, Rokus, home screen, phone remote, notices, hand-off, audio and
 subtitles per show), **Live TV** (channels, Multiview, Dispatcharr), **Photos**, **Requests** (Seerr) and **Web**.
 
+### The status page and its doctor check
+
+**Dashboard > Plugins > Stingray** (or the link at the top of the settings) shows what every TV is playing, the
+channels open on the server and requests waiting. At the top, **Doctor** lists what isn't working and how to fix
+it: Rokus the server can't reach or control, developer mode off, TVs behind on Stingray, Dispatcharr not
+answering, a GPU encoder that fell back to the CPU, channels repaired over and over, crashes TVs reported, and a
+plugin installed by hand instead of from the catalogue.
+
+**Crash reports:** when Stingray starts after a crash, it sends the Roku's short report of the crash to Stingray
+Server (addresses, tokens and long ids are taken out first). Each appears in Jellyfin's log as "Stingray crashed
+on ..." and in the doctor check for a week.
+
+**Backup** (TVs tab): **Download a backup** saves the plugin's settings and what people keep on the server
+(Stingray settings, hidden channels, audio and subtitle choices, Multiview presets, reminders) as one file;
+**Restore from a backup** puts them back, for example on a new server (restart Jellyfin afterwards). The Roku
+developer password isn't in it; the Seerr and Dispatcharr keys are.
+
 ### Rokus and updates (TVs tab)
 
 The TVs tab reads top to bottom:
@@ -142,6 +159,10 @@ writes nothing for 20 seconds, or starts losing frames (three segments in a row 
 frame rate), Stingray Server restarts the copy in place: viewers see a blip of a second or two and carry on, and
 pause and rewind still work. This happens most often when Dispatcharr fails over to a backup feed mid-stream.
 Each repair is logged ("Live channel CNN: copy restarted (...)").
+
+**Open the next channel ahead of time, for faster surfing** (on by default, needs Dispatcharr): when someone tunes
+a channel, the next one by number starts quietly for a minute and a half, so Channel Up is instant. It only does
+so when at least two streams are free, so it never takes the last one.
 
 Every TV service allows only so many streams at once. If your channels come through
 [Dispatcharr](https://github.com/Dispatcharr/Dispatcharr), let Stingray Server read its limits:

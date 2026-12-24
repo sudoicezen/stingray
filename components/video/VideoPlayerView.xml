@@ -129,7 +129,8 @@
       <Rectangle id="channelBannerPanel" width="1920" height="220" color="0x000000CC" />
       <Rectangle id="channelBannerStripe" width="12" height="220" color="0x12A6DCFF" />
       <Label id="channelBannerName" translation="[80, 36]" width="1500" font="font:LargeBoldSystemFont" />
-      <Label id="channelBannerProgram" translation="[80, 120]" width="1700" font="font:MediumSystemFont" color="0xDDDDDDFF" />
+      <Label id="channelBannerProgram" translation="[80, 108]" width="1700" font="font:MediumSystemFont" color="0xDDDDDDFF" />
+      <Label id="channelBannerNext" translation="[80, 160]" width="1700" font="font:SmallSystemFont" color="0xAAAAAAFF" />
       <Label id="channelBannerHint" translation="[1100, 30]" width="760" horizAlign="right" wrap="true" maxLines="3" font="font:SmallestSystemFont" color="0xAAAAAAFF" text="Left/Right: channel   Up: guide   Replay: last channel   Rewind: sleep   FF: record" />
     </Group>
     <Timer id="channelBannerTimer" duration="5" />

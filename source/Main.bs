@@ -83,6 +83,12 @@ sub Main (args as dynamic) as void
     stopLoadingSpinner()
     sceneManager.callFunc("pushScene", group)
 
+    ' Stingray: like a cable box, start on the channel watched last (Settings > Stingray > Live TV)
+    if chainLookupReturn(m.global.session, "user.settings.`stingray.startOnLiveTv`", false) = true
+        lastChannel = CreateObject("roRegistrySection", "stingray").Read("lastChannel." + (chainLookupReturn(m.global, "session.user.id", "") ?? ""))
+        if lastChannel <> "" then m.global.jumpTo = { selectionType: "remotePlay", contentId: lastChannel, mediaType: "TvChannel", startTicks: 0, from: "" }
+    end if
+
     m.scene.observeField("exit", m.port)
 
     ' Download and store the fallback font to tmp:/

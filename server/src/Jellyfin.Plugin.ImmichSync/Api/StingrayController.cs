@@ -63,6 +63,10 @@ public partial class StingrayController(LiveMultiviewService live, StreamTakeove
             features.Add("trackprefs");
         }
 
+        // Stingray settings and hidden channels kept per person on the server; crash reports from TVs
+        features.Add("userprefs");
+        features.Add("crash-reports");
+
         if (config?.RemindersEnabled != false)
         {
             features.Add("reminders");
@@ -102,6 +106,7 @@ public partial class StingrayController(LiveMultiviewService live, StreamTakeove
             live.Pool.ReleaseAll(holder, except: channel);
             var pooled = await live.Pool.AcquireAsync(channel, holder, keepOpen, expires: true, HttpContext.RequestAborted, Requester()).ConfigureAwait(false);
             live.Pool.Remember(device, channel);
+            _ = live.Pool.PrewarmNextAsync(channel);
             // Start a few seconds behind live (the TV starts near the beginning of a long live playlist)
             var newest = ChannelPool.NewestSegment(pooled.Folder);
             var from = Math.Max(1, newest - 2);

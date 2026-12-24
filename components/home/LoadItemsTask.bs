@@ -8,6 +8,7 @@ import "pkg:/source/enums/String.bs"
 import "pkg:/source/utils/config.bs"
 import "pkg:/source/utils/deviceCapabilities.bs"
 import "pkg:/source/utils/misc.bs"
+import "pkg:/source/utils/stingrayHidden.bs"
 
 sub init()
     m.top.itemsToLoad = "libraries"
@@ -451,8 +452,10 @@ function loadLiveTVOnNow() as object
 
     if not isChainValid(data, "Items") then return results
 
+    ' Stingray: not the channels this person has hidden
+    hidden = stingrayHiddenSet()
     for each item in data.Items
-        results.push(programHomeData(item))
+        if not stingrayIsHidden(hidden, item.LookupCI("ChannelId")) then results.push(programHomeData(item))
     end for
 
     return results
@@ -486,9 +489,10 @@ function loadGameDay() as object
     onNow = []
     soon = []
     nowSeconds = now.AsSeconds()
+    hidden = stingrayHiddenSet()
     for each item in data.Items
         channelId = item.LookupCI("ChannelId") ?? ""
-        if channelId <> "" and not seen.DoesExist(channelId)
+        if channelId <> "" and not seen.DoesExist(channelId) and not stingrayIsHidden(hidden, channelId)
             seen[channelId] = true
             start = CreateObject("roDateTime")
             start.FromISO8601String(item.LookupCI("StartDate") ?? "")
