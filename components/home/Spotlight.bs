@@ -267,7 +267,12 @@ sub showProgramme(data as object)
     episode = data.LookupCI("EpisodeTitle")
     if isValidAndNotEmpty(episode) then parts.push(episode)
     tuned = data.LookupCI("StingrayTunedIn")
-    if isValidAndNotEmpty(tuned) then parts.push(tuned)
+    if isValidAndNotEmpty(tuned)
+        ' "USA Network · 1 watching": the channel's name is already in the line
+        channelName = data.LookupCI("ChannelName") ?? ""
+        if channelName <> "" and Left(tuned, Len(channelName) + 3) = channelName + " · " then tuned = Mid(tuned, Len(channelName) + 4)
+        parts.push(tuned)
+    end if
     m.meta.text = parts.Join("   ·   ")
     m.overview.text = data.LookupCI("Overview") ?? ""
 
@@ -360,7 +365,8 @@ sub showHints()
         hints.push({ key: "OK", text: tr("Open"), main: true })
         if inArray(["series", "season", "boxset", "playlist", "musicalbum"], kind) then hints.push({ key: "▶", text: tr("Play"), main: false })
     end if
-    hints.push({ key: "✱", text: tr("Options"), main: false })
+    ' Titles not in the library yet (My List) have no options
+    if kind <> "stingraywish" then hints.push({ key: "✱", text: tr("Options"), main: false })
     ' The Roku's font has no play or options symbols: those keys are drawn as icons
     icons = { "▶": "pkg:/images/icons/play.png", "✱": "pkg:/images/icons/options.png" }
     for each hint in hints

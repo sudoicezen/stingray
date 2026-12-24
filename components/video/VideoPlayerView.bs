@@ -1652,6 +1652,12 @@ end sub
 '
 ' When Video Player state changes
 sub onState(msg)
+    ' Stingray: a message from just before a reload (night mode, lower quality) shows once playing again
+    if LCase(m.top.state) = "playing" and isValidAndNotEmpty(m.pendingBanner)
+        text = m.pendingBanner
+        m.pendingBanner = ""
+        showBannerMessage(text)
+    end if
     if LCase(m.top.state) = "playing" and not m.channelBannerShown and isLiveTvPlaying()
         m.channelBannerShown = true
         rememberChannel(currentChannelId())
@@ -3006,6 +3012,8 @@ sub showBannerMessage(text as string)
     if isValid(m.channelInfo) and m.top.findNode("channelBannerName").text = ""
         m.top.findNode("channelBannerName").text = m.channelInfo.name
     end if
+    ' The remote's Live TV keys only mean something on a channel
+    m.top.findNode("channelBannerHint").visible = isLiveTvPlaying()
     banner.visible = not m.top.isBackground
     timer = m.top.findNode("channelBannerTimer")
     timer.observeField("fire", "hideChannelBanner")
@@ -3192,7 +3200,7 @@ sub lowerQuality()
     if nextCap = 0 then return
     if not m.global.hasField("stingrayQualityCap") then m.global.addFields({ stingrayQualityCap: {} })
     m.global.stingrayQualityCap = { itemId: m.top.id, bps: nextCap }
-    showBannerMessage(Substitute(tr("Slow connection: lowering the quality to {0} Mbps"), Int(nextCap / 1000000).toStr()))
+    m.pendingBanner = Substitute(tr("Slow connection: lowering the quality to {0} Mbps"), Int(nextCap / 1000000).toStr())
     m.global.queueManager.callFunc("setTopStartingPoint", int(m.top.position) * 10000000&)
     m.top.control = VideoControl.STOP
     m.LoadMetaDataTask.mustTranscode = true
@@ -3213,12 +3221,12 @@ sub toggleNightMode()
     set_user_setting("playback.stingray.nightMode", turnOn ? "true" : "false")
     if turnOn
         if isStringEqual(chainLookupReturn(m.global, "stingrayDownMix", ""), "NightmodeDialogue")
-            showBannerMessage(tr("Night mode on: louder speech, softer bangs"))
+            m.pendingBanner = tr("Night mode on: louder speech, softer bangs")
         else
-            showBannerMessage(tr("Night mode on (stereo). For softer bangs, the server owner can set Stereo Downmix Algorithm to Nightmode Dialogue"))
+            m.pendingBanner = tr("Night mode on: stereo sound (softer bangs need the server's Nightmode Dialogue)")
         end if
     else
-        showBannerMessage(tr("Night mode off: full sound"))
+        m.pendingBanner = tr("Night mode off: full sound")
     end if
     m.global.queueManager.callFunc("setTopStartingPoint", int(m.top.position) * 10000000&)
     m.top.control = VideoControl.STOP

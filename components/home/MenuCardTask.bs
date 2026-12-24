@@ -11,6 +11,7 @@ end sub
 sub load()
     key = m.top.key
     card = { key: key, title: m.top.title, subtitle: describe(key), facts: [], tiles: [], tilesTitle: "", hint: Substitute(tr("Open {0}"), m.top.title) }
+    if key = "nowplaying" then card.hint = tr("Back to full screen")
     try
         if key = "dvr" then dvrCard(card)
         if key = "requests" then requestsCard(card)
@@ -44,7 +45,8 @@ function describe(key as string) as string
         search: tr("Films, shows, people, and what's on TV this week"),
         users: tr("Change who's watching"),
         settings: tr("Layout, theme, playback and Live TV choices"),
-        library: tr("Everything in this library")
+        library: tr("Everything in this library"),
+        nowplaying: tr("What's playing behind the menus")
     }
     return lines[key] ?? ""
 end function

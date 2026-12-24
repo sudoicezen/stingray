@@ -133,7 +133,14 @@ sub toggleWish()
         title = m.details.LookupCI("Title") ?? {}
         poster = title.LookupCI("Poster") ?? ""
         if Left(poster, 23) <> "https://image.tmdb.org/" then poster = ""
-        m.wishlist.Unshift({ TmdbId: m.top.tmdbId, Type: m.top.mediaType, Title: title.LookupCI("Title") ?? "", Year: (title.LookupCI("Year") ?? "").toStr(), Poster: poster })
+        ' Keys set one by one keep their capitals in FormatJson (the server expects TmdbId, Type...)
+        wish = {}
+        wish["TmdbId"] = m.top.tmdbId
+        wish["Type"] = m.top.mediaType
+        wish["Title"] = title.LookupCI("Title") ?? ""
+        wish["Year"] = (title.LookupCI("Year") ?? "").toStr()
+        wish["Poster"] = poster
+        m.wishlist.Unshift(wish)
         while m.wishlist.count() > 100
             m.wishlist.Pop()
         end while

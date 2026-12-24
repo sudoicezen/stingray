@@ -368,7 +368,9 @@ sub showMenuCard(entry)
     key = "library"
     libraryId = ""
     collectionType = ""
-    if entry.hasField("stingrayAction")
+    if entry.hasField("stingrayNowPlaying")
+        key = "nowplaying"
+    else if entry.hasField("stingrayAction")
         key = entry.stingrayAction
     else if entry.hasField("stingrayLibrary")
         libraryId = entry.stingrayLibrary.LookupCI("id") ?? ""
@@ -459,6 +461,9 @@ sub onMenuSelected()
             return
         end if
         if entry.stingrayAction = "users"
+            ' Whatever plays behind the menus belongs to this person: stop it, or it carries on (and saves its
+            ' progress) as whoever signs in next
+            m.global.sceneManager.callFunc("stopBackgroundVideo")
             m.top.getScene().jumpTo = { selectionType: "switchUser" }
             return
         end if
@@ -858,6 +863,8 @@ function onKeyEvent(key as string, press as boolean) as boolean
             focusedItem = optionsItem()
             if not isValidAndNotEmpty(focusedItem) then return false
             if chainLookupReturn(focusedItem, "json.FavoriteViewAll", false) then return true
+            ' A My List title not in the library yet has no options: OK opens its Requests page
+            if isStringEqual(focusedItem.LookupCI("type") ?? "", "StingrayWish") then return true
 
             ' Skip loading playlists and mylist data for radio stations
             if inArray([ItemType.RADIOSTATION], focusedItem.LookupCI("type"))

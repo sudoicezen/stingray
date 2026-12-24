@@ -24,7 +24,8 @@ function loadLibraries() as object
 
     listData = loadMyList()
 
-    if isValidAndNotEmpty(listData)
+    ' The My List entry opens the playlist, so only once there is one (not for titles that aren't here yet)
+    if isValidAndNotEmpty(listData) and isValidAndNotEmpty(listData[0].json.LookupCI("playlistid"))
         data.items.unshift({
             id: listData[0].json.LookupCI("playlistid"),
             name: `My List`,

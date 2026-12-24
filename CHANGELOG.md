@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.20.1 / Stingray Server 0.24.1
+
+- Fixed: Add to My List on a Requests page wasn't saved (the TV sent the fields in lower case; the server now
+  accepts either).
+- Fixed: with only "Not here yet" titles, the My List menu entry opened nothing; it now appears once My List
+  has something in it. Options does nothing on a "Not here yet" tile, and its spotlight doesn't offer it.
+- Fixed: Switch User left a video playing behind the menus, which carried on (and saved its progress) as the
+  next person.
+- Fixed: messages after night mode or a quality change were hidden by the reload; they show once playing again.
+  Live TV's key hints no longer show on films.
+- Night mode has its own icon (a speech bubble); the moon is the sleep timer.
+- Now Playing in the menu has its own card ("OK: back to full screen").
+- The Bad picture message reads properly; Tuned In cards don't repeat the channel name.
+- Known: Watch Together can drift apart (a TV that stalls at the start stays behind), and a pause from one TV
+  may not stop the other. Being looked into.
+
 ## 0.20.0 / Stingray Server 0.24.0
 
 - **My List keeps titles you don't have yet** (Requests): Add to My List on a title's Requests page. It sits at

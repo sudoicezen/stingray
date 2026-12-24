@@ -49,6 +49,11 @@ public sealed class UserPrefService
         try
         {
             var node = JsonNode.Parse(json);
+            if (part == "wishlist")
+            {
+                node = CanonicalWishes(node);
+            }
+
             // Settings are an object of simple values; hidden channels a list of ids
             return part switch
             {
@@ -63,6 +68,38 @@ public sealed class UserPrefService
         {
             return null;
         }
+    }
+
+    private static readonly string[] WishKeys = ["TmdbId", "Type", "Title", "Year", "Poster"];
+
+    // Roku's FormatJson may write keys in lower case: give the known ones their usual capitals
+    private static JsonNode? CanonicalWishes(JsonNode? node)
+    {
+        if (node is not JsonArray list)
+        {
+            return node;
+        }
+
+        var result = new JsonArray();
+        foreach (var item in list)
+        {
+            if (item is not JsonObject o)
+            {
+                result.Add(item?.DeepClone());
+                continue;
+            }
+
+            var copy = new JsonObject();
+            foreach (var (key, value) in o)
+            {
+                var name = WishKeys.FirstOrDefault(k => string.Equals(k, key, StringComparison.OrdinalIgnoreCase)) ?? key;
+                copy[name] = value?.DeepClone();
+            }
+
+            result.Add(copy);
+        }
+
+        return result;
     }
 
     private static bool IsWish(JsonNode? node) =>

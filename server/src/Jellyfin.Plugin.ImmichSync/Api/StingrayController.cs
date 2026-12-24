@@ -209,7 +209,7 @@ public partial class StingrayController(LiveMultiviewService live, StreamTakeove
         {
             var (ok, reason) = await dispatcharr.NextStreamAsync(dispatcharrId, HttpContext.RequestAborted).ConfigureAwait(false);
             switched = ok;
-            message = ok ? "Switched to another feed." : $"No other feed: {reason} Restarted the channel instead.";
+            message = ok ? "Switched to another feed." : $"No other feed: {reason?.TrimEnd('.')}. Restarted the channel instead.";
             if (ok)
             {
                 // Give Dispatcharr a moment to start the new feed before the copy reconnects
