@@ -3,6 +3,14 @@
     "guid": "7c0c6a1e-52a4-4d0b-9a43-6f3b0d6f5c1d",
     "versions": [
       {
+        "version": "0.24.1.0",
+        "changelog": "- Fixed: Add to My List on a Requests page wasn't saved (the TV sent the fields in lower case; the server now\n  accepts either).\n- Fixed: with only \"Not here yet\" titles, the My List menu entry opened nothing; it now appears once My List\n  has something in it. Options does nothing on a \"Not here yet\" tile, and its spotlight doesn't offer it.\n- Fixed: Switch User left a video playing behind the menus, which carried on (and saved its progress) as the\n  next person.\n- Fixed: messages after night mode or a quality change were hidden by the reload; they show once playing again.\n  Live TV's key hints no longer show on films.\n- Night mode has its own icon (a speech bubble); the moon is the sleep timer.\n- Now Playing in the menu has its own card (\"OK: back to full screen\").\n- The Bad picture message reads properly; Tuned In cards don't repeat the channel name.\n- Known: Watch Together can drift apart (a TV that stalls at the start stays behind), and a pause from one TV\n  may not stop the other. Being looked into.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/sudoicezen/stingray/releases/download/v0.20.1/StingrayServer.zip",
+        "checksum": "31a3b480e7da1c2ba40b6e5d41900cc8",
+        "timestamp": "2026-12-24T22:58:04Z"
+      },
+      {
         "version": "0.24.0.0",
         "changelog": "- **My List keeps titles you don't have yet** (Requests): Add to My List on a title's Requests page. It sits at\n  the end of the My List row as \"Not here yet\", with its request state, and moves into My List when it arrives.\n- **Doctor checks Skip Intro**: a TV library whose newest episodes have no intro or credits markers gets a note:\n  no segment provider installed (such as Intro Skipper), or one not enabled for that library.",
         "targetAbi": "12.0.0.0",
