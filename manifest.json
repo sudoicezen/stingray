@@ -3,6 +3,14 @@
     "guid": "7c0c6a1e-52a4-4d0b-9a43-6f3b0d6f5c1d",
     "versions": [
       {
+        "version": "0.21.0.0",
+        "changelog": "- **Jellyfin plugin catalogue**: add `https://raw.githubusercontent.com/sudoicezen/stingray/stingray/manifest.json`\n  under Dashboard > Plugins > Repositories, and Stingray Server installs and updates like any other plugin. Each\n  release that changes the plugin adds itself to the catalogue.\n- **Automatic updates for the TVs** (Stingray Server, TVs tab, off by default): installs a newer Stingray at night\n  on Rokus that already have it and aren't playing anything, using the saved developer password.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/sudoicezen/stingray/releases/download/v0.16.3/StingrayServer.zip",
+        "checksum": "6b9afc09af96f615ccc9587daf92ee71",
+        "timestamp": "2026-12-24T14:59:43Z"
+      },
+      {
         "version": "0.20.0.0",
         "changelog": "- **Updates and Rokus** (Stingray Server, TVs tab): a daily check of GitHub for the newest Stingray (or a\n  stingray.zip dropped into the server's app folder), each Roku's Stingray version, and a notice on\n  administrators' TVs when an update is out. **Install on ticked Rokus** uploads the app to each Roku in developer\n  mode; the developer password can be saved, encrypted. **Add a Roku by address** for new or replacement TVs.\n- **Phone remote as a full remote**: arrows, OK, Back, Home, Options, playback, channel and volume, and what's\n  playing on the TV.\n- **Encoding follows Jellyfin's transcoding settings**: Multiview pictures (and channels that must be converted)\n  use NVENC, QSV, VA-API, AMF or VideoToolbox when Jellyfin is set to, with its preset, and fall back to the CPU.\n  A two-channel Multiview went from about eight CPU cores to under one on an NVIDIA server.\n- The plugin's settings page is split into tabs: TVs, Live TV, Photos, Requests, Web.\n- Release notes now carry the changelog section, so Stingray Server can read the versions.",
         "targetAbi": "12.0.0.0",
