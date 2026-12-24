@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.16.2
+
+- DVR: the list no longer wraps round (its first heading showed again under Back).
+
 ## 0.16.1 / Stingray Server 0.20.0
 
 - **Updates and Rokus** (Stingray Server, TVs tab): a daily check of GitHub for the newest Stingray (or a

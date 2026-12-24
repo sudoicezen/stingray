@@ -7,7 +7,7 @@
     <Label id="space" translation="[100, 110]" width="1700" font="font:SmallSystemFont" />
     <Rectangle id="spaceBack" translation="[100, 160]" width="600" height="14" color="0x333333FF" visible="false" />
     <Rectangle id="spaceUsed" translation="[100, 160]" width="0" height="14" color="0x12A6DCFF" visible="false" />
-    <LabelList id="list" translation="[100, 210]" itemSize="[1720, 58]" numRows="13" />
+    <LabelList id="list" translation="[100, 210]" itemSize="[1720, 58]" numRows="13" vertFocusAnimationStyle="floatingFocus" />
     <Label id="message" translation="[100, 300]" width="1700" wrap="true" font="font:MediumSystemFont" />
   </children>
 </component>
