@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Stingray: asks Stingray Server about a guide entry's episode: in the library or not, and its airings -->
+<component name="EpisodeTask" extends="Task">
+  <interface>
+    <field id="programId" type="string" />
+    <field id="info" type="assocarray" />
+    <field id="done" type="boolean" alwaysNotify="true" />
+  </interface>
+</component>

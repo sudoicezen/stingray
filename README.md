@@ -196,6 +196,11 @@ were mine, which were Claude's, and what Claude got wrong: [AI transparency](doc
 
 The newest releases; the full history is in [CHANGELOG.md](CHANGELOG.md).
 
+### 0.20.14 / Stingray Server 0.28.0
+
+- Incomplete recordings are marked in DVR; the guide says when you already have an episode and lists its other
+  airings to record instead.
+
 ### 0.20.13
 
 - The spotlight's buttons (Play, Details, Options...) and the menu cards' Open button and tiles can be reached and

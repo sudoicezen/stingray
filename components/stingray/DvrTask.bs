@@ -83,6 +83,9 @@ sub load()
         status = getJson(APIRequest("/Stingray/Recordings/Status"))
         if type(status) = "roAssociativeArray" then m.top.status = status
     end if
+    if inArray(features, "recording-info")
+        m.top.incomplete = getJson(APIRequest("/Stingray/Recordings/Incomplete")) ?? []
+    end if
     if inArray(features, "recording-history")
         m.top.history = chainLookupReturn(getJson(APIRequest("/Stingray/Recordings/History", { limit: 200 })), "Items", []) ?? []
     end if

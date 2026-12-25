@@ -176,7 +176,7 @@ public sealed class EpisodeGuard(
 
             var airings = timers.Select(ToAiring).ToList();
             var names = airings.Where(a => a.FromSeries && guarded.Contains(a.SeriesTimerId!)).Select(a => EpisodeGuardPlan.Normalise(a.Series)).Where(n => n.Length > 0).ToHashSet();
-            var library = EpisodeGuardPlan.Index(LibraryEpisodes(names));
+            var library = EpisodeGuardPlan.Index(EpisodeLookup.LibraryEpisodes(libraryManager, RecordingFolders(), names));
             var keptBefore = state.Kept.ToDictionary(kv => kv.Key, kv => (kv.Value.TimerId, kv.Value.End), StringComparer.Ordinal);
             var decisions = EpisodeGuardPlan.Plan(airings, guarded, library, state.Cancelled.Keys.ToHashSet(StringComparer.OrdinalIgnoreCase), keptBefore, now, state.Restored.Keys.ToHashSet(StringComparer.OrdinalIgnoreCase));
             var dtoById = timers.ToDictionary(t => t.Id, StringComparer.OrdinalIgnoreCase);
@@ -288,34 +288,10 @@ public sealed class EpisodeGuard(
             p?.EpisodeTitle);
     }
 
-    /// <summary>The library's episodes of these series (by normalised name), marking those in the recordings folders.</summary>
-    private List<EpisodeGuardPlan.LibraryEpisode> LibraryEpisodes(HashSet<string> names)
-    {
-        var result = new List<EpisodeGuardPlan.LibraryEpisode>();
-        if (names.Count == 0)
-        {
-            return result;
-        }
+    private List<string> RecordingFolders() => RecordingFolders(configurationManager);
 
-        var folders = RecordingFolders();
-        var shows = libraryManager.GetItemList(new InternalItemsQuery { IncludeItemTypes = [BaseItemKind.Series], Recursive = true })
-            .Where(s => names.Contains(EpisodeGuardPlan.Normalise(s.Name)))
-            .ToList();
-        foreach (var show in shows)
-        {
-            var episodes = libraryManager.GetItemList(new InternalItemsQuery { IncludeItemTypes = [BaseItemKind.Episode], AncestorIds = [show.Id], IsVirtualItem = false, Recursive = true });
-            foreach (var e in episodes.OfType<Episode>())
-            {
-                var length = e.RunTimeTicks is > 0 ? TimeSpan.FromTicks(e.RunTimeTicks.Value) : (TimeSpan?)null;
-                var isRecording = !string.IsNullOrEmpty(e.Path) && folders.Any(f => e.Path.StartsWith(f, StringComparison.Ordinal));
-                result.Add(new EpisodeGuardPlan.LibraryEpisode(show.Name, e.ParentIndexNumber, e.IndexNumber, e.Name, length, isRecording));
-            }
-        }
-
-        return result;
-    }
-
-    private List<string> RecordingFolders()
+    /// <summary>Jellyfin's recordings folders, each ending with a separator.</summary>
+    public static List<string> RecordingFolders(IConfigurationManager configurationManager)
     {
         var options = configurationManager.GetConfiguration<LiveTvOptions>("livetv");
         var folders = new[] { options.RecordingPath, options.SeriesRecordingPath, options.MovieRecordingPath }

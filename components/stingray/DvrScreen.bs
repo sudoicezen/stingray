@@ -88,8 +88,14 @@ sub onLoaded()
         series: task.series ?? [],
         recordings: task.recordings ?? [],
         history: task.history ?? [],
-        status: task.status
+        status: task.status,
+        incomplete: {}
     }
+    ' Stingray Server: recordings holding under 80% of what the show's airings run
+    for each entry in task.incomplete ?? []
+        id = entry.LookupCI("Id")
+        if isString(id) then m.data.incomplete[LCase(id.Replace("-", ""))] = entry
+    end for
     showSpace(task.status)
     render(m.list.itemFocused)
 end sub
@@ -195,6 +201,12 @@ function isWatched(item as object) as boolean
     return chainLookupReturn(item, "UserData.Played", false) = true
 end function
 
+function incompleteInfo(item as object) as dynamic
+    id = item.LookupCI("Id")
+    if not isString(id) or isRecordingNow(item) then return invalid
+    return m.data.incomplete[LCase(id.Replace("-", ""))]
+end function
+
 function isRecordingNow(item as object) as boolean
     return (item.LookupCI("Status") ?? "") = "InProgress"
 end function
@@ -226,14 +238,17 @@ sub renderShows(content as object)
 
     for each show in shows
         unwatched = 0
+        incomplete = 0
         now = false
         for each item in show.items
             if not isWatched(item) then unwatched++
             if isRecordingNow(item) then now = true
+            if isValid(incompleteInfo(item)) then incomplete++
         end for
         count = show.items.count()
         detail = count = 1 ? tr("1 recording") : Substitute(tr("{0} recordings"), count.toStr())
         if unwatched > 0 then detail = detail + "  ·  " + Substitute(tr("{0} not watched"), unwatched.toStr())
+        if incomplete > 0 then detail = detail + "  ·  " + Substitute(tr("{0} incomplete"), incomplete.toStr())
         badge = ""
         badgeKind = ""
         if now
@@ -271,7 +286,12 @@ sub renderShow(content as object)
         created = item.LookupCI("DateCreated") ?? ""
         if created <> "" then parts.push(tr("Recorded") + " " + localTime(created))
         minutes = Int((item.LookupCI("RunTimeTicks") ?? 0) / 600000000#)
-        if minutes > 0 then parts.push(Substitute(tr("{0} min"), minutes.toStr()))
+        short = incompleteInfo(item)
+        if isValid(short)
+            parts.push(Substitute(tr("{0} of {1} min"), minutes.toStr(), (short.LookupCI("ExpectedMinutes") ?? 0).toStr()))
+        else if minutes > 0
+            parts.push(Substitute(tr("{0} min"), minutes.toStr()))
+        end if
         position = chainLookupReturn(item, "UserData.PlaybackPositionTicks", 0) ?? 0
         if position > 0 and not isWatched(item) then parts.push(Substitute(tr("stopped at {0} min"), Int(position / 600000000#).toStr()))
         badge = ""
@@ -279,6 +299,9 @@ sub renderShow(content as object)
         if isRecordingNow(item)
             badge = tr("RECORDING NOW")
             badgeKind = "live"
+        else if isValid(short)
+            badge = tr("INCOMPLETE")
+            badgeKind = "warn"
         else if isWatched(item)
             badge = tr("WATCHED")
         end if

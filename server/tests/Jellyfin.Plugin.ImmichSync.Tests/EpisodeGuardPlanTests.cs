@@ -45,6 +45,14 @@ public class EpisodeGuardPlanTests
     }
 
     [Fact]
+    public void IncompleteIsUnderFourFifths()
+    {
+        Assert.True(IsIncomplete(TimeSpan.FromMinutes(8), TimeSpan.FromMinutes(62)));
+        Assert.False(IsIncomplete(TimeSpan.FromMinutes(50), TimeSpan.FromMinutes(62)));
+        Assert.False(IsIncomplete(TimeSpan.FromMinutes(5), TimeSpan.Zero));
+    }
+
+    [Fact]
     public void NormaliseIgnoresCaseAccentsPunctuationTheAndYear()
     {
         Assert.Equal("office", Normalise("The Office"));

@@ -162,7 +162,7 @@ public static class EpisodeGuardPlan
 
                 // A recording must hold most of the airing (a stub from a failed one doesn't count); a copy from
                 // elsewhere has no adverts and is shorter, so only very short ones (stubs, clips) don't count
-                if (copy.IsRecording ? have.TotalSeconds >= length.TotalSeconds * MinRecordedShare : have >= MinLength)
+                if (copy.IsRecording ? !IsIncomplete(have, length) : have >= MinLength)
                 {
                     return true;
                 }
@@ -171,6 +171,9 @@ public static class EpisodeGuardPlan
 
         return false;
     }
+
+    /// <summary>Whether a recording holding <paramref name="recorded"/> of a programme that runs <paramref name="full"/> is incomplete.</summary>
+    public static bool IsIncomplete(TimeSpan recorded, TimeSpan full) => full > TimeSpan.Zero && recorded.TotalSeconds < full.TotalSeconds * MinRecordedShare;
 
     /// <summary>Whether the library has any copy of this airing's episode, however short (Jellyfin's own check).</summary>
     public static bool AnyCopy(Airing airing, ILookup<string, LibraryEpisode> library) =>

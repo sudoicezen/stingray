@@ -63,6 +63,19 @@ sub init()
     m.remindLabel = m.top.findNode("remindButtonLabel")
     m.remindButtonBackground = m.top.findNode("remindButtonBackground")
     m.remindFocusAnimationOpacity = m.top.findNode("remindFocusAnimationOpacity")
+    ' Stingray: Other Airings, and whether you have the episode
+    m.airingsButton = m.top.findNode("airingsButton")
+    m.airingsOutline = m.top.findNode("airingsOutline")
+    m.airingsButtonBackground = m.top.findNode("airingsButtonBackground")
+    m.airingsFocusAnimationOpacity = m.top.findNode("airingsFocusAnimationOpacity")
+    airingsLabel = m.top.findNode("airingsButtonLabel")
+    airingsLabel.text = tr("Other Airings")
+    rect = airingsLabel.boundingRect()
+    m.airingsButtonBackground.width = rect.width + 40
+    m.airingsButtonBackground.height = rect.height + 40
+    m.airingsOutline.width = m.airingsButtonBackground.width
+    m.airingsOutline.height = m.airingsButtonBackground.height
+    m.episodeNote = m.top.findNode("episodeNote")
     ' Stingray: Hide Channel
     m.hideButton = m.top.findNode("hideButton")
     m.hideOutline = m.top.findNode("hideOutline")
@@ -270,6 +283,9 @@ sub programUpdated()
     end if
 
     m.remindButton.visible = startsLater(prog.json) and inArray(m.global.stingrayFeatures ?? [], "reminders")
+    ' Filled in when the programme's buttons open (schedule.bs asks Stingray Server)
+    m.airingsButton.visible = false
+    m.episodeNote.visible = false
 
     m.detailsView.visible = "true"
     m.noInfoView.visible = "false"
@@ -365,6 +381,7 @@ sub focusChanged()
         m.recordSeriesFocusAnimationOpacity.keyValue = [0, 1]
         m.remindFocusAnimationOpacity.keyValue = [0, 1]
         m.hideFocusAnimationOpacity.keyValue = [0, 1]
+        m.airingsFocusAnimationOpacity.keyValue = [0, 1]
         focusButton(m.viewChannelButton)
     else
         m.top.watchSelectedChannel = false
@@ -375,6 +392,7 @@ sub focusChanged()
         m.recordSeriesFocusAnimationOpacity.keyValue = [1, 0]
         m.remindFocusAnimationOpacity.keyValue = [1, 0]
         m.hideFocusAnimationOpacity.keyValue = [1, 0]
+        m.airingsFocusAnimationOpacity.keyValue = [1, 0]
     end if
 
     m.focusAnimation.control = "start"
@@ -401,6 +419,9 @@ function onKeyEvent(key as string, press as boolean) as boolean
         return true
     else if key = "OK" and m.remindButton.hasFocus()
         m.top.remindSelected = true
+        return true
+    else if key = "OK" and m.airingsButton.hasFocus()
+        m.top.airingsSelected = true
         return true
     else if key = "OK" and m.hideButton.hasFocus()
         m.top.hideSelected = true
@@ -436,6 +457,7 @@ function shownButtons() as object
     end if
     buttons.push(m.hideButton)
     if m.remindButton.visible then buttons.push(m.remindButton)
+    if m.airingsButton.visible then buttons.push(m.airingsButton)
     return buttons
 end function
 
@@ -446,7 +468,8 @@ sub focusButton(button as object)
         [m.recordButton, m.recordOutline, m.recordButtonBackground],
         [m.recordSeriesButton, m.recordSeriesOutline, m.recordSeriesButtonBackground],
         [m.remindButton, m.remindOutline, m.remindButtonBackground],
-        [m.hideButton, m.hideOutline, m.hideButtonBackground]
+        [m.hideButton, m.hideOutline, m.hideButtonBackground],
+        [m.airingsButton, m.airingsOutline, m.airingsButtonBackground]
     ]
     for each pair in pairs
         focused = pair[0].isSameNode(button)
@@ -476,3 +499,23 @@ function startsLater(json as object) as boolean
     start.FromISO8601String(startText)
     return start.AsSeconds() > CreateObject("roDateTime").AsSeconds()
 end function
+
+' Stingray Server's view of the episode: a note when you have it (or only an incomplete copy), and Other Airings
+' when it airs more than once from now on
+sub updateEpisodeInfo()
+    info = m.top.episodeInfo
+    if not isValid(info) then return
+    if info.LookupCI("InLibrary") = true
+        m.episodeNote.text = tr("You have this episode")
+        m.episodeNote.color = "0x66BB6AFF"
+        m.episodeNote.visible = true
+    else if info.LookupCI("IncompleteCopy") = true
+        m.episodeNote.text = tr("Only an incomplete copy is in your library")
+        m.episodeNote.color = "0xFFB74DFF"
+        m.episodeNote.visible = true
+    else
+        m.episodeNote.visible = false
+    end if
+    airings = info.LookupCI("Airings") ?? []
+    m.airingsButton.visible = m.userCanRecord = true and airings.count() > 1
+end sub

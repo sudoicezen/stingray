@@ -33,6 +33,8 @@
                         <Text id="duration" />
                         <Text id="broadcastDetails" />
                         <Text id="channelName" />
+                        <!-- Stingray Server: you have this episode, or only an incomplete copy -->
+                        <Text id="episodeNote" visible="false" />
                     </LayoutGroup>
 
                     <Text id="overview" wrap="true" width="1210" font="font:SmallestSystemFont" />
@@ -70,6 +72,12 @@
                             <Poster id="remindOutline" visible="false" uri="pkg:/images/hd_focus.9.png" />
                             <Text id="remindButtonLabel" text="Remind Me" translation="[20,20]" />
                         </Group>
+                        <!-- Stingray: the episode's other airings (Stingray Server) -->
+                        <Group id="airingsButton" opacity="0" visible="false">
+                            <Poster id="airingsButtonBackground" uri="pkg:/images/white.9.png" blendColor="#000000" />
+                            <Poster id="airingsOutline" visible="false" uri="pkg:/images/hd_focus.9.png" />
+                            <Text id="airingsButtonLabel" text="Other Airings" translation="[20,20]" />
+                        </Group>
                     </LayoutGroup>
 
                 </LayoutGroup>
@@ -87,6 +95,7 @@
             <FloatFieldInterpolator id="recordSeriesFocusAnimationOpacity" key="[0.0, 1]" fieldToInterp="recordSeriesButton.opacity" />
             <FloatFieldInterpolator id="remindFocusAnimationOpacity" key="[0.0, 1]" fieldToInterp="remindButton.opacity" />
             <FloatFieldInterpolator id="hideFocusAnimationOpacity" key="[0.0, 1]" fieldToInterp="hideButton.opacity" />
+            <FloatFieldInterpolator id="airingsFocusAnimationOpacity" key="[0.0, 1]" fieldToInterp="airingsButton.opacity" />
         </Animation>
     </children>
     <interface>
@@ -97,6 +106,9 @@
         <!-- Stingray: reminders. remindOn says whether this programme has one; remindSelected when Remind Me is pressed -->
         <field id="remindSelected" type="boolean" value="false" alwaysNotify="true" />
         <field id="hideSelected" type="boolean" value="false" alwaysNotify="true" />
+        <!-- Stingray Server: { InLibrary, IncompleteCopy, Airings: [...] } for the programme; airingsSelected when Other Airings is pressed -->
+        <field id="episodeInfo" type="assocarray" onChange="updateEpisodeInfo" />
+        <field id="airingsSelected" type="boolean" value="false" alwaysNotify="true" />
         <field id="remindOn" type="boolean" value="false" onChange="updateRemindLabel" />
         <field id="channel" type="node" onchange="channelUpdated" />
         <field id="favorite" type="node" onchange="channelUpdated" />

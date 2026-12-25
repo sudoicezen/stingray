@@ -42,6 +42,8 @@ sub init()
     m.detailsPane.observeField("recordSeriesSelectedChannel", "onRecordSeriesChannelSelected")
     ' Stingray: reminders (Stingray Server)
     m.detailsPane.observeField("remindSelected", "onRemindSelected")
+    ' Stingray: whether you have the episode, and its other airings (Stingray Server)
+    m.detailsPane.observeField("airingsSelected", "onAiringsSelected")
     m.detailsPane.observeField("hideSelected", "onHideSelected")
     m.reminderIds = {}
     if inArray(m.global.stingrayFeatures ?? [], "reminders")
@@ -514,6 +516,7 @@ sub focusProgramDetails(setFocused)
     h = h + 160 + 80
 
     if setFocused = true
+        loadEpisodeInfo()
         m.gridMoveAnimationPosition.keyValue = [[0, 600], [0, h]]
         m.detailsPane.setFocus(true)
         group = m.global.sceneManager.callFunc("getActiveScene")
@@ -787,3 +790,92 @@ sub onHideDone()
     m.scheduleGrid.setFocus(true)
 end sub
 
+
+' ---- Stingray: the episode's other airings (Stingray Server) ----
+
+' Asked when a programme's buttons open, not on every move through the guide
+sub loadEpisodeInfo()
+    if not inArray(m.global.stingrayFeatures ?? [], "recording-info") then return
+    prog = m.detailsPane.programDetails
+    if not isValid(prog) or not isValidAndNotEmpty(prog.Id) then return
+    if isValid(m.episodeTask) then m.episodeTask.control = "STOP"
+    m.episodeTask = CreateObject("roSGNode", "EpisodeTask")
+    m.episodeTask.programId = LCase(prog.Id.Replace("-", ""))
+    m.episodeTask.observeField("done", "onEpisodeInfo")
+    m.episodeTask.control = "RUN"
+end sub
+
+sub onEpisodeInfo()
+    info = m.episodeTask.info
+    prog = m.detailsPane.programDetails
+    ' Still the same programme?
+    if not isValid(info) or not isValid(prog) or LCase(prog.Id.Replace("-", "")) <> m.episodeTask.programId then return
+    m.episodeInfo = info
+    m.detailsPane.episodeInfo = info
+end sub
+
+sub onAiringsSelected()
+    if not isValid(m.episodeInfo) then return
+    m.airingChoices = []
+    buttons = []
+    for each airing in m.episodeInfo.LookupCI("Airings") ?? []
+        if airing.LookupCI("IsThis") <> true
+            status = airing.LookupCI("TimerStatus") ?? ""
+            state = ""
+            if status = "New" or status = "InProgress" then state = "  ·  " + tr("recording")
+            channel = airing.LookupCI("ChannelName") ?? ""
+            if isValidAndNotEmpty(airing.LookupCI("ChannelNumber")) then channel = airing.LookupCI("ChannelNumber") + " " + channel
+            buttons.push(`${airingTime(airing.LookupCI("Start") ?? "")}  ·  ${channel}${state}`)
+            m.airingChoices.push(airing)
+            if buttons.count() = 8 then exit for
+        end if
+    end for
+    if buttons.count() = 0 then return
+    buttons.push(tr("Back"))
+    dialog = CreateObject("roSGNode", "StandardMessageDialog")
+    dialog.title = tr("Other airings")
+    prog = m.detailsPane.programDetails
+    scheduled = isValid(prog) and isValidAndNotEmpty(chainLookupReturn(prog, "json.TimerId", ""))
+    dialog.message = [scheduled ? tr("Pick one to record instead of this one.") : tr("Pick one to record.")]
+    dialog.buttons = buttons
+    dialog.observeField("buttonSelected", "onAiringChosen")
+    m.airingDialog = dialog
+    m.top.getScene().dialog = dialog
+end sub
+
+sub onAiringChosen()
+    index = m.airingDialog.buttonSelected
+    m.airingDialog.close = true
+    if index >= m.airingChoices.count() then return
+    airing = m.airingChoices[index]
+    status = airing.LookupCI("TimerStatus") ?? ""
+    if status = "New" or status = "InProgress" then return
+    task = CreateObject("roSGNode", "DvrTask")
+    task.programId = airing.LookupCI("ProgramId")
+    prog = m.detailsPane.programDetails
+    timerId = chainLookupReturn(prog, "json.TimerId", "") ?? ""
+    if timerId <> ""
+        task.action = "swap"
+        task.timerId = timerId
+    else
+        task.action = "record"
+    end if
+    task.observeField("done", "onAiringRecorded")
+    task.control = "RUN"
+    m.airingTask = task
+end sub
+
+sub onAiringRecorded()
+    if m.airingTask.ok then loadEpisodeInfo()
+end sub
+
+function airingTime(iso as string) as string
+    when = CreateObject("roDateTime")
+    when.FromISO8601String(iso)
+    when.ToLocalTime()
+    hour = when.GetHours()
+    suffix = hour >= 12 ? "pm" : "am"
+    hour12 = hour mod 12
+    if hour12 = 0 then hour12 = 12
+    return `${when.GetWeekday().left(3)} ${hour12}:${Right("0" + when.GetMinutes().toStr(), 2)} ${suffix}`
+end function

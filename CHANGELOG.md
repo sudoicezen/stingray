@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.20.14 / Stingray Server 0.28.0
+
+- New: in DVR > Recorded, a recording holding under 80% of what the show's airings run in the guide is marked
+  **INCOMPLETE** ("8 of 62 min"), and a show says how many of its recordings are.
+- New: a programme's details in the guide say **You have this episode**, or that only an incomplete copy is in your
+  library, and **Other Airings** lists the episode's other showings from now on, on any channel, with which are set
+  to record; pick one to record it instead.
+- Stingray Server: `/Stingray/Recordings/Incomplete` and `/Stingray/Recordings/Episode/{programId}`.
+
 ## 0.20.13
 
 - New: **the spotlight's buttons are buttons**. Up from the first row moves onto them (Play or Resume, Details or

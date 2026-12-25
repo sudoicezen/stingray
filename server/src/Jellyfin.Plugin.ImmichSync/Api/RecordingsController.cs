@@ -14,8 +14,23 @@ namespace Jellyfin.Plugin.ImmichSync.Api;
 [ApiController]
 [Route("Stingray/Recordings")]
 [Authorize]
-public class RecordingsController(IConfigurationManager configuration, DispatcharrClient dispatcharr, MediaBrowser.Controller.IServerApplicationHost host, Updates.UpdateService updates, EpisodeGuard guard) : ControllerBase
+public class RecordingsController(IConfigurationManager configuration, DispatcharrClient dispatcharr, MediaBrowser.Controller.IServerApplicationHost host, Updates.UpdateService updates, EpisodeGuard guard, EpisodeLookup lookup) : ControllerBase
 {
+    /// <summary>Recordings holding under 80% of what that show's airings run in the guide.</summary>
+    /// <returns>Item ids with the minutes recorded and expected.</returns>
+    [HttpGet("Incomplete")]
+    public ActionResult Incomplete() => Ok(lookup.FindIncomplete());
+
+    /// <summary>A guide entry's episode: whether the library has it (or only an incomplete copy), and its airings from now on, with what's set to record.</summary>
+    /// <param name="programId">The guide entry.</param>
+    /// <returns>The episode, or 404.</returns>
+    [HttpGet("Episode/{programId}")]
+    public async Task<ActionResult> Episode([FromRoute] Guid programId)
+    {
+        var info = await lookup.GetEpisodeAsync(programId, HttpContext.RequestAborted).ConfigureAwait(false);
+        return info is null ? NotFound() : Ok(info);
+    }
+
     /// <summary>
     /// The recording history, TiVo style: airings of series recordings that won't record and why (another airing of
     /// the episode is recorded, it's already in the library), and ones brought back. Newest first.

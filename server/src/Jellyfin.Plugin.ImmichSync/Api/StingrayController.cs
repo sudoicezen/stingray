@@ -56,6 +56,7 @@ public partial class StingrayController(LiveMultiviewService live, StreamTakeove
 
         features.Add("dvr-status");
         features.Add("recording-history");
+        features.Add("recording-info");
         features.Add("server-notices");
 
         if (config?.HandoffEnabled != false)

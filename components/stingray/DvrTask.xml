@@ -17,6 +17,7 @@
     <field id="series" type="array" />
     <field id="recordings" type="array" />
     <field id="history" type="array" />
+    <field id="incomplete" type="array" />
     <field id="status" type="assocarray" />
     <field id="ok" type="boolean" />
     <field id="count" type="integer" />

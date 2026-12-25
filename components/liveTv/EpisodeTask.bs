@@ -1,0 +1,12 @@
+import "pkg:/source/api/baserequest.bs"
+import "pkg:/source/utils/misc.bs"
+
+sub init()
+    m.top.functionName = "load"
+end sub
+
+sub load()
+    info = getJson(APIRequest("/Stingray/Recordings/Episode/" + m.top.programId))
+    if type(info) = "roAssociativeArray" then m.top.info = info
+    m.top.done = true
+end sub

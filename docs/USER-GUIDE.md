@@ -175,7 +175,8 @@ row's choices. With Stingray Server, the top shows the space left and your TV se
 
 - **Recorded**: your recordings by show, newest first, with how many you haven't watched and what's recording now.
   OK on a show lists its recordings: **Play**, **Play from the start**, **Mark as watched**, **Delete this
-  recording**. "Delete every watched recording" (or a show's "Delete the watched ones") frees space in one go.
+  recording**. With Stingray Server, a recording holding under 80% of what the show's airings run is marked
+  **INCOMPLETE** ("8 of 62 min"). "Delete every watched recording" (or a show's "Delete the watched ones") frees space in one go.
   Deleting needs the account to be allowed to delete in Jellyfin (Dashboard > Users > the account).
 - **Coming Up**: what will record, by day. **CLASH** means more recordings at once than your TV service has streams.
   OK: **Don't record this airing**, or **Other airings…** to record a different airing of the same episode.
@@ -198,6 +199,10 @@ or put back by hand, is never skipped. Settings > Stingray > Live TV > **Series 
 changes this for new series (episodes you don't have on this channel only, or new episodes only); DVR > a series >
 What to record… changes one you already record. Without season and episode numbers or episode titles in the guide,
 nothing can tell which episodes you have, and every airing records.
+
+In the guide, with Stingray Server, a programme's details say **You have this episode** (or that only an incomplete
+copy is in your library), and **Other Airings** lists the episode's other showings from now on, on any channel; pick
+one to record it instead of this one.
 
 Cancelling one airing of a series (OK on it in DVR, or Cancel Recording in the guide) really cancels it: Jellyfin 12
 marks it cancelled but would record it anyway unless the server restarts, so Stingray saves it once more, which stops
