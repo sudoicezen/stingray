@@ -76,7 +76,7 @@ Jellyfin catalogue (see [Quick start](#quick-start)); its settings are under Das
 | Home, layouts, themes, the spotlight and cards, Menu Size | **Multiview** (two to four channels at once) and its saved line-ups |
 | Watching: behind the menus, Skip Intro, countdown, subtitles, night mode, lower quality when buffering | **Shared channels**: a channel tuned once for every TV, joined at once, kept open for a while; **Tuned In** row; Left/Right through open channels |
 | Live TV: guide, banner with what's next, last channel, sleep timer, recording, Game Day, guide search, Start on Live TV | **Start Over**, **Bad picture** (switch to another feed), **faster surfing** (next channel opened ahead), taking over a stream when all are in use |
-| DVR: coming up, series, cancel, keep last N | DVR: space left, and recordings that would need more streams than your TV service has |
+| DVR: coming up, series, cancel, keep last N; Record Series records the episodes you don't have | DVR: space left, recordings that would need more streams than your TV service has, and the **episode guard** (each episode recorded once even when the guide has no episode ids) |
 | Hidden channels, per-show audio and subtitles, Stingray settings: **on this TV** | The same **on every TV** you use |
 | | **Reminders and keyword alerts** while you watch anything |
 | | **Skip adverts in recordings**, when Comskip has marked them (`.edl` files beside the recordings) |
@@ -195,6 +195,17 @@ were mine, which were Claude's, and what Claude got wrong: [AI transparency](doc
 ## Recent changes
 
 The newest releases; the full history is in [CHANGELOG.md](CHANGELOG.md).
+
+### 0.20.11 / Stingray Server 0.27.0
+
+- **Each episode recorded once**: Stingray Server's episode guard keeps one airing of each episode of a series
+  recording and skips repeats and episodes you already have, even when the guide has no episode ids.
+- Cancelling one airing of a series now really cancels it (Jellyfin 12 would record it anyway).
+
+### 0.20.10
+
+- **Record Series records the episodes you don't have**, from every airing on any channel.
+- In the guide, Play/Pause opens the options while a channel plays behind it.
 
 ### 0.20.9
 

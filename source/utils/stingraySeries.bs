@@ -1,3 +1,6 @@
+import "pkg:/source/api/baserequest.bs"
+import "pkg:/source/utils/misc.bs"
+
 ' Stingray: what a series recording records. Jellyfin's own default depends on the episode picked (a new one: new
 ' airings only, so reruns of missing episodes are skipped; a rerun: everything, even episodes already in the library).
 ' Stingray asks for one of these instead (Settings > Stingray > Live TV > Series Recordings, or DVR > Series):
@@ -33,4 +36,16 @@ function stingraySeriesDescribe(timer as object) as string
     end if
     if anyChannel then return tr("every airing, any channel")
     return tr("every airing")
+end function
+
+' Cancels one scheduled recording. Jellyfin 12 marks an episode of a series recording Cancelled but leaves its start
+' timer running, so it records anyway unless the server restarts first; saving the timer again stops it (Jellyfin
+' answers "not found" for a one-off, whose timer is deleted outright: that's fine).
+function stingrayCancelTimer(timerId as string) as boolean
+    timer = getJson(APIRequest("/LiveTv/Timers/" + timerId))
+    ok = deleteVoid(APIRequest("/LiveTv/Timers/" + timerId))
+    if ok and type(timer) = "roAssociativeArray" and isValidAndNotEmpty(timer.LookupCI("SeriesTimerId"))
+        postVoid(APIRequest("/LiveTv/Timers/" + timerId), FormatJson(timer))
+    end if
+    return ok
 end function

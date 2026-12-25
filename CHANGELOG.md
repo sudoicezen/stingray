@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.20.11 / Stingray Server 0.27.0
+
+- New (Stingray Server): **the episode guard**. For series recordings that skip episodes already in the library,
+  it keeps one airing of each episode (one recording now, else one you chose by hand, else the earliest) and cancels
+  the repeats, and cancels airings of episodes already in a library. Jellyfin does this itself only when the guide
+  gives airings episode ids, which many guides (an XMLTV from Dispatcharr, for one) don't: an HBO marathon of two
+  episodes had 55 recordings scheduled. Episodes match by series name (ignoring case, accents, punctuation, a
+  leading "The" and a trailing year) and season/episode, or episode title. A recording counts once it holds 80% of
+  the programme; a copy in another library once it's at least 5 minutes long. An airing is cancelled only once, so
+  one you put back stays; one-off recordings are never cancelled. If the airing kept fails, the next one is
+  scheduled. Every 10 minutes and 30 seconds after the schedule changes; on/off in Live TV settings. What it skips,
+  and why, is kept for Stingray's Recording History (`/Stingray/Recordings/History`). The ideas follow the JellyDVR
+  Episode History plugin by mackandall.
+- Fixed: a cancelled episode of a series recording still recorded. Jellyfin 12 marks it cancelled but leaves its
+  start timer running; Stingray (cancel in DVR or the guide) and the episode guard save it once more, which stops it.
+
 ## 0.20.10
 
 - New: **Record Series records the episodes you don't have**: every airing at any time on any channel, skipping

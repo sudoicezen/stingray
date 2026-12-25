@@ -14,8 +14,29 @@ namespace Jellyfin.Plugin.ImmichSync.Api;
 [ApiController]
 [Route("Stingray/Recordings")]
 [Authorize]
-public class RecordingsController(IConfigurationManager configuration, DispatcharrClient dispatcharr, MediaBrowser.Controller.IServerApplicationHost host, Updates.UpdateService updates) : ControllerBase
+public class RecordingsController(IConfigurationManager configuration, DispatcharrClient dispatcharr, MediaBrowser.Controller.IServerApplicationHost host, Updates.UpdateService updates, EpisodeGuard guard) : ControllerBase
 {
+    /// <summary>
+    /// The recording history, TiVo style: airings of series recordings that won't record and why (another airing of
+    /// the episode is recorded, it's already in the library), and ones brought back. Newest first.
+    /// </summary>
+    /// <param name="limit">At most this many.</param>
+    /// <returns>The guard's last result and its history.</returns>
+    [HttpGet("History")]
+    public ActionResult History([FromQuery] int limit = 100)
+    {
+        return Ok(new { guard.LastResult, Enabled = Plugin.Instance?.Configuration.EpisodeGuardEnabled != false, Items = guard.History.Take(Math.Clamp(limit, 1, 300)) });
+    }
+
+    /// <summary>Runs the episode guard now (after changing a series recording).</summary>
+    /// <returns>No content.</returns>
+    [HttpPost("Guard/Run")]
+    public async Task<ActionResult> RunGuard()
+    {
+        await guard.RunAsync(HttpContext.RequestAborted).ConfigureAwait(false);
+        return Ok(new { guard.LastResult });
+    }
+
     /// <summary>
     /// Things worth a note on the TVs: the recordings folder nearly full, the TV service (Dispatcharr) not answering,
     /// Jellyfin waiting to restart after an update. Each comes with a key, so a TV shows it once until it changes.

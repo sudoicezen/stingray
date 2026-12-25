@@ -38,6 +38,8 @@ public class ServiceRegistrator : IPluginServiceRegistrator
         serviceCollection.AddHostedService<Web.WebThemeBranding>();
         serviceCollection.AddSingleton<MediaBrowser.Controller.MediaSegments.IMediaSegmentProvider, Segments.ComskipSegmentProvider>();
         serviceCollection.AddSingleton<ChannelTagger>();
+        serviceCollection.AddSingleton<EpisodeGuard>();
+        serviceCollection.AddHostedService(provider => provider.GetRequiredService<EpisodeGuard>());
         serviceCollection.AddHostedService(provider => provider.GetRequiredService<ChannelTagger>());
         serviceCollection.AddSingleton<ChannelPool>();
         serviceCollection.AddSingleton<StreamTakeover>();

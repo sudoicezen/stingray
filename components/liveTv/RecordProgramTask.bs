@@ -52,10 +52,11 @@ sub RecordOrCancelProgram()
                 TimerId = m.top.programDetails.json.SeriesTimerId
                 url = Substitute("LiveTv/SeriesTimers/{0}", TimerId)
             else
-                url = Substitute("LiveTv/Timers/{0}", TimerId)
+                ' Stingray: a single airing, saved again after cancelling (stingraySeries.bs)
+                stingrayCancelTimer(TimerId)
+                url = invalid
             end if
-            resp = APIRequest(url)
-            deleteVoid(resp)
+            if isValid(url) then deleteVoid(APIRequest(url))
             m.top.programDetails.hdSmallIconUrl = invalid
         end if
     end if

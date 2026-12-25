@@ -1,0 +1,10 @@
+[
+  {
+    "description": "With Stingray Server 0.27: each episode of a series recording is recorded once, even when the guide has no episode ids; repeats and episodes you have are skipped",
+    "author": ""
+  },
+  {
+    "description": "Cancelling one airing of a series now really cancels it (Jellyfin 12 would record it anyway)",
+    "author": ""
+  }
+]

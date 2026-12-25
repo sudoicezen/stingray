@@ -173,10 +173,18 @@ Stingray Server, the top shows the space left for recordings.
 
 **Record Series** (on a programme in the guide) records, unless you choose otherwise, **episodes you don't have**:
 every airing at any time on any channel, skipping episodes already in your library (Jellyfin matches them by season
-and episode number). An episode shown twice is recorded once. Settings > Stingray > Live TV > **Series Recordings**
+and episode number). Jellyfin records an episode shown twice only once when the guide gives both airings the same
+episode id; many guides (an XMLTV from Dispatcharr, for one) don't, and a marathon then records every airing. With
+Stingray Server, its **episode guard** keeps the first airing of each episode and skips the repeats, and airings of
+episodes already in any library (a recording counts once it holds 80% of the programme). If the airing it kept
+fails, the next one records. A recording you schedule by hand, or put back by hand, is never skipped. Settings > Stingray > Live TV > **Series Recordings**
 changes this for new series (episodes you don't have on this channel only, or new episodes only); DVR > a series >
-What to record… changes one you already record. Without season and episode numbers in the guide, Jellyfin can't tell
-which episodes you have, and records every airing.
+What to record… changes one you already record. Without season and episode numbers or episode titles in the guide,
+nothing can tell which episodes you have, and every airing records.
+
+Cancelling one airing of a series (OK on it in DVR, or Cancel Recording in the guide) really cancels it: Jellyfin 12
+marks it cancelled but would record it anyway unless the server restarts, so Stingray saves it once more, which stops
+that.
 
 ### Game Day and Multiview presets
 

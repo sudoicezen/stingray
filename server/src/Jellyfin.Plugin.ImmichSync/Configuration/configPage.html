@@ -234,6 +234,11 @@
       <div class="inputContainer">
         <input id="DvrLowSpaceGb" type="number" min="1" max="10000" is="emby-input" label="Recordings folder counts as nearly full below (GB)" />
       </div>
+      <h2>Series recordings</h2>
+      <div class="checkboxContainer checkboxContainer-withDescription">
+        <label><input id="EpisodeGuardEnabled" type="checkbox" is="emby-checkbox" /><span>Record each episode once (episode guard)</span></label>
+        <div class="fieldDescription">For series recordings that skip episodes already in the library (Stingray's "Episodes I don't have"): keeps one airing of each episode and doesn't record the repeats, nor episodes already in a library. Needed when the guide has no episode ids (an XMLTV guide from Dispatcharr, for one), since Jellyfin then records every airing. If the airing kept fails, the next one records. Also stops cancelled series episodes recording anyway (a Jellyfin 12 fault). What won't record, and why, is in Stingray's Recording History.</div>
+      </div>
       <h2>Hand-off</h2>
       <div class="checkboxContainer checkboxContainer-withDescription">
         <label><input id="HandoffEnabled" type="checkbox" is="emby-checkbox" /><span>Let TVs send what's playing to another Stingray TV (same point, or same channel)</span></label>
@@ -374,6 +379,7 @@
           field('AutoInstallHour').value = config.AutoInstallHour == null ? 3 : config.AutoInstallHour;
           loadUpdates();
           field('ComskipMarkers').checked = config.ComskipMarkers !== false;
+          field('EpisodeGuardEnabled').checked = config.EpisodeGuardEnabled !== false;
           field('RemindersEnabled').checked = config.RemindersEnabled !== false;
           field('AlertsEnabled').checked = config.AlertsEnabled !== false;
           field('ReminderLeadMinutes').value = config.ReminderLeadMinutes == null ? 2 : config.ReminderLeadMinutes;
@@ -644,6 +650,7 @@
           config.HomeScreenAppId = field('HomeScreenAppId').value.trim() || 'dev';
           config.HomeScreenRokus = Array.prototype.map.call(page.querySelectorAll('.homeScreenRoku:checked'), function (box) { return box.value; });
           config.ComskipMarkers = field('ComskipMarkers').checked;
+          config.EpisodeGuardEnabled = field('EpisodeGuardEnabled').checked;
           config.ChannelTags = Array.prototype.map.call(page.querySelectorAll('.tunerTags'), function (box) { return { TunerId: box.getAttribute('data-tuner'), Tags: box.value.trim() }; }).filter(function (r) { return r.Tags; });
           // The older Adult list is now part of the tags
           config.AdultTunerIds = [];

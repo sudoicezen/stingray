@@ -28,7 +28,7 @@ sub doDvr()
             if type(status) = "roAssociativeArray" then m.top.status = status
         end if
     else if action = "cancel"
-        ok = deleteVoid(APIRequest("/LiveTv/Timers/" + m.top.timerId))
+        ok = stingrayCancelTimer(m.top.timerId)
     else if action = "cancelSeries"
         ok = deleteVoid(APIRequest("/LiveTv/SeriesTimers/" + m.top.timerId))
     else if action = "mode"
