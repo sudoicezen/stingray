@@ -3,6 +3,14 @@
     "guid": "7c0c6a1e-52a4-4d0b-9a43-6f3b0d6f5c1d",
     "versions": [
       {
+        "version": "0.24.2.0",
+        "changelog": "- Fixed: after choosing a new theme, the Settings screen kept the old theme's colours until you left it.\n- New README: the Roku app and the Stingray Server plugin explained separately, with what works without the plugin.\n  New pages: [TESTING.md](docs/TESTING.md), [FILES.md](docs/FILES.md), [SECURITY.md](docs/SECURITY.md) and\n  [AI-TRANSPARENCY.md](docs/AI-TRANSPARENCY.md). Screenshots retaken with the new panels.\n- Stingray Server: example addresses on the TVs tab changed to made-up ones.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/sudoicezen/stingray/releases/download/v0.20.4/StingrayServer.zip",
+        "checksum": "81aff2e39b3d1c4c1901f5a3477ee826",
+        "timestamp": "2026-12-25T00:28:11Z"
+      },
+      {
         "version": "0.24.1.0",
         "changelog": "- Fixed: Add to My List on a Requests page wasn't saved (the TV sent the fields in lower case; the server now\n  accepts either).\n- Fixed: with only \"Not here yet\" titles, the My List menu entry opened nothing; it now appears once My List\n  has something in it. Options does nothing on a \"Not here yet\" tile, and its spotlight doesn't offer it.\n- Fixed: Switch User left a video playing behind the menus, which carried on (and saved its progress) as the\n  next person.\n- Fixed: messages after night mode or a quality change were hidden by the reload; they show once playing again.\n  Live TV's key hints no longer show on films.\n- Night mode has its own icon (a speech bubble); the moon is the sleep timer.\n- Now Playing in the menu has its own card (\"OK: back to full screen\").\n- The Bad picture message reads properly; Tuned In cards don't repeat the channel name.\n- Known: Watch Together can drift apart (a TV that stalls at the start stays behind), and a pause from one TV\n  may not stop the other. Being looked into.",
         "targetAbi": "12.0.0.0",
