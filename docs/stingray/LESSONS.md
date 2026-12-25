@@ -303,3 +303,21 @@ you have. SkipEpisodesInLibrary matches a library series by name and an episode 
 (programmes without them are never skipped); with it on, timers sharing a ShowId are recorded once, except ShowIds
 ending 0000 (films), so a film set as a series rule records every airing. Tested: Friends, 86 airings, 228 episodes
 in the library: exactly the 3 missing ones were scheduled.
+
+## Jellyfin 12: a cancelled series episode still records (0.20.11)
+
+DefaultLiveTvService.CancelTimerInternal marks an episode of a series recording Cancelled and saves it with
+TimerManager.AddOrUpdate(timer, resetTimer: false), which leaves its in-memory start timer running; the fired
+handler never checks the status, so it records anyway unless the server restarts first. Saving the timer again
+(POST /LiveTv/Timers/{id}, which only copies the padding) goes through TimerManager.Update, which stops the start
+timer and, seeing Cancelled, doesn't restart it. Stingray's cancel does that, and Stingray Server's episode guard
+does it for every cancelled series episode. (Found through the JellyDVR plugins' notes, then checked in Jellyfin's
+source.)
+
+## Jellyfin skips an episode for any copy, however short (0.20.12)
+
+With SkipEpisodesInLibrary, IsProgramAlreadyInLibrary only asks whether a library episode with that series name,
+season and episode exists: a 7-minute stub of a failed recording counts. Saving a series recording re-plans at once,
+so every airing of that episode is cancelled. The episode guard counts a recording only at 80% of the airing and
+schedules the next airing of such an episode (once). Scheduling a cancelled airing again (CreateTimer) marks it
+manual, and Jellyfin's series refresh never cancels manual timers.
