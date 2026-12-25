@@ -405,7 +405,44 @@ end sub
 sub boolSettingChanged()
     if m.boolSetting.focusedChild = invalid then return
     selectedSetting = m.userLocation.peek().children[m.settingsMenu.itemFocused]
+    ' Stingray: showing adult channels asks for this profile's PIN, if it has one
+    if isStringEqual(selectedSetting.settingName, "stingray.showAdult") and m.boolSetting.checkedItem = 1 and stingrayPinFor(m.global.session.user.id) <> ""
+        askAdultPin(selectedSetting)
+        return
+    end if
+    saveBoolSetting(selectedSetting)
+end sub
 
+sub askAdultPin(selectedSetting as object)
+    m.adultSetting = selectedSetting
+    dialog = CreateObject("roSGNode", "StandardPinPadDialog")
+    dialog.title = tr("Enter PIN")
+    dialog.message = [tr("Enter this profile's PIN to show adult channels.")]
+    dialog.buttons = [tr("OK"), tr("Cancel")]
+    dialog.palette = stingrayDialogPalette()
+    dialog.observeField("buttonSelected", "onAdultPinButton")
+    m.adultPinDialog = dialog
+    m.top.getScene().dialog = dialog
+end sub
+
+sub onAdultPinButton()
+    dialog = m.adultPinDialog
+    userId = m.global.session.user.id
+    ok = dialog.buttonSelected = 0 and stingrayPinHash(userId, dialog.pin ?? "") = stingrayPinFor(userId)
+    dialog.close = true
+    if ok
+        saveBoolSetting(m.adultSetting)
+    else
+        ' Wrong PIN or Cancel: the switch goes back off (and stays saved as off)
+        m.boolSetting.checkedItem = 0
+        session.user.settings.Save(m.adultSetting.settingName, "false")
+        set_user_setting(m.adultSetting.settingName, "false")
+        refreshValue()
+    end if
+    m.boolSetting.setFocus(true)
+end sub
+
+sub saveBoolSetting(selectedSetting as object)
     if m.boolSetting.checkedItem
         session.user.settings.Save(selectedSetting.settingName, "true")
         if Left(selectedSetting.settingName, 7) = "global."

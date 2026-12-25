@@ -76,7 +76,7 @@ sub loadChannels()
     titleFormat = chainLookupReturn(m.global.session, "user.settings.tvChannelTitleInfo", LiveTVChannelTitle.NUMBERANDNAME)
 
     ' Stingray: channels this person has hidden stay out of the guide and channel surfing
-    hidden = stingrayHiddenSet()
+    hidden = stingrayHiddenForViewing()
     for each item in data.Items
         if stingrayIsHidden(hidden, item.LookupCI("Id")) then continue for
         channel = createObject("roSGNode", "ChannelData")

@@ -53,7 +53,7 @@ Everything here works with any Jellyfin 12.4 server, plugin or not.
 | 🏠 **Home** | Six layouts (Estuary, Estuary Right, Embuary, Arctic, Aeon Nox, Bingie). A spotlight for the highlighted title; rows that follow the menu; cards with live facts for entries without rows. Menu Size: small, medium or large. |
 | 🎨 **Looks** | Thirteen themes (Estuary, Ocean, Ember, Forest, Midnight, Nord, Twilight, Sakura, Titan Gold, Crimson, High Contrast, Jellyfin Classic, Custom), community themes, a menu editor, artwork strength, a clock, a screensaver, theme music. A Kodi-style List view and Info-style details screen. |
 | ▶️ **Watching** | Back keeps the video playing behind the menus. Skip Intro and Credits (when the server has the markers). Next-episode countdown and "Are you still watching?". Remove From Continue Watching. Audio and subtitles remembered per show (on this TV). Find Subtitles. Night mode. Lower quality when buffering. |
-| 📺 **Live TV** | The guide over the playing channel, channel banner with what's next, last channel, sleep timer, record from the banner, favourites-only stepping, guide filters (sports, films, news, kids), Game Day, hide channels (on this TV), Start on Live TV, programmes in Search. |
+| 📺 **Live TV** | The guide over the playing channel, channel banner with what's next, last channel, sleep timer, record from the banner, favourites-only stepping, guide filters (sports, films, news, kids), Game Day, a Pay-per-view row, hide channels (on this TV), adult channels hidden until Show Adult Channels is on (with the profile's PIN), Start on Live TV, programmes in Search. |
 | ⏺️ **Recordings** | DVR: what's coming up and series recordings, cancel, keep the last 3, 5 or 10 episodes. |
 | 👪 **People** | Switch User, "Who's watching?" at start-up, a PIN per profile, each profile's own theme, My Stats and Recently Watched. |
 | 🤝 **Together** | Watch Together (Jellyfin SyncPlay), in step with other TVs, the web app and phones. |
@@ -85,6 +85,7 @@ Jellyfin catalogue (see [Quick start](#quick-start)); its settings are under Das
 | Apps: the common apps that are installed (no icons, no TV inputs) | Apps: every app and TV input on this Roku, with icons; **Stingray as the home screen** (instead of Roku's) |
 | | **Phone Remote**: search, play and control a TV from your phone |
 | | **Send to another TV** (hand-off) |
+| Adult channels hidden on every profile until Show Adult Channels is on (when they carry Jellyfin's "Adult" tag) | **Adult channels tagged for you**: tick the tuner that carries them, then block the tag for chosen accounts in Jellyfin, in every app |
 | A notice when the Jellyfin server can't be reached | Notices when recordings space runs low, the TV service stops answering, or Jellyfin will restart |
 | Watch Together, "Who's watching?", PINs, My Stats, What should I watch? | |
 
@@ -194,6 +195,12 @@ were mine, which were Claude's, and what Claude got wrong: [AI transparency](doc
 ## Recent changes
 
 The newest releases; the full history is in [CHANGELOG.md](CHANGELOG.md).
+
+### 0.20.7 / Stingray Server 0.25.0
+
+- **Adult channels**: Stingray Server tags the channels of the tuners you tick "Adult"; Jellyfin's parental control
+  then hides them from the accounts you choose, in every app. Stingray hides them on every profile until Settings >
+  Live TV > Show Adult Channels is turned on, which asks for the profile's PIN.
 
 ### 0.20.6
 

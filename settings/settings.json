@@ -450,6 +450,13 @@
             "default": "true"
           },
           {
+            "title": "Show Adult Channels",
+            "description": "Adult channels (the ones your server tags Adult, for example with Stingray Server's adult tuner setting) are hidden from the guide, channel surfing and every row unless this is on. If this profile has a PIN, turning it on asks for it. Accounts the server blocks from adult channels never see them, whatever this says.",
+            "settingName": "stingray.showAdult",
+            "type": "bool",
+            "default": "false"
+          },
+          {
             "title": "Game Day Hours Ahead",
             "description": "How far ahead Game Day looks for games.",
             "settingName": "stingray.gameDayHours",

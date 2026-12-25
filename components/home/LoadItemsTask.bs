@@ -455,7 +455,7 @@ function loadLiveTVOnNow() as object
 
     ' Stingray: not the channels this person has hidden, nor event channels' "Coming up" and "Ended" slots
     ' (Stingray Events marks those "Event placeholder"); asks for more than it shows, so the row stays full
-    hidden = stingrayHiddenSet()
+    hidden = stingrayHiddenForViewing()
     for each item in data.Items
         if results.count() < 25 and not stingrayIsHidden(hidden, item.LookupCI("ChannelId")) and not stingrayHasGenre(item, "event placeholder") then results.push(programHomeData(item))
     end for
@@ -491,7 +491,7 @@ function loadGameDay() as object
     onNow = []
     soon = []
     nowSeconds = now.AsSeconds()
-    hidden = stingrayHiddenSet()
+    hidden = stingrayHiddenForViewing()
     ' Pay-per-view events have their own row, so Game Day doesn't repeat them
     skipEvents = chainLookupReturn(m.global.session, "user.settings.`stingray.payPerView`", true) <> false
     for each item in data.Items
@@ -569,7 +569,7 @@ function loadPayPerView() as object
     onNow = []
     soon = []
     nowSeconds = now.AsSeconds()
-    hidden = stingrayHiddenSet()
+    hidden = stingrayHiddenForViewing()
     for each item in data.Items
         channelId = item.LookupCI("ChannelId") ?? ""
         if channelId <> "" and not seen.DoesExist(channelId) and not stingrayIsHidden(hidden, channelId) and stingrayIsPayPerView(item)

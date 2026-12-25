@@ -25,8 +25,11 @@ sub doHidden()
         ' Every channel, in guide order, with whether it's hidden
         data = getJson(APIRequest("/LiveTv/Channels", { userId: m.global.session.user.id, sortBy: "SortName", enableImages: false, enableUserData: false }))
         list = []
+        adult = stingrayAdultSet()
         if isChainValid(data, "Items")
             for each item in data.Items
+                ' Adult channels aren't listed while they're hidden for everyone on this profile
+                if stingrayIsHidden(adult, item.LookupCI("Id")) then continue for
                 list.push({ Id: item.LookupCI("Id"), Name: item.LookupCI("Name") ?? "", Number: item.LookupCI("ChannelNumber") ?? "", Hidden: stingrayIsHidden(hidden, item.LookupCI("Id")) })
             end for
         end if

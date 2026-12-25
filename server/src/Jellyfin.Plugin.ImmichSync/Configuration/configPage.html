@@ -82,6 +82,10 @@
       <div class="inputContainer">
         <input id="AlertsMaxKeywords" type="number" min="1" max="100" is="emby-input" label="Most keyword alerts per person" />
       </div>
+      <h3>Adult channels</h3>
+      <p>Tick the tuners whose channels are adult (for example an M3U tuner that reads an adult line-up). Their channels get the tag <b>Adult</b>, and keep it after guide refreshes. Then, for each account that mustn't see them, go to Dashboard &gt; Users &gt; the account &gt; Parental Control and add <b>Adult</b> to the blocked tags: Jellyfin hides those channels from that account in every app. Stingray also hides them on every profile until Settings &gt; Live TV &gt; Show Adult Channels is turned on (with the profile's PIN, if it has one).</p>
+      <div id="AdultTuners"><div class="fieldDescription">Loading tuners...</div></div>
+      <div class="fieldDescription" id="AdultStatus"></div>
       <h3>Advert markers (Comskip)</h3>
       <div class="checkboxContainer checkboxContainer-withDescription">
         <label><input id="ComskipMarkers" type="checkbox" is="emby-checkbox" /><span>Turn Comskip's .edl files beside recordings into advert markers</span></label>
@@ -270,6 +274,28 @@
       var page = document.querySelector('#ImmichSyncConfigPage');
       var field = function (name) { return page.querySelector('#' + name); };
 
+      // Adult channels: the M3U tuners to tick, from Jellyfin's own Live TV settings
+      function showAdultTuners(chosen) {
+        var box = field('AdultTuners');
+        ApiClient.getNamedConfiguration('livetv').then(function (options) {
+          var tuners = (options.TunerHosts || []).filter(function (t) { return t.Type === 'm3u'; });
+          if (!tuners.length) { box.innerHTML = '<div class="fieldDescription">No M3U tuners in Jellyfin yet (Dashboard &gt; Live TV &gt; Tuner Devices).</div>'; return; }
+          box.innerHTML = '';
+          tuners.forEach(function (t) {
+            // A tuner's name, or the path of its address (never the host or any login in it)
+            var label = t.FriendlyName || (t.Url || '').replace(/^https?:\/\/[^/]+/, '').replace(/\?.*$/, '') || t.Id;
+            var div = document.createElement('div');
+            div.className = 'checkboxContainer';
+            div.innerHTML = '<label><input class="adultTuner" type="checkbox" is="emby-checkbox" /><span></span></label>';
+            div.querySelector('input').value = t.Id;
+            div.querySelector('input').checked = chosen.indexOf(t.Id) >= 0;
+            div.querySelector('span').textContent = label;
+            box.appendChild(div);
+          });
+        }, function () { box.innerHTML = '<div class="fieldDescription">Couldn\'t read Jellyfin\'s tuners.</div>'; });
+        ApiClient.getJSON(ApiClient.getUrl('Stingray/Live/Adult')).then(function (r) { field('AdultStatus').textContent = r.Result || ''; }, function () {});
+      }
+
       function checkLinks(config) {
         var box = field('ImmichLinkStatus');
         if (!(config.ShareLinks || []).length) { box.textContent = ''; return Promise.resolve(); }
@@ -300,6 +326,7 @@
           field('ImmichFolder').textContent = info.Folder;
         });
         ApiClient.getPluginConfiguration(id).then(function (config) {
+          showAdultTuners(config.AdultTunerIds || []);
           field('ImmichLinks').value = (config.ShareLinks || []).join('\n');
           field('ImmichUrl').value = config.ImmichUrl || '';
           field('ImmichSyncVideos').checked = config.SyncVideos;
@@ -607,6 +634,7 @@
           config.HomeScreenAppId = field('HomeScreenAppId').value.trim() || 'dev';
           config.HomeScreenRokus = Array.prototype.map.call(page.querySelectorAll('.homeScreenRoku:checked'), function (box) { return box.value; });
           config.ComskipMarkers = field('ComskipMarkers').checked;
+          config.AdultTunerIds = Array.prototype.map.call(page.querySelectorAll('.adultTuner:checked'), function (box) { return box.value; });
           config.RemindersEnabled = field('RemindersEnabled').checked;
           config.AlertsEnabled = field('AlertsEnabled').checked;
           var lead = parseInt(field('ReminderLeadMinutes').value, 10);
@@ -620,6 +648,7 @@
           config.SeerrNotifyNewRequests = field('SeerrNotifyNewRequests').checked;
           config.SeerrNoticeSeconds = Math.max(30, parseInt(field('SeerrNoticeSeconds').value, 10) || 120);
           return ApiClient.updatePluginConfiguration(id, config).then(function (result) {
+            ApiClient.ajax({ type: 'POST', url: ApiClient.getUrl('Stingray/Live/Adult/Tag'), dataType: 'json' }).then(function (r) { field('AdultStatus').textContent = r.Result || ''; }, function () {});
             Dashboard.processPluginConfigurationUpdateResult(result);
             return Promise.all([checkLinks(config), startSync()]);
           });

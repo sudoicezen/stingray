@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.20.7 / Stingray Server 0.25.0
+
+- New: **adult channels**. In Stingray Server's settings (Live TV > Adult channels), tick the tuners whose channels
+  are adult; their channels get Jellyfin's tag "Adult" and keep it after guide refreshes (every 10 minutes, and when
+  you save). Block the tag for an account in Dashboard > Users > Parental Control, and Jellyfin hides those channels
+  from it in every app. A tag Stingray Server added comes off again if you untick the tuner; tags you added by hand
+  stay.
+- New: Stingray hides channels tagged "Adult" from the guide, channel surfing, My Channels and every row on every
+  profile, until Settings > Stingray > Live TV > **Show Adult Channels** is turned on. If the profile has a PIN,
+  turning it on asks for it. Works without the plugin when an administrator tags channels by hand.
+
 ## 0.20.6
 
 - New: a **Pay-per-view** row on Home and Live TV: pay-per-view and event channels on now (marked LIVE) or starting

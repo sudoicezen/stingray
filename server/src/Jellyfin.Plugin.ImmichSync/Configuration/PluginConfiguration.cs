@@ -103,6 +103,12 @@ public class PluginConfiguration : BasePluginConfiguration
     /// <summary>Gets or sets the accent colour for the custom web theme, e.g. #12A6DC.</summary>
     public string WebThemeAccent { get; set; } = "#12A6DC";
 
+    /// <summary>Gets or sets the Jellyfin tuners (ids) whose channels are adult: they're tagged "Adult".</summary>
+    public string[] AdultTunerIds { get; set; } = [];
+
+    /// <summary>Gets or sets the channels (ids) Stingray Server tagged "Adult", so it only ever removes its own tags.</summary>
+    public string[] AdultTaggedIds { get; set; } = [];
+
     /// <summary>Gets or sets a value indicating whether Comskip .edl files beside videos become advert markers.</summary>
     public bool ComskipMarkers { get; set; } = true;
 

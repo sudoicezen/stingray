@@ -112,6 +112,12 @@ now or in the next 3 hours, going by the guide's own tags. If nothing matches, t
 guide, channel surfing, On Now and Game Day. **Settings > Stingray > Live TV > My Channels** lists every channel;
 OK hides or shows one. Only for you; with Stingray Server, on every TV you use.
 
+**Adult channels:** channels your server tags **Adult** (Stingray Server tags a whole tuner's channels, or an
+administrator adds the tag in Jellyfin) are hidden on every profile: from the guide, channel surfing, My Channels and
+every row. **Settings > Stingray > Live TV > Show Adult Channels** shows them; if the profile has a PIN, turning it on
+asks for it. Accounts the server blocks from the tag (Jellyfin's Parental Control) never see them, whatever the
+setting says.
+
 **What's on next:** the channel banner shows the programme after this one and when it starts.
 
 **Start on Live TV:** Settings > Stingray > Live TV > Start on Live TV opens Stingray straight onto the channel you
@@ -160,6 +166,10 @@ shows the space left for recordings.
 - **Game Day** (Home and the Live TV entry): sports on now or starting soon, from the guide. OK on a game tunes it.
   When two or more are on at once, the first tile, **Watch N at once**, opens up to four in Multiview (with Stingray
   Server). Settings > Stingray > Live TV > Game Day turns it off or changes how far ahead it looks.
+- **Pay-per-view** (Home and the Live TV entry): pay-per-view and event channels on now (LIVE) or starting in the
+  next day (with the time). It needs a guide that marks events "Pay-per-view", such as the one
+  [Stingray Events](../dispatcharr/README.md) writes for Dispatcharr. While it's on, Game Day leaves those events
+  to it. Settings > Stingray > Live TV > Pay-per-view turns it off.
 - **Multiview presets:** in Multiview, OK, then **Save**, and give the line-up a name. It appears on the Live TV
   entry under **Multiview Presets**, on every TV you use; OK starts it. Delete presets in Settings > Stingray >
   Live TV > Multiview Presets.

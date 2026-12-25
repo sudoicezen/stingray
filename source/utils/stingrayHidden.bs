@@ -47,3 +47,31 @@ function stingrayIsHidden(hidden as object, channelId as dynamic) as boolean
     if not isValidAndNotEmpty(channelId) then return false
     return hidden.DoesExist(LCase(channelId.Replace("-", "")))
 end function
+
+' Stingray: adult channels, as the server tags them ("Adult": Stingray Server tags a chosen tuner's channels, or an
+' admin adds the tag in Jellyfin). Hidden on every profile unless Settings > Live TV > Show Adult Channels is on.
+' Accounts Jellyfin blocks from the tag never receive them at all; this is the guard for everyone else.
+function stingrayAdultSet() as object
+    adult = {}
+    if chainLookupReturn(m.global, "session.user.settings.`stingray.showAdult`", false) = true then return adult
+    ' Asked once every 10 minutes per task, not for every row
+    now = CreateObject("roDateTime").AsSeconds()
+    if isValid(m.stingrayAdultCache) and now - m.stingrayAdultCache.at < 600 then return m.stingrayAdultCache.ids
+    data = getJson(APIRequest("/Items", { userId: m.global.session.user.id, includeItemTypes: "TvChannel", recursive: true, tags: "Adult", enableImages: false, enableUserData: false, enableTotalRecordCount: false, limit: 2000 }))
+    if isChainValid(data, "Items")
+        for each item in data.Items
+            id = item.LookupCI("Id")
+            if isString(id) then adult[LCase(id.Replace("-", ""))] = true
+        end for
+    end if
+    m.stingrayAdultCache = { at: now, ids: adult }
+    return adult
+end function
+
+' Task thread: what to leave out of guides, surfing and rows: the person's hidden channels and, unless they've
+' chosen to see them, adult channels. (stingrayHiddenSet alone is the person's own list, for saving.)
+function stingrayHiddenForViewing() as object
+    hidden = stingrayHiddenSet()
+    hidden.Append(stingrayAdultSet())
+    return hidden
+end function
