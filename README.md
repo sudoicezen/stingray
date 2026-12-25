@@ -1,105 +1,214 @@
 # Stingray
 
-A free, open-source Roku app for [Jellyfin](https://jellyfin.org) that looks and works more like
-[Kodi](https://kodi.tv). Stingray is a fork of the official
-[Jellyfin Roku app](https://github.com/jellyfin/jellyfin-roku) (version 3.2.6).
+**A free, open-source Jellyfin app for Roku that looks and works more like Kodi, with Live TV done properly.**
 
-![Stingray's home screen in the Bingie layout](https://raw.githubusercontent.com/sudoicezen/stingray/screenshots/tv-11-layout-bingie.jpg)
+![Stingray's home screen: the highlighted title in the spotlight, rows below](https://raw.githubusercontent.com/sudoicezen/stingray/screenshots/tv-01-home.jpg)
 
-## What it adds
+## Why Stingray exists
 
-- **Kodi-style home screen** in six layouts after popular Kodi skins: Estuary (menu down the left),
-  Estuary Right, Embuary (slim menu with a spotlight), Arctic (menu bar across the top), Aeon Nox (menu band
-  over full-screen fanart) and Bingie (Netflix-style spotlight). The rows follow the highlighted menu entry.
-- **Thirteen colour themes**: Estuary, Ocean, Ember, Forest, Midnight (pure black), Nord, Twilight, Sakura,
-  Titan Gold, Crimson, High Contrast, Jellyfin Classic, or Custom with your own highlight colour. You can also
-  set how strongly artwork shows behind the menus, and turn the clock off.
-- **Kodi-style screens**: a List view for libraries, an Info-style details screen, fanart behind shows and seasons.
-- **Keep watching while you browse**: Back sends the video behind the menus, where it keeps playing;
-  Replay (or "Now Playing" in the menu) brings it back. Pause + Back stops it.
-- **Live TV like a cable box**: Up while watching a channel opens the guide over the lower part of the
-  screen while the channel keeps playing above it; Left/Right change channel, with a channel banner.
-- **Multiview**: two to four live channels at once, side by side, picture in picture or a grid. Rokus can
-  only play one video at a time, so the server combines the channels, which needs the Stingray Server plugin.
-  With it, pick a channel to watch full screen and come back without re-tuning, pause and rewind, and record.
-- **Watch Together**: Jellyfin SyncPlay, in sync with the web app, phones and other TVs.
-- **Requests** (with Stingray Server and Seerr): browse trending and upcoming titles, request films or chosen seasons, follow your requests, and approve or decline them if Seerr lets you.
-- **Cable-box Live TV extras**: last channel, sleep timer, record from the banner, favourites-only stepping.
-- **What should I watch?** random picks, a **screensaver** (artwork or Immich photos), **theme music**,
-  **community themes**, a **menu editor**, and **profiles with PINs**.
-- **Immich photos and videos**: a Photos section that browses Immich albums shared by link, with a
-  full-screen viewer and slideshow. Album links are added once in the server plugin and show up for everyone;
-  they can also be added in the app.
-- Fixes, including opening photos from a library grid (upstream issue #1164).
+The official Jellyfin app for Roku works, but it's cluttered, plain to look at, and missing many of the everyday
+comforts that Plex and Kodi have had for years. Live TV gets the least attention of all. Stingray is a fork of that
+app (version 3.2.6) that fixes all three: a Kodi-style home screen, the small things that make an evening of TV
+pleasant, and Live TV that behaves like a cable box. Why I built it: [About the author](#about-the-author).
 
-All of it is set under **Settings > Stingray**. The [user guide](docs/USER-GUIDE.md) lists every button.
+## Two parts: the Roku app, and an optional server plugin
+
+| | **Stingray** (the Roku app) | **Stingray Server** (the Jellyfin plugin) |
+|---|---|---|
+| What it is | The app you install on each Roku. It replaces the official Jellyfin app on that TV (you can keep both). | A plugin you add once to your Jellyfin server, from Jellyfin's own plugin catalogue. |
+| Do I need it? | Yes: it's the app. | **No.** Stingray works on its own with any Jellyfin 12.4 server. The plugin adds the features that need the server's help: see [what works without it](#what-works-without-the-plugin). |
+| Who installs it | Whoever has the TVs. | Whoever runs the Jellyfin server. |
+| Licence | GPL-2.0 (like the Jellyfin Roku app) | GPL-3.0 (like Jellyfin's plugin template) |
+
+## Ten reasons to use it
+
+| | What it does | Why it matters |
+|---|---|---|
+| 🏠 | **A home screen that shows what's worth watching.** The highlighted title fills a spotlight (backdrop, logo, plot, time left), rows below; six layouts after Kodi skins. | You see what something is before you open it. |
+| 📺 | **Live TV like a cable box.** The guide opens over the channel, Left/Right change channel, the banner says what's next, Replay goes back to the last channel. | Channel surfing should feel like channel surfing. |
+| 🔁 | **Keep watching while you browse.** Back sends the video behind the menus; it keeps playing. | Look something up without stopping. |
+| 🧩 | **Up to four channels at once** (Multiview, with the plugin). | Game day. |
+| 👪 | **Profiles that remember people.** "Who's watching?" at start-up, a PIN per profile, each person's theme, and (with the plugin) your settings on every TV. | One TV, several people, no arguments. |
+| 🎬 | **The comforts other players have.** Skip Intro, Continue Watching you can clean up, per-show audio and subtitles, Find Subtitles, night mode, lower quality when the Wi-Fi struggles. | The small things are what you notice every evening. |
+| 🗓️ | **Never miss it.** Search finds programmes in the guide for the week ahead; reminders, keyword alerts and recordings (alerts with the plugin). | Live TV is only useful if you're there for it. |
+| 🍿 | **Ask for what you don't have** (Requests through Seerr, with the plugin), and it tells you when it's ready. | No second app, no second sign-in. |
+| 🎨 | **Make it yours.** Thirteen colour themes, community themes, menu size, a menu you can reorder. | It's your living room. |
+| 🔓 | **Free, open source, no account.** Nothing is sent anywhere but your own server. | Your media, your server, your business. |
+
+## Is it right for you?
+
+| A good fit if… | Probably not the right app if… |
+|---|---|
+| You run a Jellyfin server (12.4) and watch on a Roku. | You use Plex or Emby, or watch on something other than a Roku. |
+| You're willing to put a Roku in **developer mode** once, to install an app from outside the Roku store (a few button presses, explained in [INSTALL.md](docs/INSTALL.md)). | You need an app from the Roku Channel Store. Stingray isn't there, and a Roku in developer mode can hold only **one** sideloaded app at a time. |
+| You'd like Live TV to work well (Jellyfin's tuner, IPTV, or Dispatcharr). | You only want the official app's look, unchanged. |
+| You can add a plugin to your server, or ask whoever runs it (optional, but it adds a lot). | |
+
+## Stingray, the Roku app
+
+Everything here works with any Jellyfin 12.4 server, plugin or not.
+
+| Area | In plain words |
+|---|---|
+| 🏠 **Home** | Six layouts (Estuary, Estuary Right, Embuary, Arctic, Aeon Nox, Bingie). A spotlight for the highlighted title; rows that follow the menu; cards with live facts for entries without rows. Menu Size: small, medium or large. |
+| 🎨 **Looks** | Thirteen themes (Estuary, Ocean, Ember, Forest, Midnight, Nord, Twilight, Sakura, Titan Gold, Crimson, High Contrast, Jellyfin Classic, Custom), community themes, a menu editor, artwork strength, a clock, a screensaver, theme music. A Kodi-style List view and Info-style details screen. |
+| ▶️ **Watching** | Back keeps the video playing behind the menus. Skip Intro and Credits (when the server has the markers). Next-episode countdown and "Are you still watching?". Remove From Continue Watching. Audio and subtitles remembered per show (on this TV). Find Subtitles. Night mode. Lower quality when buffering. |
+| 📺 **Live TV** | The guide over the playing channel, channel banner with what's next, last channel, sleep timer, record from the banner, favourites-only stepping, guide filters (sports, films, news, kids), Game Day, hide channels (on this TV), Start on Live TV, programmes in Search. |
+| ⏺️ **Recordings** | DVR: what's coming up and series recordings, cancel, keep the last 3, 5 or 10 episodes. |
+| 👪 **People** | Switch User, "Who's watching?" at start-up, a PIN per profile, each profile's own theme, My Stats and Recently Watched. |
+| 🤝 **Together** | Watch Together (Jellyfin SyncPlay), in step with other TVs, the web app and phones. |
+| 🖼️ **Photos** | Immich albums shared by link: a viewer and slideshow. Add album links on the TV. |
+| 🧭 **Other apps** | Apps: open Netflix, YouTube and the rest from Stingray. |
+| 🎲 **Fun** | "What should I watch?" picks something you haven't seen. |
+
+The [user guide](docs/USER-GUIDE.md) lists every button.
+
+## Stingray Server, the optional plugin
+
+A Jellyfin plugin that gives Stingray what only the server can do: combine channels, share them between TVs, talk
+to Seerr and Dispatcharr, remember things for every TV, and look after the Rokus themselves. Install it from the
+Jellyfin catalogue (see [Quick start](#quick-start)); its settings are under Dashboard > Plugins > Stingray Server.
+
+### What works without the plugin
+
+| Works on its own | Needs Stingray Server |
+|---|---|
+| Home, layouts, themes, the spotlight and cards, Menu Size | **Multiview** (two to four channels at once) and its saved line-ups |
+| Watching: behind the menus, Skip Intro, countdown, subtitles, night mode, lower quality when buffering | **Shared channels**: a channel tuned once for every TV, joined at once, kept open for a while; **Tuned In** row; Left/Right through open channels |
+| Live TV: guide, banner with what's next, last channel, sleep timer, recording, Game Day, guide search, Start on Live TV | **Start Over**, **Bad picture** (switch to another feed), **faster surfing** (next channel opened ahead), taking over a stream when all are in use |
+| DVR: coming up, series, cancel, keep last N | DVR: space left, and recordings that would need more streams than your TV service has |
+| Hidden channels, per-show audio and subtitles, Stingray settings: **on this TV** | The same **on every TV** you use |
+| | **Reminders and keyword alerts** while you watch anything |
+| | **Skip adverts in recordings**, when Comskip has marked them (`.edl` files beside the recordings) |
+| | **Requests** (Seerr): browse, request, approve, notices, download progress; My List titles you don't have yet |
+| Photos from album links you add on the TV | Immich albums an administrator adds **once, for everyone**; **On This Day** |
+| Apps: the common apps that are installed (no icons, no TV inputs) | Apps: every app and TV input on this Roku, with icons; **Stingray as the home screen** (instead of Roku's) |
+| | **Phone Remote**: search, play and control a TV from your phone |
+| | **Send to another TV** (hand-off) |
+| A notice when the Jellyfin server can't be reached | Notices when recordings space runs low, the TV service stops answering, or Jellyfin will restart |
+| Watch Together, "Who's watching?", PINs, My Stats, What should I watch? | |
+
+**For the server owner, the plugin also:**
+
+- shows what every TV is playing, with a **Doctor** that lists what isn't working and how to fix it;
+- **installs and updates Stingray on your Rokus** (finds them on the network, optionally overnight), and says when a
+  new version is out;
+- keeps **crash reports** from TVs (no personal data) in Jellyfin's log;
+- **backs up and restores** its own settings;
+- encodes with **Jellyfin's own transcoding settings** (your GPU), never its own.
+
+## Quick start
+
+1. **The plugin (optional, recommended).** In Jellyfin: Dashboard > Plugins > Repositories > add
+   `https://raw.githubusercontent.com/sudoicezen/stingray/stingray/manifest.json`, then install **Stingray Server**
+   from the Catalog and restart Jellyfin. It updates like any other plugin.
+2. **The app.** Put the Roku in developer mode and upload `stingray.zip` from the
+   [Releases page](https://github.com/sudoicezen/stingray/releases) with a web browser:
+   [INSTALL.md](docs/INSTALL.md), step by step. With the plugin, its TVs tab can install it on your Rokus for you.
+3. **Sign in.** Pick your server, then sign in or use Quick Connect.
+
+Building it yourself instead: `tools/build.sh` (Docker) makes `out/stingray.zip`; `ROKU=<ip> tools/deploy.sh`
+installs it. The plugin: `server/build.sh`. Details in [DEVGUIDE.md](docs/DEVGUIDE.md).
+
+## Safe by design
+
+- **Nothing leaves your network** except what you set up: your Jellyfin server, and through the plugin, the Immich,
+  Seerr and Dispatcharr addresses you give it, plus GitHub for the "new version" check (which can be turned off).
+  No tracking, no account.
+- **The plugin controls your Rokus only on your own network**, through Roku's local control port, and only the ones
+  you tick. Never open that port to the internet.
+- **The Roku developer password is never needed** unless you want the plugin to install Stingray for you. If you let
+  it remember the password, it's encrypted, kept apart from its key, and left out of backups.
+- **Crash reports** carry no addresses, tokens or names of what you were watching.
+- More: [SECURITY.md](docs/SECURITY.md). Every file the plugin writes: [FILES.md](docs/FILES.md).
+
+## Compatibility
+
+| | Works with | Tried on |
+|---|---|---|
+| Jellyfin | 12.4 | 12.4.0, in Docker |
+| Rokus | Roku OS with developer mode (players and Roku TVs, HD and 4K) | a TCL Roku TV (720p), a Roku Premiere+ (1080p), Roku OS 16.0.4 |
+| Live TV | Jellyfin's own tuners and IPTV; Dispatcharr optional | Dispatcharr with an IPTV provider |
+| Requests | Seerr / Jellyseerr | Seerr 3.5.2 |
+| Photos | Immich share links | current Immich |
 
 ## Screenshots
 
-A real Roku TV on a real Jellyfin server; the plugin's pages are from a demo server with made-up TVs and people.
+From a real Roku TV on a real Jellyfin server; the plugin's pages are from a demo server with made-up TVs and
+people.
 
-![Home, in the Estuary layout: Continue Watching and On Now](https://raw.githubusercontent.com/sudoicezen/stingray/screenshots/tv-01-home.jpg)
+![Home: the spotlight shows the highlighted episode](https://raw.githubusercontent.com/sudoicezen/stingray/screenshots/tv-01-home.jpg)
+
+![Live TV: the channel, what's on now and next, and the counts](https://raw.githubusercontent.com/sudoicezen/stingray/screenshots/tv-07-live-tv.jpg)
 
 ![The TV guide](https://raw.githubusercontent.com/sudoicezen/stingray/screenshots/tv-08-guide.jpg)
 
 ![Multiview: four channels at once, combined on the server](https://raw.githubusercontent.com/sudoicezen/stingray/screenshots/tv-10-multiview.jpg)
 
-![The Aeon Nox layout](https://raw.githubusercontent.com/sudoicezen/stingray/screenshots/tv-12-layout-aeon-nox.jpg)
+![Settings: each setting's value in the list, its choices on the right](https://raw.githubusercontent.com/sudoicezen/stingray/screenshots/tv-14-settings-layouts.jpg)
 
-![Stingray Server's TVs tab: your Rokus, Install, scan the whole network, updates](https://raw.githubusercontent.com/sudoicezen/stingray/screenshots/server-01-tvs-tab.jpg)
+![Stingray Server's TVs tab: your Rokus, install, find more, updates](https://raw.githubusercontent.com/sudoicezen/stingray/screenshots/server-01-tvs-tab.jpg)
 
 More: **[every screen, large, in the gallery](https://github.com/sudoicezen/stingray/tree/screenshots#stingray-screenshots)**.
 
-## Stingray Server (optional plugin)
+## Coming next
 
-`server/` holds a Jellyfin 12.4 plugin, "Stingray Server" (formerly "Immich Sync"). Stingray works without
-it; with it, Stingray gets:
+A plan, not a promise.
 
-- **Immich albums for everyone**: an administrator adds Immich album share links once.
-- **Multiview**: the server combines two to four live channels. It keeps every channel open with a rolling
-  buffer (30 minutes by default), so you can watch one channel full screen and go back to the grid without
-  re-tuning, pause and rewind, and record a channel from the start of its buffer.
-- **Shared Live TV**: a channel is tuned once and shared by every Stingray TV; others join it at once,
-  without buffering. Channels stay open for a while after you leave them, so going back is instant, and
-  Left/Right go through your open channels first. Optionally reads your TV service's stream limits from
-  Dispatcharr, so idle channels make way when another TV needs a stream.
-- Optionally, a Jellyfin photo library of the Immich albums, for other Jellyfin apps.
+- **A guide to running Comskip** beside Jellyfin's recordings (Stingray Server already reads its markers, so
+  adverts can be skipped; running Comskip itself is up to the server owner).
+- **A Roku Channel Store listing** is on hold: the name is taken there, and the store's rules may not allow the apps
+  launcher.
 
-Recordings go to Jellyfin's own recording folder (Dashboard > Live TV > DVR). The user Jellyfin runs as must
-be able to write to that folder; Stingray Server doesn't change how Jellyfin is set up.
+Already out: see the [changelog](#recent-changes).
 
-Install it from Jellyfin's plugin catalogue by adding the repository `https://raw.githubusercontent.com/sudoicezen/stingray/stingray/manifest.json` (Dashboard > Plugins >
-Repositories), or from the Releases page (see [docs/INSTALL.md](docs/INSTALL.md)), or build and test it with
-`server/build.sh` (needs Docker).
+## For the technically inclined
 
-## Installing
-
-The easiest way: download `stingray.zip` from the
-[Releases page](https://github.com/sudoicezen/stingray/releases) and follow
-[docs/INSTALL.md](docs/INSTALL.md), which needs only a web browser.
-
-## Building and installing with the scripts
-
-Stingray is installed by sideloading, which needs a Roku in
-[developer mode](https://developer.roku.com/docs/developer-program/getting-started/developer-setup.md).
-
-```
-tools/build.sh                       # builds out/stingray.zip (Docker, node 22)
-echo -n 'roku-dev-password' > ~/.roku-dev-password
-ROKU=<roku ip> tools/deploy.sh       # installs it next to the official Jellyfin app
-```
-
-## Documentation
-
-- [docs/USER-GUIDE.md](docs/USER-GUIDE.md): the remote controls and every feature.
-- [docs/INSTALL.md](docs/INSTALL.md): installing by hand with a web browser.
-- [CHANGELOG.md](CHANGELOG.md): what changed in each version.
-- [docs/UPSTREAM.md](docs/UPSTREAM.md): pulling in changes from the Jellyfin Roku app.
+- [DEVGUIDE.md](docs/DEVGUIDE.md): building, the code layout, working on it.
+- [TESTING.md](docs/TESTING.md): how it's tested, on which TVs, and what isn't tested yet.
+- [FILES.md](docs/FILES.md) and [SECURITY.md](docs/SECURITY.md): what the plugin stores, and what it can and can't
+  do.
+- [docs/stingray/LESSONS.md](docs/stingray/LESSONS.md): mistakes made and what was learned (Roku's quirks, mostly).
+- [docs/stingray/](docs/stingray/): research and design decisions.
+- [UPSTREAM.md](docs/UPSTREAM.md): taking in fixes from the official Jellyfin Roku app.
 - [themes/README.md](themes/README.md): making a theme for Get More Themes.
-- `docs/stingray/`: the research, design decisions and lessons learned while building Stingray.
+
+## About the author
+
+I absolutely hated the default Jellyfin app on Roku. It was cluttered and ugly, and it lacked many of the features
+and quality-of-life touches that other major media players, like Plex and Kodi, have. Live TV got almost no love
+from its developers. So I set out to build the app I wanted to use every evening: Kodi's looks, the comforts of
+Plex, and Live TV that behaves like a cable box.
+
+Stingray was written by Claude, an AI, while I set the direction and tested it on my own TVs and server. Which ideas
+were mine, which were Claude's, and what Claude got wrong: [AI transparency](docs/AI-TRANSPARENCY.md).
+
+## Recent changes
+
+The newest releases; the full history is in [CHANGELOG.md](CHANGELOG.md).
+
+### 0.20.4
+
+- After choosing a new theme, the Settings screen takes its colours straight away.
+
+### 0.20.3
+
+- Fixed **Watch Together**: TVs start together, stay in step, and pause and resume together.
+- Fixed: a film started from Search went back to the beginning when it reloaded; after the screensaver the remote
+  was stuck on Home; Live TV's playback controls ran off the screen.
+
+### 0.20.2
+
+- **Menu Size** (Settings > Stingray): Small, Medium or Large side menu.
+- Highlighted cards are no longer cut off at the edges.
+
+### 0.20.0 / Stingray Server 0.24.0
+
+- **My List keeps titles you don't have yet** (Requests); they move in when they arrive.
+- The Doctor says why Skip Intro might not show for a TV library.
 
 ## Licence
 
-The app is GPL-2.0, like the Jellyfin Roku app it is based on (see `LICENSE`). The server plugin in
-`server/` is GPL-3.0, like Jellyfin's plugin template it started from (see `server/LICENSE`). Stingray is not made or endorsed
-by the Jellyfin project or Kodi.
+The app is GPL-2.0, like the Jellyfin Roku app it's based on (see `LICENSE`). Stingray Server in `server/` is
+GPL-3.0, like Jellyfin's plugin template it started from (see `server/LICENSE`). Stingray isn't made or endorsed by
+the Jellyfin project, Kodi, Plex or Roku.

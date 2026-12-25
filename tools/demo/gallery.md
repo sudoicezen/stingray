@@ -10,31 +10,33 @@ four-channel output.
 
 ## The home screen
 
-Menu on the left, rows for whatever the highlighted entry is: what to resume, what's on, what's next.
+Menu down the side; the highlighted title in the spotlight at the top (backdrop, logo, details, plot, time left, and
+what Play, OK and Options do); rows for whatever the highlighted menu entry is.
 
-![Home: Continue Watching and On Now](tv-01-home.jpg)
-![Next Up and Recently Watched](tv-02-next-up.jpg)
+![Home: the spotlight shows the highlighted episode in Continue Watching](tv-01-home.jpg)
+![Next Up](tv-02-next-up.jpg)
 ![Because you watched…: suggestions from your last film](tv-03-because-you-watched.jpg)
-![Movies: the rows that belong to the library](tv-04-movies.jpg)
+![Movies, with the menu highlighted: the first title in the spotlight](tv-04-movies.jpg)
 ![Shows](tv-06-shows.jpg)
+![Menu entries without rows show a card of live facts: here Requests](tv-19-menu-card.jpg)
 ![A film's page](tv-05-film-details.jpg)
 
 ## Live TV
 
-![Live TV: what's on now](tv-07-live-tv.jpg)
+![Live TV: the highlighted channel, what's on now and next, time left, and counts of channels, sports and channels tuned in elsewhere](tv-07-live-tv.jpg)
 ![The TV guide](tv-08-guide.jpg)
 ![Watching a channel: the playback controls (Guide, Last channel, Multiview, Record, Start Over, Send to another TV, Sleep timer)](tv-09-playback-controls.jpg)
 ![Multiview: four channels at once, combined on the server](tv-10-multiview.jpg)
 
 ## Layouts and themes
 
-Six layouts after popular Kodi skins, and colour themes to go with any of them.
+Six layouts after popular Kodi skins, all with the spotlight, and colour themes to go with any of them.
 
 ![Bingie: a Netflix-style spotlight](tv-11-layout-bingie.jpg)
 ![Aeon Nox: the menu across the lower screen](tv-12-layout-aeon-nox.jpg)
 ![Arctic: the menu across the top, here with the Ember theme](tv-13-layout-arctic-ember.jpg)
-![Settings > Stingray > Home Layout](tv-14-settings-layouts.jpg)
-![Settings > Stingray > Theme](tv-15-settings-themes.jpg)
+![Settings > Stingray > Home Layout: each setting's value in the list, its choices on the right](tv-14-settings-layouts.jpg)
+![Settings > Stingray > Theme, with a preview of the highlighted theme](tv-15-settings-themes.jpg)
 
 ## More
 

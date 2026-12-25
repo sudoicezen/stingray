@@ -122,7 +122,7 @@ The TVs tab reads top to bottom:
      set in **Dashboard > Networking** (each up to a /16, such as `192.168.0.0/16`). It runs in the background
      with a progress count, lists every Roku found, and each new one gets an **Add** button. A /16 is 65,000
      addresses and takes several minutes. To include another network, add it to Jellyfin's LAN networks.
-   - **Scan a range** (such as `192.168.30.0/24` or `192.168.30.10-200`, up to 1024 addresses) or **add one
+   - **Scan a range** (such as `192.168.50.0/24` or `192.168.50.10-200`, up to 1024 addresses) or **add one
      address**.
    - The server asks each address whether it's a Roku (port 8060), so this works across networks and VLANs the
      server can reach, where Roku's own discovery (multicast) can't, for example from Jellyfin in Docker. Each

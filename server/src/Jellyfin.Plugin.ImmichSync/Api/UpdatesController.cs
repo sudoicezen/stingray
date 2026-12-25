@@ -106,7 +106,7 @@ public class UpdatesController(UpdateService updates, RokuEcp ecp, RokuInstaller
     {
         if (RokuScanner.Expand(range) is not { } addresses)
         {
-            return BadRequest(new { Message = $"Give a range such as 192.168.30.0/24 or 192.168.30.10-200 (at most {RokuScanner.MaxAddresses} addresses)." });
+            return BadRequest(new { Message = $"Give a range such as 192.168.50.0/24 or 192.168.50.10-200 (at most {RokuScanner.MaxAddresses} addresses)." });
         }
 
         var found = await scanner.ScanAsync(addresses, HttpContext.RequestAborted).ConfigureAwait(false);

@@ -476,6 +476,7 @@ sub radioSettingChanged()
         m.top.getScene().backgroundColor = stingrayTheme().background
         m.radioSetting.focusBitmapBlendColor = stingrayTheme().accent
         m.settingsMenu.focusBitmapBlendColor = stingrayTheme().accent
+        applyPanelColors()
     end if
 
     if isStringEqual(selectedSetting.settingName, "playback.media.forceTranscode")
@@ -486,6 +487,17 @@ sub radioSettingChanged()
 end sub
 
 ' ---- Stingray: the Settings panel ----
+
+' The panel's colours, from the current theme (again after a theme change)
+sub applyPanelColors()
+    t = stingrayTheme()
+    m.panel.blendColor = stingrayColor(t.panel)
+    m.settingTitle.color = stingrayColor(t.text)
+    m.valueChip.blendColor = stingrayColor(t.background)
+    m.valueChipText.color = stingrayColor(t.accent)
+    m.submenuList.color = stingrayColor(t.subText)
+    m.settingDesc.color = stingrayColor(t.subText)
+end sub
 
 ' What a row shows on its right: the current value, or › for a submenu or a screen of its own
 function valueOf(item as object) as string

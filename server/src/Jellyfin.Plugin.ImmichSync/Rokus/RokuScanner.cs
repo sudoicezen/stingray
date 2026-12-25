@@ -102,7 +102,7 @@ public sealed class RokuScanner(RokuEcp ecp)
     /// <summary>The most addresses one scan may cover (a /22).</summary>
     public const int MaxAddresses = 1024;
 
-    /// <summary>The addresses in "192.168.30.0/24", "192.168.30.10-200", "192.168.30.10-192.168.30.200" or one address.</summary>
+    /// <summary>The addresses in "192.168.50.0/24", "192.168.50.10-200", "192.168.50.10-192.168.50.200" or one address.</summary>
     /// <param name="range">The range typed in.</param>
     /// <returns>The addresses, or null when the range isn't understood or is too big.</returns>
     public static List<string>? Expand(string? range) => Expand(range, MaxAddresses, 22);
@@ -185,7 +185,7 @@ public sealed class RokuScanner(RokuEcp ecp)
 
     /// <summary>The /24 ranges of addresses already known, to suggest for a scan.</summary>
     /// <param name="ips">Known Roku addresses.</param>
-    /// <returns>Ranges such as "192.168.30.0/24".</returns>
+    /// <returns>Ranges such as "192.168.50.0/24".</returns>
     public static List<string> Suggest(IEnumerable<string> ips) =>
         ips.Where(RokuEcp.IsAddress)
             .Select(ip => string.Join('.', ip.Split('.').Take(3)) + ".0/24")

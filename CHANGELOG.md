@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.20.4 / Stingray Server 0.24.2
+
+- Fixed: after choosing a new theme, the Settings screen kept the old theme's colours until you left it.
+- New README: the Roku app and the Stingray Server plugin explained separately, with what works without the plugin.
+  New pages: [TESTING.md](docs/TESTING.md), [FILES.md](docs/FILES.md), [SECURITY.md](docs/SECURITY.md) and
+  [AI-TRANSPARENCY.md](docs/AI-TRANSPARENCY.md). Screenshots retaken with the new panels.
+- Stingray Server: example addresses on the TVs tab changed to made-up ones.
+
 ## 0.20.3
 
 - Fixed **Watch Together**: TVs now start together, stay in step (a TV more than 2 seconds out catches up),
@@ -103,7 +111,7 @@
 
 ## 0.16.6 / Stingray Server 0.21.3
 
-- **Scan for Rokus** (Stingray Server, TVs tab): looks through a range of addresses (such as 192.168.30.0/24) for
+- **Scan for Rokus** (Stingray Server, TVs tab): looks through a range of addresses (such as 192.168.50.0/24) for
   Rokus, on any network the server can reach, and adds the ones you choose.
 - Install on ticked Rokus tries once more when a Roku drops the upload (seen on a Roku that was in standby).
 

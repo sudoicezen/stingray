@@ -13,6 +13,9 @@ end sub
 sub showContent()
     item = m.top.itemContent
     if not isValid(item) then return
+    ' The theme may have just changed (Settings > Stingray > Theme): take its colours again
+    m.theme = stingrayTheme()
+    m.highlight.blendColor = stingrayColor(m.theme.accent)
     m.name.text = item.title
     m.value.text = item.LookupCI("stingrayValue") ?? ""
     showFocus()
@@ -27,6 +30,9 @@ sub showFocus()
         m.name.width = width - 240
     end if
     percent = m.top.focusPercent
+    ' The theme may have just changed: its colours, each time the highlight is drawn
+    m.theme = stingrayTheme()
+    m.highlight.blendColor = stingrayColor(m.theme.accent)
     if m.top.listHasFocus
         m.highlight.opacity = percent
     else
