@@ -1,5 +1,6 @@
 import "pkg:/source/enums/KeyCode.bs"
 import "pkg:/source/utils/misc.bs"
+import "pkg:/source/utils/stingraySeries.bs"
 import "pkg:/source/utils/stingrayTheme.bs"
 
 sub init()
@@ -120,7 +121,11 @@ sub onLoaded()
         keepText = keep > 0 ? Substitute(tr("keeps the last {0}"), keep.toStr()) : tr("keeps all")
         channel = rule.LookupCI("ChannelName") ?? ""
         if rule.LookupCI("RecordAnyChannel") = true then channel = tr("any channel")
-        addRow(content, { kind: "series", id: rule.LookupCI("Id"), name: rule.LookupCI("Name") ?? "" }, `     ${rule.LookupCI("Name") ?? ""}   ·   ${channel}   ·   ${keepText}`)
+        if rule.LookupCI("RecordAnyChannel") = true then channel = ""
+        parts = [rule.LookupCI("Name") ?? "", stingraySeriesDescribe(rule)]
+        if channel <> "" then parts.push(channel)
+        parts.push(keepText)
+        addRow(content, { kind: "series", id: rule.LookupCI("Id"), name: rule.LookupCI("Name") ?? "" }, "     " + parts.join("   ·   "))
     end for
     addRow(content, { kind: "back" }, tr("Back"))
     focused = m.list.itemFocused
@@ -149,10 +154,31 @@ sub onSelected()
         m.choices = ["cancel", "back"]
         dialog.buttons = [tr("Cancel this recording"), tr("Back")]
     else
-        m.choices = ["keep0", "keep3", "keep5", "keep10", "cancelSeries", "back"]
+        m.choices = ["what", "keep0", "keep3", "keep5", "keep10", "cancelSeries", "back"]
         dialog.message = [tr("After each recording, Jellyfin deletes the oldest episodes beyond the number kept.")]
-        dialog.buttons = [tr("Keep all"), Substitute(tr("Keep the last {0}"), "3"), Substitute(tr("Keep the last {0}"), "5"), Substitute(tr("Keep the last {0}"), "10"), tr("Cancel this series recording"), tr("Back")]
+        dialog.buttons = [tr("What to record…"), tr("Keep all"), Substitute(tr("Keep the last {0}"), "3"), Substitute(tr("Keep the last {0}"), "5"), Substitute(tr("Keep the last {0}"), "10"), tr("Cancel this series recording"), tr("Back")]
     end if
+    showDialog(dialog)
+end sub
+
+' Series: which episodes the rule records (stingraySeries.bs)
+sub askSeriesMode()
+    dialog = CreateObject("roSGNode", "StandardMessageDialog")
+    dialog.title = m.choice.name
+    dialog.message = [tr("Episodes you don't have: every airing, skipping episodes already in your library. An episode shown twice is recorded once.")]
+    m.choices = []
+    buttons = []
+    for each mode in stingraySeriesModes()
+        m.choices.push("mode:" + mode)
+        buttons.push(stingraySeriesModeTitle(mode))
+    end for
+    m.choices.push("back")
+    buttons.push(tr("Back"))
+    dialog.buttons = buttons
+    showDialog(dialog)
+end sub
+
+sub showDialog(dialog as object)
     dialog.observeField("buttonSelected", "onChoice")
     m.dialog = dialog
     m.top.getScene().dialog = dialog
@@ -162,12 +188,19 @@ sub onChoice()
     choice = m.choices[m.dialog.buttonSelected]
     m.dialog.close = true
     if choice = "back" then return
+    if choice = "what"
+        askSeriesMode()
+        return
+    end if
     task = CreateObject("roSGNode", "DvrTask")
     task.timerId = m.choice.id
     if choice = "cancel"
         task.action = "cancel"
     else if choice = "cancelSeries"
         task.action = "cancelSeries"
+    else if choice.left(5) = "mode:"
+        task.action = "mode"
+        task.mode = choice.mid(5)
     else
         task.action = "keep"
         task.keep = val(choice.mid(4))

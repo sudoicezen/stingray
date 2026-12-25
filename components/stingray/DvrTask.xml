@@ -2,10 +2,11 @@
 <!-- Stingray: the DVR screen's calls: Jellyfin's timers and series timers, Stingray Server's space and stream limit, changes -->
 <component name="DvrTask" extends="Task">
   <interface>
-    <!-- load | cancel | cancelSeries | keep -->
+    <!-- load | cancel | cancelSeries | keep | mode -->
     <field id="action" type="string" value="load" />
     <field id="timerId" type="string" />
     <field id="keep" type="integer" value="0" />
+    <field id="mode" type="string" />
     <field id="timers" type="array" />
     <field id="series" type="array" />
     <field id="status" type="assocarray" />

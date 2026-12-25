@@ -2,6 +2,7 @@ import "pkg:/source/api/baserequest.bs"
 import "pkg:/source/api/Image.bs"
 import "pkg:/source/utils/misc.bs"
 import "pkg:/source/utils/stingrayTheme.bs"
+import "pkg:/source/utils/stingrayHidden.bs"
 
 sub init()
     m.top.functionName = "load"
@@ -256,8 +257,13 @@ end sub
 
 ' Live TV's strip: how many channels, and what's recording ([{ value, label }])
 sub liveFacts(card as object)
-    channels = getJson(APIRequest("/LiveTv/Channels", { userId: m.global.session.user.id, Limit: 0, EnableTotalRecordCount: true }))
-    total = chainLookupReturn(channels, "TotalRecordCount", 0)
+    ' Only the channels this profile actually sees: hidden channels, hidden groups and adult channels don't count
+    channels = getJson(APIRequest("/LiveTv/Channels", { userId: m.global.session.user.id, enableImages: false, enableUserData: false, EnableTotalRecordCount: false, limit: 5000 }))
+    hidden = stingrayHiddenForViewing()
+    total = 0
+    for each channel in chainLookupReturn(channels, "Items", []) ?? []
+        if not stingrayIsHidden(hidden, channel.LookupCI("Id")) then total++
+    end for
     if total > 0 then card.facts.push({ value: total.toStr(), label: tr("channels") })
     timers = getJson(APIRequest("/LiveTv/Timers", { isActive: true }))
     recording = chainLookupReturn(timers, "Items", []).count()

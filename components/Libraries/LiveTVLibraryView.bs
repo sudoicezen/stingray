@@ -56,7 +56,10 @@ sub init()
     m.voiceBox.active = true
     m.voiceBox.observeField("text", "onvoiceFilter")
     'set voice help text
-    m.voiceBox.hintText = tr("Use voice remote to search")
+    ' Stingray: while a channel plays behind the guide, Roku keeps * for its own Options panel (apps can't have it),
+    ' so Play/Pause opens the guide's options then (the guide grid keeps Instant Replay; otherwise Play quick-plays), and the hint says so
+    m.top.getScene().observeFieldScoped("backgroundVideoActive", "updateGuideHint")
+    updateGuideHint()
 
     m.sortField = chainLookupReturn(m.global.session, "user.settings.`display.livetv.sortField`", "SortName")
     m.sortAscending = chainLookupReturn(m.global.session, "user.settings.`display.livetv.sortAscending`", true)
@@ -576,6 +579,14 @@ function getItemFocused()
     return invalid
 end function
 
+sub updateGuideHint()
+    if m.top.getScene().backgroundVideoActive = true
+        m.voiceBox.hintText = tr("Use voice remote to search · Play/Pause for options")
+    else
+        m.voiceBox.hintText = tr("Use voice remote to search")
+    end if
+end sub
+
 function onKeyEvent(key as string, press as boolean) as boolean
     if not press then return false
 
@@ -593,7 +604,7 @@ function onKeyEvent(key as string, press as boolean) as boolean
         group.lastFocus = topGrp
     end if
 
-    if key = "options"
+    if key = "options" or (key = "play" and m.itemGrid.opacity <> 1 and m.top.getScene().backgroundVideoActive = true)
         if m.options.visible = true
             m.options.visible = false
             m.top.removeChild(m.options)

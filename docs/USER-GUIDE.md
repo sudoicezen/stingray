@@ -109,6 +109,10 @@ Favorites there are **Sports**, **Films**, **News** and **Kids**: only the chann
 now or in the next 3 hours, going by the guide's own tags. If nothing matches, the guide says so. Below those come
 your server's **channel groups** (for example *Texas locals* or *Spanish*): only that group's channels.
 
+While a channel keeps playing behind the guide (you watched one and pressed Back), Roku keeps **\*** for its own
+Options panel, and no app can have it then. Press **Play/Pause** instead: the guide's options open, and the hint at
+the top of the guide says so.
+
 **Channel groups:** groups of channels the server has tagged by content or region (Stingray Server gives each
 tuner's channels tags; an administrator can also tag channels in Jellyfin). **Settings > Stingray > Live TV >
 Channel Groups** lists them; OK hides a group from your guide, channel surfing and every row, or shows it again. For
@@ -164,8 +168,15 @@ The Sleep timer button is also in the playback controls of movies and episodes.
 
 **DVR** in the menu (if Jellyfin lets you record) lists recordings coming up and series recordings. A recording
 marked **CLASH** would need more streams than your TV service allows at that time. OK on a recording cancels it; OK
-on a series sets how many episodes to keep (all, or the last 3, 5 or 10) or cancels it. With Stingray Server, the top
-shows the space left for recordings.
+on a series sets **what to record**, how many episodes to keep (all, or the last 3, 5 or 10), or cancels it. With
+Stingray Server, the top shows the space left for recordings.
+
+**Record Series** (on a programme in the guide) records, unless you choose otherwise, **episodes you don't have**:
+every airing at any time on any channel, skipping episodes already in your library (Jellyfin matches them by season
+and episode number). An episode shown twice is recorded once. Settings > Stingray > Live TV > **Series Recordings**
+changes this for new series (episodes you don't have on this channel only, or new episodes only); DVR > a series >
+What to record… changes one you already record. Without season and episode numbers in the guide, Jellyfin can't tell
+which episodes you have, and records every airing.
 
 ### Game Day and Multiview presets
 

@@ -450,6 +450,18 @@
             "default": "true"
           },
           {
+            "title": "Series Recordings",
+            "description": "What Record Series records. Episodes I don't have: every airing at any time, skipping episodes already in your library (matched by season and episode number); an episode shown twice is recorded once. Change a series you already record in DVR > Series.",
+            "settingName": "stingray.seriesMode",
+            "type": "radio",
+            "default": "missing",
+            "options": [
+              { "title": "Episodes I don't have, any channel", "id": "missing" },
+              { "title": "Episodes I don't have, this channel only", "id": "missingChannel" },
+              { "title": "New episodes only", "id": "new" }
+            ]
+          },
+          {
             "title": "Channel Groups",
             "description": "Show or hide groups of channels your server has tagged by content or region (for example Texas locals, Sports, Spanish). For this profile, on every TV you use.",
             "type": "channelgroups"

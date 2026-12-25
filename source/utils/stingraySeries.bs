@@ -1,0 +1,36 @@
+' Stingray: what a series recording records. Jellyfin's own default depends on the episode picked (a new one: new
+' airings only, so reruns of missing episodes are skipped; a rerun: everything, even episodes already in the library).
+' Stingray asks for one of these instead (Settings > Stingray > Live TV > Series Recordings, or DVR > Series):
+'   missing         every airing, any time, any channel, skipping episodes in the library (Jellyfin also records an
+'                   episode aired twice only once, when the guide gives both airings the same episode id)
+'   missingChannel  the same, on this channel only
+'   new             new episodes only, on this channel
+function stingraySeriesModes() as object
+    return ["missing", "missingChannel", "new"]
+end function
+
+function stingraySeriesModeTitle(mode as string) as string
+    if mode = "missingChannel" then return tr("Episodes I don't have, this channel only")
+    if mode = "new" then return tr("New episodes only")
+    return tr("Episodes I don't have, any channel")
+end function
+
+' Sets a series timer's options (the object Jellyfin's Timers/Defaults or SeriesTimers returns) for the mode
+sub stingraySeriesApply(timer as object, mode as string)
+    timer.RecordAnyTime = true
+    timer.SkipEpisodesInLibrary = true
+    timer.RecordNewOnly = (mode = "new")
+    timer.RecordAnyChannel = (mode = "missing")
+end sub
+
+' A series timer's options, in words, for the DVR screen
+function stingraySeriesDescribe(timer as object) as string
+    anyChannel = timer.LookupCI("RecordAnyChannel") = true
+    if timer.LookupCI("RecordNewOnly") = true then return tr("new episodes only")
+    if timer.LookupCI("SkipEpisodesInLibrary") = true
+        if anyChannel then return tr("episodes you don't have, any channel")
+        return tr("episodes you don't have")
+    end if
+    if anyChannel then return tr("every airing, any channel")
+    return tr("every airing")
+end function

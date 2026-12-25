@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.20.10
+
+- New: **Record Series records the episodes you don't have**: every airing at any time on any channel, skipping
+  episodes already in your library (Jellyfin matches season and episode numbers) and recording an episode shown twice
+  only once. Jellyfin's own default depended on the episode picked: a new one recorded new airings only, a rerun
+  recorded everything, even episodes you have. Settings > Stingray > Live TV > **Series Recordings** offers this
+  channel only, or new episodes only.
+- New: DVR > a series > **What to record…** changes an existing series recording the same way; the list says what
+  each one records.
+- Fixed: after watching a channel and going back to the guide, **\*** opened Roku's Options panel instead of the
+  guide's. Roku keeps \* while a video plays (the channel carries on behind the guide); **Play/Pause** now opens the
+  guide's options then, and the guide's hint says so.
+- Fixed: the Live TV panel's channel count included channels hidden from this profile (hidden channels and groups,
+  and adult channels).
+
 ## 0.20.9
 
 - Fixed: the guide's Filter didn't list channel groups. Jellyfin's older tag list leaves live TV channels out; Stingray

@@ -1,5 +1,7 @@
 import "pkg:/source/api/baserequest.bs"
 import "pkg:/source/utils/config.bs"
+import "pkg:/source/utils/misc.bs"
+import "pkg:/source/utils/stingraySeries.bs"
 
 sub init()
     m.top.functionName = "RecordOrCancelProgram"
@@ -29,6 +31,10 @@ sub RecordOrCancelProgram()
             if data <> invalid
                 ' Create recording timer...
                 if m.top.recordSeries = true
+                    ' Stingray: record what this person chose, not Jellyfin's guess from the episode picked
+                    mode = chainLookupReturn(m.global.session, "user.settings.`stingray.seriesMode`", "missing")
+                    if not isString(mode) or not inArray(stingraySeriesModes(), mode) then mode = "missing"
+                    stingraySeriesApply(data, mode)
                     url = "LiveTv/SeriesTimers"
                 else
                     url = "LiveTv/Timers"
