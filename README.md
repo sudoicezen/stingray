@@ -196,6 +196,10 @@ were mine, which were Claude's, and what Claude got wrong: [AI transparency](doc
 
 The newest releases; the full history is in [CHANGELOG.md](CHANGELOG.md).
 
+### 0.20.9
+
+- The guide's Filter lists your channel groups ("Group: News"), and choosing one applies it.
+
 ### 0.20.8 / Stingray Server 0.26.0
 
 - **Channel groups by content and region**: give each tuner's channels tags in Stingray Server (for example *Texas

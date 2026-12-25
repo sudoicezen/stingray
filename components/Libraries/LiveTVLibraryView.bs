@@ -246,7 +246,7 @@ sub setLiveTvOptions(options)
         hidden[LCase(tag)] = true
     end for
     for each tag in m.channelGroups ?? []
-        if not hidden.DoesExist(LCase(tag)) then options.filter.push({ "Title": tag, "Name": "tag:" + tag })
+        if not hidden.DoesExist(LCase(tag)) then options.filter.push({ "Title": Substitute(tr("Group: {0}"), tag), "Name": "tag:" + tag })
     end for
     options.favorite = [
         { "Title": tr("Favorite"), "Name": "Favorite" }
@@ -666,4 +666,6 @@ end function
 
 sub onChannelGroups()
     m.channelGroups = m.groupsTask.tags ?? []
+    ' The Options panel was built before the groups arrived: build it again with them
+    if m.channelGroups.count() > 0 and isValid(m.options) then SetUpOptions()
 end sub

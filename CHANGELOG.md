@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.20.9
+
+- Fixed: the guide's Filter didn't list channel groups. Jellyfin's older tag list leaves live TV channels out; Stingray
+  now asks the newer one, and builds the Options panel again once the groups arrive.
+- Fixed: choosing a filter after the Options panel had been built a second time could apply a different filter (the
+  panel kept the old list of names).
+- Groups in the Filter list are labelled "Group: …", so a group called News isn't mistaken for the News filter
+  (which goes by programmes, not channels).
+
 ## 0.20.8 / Stingray Server 0.26.0
 
 - New: **channel tags by tuner**. Stingray Server's Live TV settings now have a tags box for each M3U tuner (replacing

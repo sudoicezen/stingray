@@ -69,7 +69,10 @@ end function
 
 ' Task thread: every channel tag on the server this person can see, except Adult (which has its own setting)
 function stingrayChannelTags() as object
-    data = getJson(APIRequest("/Items/Filters", { userId: m.global.session.user.id, includeItemTypes: "TvChannel", recursive: true }))
+    ' Filters2 includes live TV channels' tags; the older Filters leaves them out
+    params = { userId: m.global.session.user.id, includeItemTypes: "TvChannel", recursive: true }
+    data = getJson(APIRequest("/Items/Filters2", params))
+    if not isValidAndNotEmpty(chainLookupReturn(data, "Tags", invalid)) then data = getJson(APIRequest("/Items/Filters", params))
     tags = []
     for each tag in chainLookupReturn(data, "Tags", []) ?? []
         if isString(tag) and LCase(tag) <> "adult" then tags.push(tag)

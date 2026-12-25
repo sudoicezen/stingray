@@ -120,6 +120,8 @@ function isFilterMenuDataValid() as boolean
 end function
 
 sub optionsSet()
+    m.viewNames = []
+    m.sortNames = []
     '  Views Tab
     if isValid(m.top.options.views)
         viewContent = CreateObject("roSGNode", "ContentNode")
@@ -171,7 +173,8 @@ sub optionsSet()
         end if
     end if
 
-    ' Filter Tab
+    ' Filter Tab (the names start afresh: the options can be set again, for example when Stingray's channel groups arrive)
+    m.filterNames = []
     if isValid(m.top.options.filter)
         filterContent = CreateObject("roSGNode", "ContentNode")
         index = 0
