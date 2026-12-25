@@ -287,3 +287,19 @@ bug that stops it from sending that request. **Now:** search the client's open i
 - **Restart after stop.** Setting `seek` while a Video is stopped is often ignored; set `content.PlayStart`.
 - **Focus after an overlay.** Walking `focusedChild` to the deepest node goes inside lists (ArrayGrid); giving
   focus back there leaves keys going nowhere. Stop at the list.
+
+## The Options (*) key while a video plays (0.20.10)
+
+While any Video node is playing, even one hidden behind a screen and without focus (Stingray's channel carrying on
+behind the guide), Roku keeps * for its own Options panel (Volume mode, Accessibility); the app never receives it.
+The guide's TimeGrid also swallows Instant Replay. Play does get through, so the guide opens its options on Play
+while a channel plays behind it, and says so in its hint. Found by logging every key the screen received.
+
+## Jellyfin series recordings (0.20.10)
+
+Jellyfin's Timers/Defaults sets RecordNewOnly = !program.IsRepeat and SkipEpisodesInLibrary = RecordNewOnly, so
+Record Series on a new episode skips reruns of episodes you lack, and on a rerun records everything, even episodes
+you have. SkipEpisodesInLibrary matches a library series by name and an episode by season and episode number
+(programmes without them are never skipped); with it on, timers sharing a ShowId are recorded once, except ShowIds
+ending 0000 (films), so a film set as a series rule records every airing. Tested: Friends, 86 airings, 228 episodes
+in the library: exactly the 3 missing ones were scheduled.
