@@ -5,14 +5,13 @@
 - New (Stingray Server): **the episode guard**. For series recordings that skip episodes already in the library,
   it keeps one airing of each episode (one recording now, else one you chose by hand, else the earliest) and cancels
   the repeats, and cancels airings of episodes already in a library. Jellyfin does this itself only when the guide
-  gives airings episode ids, which many guides (an XMLTV from Dispatcharr, for one) don't: an HBO marathon of two
+  gives airings episode ids, which many guides (an XMLTV from Dispatcharr, for one) don't: a marathon of two
   episodes had 55 recordings scheduled. Episodes match by series name (ignoring case, accents, punctuation, a
   leading "The" and a trailing year) and season/episode, or episode title. A recording counts once it holds 80% of
   the programme; a copy in another library once it's at least 5 minutes long. An airing is cancelled only once, so
   one you put back stays; one-off recordings are never cancelled. If the airing kept fails, the next one is
   scheduled. Every 10 minutes and 30 seconds after the schedule changes; on/off in Live TV settings. What it skips,
-  and why, is kept for Stingray's Recording History (`/Stingray/Recordings/History`). The ideas follow the JellyDVR
-  Episode History plugin by mackandall.
+  and why, is kept for Stingray's recording history (`/Stingray/Recordings/History`).
 - Fixed: a cancelled episode of a series recording still recorded. Jellyfin 12 marks it cancelled but leaves its
   start timer running; Stingray (cancel in DVR or the guide) and the episode guard save it once more, which stops it.
 
@@ -311,7 +310,7 @@
   plugin, Stingray shows the common streaming apps it finds installed. Screensavers are left out.
 - **Stingray as the home screen** (Stingray Server, Dashboard > Plugins > Stingray Server): for each ticked Roku,
   the server checks every 3 seconds what it shows. When it lands on the Roku home screen (turned on, or after
-  leaving Netflix or any other app), Stingray opens. Pressing Home in Stingray leaves the Roku home screen alone for
+  leaving any other app), Stingray opens. Pressing Home in Stingray leaves the Roku home screen alone for
   10 minutes (the setting), so Roku's own settings stay reachable. TV inputs and screensavers are never touched.
   The settings page lists the Rokus Stingray has been used on, with a tick box each. Needs the Roku's "Control by
   mobile apps" set to Permissive (or Enabled).
@@ -644,6 +643,6 @@ Multiview fixes after testing the "hit or miss" behaviour:
 
 ## 0.1.0
 
-First preview: Kodi-style home layouts (Estuary, Arctic, Aeon Nox, Bingie) and themes, Kodi-style library and
-details screens, video that keeps playing behind the menus, Live TV guide over the picture, Multiview (two
+First preview: media-centre-style home layouts (Estuary, Arctic, Aeon Nox, Bingie) and themes, library and
+details screens in the same style, video that keeps playing behind the menus, Live TV guide over the picture, Multiview (two
 channels at once), Immich photos and videos, and the photo grid fix (jellyfin-roku #1164).

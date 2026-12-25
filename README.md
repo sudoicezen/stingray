@@ -253,6 +253,12 @@ The newest releases; the full history is in [CHANGELOG.md](CHANGELOG.md).
 - **My List keeps titles you don't have yet** (Requests); they move in when they arrive.
 - The Doctor says why Skip Intro might not show for a TV library.
 
+## Credits
+
+- The episode guard's ideas (how episodes are matched, how much of a programme a recording must hold to count,
+  cancelling an airing only once) follow the open-source JellyDVR Episode History plugin by mackandall
+  (GPL-2.0). No code was copied.
+
 ## Licence
 
 The app is GPL-2.0, like the Jellyfin Roku app it's based on (see `LICENSE`). Stingray Server in `server/` is
