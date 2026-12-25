@@ -3,6 +3,14 @@
     "guid": "7c0c6a1e-52a4-4d0b-9a43-6f3b0d6f5c1d",
     "versions": [
       {
+        "version": "0.27.0.0",
+        "changelog": "- New (Stingray Server): **the episode guard**. For series recordings that skip episodes already in the library,\n  it keeps one airing of each episode (one recording now, else one you chose by hand, else the earliest) and cancels\n  the repeats, and cancels airings of episodes already in a library. Jellyfin does this itself only when the guide\n  gives airings episode ids, which many guides (an XMLTV from Dispatcharr, for one) don't: an HBO marathon of two\n  episodes had 55 recordings scheduled. Episodes match by series name (ignoring case, accents, punctuation, a\n  leading \"The\" and a trailing year) and season/episode, or episode title. A recording counts once it holds 80% of\n  the programme; a copy in another library once it's at least 5 minutes long. An airing is cancelled only once, so\n  one you put back stays; one-off recordings are never cancelled. If the airing kept fails, the next one is\n  scheduled. Every 10 minutes and 30 seconds after the schedule changes; on/off in Live TV settings. What it skips,\n  and why, is kept for Stingray's Recording History (`/Stingray/Recordings/History`). The ideas follow the JellyDVR\n  Episode History plugin by mackandall.\n- Fixed: a cancelled episode of a series recording still recorded. Jellyfin 12 marks it cancelled but leaves its\n  start timer running; Stingray (cancel in DVR or the guide) and the episode guard save it once more, which stops it.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/sudoicezen/stingray/releases/download/v0.20.11/StingrayServer.zip",
+        "checksum": "91493565500aac27aeb31df2b2729114",
+        "timestamp": "2026-12-25T14:20:45Z"
+      },
+      {
         "version": "0.26.0.0",
         "changelog": "- New: **channel tags by tuner**. Stingray Server's Live TV settings now have a tags box for each M3U tuner (replacing\n  the Adult tick boxes; a tuner ticked there starts with \"Adult\"). Its channels get those tags and keep them after\n  guide refreshes; tags it added come off again when you remove them, and tags you added by hand in Jellyfin stay. In\n  Dispatcharr, one channel profile per group (locals, sports, Spanish...) added to Jellyfin as its own M3U tuner makes\n  this easy. Jellyfin's Parental Control can block or allow tags per account, in every app.\n- New: the guide's **Options > Filter** lists the server's channel groups (tags): only that group's channels.\n- New: **Settings > Stingray > Live TV > Channel Groups**: hide or show each group for this profile, on every TV\n  (with Stingray Server). Hidden groups leave the guide, channel surfing, My Channels and every row, like adult\n  channels until Show Adult Channels is on.",
         "targetAbi": "12.0.0.0",
