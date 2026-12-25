@@ -103,6 +103,12 @@ public class PluginConfiguration : BasePluginConfiguration
     /// <summary>Gets or sets the accent colour for the custom web theme, e.g. #12A6DC.</summary>
     public string WebThemeAccent { get; set; } = "#12A6DC";
 
+    /// <summary>Gets or sets the tags each Jellyfin tuner's channels get (for example "Texas locals, News"), for filtering by person.</summary>
+    public ChannelTagRule[] ChannelTags { get; set; } = [];
+
+    /// <summary>Gets or sets the channel tags Stingray Server added, as "channelId:tag", so it only ever removes its own.</summary>
+    public string[] ChannelTagsAdded { get; set; } = [];
+
     /// <summary>Gets or sets the Jellyfin tuners (ids) whose channels are adult: they're tagged "Adult".</summary>
     public string[] AdultTunerIds { get; set; } = [];
 
@@ -156,4 +162,14 @@ public class PluginConfiguration : BasePluginConfiguration
 
     /// <summary>Gets or sets a value indicating whether TVs show notices about the server (recordings space, TV service, restarts).</summary>
     public bool ServerNoticesEnabled { get; set; } = true;
+}
+
+/// <summary>The tags one tuner's channels get.</summary>
+public class ChannelTagRule
+{
+    /// <summary>Gets or sets the Jellyfin tuner's id.</summary>
+    public string TunerId { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets the tags, separated by commas.</summary>
+    public string Tags { get; set; } = string.Empty;
 }

@@ -1,0 +1,12 @@
+import "pkg:/source/api/baserequest.bs"
+import "pkg:/source/utils/misc.bs"
+import "pkg:/source/utils/stingrayHidden.bs"
+
+sub init()
+    m.top.functionName = "doList"
+end sub
+
+sub doList()
+    m.top.tags = stingrayChannelTags()
+    m.top.done = true
+end sub

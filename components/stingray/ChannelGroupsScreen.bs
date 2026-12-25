@@ -1,0 +1,93 @@
+import "pkg:/source/enums/KeyCode.bs"
+import "pkg:/source/utils/config.bs"
+import "pkg:/source/utils/misc.bs"
+import "pkg:/source/utils/stingrayHidden.bs"
+import "pkg:/source/utils/stingrayTheme.bs"
+
+sub init()
+    m.top.optionsAvailable = false
+    m.top.overhangVisible = false
+    t = stingrayTheme()
+    m.top.findNode("background").color = stingrayColor(t.background)
+    m.top.findNode("heading").color = stingrayColor(t.accent)
+    m.top.findNode("intro").color = stingrayColor(t.subText)
+    m.top.findNode("status").color = stingrayColor(t.subText)
+    m.list = m.top.findNode("list")
+    m.list.color = stingrayColor(t.text)
+    m.list.focusedColor = stingrayColor(t.text)
+    m.list.focusBitmapBlendColor = stingrayColor(t.accent)
+    m.list.observeField("itemSelected", "onSelected")
+    m.groups = []
+    m.changed = false
+    m.task = CreateObject("roSGNode", "ChannelGroupsTask")
+    m.task.observeField("done", "onLoaded")
+    m.task.control = "RUN"
+end sub
+
+sub OnScreenShown()
+    m.list.setFocus(true)
+end sub
+
+function rowText(group as object) as string
+    return group.name + "      " + (group.hidden ? tr("HIDDEN") : "")
+end function
+
+sub onLoaded()
+    hidden = {}
+    for each tag in stingrayHiddenTags()
+        hidden[LCase(tag)] = true
+    end for
+    m.groups = []
+    content = CreateObject("roSGNode", "ContentNode")
+    for each tag in m.task.tags ?? []
+        group = { name: tag, hidden: hidden.DoesExist(LCase(tag)) }
+        m.groups.push(group)
+        content.createChild("ContentNode").title = rowText(group)
+    end for
+    m.list.content = content
+    updateStatus()
+end sub
+
+sub updateStatus()
+    if m.groups.count() = 0
+        m.top.findNode("status").text = tr("No channel groups on this server yet. An administrator gives tuners tags in Stingray Server (Live TV > Channel tags), or tags channels in Jellyfin.")
+        return
+    end if
+    hidden = 0
+    for each group in m.groups
+        if group.hidden then hidden++
+    end for
+    m.top.findNode("status").text = Substitute(tr("{0} groups, {1} hidden"), m.groups.count().toStr(), hidden.toStr())
+end sub
+
+sub onSelected()
+    index = m.list.itemSelected
+    if index < 0 or index >= m.groups.count() then return
+    group = m.groups[index]
+    group.hidden = not group.hidden
+    m.groups[index] = group
+    m.list.content.getChild(index).title = rowText(group)
+    m.changed = true
+    updateStatus()
+end sub
+
+' Saved when leaving the screen: a Stingray setting, so it follows the person to every TV (with Stingray Server)
+sub save()
+    if not m.changed then return
+    tags = []
+    for each group in m.groups
+        if group.hidden then tags.push(group.name)
+    end for
+    set_user_setting("stingray.hiddenTags", FormatJson(tags))
+    m.changed = false
+end sub
+
+function onKeyEvent(key as string, press as boolean) as boolean
+    if not press then return false
+    if key = KeyCode.BACK
+        save()
+        m.global.sceneManager.callFunc("popScene")
+        return true
+    end if
+    return false
+end function

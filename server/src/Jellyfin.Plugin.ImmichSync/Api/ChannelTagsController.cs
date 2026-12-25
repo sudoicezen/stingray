@@ -6,16 +6,16 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Jellyfin.Plugin.ImmichSync.Api;
 
-/// <summary>Adult channels, for the settings page: what the last tagging pass did, and tag now.</summary>
+/// <summary>Channel tags by tuner, for the settings page: what the last pass did, and tag now.</summary>
 [ApiController]
 [Authorize(Policy = "RequiresElevation")]
-[Route("Stingray/Live/Adult")]
-public class AdultController(AdultChannelTagger tagger) : ControllerBase
+[Route("Stingray/Live/Tags")]
+public class ChannelTagsController(ChannelTagger tagger) : ControllerBase
 {
     [HttpGet]
-    public ActionResult<object> Status() => Ok(new { Result = tagger.LastResult, Tag = AdultChannelTagger.Tag });
+    public ActionResult<object> Status() => Ok(new { Result = tagger.LastResult });
 
-    [HttpPost("Tag")]
+    [HttpPost("Apply")]
     public async Task<ActionResult<object>> TagNow(CancellationToken cancellationToken)
     {
         await tagger.TagAsync(cancellationToken).ConfigureAwait(false);

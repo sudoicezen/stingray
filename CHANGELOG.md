@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.20.8 / Stingray Server 0.26.0
+
+- New: **channel tags by tuner**. Stingray Server's Live TV settings now have a tags box for each M3U tuner (replacing
+  the Adult tick boxes; a tuner ticked there starts with "Adult"). Its channels get those tags and keep them after
+  guide refreshes; tags it added come off again when you remove them, and tags you added by hand in Jellyfin stay. In
+  Dispatcharr, one channel profile per group (locals, sports, Spanish...) added to Jellyfin as its own M3U tuner makes
+  this easy. Jellyfin's Parental Control can block or allow tags per account, in every app.
+- New: the guide's **Options > Filter** lists the server's channel groups (tags): only that group's channels.
+- New: **Settings > Stingray > Live TV > Channel Groups**: hide or show each group for this profile, on every TV
+  (with Stingray Server). Hidden groups leave the guide, channel surfing, My Channels and every row, like adult
+  channels until Show Adult Channels is on.
+
 ## 0.20.7 / Stingray Server 0.25.0
 
 - New: **adult channels**. In Stingray Server's settings (Live TV > Adult channels), tick the tuners whose channels

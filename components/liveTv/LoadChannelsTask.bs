@@ -60,6 +60,8 @@ sub loadChannels()
     ' Stingray: Sports / Films / News / Kids
     categoryIds = stingrayCategoryChannelIds(m.top.filter)
     if categoryIds <> "" then params.ids = categoryIds
+    ' Stingray: a channel group (tag), from the Filter list
+    if Left(m.top.filter ?? "", 4) = "tag:" then params.tags = Mid(m.top.filter, 5)
 
     data = api.items.Get(params)
 

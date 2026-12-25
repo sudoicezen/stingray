@@ -352,7 +352,7 @@ sub settingFocused()
         return
     end if
 
-    if inArray(["menueditor", "themestore", "pineditor"], selectedSetting.type) then return
+    if inArray(["menueditor", "themestore", "pineditor", "channelgroups", "mychannels", "livealerts", "mvpresets"], selectedSetting.type) then return
     print `Unknown setting type ${selectedSetting.type}`
 end sub
 
@@ -360,7 +360,7 @@ sub settingSelected()
     selectedItem = m.userLocation.peek().children[m.settingsMenu.itemFocused]
 
     ' Stingray: entries that open a screen of their own
-    screens = { menueditor: "MenuEditorScreen", themestore: "ThemeStoreScreen", livealerts: "LiveAlertsScreen", mvpresets: "MultiviewPresetsScreen", mychannels: "MyChannelsScreen" }
+    screens = { menueditor: "MenuEditorScreen", themestore: "ThemeStoreScreen", livealerts: "LiveAlertsScreen", mvpresets: "MultiviewPresetsScreen", mychannels: "MyChannelsScreen", channelgroups: "ChannelGroupsScreen" }
     if isStringEqual(selectedItem.type, "pineditor")
         askForPin()
         return
@@ -542,7 +542,7 @@ function valueOf(item as object) as string
     kind = item.type ?? ""
     name = item.settingName ?? ""
     if kind = "" then return ""
-    if inArray(["menueditor", "themestore", "livealerts", "mvpresets", "mychannels", "pineditor"], kind) then return "›"
+    if inArray(["menueditor", "themestore", "livealerts", "mvpresets", "mychannels", "pineditor", "channelgroups"], kind) then return "›"
     value = invalid
     if name <> "" then value = m.global.session.user.settings[name]
     if kind = "bool"

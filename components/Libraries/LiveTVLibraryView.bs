@@ -7,6 +7,7 @@ import "pkg:/source/enums/TaskControl.bs"
 import "pkg:/source/utils/config.bs"
 import "pkg:/source/utils/deviceCapabilities.bs"
 import "pkg:/source/utils/misc.bs"
+import "pkg:/source/utils/stingrayHidden.bs"
 
 const ASPECT_RATIO_PORTRAIT_NO_TITLE = 1.52173
 const ASPECT_RATIO_LANDSCAPE_NO_TITLE = .825
@@ -26,6 +27,12 @@ sub init()
     m.channelFocused = invalid
 
     m.epgLaunchBeaconSignaled = false
+
+    ' Stingray: the server's channel groups (tags), offered in Options > Filter
+    m.channelGroups = []
+    m.groupsTask = CreateObject("roSGNode", "ChannelGroupsTask")
+    m.groupsTask.observeField("done", "onChannelGroups")
+    m.groupsTask.control = "RUN"
 
     m.data = CreateObject("roSGNode", "ContentNode")
 
@@ -233,6 +240,14 @@ sub setLiveTvOptions(options)
         { "Title": tr("News"), "Name": "News" },
         { "Title": tr("Kids"), "Name": "Kids" }
     ]
+    ' Stingray: each channel group the person hasn't hidden
+    hidden = {}
+    for each tag in stingrayHiddenTags()
+        hidden[LCase(tag)] = true
+    end for
+    for each tag in m.channelGroups ?? []
+        if not hidden.DoesExist(LCase(tag)) then options.filter.push({ "Title": tag, "Name": "tag:" + tag })
+    end for
     options.favorite = [
         { "Title": tr("Favorite"), "Name": "Favorite" }
     ]
@@ -648,3 +663,7 @@ function onKeyEvent(key as string, press as boolean) as boolean
 
     return false
 end function
+
+sub onChannelGroups()
+    m.channelGroups = m.groupsTask.tags ?? []
+end sub

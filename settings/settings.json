@@ -450,6 +450,11 @@
             "default": "true"
           },
           {
+            "title": "Channel Groups",
+            "description": "Show or hide groups of channels your server has tagged by content or region (for example Texas locals, Sports, Spanish). For this profile, on every TV you use.",
+            "type": "channelgroups"
+          },
+          {
             "title": "Show Adult Channels",
             "description": "Adult channels (the ones your server tags Adult, for example with Stingray Server's adult tuner setting) are hidden from the guide, channel surfing and every row unless this is on. If this profile has a PIN, turning it on asks for it. Accounts the server blocks from adult channels never see them, whatever this says.",
             "settingName": "stingray.showAdult",

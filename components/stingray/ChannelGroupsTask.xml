@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Stingray: the channel tags (groups) on this server, for the Channel Groups screen and the guide's Filter -->
+<component name="ChannelGroupsTask" extends="Task">
+  <interface>
+    <field id="tags" type="array" />
+    <field id="done" type="boolean" alwaysNotify="true" />
+  </interface>
+</component>

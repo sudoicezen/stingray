@@ -106,7 +106,13 @@ A banner shows the channel number, name, programme and when it ends whenever the
 
 **Guide filters:** in the TV guide or the channel list, press **Options (\*)** > **Filter**. Besides All and
 Favorites there are **Sports**, **Films**, **News** and **Kids**: only the channels showing that kind of programme
-now or in the next 3 hours, going by the guide's own tags. If nothing matches, the guide says so.
+now or in the next 3 hours, going by the guide's own tags. If nothing matches, the guide says so. Below those come
+your server's **channel groups** (for example *Texas locals* or *Spanish*): only that group's channels.
+
+**Channel groups:** groups of channels the server has tagged by content or region (Stingray Server gives each
+tuner's channels tags; an administrator can also tag channels in Jellyfin). **Settings > Stingray > Live TV >
+Channel Groups** lists them; OK hides a group from your guide, channel surfing and every row, or shows it again. For
+this profile, on every TV you use.
 
 **Hide channels you never watch:** in the guide, choose a programme and press **Hide Channel**. It's gone from your
 guide, channel surfing, On Now and Game Day. **Settings > Stingray > Live TV > My Channels** lists every channel;

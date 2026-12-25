@@ -48,28 +48,59 @@ function stingrayIsHidden(hidden as object, channelId as dynamic) as boolean
     return hidden.DoesExist(LCase(channelId.Replace("-", "")))
 end function
 
-' Stingray: adult channels, as the server tags them ("Adult": Stingray Server tags a chosen tuner's channels, or an
-' admin adds the tag in Jellyfin). Hidden on every profile unless Settings > Live TV > Show Adult Channels is on.
-' Accounts Jellyfin blocks from the tag never receive them at all; this is the guard for everyone else.
+' Stingray: channel groups are Jellyfin channel tags (Stingray Server gives each tuner's channels tags; an admin can
+' also tag channels by hand). Each person can hide groups (Settings > Live TV > Channel Groups), and "Adult" is hidden
+' on every profile unless Show Adult Channels is on. Accounts Jellyfin blocks from a tag never receive those channels.
+
+' The groups this person has hidden (a Stingray setting, so it follows them to every TV)
+function stingrayHiddenTags() as object
+    text = chainLookupReturn(m.global, "session.user.settings.`stingray.hiddenTags`", "") ?? ""
+    tags = []
+    if isString(text) and text <> ""
+        parsed = ParseJson(text)
+        if type(parsed) = "roArray"
+            for each tag in parsed
+                if isString(tag) and tag <> "" then tags.push(tag)
+            end for
+        end if
+    end if
+    return tags
+end function
+
+' Task thread: every channel tag on the server this person can see, except Adult (which has its own setting)
+function stingrayChannelTags() as object
+    data = getJson(APIRequest("/Items/Filters", { userId: m.global.session.user.id, includeItemTypes: "TvChannel", recursive: true }))
+    tags = []
+    for each tag in chainLookupReturn(data, "Tags", []) ?? []
+        if isString(tag) and LCase(tag) <> "adult" then tags.push(tag)
+    end for
+    tags.Sort("i")
+    return tags
+end function
+
+' Task thread: the channels to leave out because of their tags: hidden groups, and Adult unless shown
 function stingrayAdultSet() as object
-    adult = {}
-    if chainLookupReturn(m.global, "session.user.settings.`stingray.showAdult`", false) = true then return adult
-    ' Asked once every 10 minutes per task, not for every row
+    tags = stingrayHiddenTags()
+    if chainLookupReturn(m.global, "session.user.settings.`stingray.showAdult`", false) <> true then tags.push("Adult")
+    out = {}
+    if tags.count() = 0 then return out
+    key = LCase(tags.join("|"))
+    ' Asked once every 10 minutes per task (and again when the groups change), not for every row
     now = CreateObject("roDateTime").AsSeconds()
-    if isValid(m.stingrayAdultCache) and now - m.stingrayAdultCache.at < 600 then return m.stingrayAdultCache.ids
-    data = getJson(APIRequest("/Items", { userId: m.global.session.user.id, includeItemTypes: "TvChannel", recursive: true, tags: "Adult", enableImages: false, enableUserData: false, enableTotalRecordCount: false, limit: 2000 }))
+    if isValid(m.stingrayTagCache) and m.stingrayTagCache.key = key and now - m.stingrayTagCache.at < 600 then return m.stingrayTagCache.ids
+    data = getJson(APIRequest("/Items", { userId: m.global.session.user.id, includeItemTypes: "TvChannel", recursive: true, tags: tags.join("|"), enableImages: false, enableUserData: false, enableTotalRecordCount: false, limit: 5000 }))
     if isChainValid(data, "Items")
         for each item in data.Items
             id = item.LookupCI("Id")
-            if isString(id) then adult[LCase(id.Replace("-", ""))] = true
+            if isString(id) then out[LCase(id.Replace("-", ""))] = true
         end for
     end if
-    m.stingrayAdultCache = { at: now, ids: adult }
-    return adult
+    m.stingrayTagCache = { key: key, at: now, ids: out }
+    return out
 end function
 
-' Task thread: what to leave out of guides, surfing and rows: the person's hidden channels and, unless they've
-' chosen to see them, adult channels. (stingrayHiddenSet alone is the person's own list, for saving.)
+' Task thread: what to leave out of guides, surfing and rows: the person's hidden channels, their hidden groups and,
+' unless they've chosen to see them, adult channels. (stingrayHiddenSet alone is the person's own list, for saving.)
 function stingrayHiddenForViewing() as object
     hidden = stingrayHiddenSet()
     hidden.Append(stingrayAdultSet())
