@@ -4,6 +4,7 @@ import "pkg:/source/enums/KeyCode.bs"
 import "pkg:/source/enums/String.bs"
 import "pkg:/source/enums/TaskControl.bs"
 import "pkg:/source/utils/misc.bs"
+import "pkg:/source/utils/stingrayHidden.bs"
 
 sub init()
     m.state = TaskControl.RUN
@@ -230,7 +231,7 @@ sub onChannelListLoaded()
         stopLoadingSpinner()
         ' Stingray: say why the guide is empty when a Sports / Films / News / Kids filter has nothing on
         if inArray(["sports", "movies", "news", "kids"], LCase(m.top.filter ?? ""))
-            m.scheduleGrid.loadingDataText = tr("Nothing of that kind on now or in the next 3 hours. Press * to change the filter.")
+            m.scheduleGrid.loadingDataText = m.top.overlayMode ? tr("Nothing of that kind on now or in the next 3 hours. Press Play to change the filter.") : tr("Nothing of that kind on now or in the next 3 hours. Press * to change the filter.")
         end if
         return
     end if
@@ -674,10 +675,15 @@ function onKeyEvent(key as string, press as boolean) as boolean
         return true
     end if
 
-    ' Stingray: Play on a channel in the overlay starts Multiview with it
-    ' (* is taken by Roku's own options panel while a video is on screen)
-    if isStringEqual(key, KeyCode.PLAY) and m.top.overlayMode and isValid(m.top.focusedChannel)
-        m.top.multiviewChannel = m.top.focusedChannel
+    ' Stingray: Play in the overlay opens a small menu: Multiview with the highlighted channel, or a filter
+    ' (* is taken by Roku's own options panel while a video is on screen). Picking a channel for Multiview
+    ' (the overlay's hint says so) keeps Play as Multiview.
+    if isStringEqual(key, KeyCode.PLAY) and m.top.overlayMode
+        if isValidAndNotEmpty(m.top.overlayHint)
+            if isValid(m.top.focusedChannel) then m.top.multiviewChannel = m.top.focusedChannel
+        else
+            showOverlayMenu()
+        end if
         return true
     end if
 
@@ -716,7 +722,11 @@ sub onOverlayModeChanged()
 
     hint = CreateObject("roSGNode", "Label")
     m.overlayHintLabel = hint
-    hint.text = tr("OK: switch channel     Play: watch both (Multiview)     Back: close")
+    hint.text = tr("OK: switch channel     Play: Multiview or filter     Back: close")
+    ' The channel groups, for the filter menu
+    m.overlayGroupsTask = CreateObject("roSGNode", "ChannelGroupsTask")
+    m.overlayGroupsTask.observeField("done", "onOverlayGroups")
+    m.overlayGroupsTask.control = "RUN"
     if isValidAndNotEmpty(m.top.overlayHint) then hint.text = m.top.overlayHint
     hint.font = "font:SmallestSystemFont"
     hint.color = stingrayColor(t.subText)
@@ -879,3 +889,65 @@ function airingTime(iso as string) as string
     if hour12 = 0 then hour12 = 12
     return `${when.GetWeekday().left(3)} ${hour12}:${Right("0" + when.GetMinutes().toStr(), 2)} ${suffix}`
 end function
+
+' ---- Stingray: the overlay's menu (Play) ----
+
+sub onOverlayGroups()
+    hidden = {}
+    for each tag in stingrayHiddenTags()
+        hidden[LCase(tag)] = true
+    end for
+    m.overlayGroups = []
+    for each tag in m.overlayGroupsTask.tags ?? []
+        if not hidden.DoesExist(LCase(tag)) then m.overlayGroups.push(tag)
+    end for
+end sub
+
+sub showOverlayMenu()
+    m.overlayChoices = []
+    buttons = []
+    channel = m.top.focusedChannel
+    ' Not the channel already playing
+    playing = LCase((m.top.focusChannelId ?? "").Replace("-", ""))
+    if isValid(channel) and LCase((channel.id ?? "").Replace("-", "")) <> playing
+        m.overlayChoices.push("multiview")
+        buttons.push(Substitute(tr("Watch {0} too (Multiview)"), channel.title ?? tr("this channel")))
+    end if
+    filters = [
+        { name: "All", title: tr("All channels") },
+        { name: "Favorites", title: tr("Favorites") },
+        { name: "Sports", title: tr("Sports") },
+        { name: "Movies", title: tr("Films") },
+        { name: "News", title: tr("News") },
+        { name: "Kids", title: tr("Kids") }
+    ]
+    for each tag in m.overlayGroups ?? []
+        filters.push({ name: "tag:" + tag, title: Substitute(tr("Group: {0}"), tag) })
+        if filters.count() = 11 then exit for
+    end for
+    current = m.top.filter ?? "All"
+    if current = "" then current = "All"
+    for each f in filters
+        m.overlayChoices.push(f.name)
+        buttons.push(tr("Show") + ": " + f.title + (isStringEqual(f.name, current) ? "   (" + tr("now") + ")" : ""))
+    end for
+    m.overlayChoices.push("back")
+    buttons.push(tr("Back"))
+    dialog = CreateObject("roSGNode", "StandardMessageDialog")
+    dialog.title = tr("Guide")
+    dialog.buttons = buttons
+    dialog.observeField("buttonSelected", "onOverlayMenuChoice")
+    m.overlayMenu = dialog
+    m.top.getScene().dialog = dialog
+end sub
+
+sub onOverlayMenuChoice()
+    choice = m.overlayChoices[m.overlayMenu.buttonSelected]
+    m.overlayMenu.close = true
+    if choice = "multiview"
+        if isValid(m.top.focusedChannel) then m.top.multiviewChannel = m.top.focusedChannel
+    else if choice <> "back"
+        m.top.filter = choice
+    end if
+    m.scheduleGrid.setFocus(true)
+end sub

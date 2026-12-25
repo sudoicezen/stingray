@@ -198,6 +198,10 @@ were mine, which were Claude's, and what Claude got wrong: [AI transparency](doc
 
 The newest releases; the full history is in [CHANGELOG.md](CHANGELOG.md).
 
+### 0.20.16
+
+- While watching, the guide over the picture has filters too: press Play in it.
+
 ### 0.20.15 / Stingray Server 0.28.1
 
 - A step-by-step [Live TV set-up guide](docs/LIVE-TV-SETUP.md), and the Doctor now checks Live TV.

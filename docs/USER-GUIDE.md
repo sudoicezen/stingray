@@ -115,6 +115,10 @@ Favorites there are **Sports**, **Films**, **News** and **Kids**: only the chann
 now or in the next 3 hours, going by the guide's own tags. If nothing matches, the guide says so. Below those come
 your server's **channel groups** (for example *Texas locals* or *Spanish*): only that group's channels.
 
+In the guide over the picture (**Up** while watching a channel), **Play** opens a small menu: watch the highlighted
+channel too (Multiview), or show only one kind of channel (All, Favorites, Sports, Films, News, Kids, or one of your
+channel groups).
+
 While a channel keeps playing behind the guide (you watched one and pressed Back), Roku keeps **\*** for its own
 Options panel, and no app can have it then. Press **Play/Pause** instead: the guide's options open, and the hint at
 the top of the guide says so.

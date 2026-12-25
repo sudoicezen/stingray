@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.20.16
+
+- New: in the guide over the picture (Up while watching a channel), **Play** opens a menu: watch the highlighted
+  channel too (Multiview; not offered for the channel already playing), or a filter (All, Favorites, Sports, Films,
+  News, Kids, and your channel groups). Before, filters needed going back to the menu and opening Live TV, since
+  Roku keeps \* while a video plays.
+
 ## 0.20.15 / Stingray Server 0.28.1
 
 - New: **docs/LIVE-TV-SETUP.md**, a step-by-step Live TV set-up: your provider in Dispatcharr, local stations from
