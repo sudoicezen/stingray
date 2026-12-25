@@ -108,6 +108,14 @@ public class EpisodeGuardPlanTests
     }
 
     [Fact]
+    public void ARecordingStillUnderWayIsNotACopyYet()
+    {
+        var library = new[] { new LibraryEpisode("Harry Potter and the Philosopher's Stone", 1, 2, null, null, true) };
+        Assert.False(InLibrary(A("a", 2, 1, 2), Index(library)));
+        Assert.True(InLibrary(A("a", 2, 1, 2), Index([library[0] with { IsRecording = false }])));
+    }
+
+    [Fact]
     public void ACopyWithoutAdvertsFromAnotherLibraryCounts()
     {
         // 22 minutes of a 30-minute slot, not a recording: counts

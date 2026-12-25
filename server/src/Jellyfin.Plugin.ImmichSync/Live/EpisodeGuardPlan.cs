@@ -157,7 +157,14 @@ public static class EpisodeGuardPlan
             {
                 if (copy.Length is not { } have)
                 {
-                    return true;
+                    // A recording without a length yet is still being recorded (or broke): not a copy yet. Elsewhere,
+                    // an unknown length is trusted.
+                    if (!copy.IsRecording)
+                    {
+                        return true;
+                    }
+
+                    continue;
                 }
 
                 // A recording must hold most of the airing (a stub from a failed one doesn't count); a copy from

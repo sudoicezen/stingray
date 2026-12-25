@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.20.17 / Stingray Server 0.28.2
+
+- Fixed (Stingray Server): a recording still under way (no length yet) counted as having the episode: the guide
+  said "You have this episode", and the episode guard could skip that episode's other airings while it recorded.
+  It now counts only once finished, and only at 80% of the programme.
+
 ## 0.20.16
 
 - New: in the guide over the picture (Up while watching a channel), **Play** opens a menu: watch the highlighted
