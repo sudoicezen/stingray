@@ -213,6 +213,7 @@ sub onFocusSettled()
 end sub
 
 sub focusMenu()
+    m.spotlight.buttonFocus = -1
     m.spotlight.browsing = false
     dimMenu(false)
     m.menu.setFocus(true)
@@ -232,6 +233,7 @@ end sub
 sub focusRows()
     if not isValid(m.focusRows.content) or m.focusRows.content.getChildCount() = 0 then return
     m.focusRows.setFocus(true)
+    m.spotlight.buttonFocus = -1
     m.spotlight.browsing = true
     dimMenu(true)
     setLastFocus(m.focusRows)
@@ -442,6 +444,88 @@ end sub
 sub onMenuSelected()
     entry = menuEntryAt(menuSelectedIndex())
     if not isValid(entry) then entry = menuEntryAt(menuFocusIndex())
+    if not isValid(entry) then return
+    openMenuEntry(entry)
+end sub
+
+' ---- Stingray: the spotlight's buttons ----
+
+' Moves the focus onto the spotlight's buttons: an item's (from the rows) or a card's (from the menu)
+sub focusSpotlight(kind as string)
+    m.spotKind = kind
+    dimMenu(true)
+    m.spotlight.setFocus(true)
+    m.spotlight.buttonFocus = 0
+    setLastFocus(m.spotlight)
+end sub
+
+' The highlighted item in the rows, which the item buttons act on
+function spotlightRowItem() as dynamic
+    focused = m.focusRows.rowItemFocused
+    if not isValidAndNotEmpty(focused) or not isValid(m.focusRows.content) then return invalid
+    row = m.focusRows.content.getChild(focused[0])
+    if not isValid(row) then return invalid
+    return row.getChild(focused[1])
+end function
+
+' Keys while a spotlight button has the focus
+function spotlightKey(key as string, toMenu as string) as boolean
+    index = m.spotlight.buttonFocus
+    if m.spotKind = "card"
+        tiles = m.spotlight.cardTileCount
+        if key = KeyCode.UP and index = 0 and tiles > 0
+            m.spotlight.buttonFocus = 1
+        else if key = KeyCode.DOWN and index > 0
+            m.spotlight.buttonFocus = 0
+        else if key = KeyCode.RIGHT and index > 0 and index < tiles
+            m.spotlight.buttonFocus = index + 1
+        else if key = KeyCode.LEFT and index > 1
+            m.spotlight.buttonFocus = index - 1
+        else if key = KeyCode.OK
+            ' Open and the tiles open the entry
+            openMenuEntry(menuEntryAt(menuFocusIndex()))
+        else if key = KeyCode.BACK or key = toMenu
+            focusMenu()
+        end if
+        return true
+    end if
+
+    count = (m.spotlight.buttonIds ?? []).count()
+    if key = KeyCode.LEFT and index > 0
+        m.spotlight.buttonFocus = index - 1
+    else if key = KeyCode.RIGHT and index < count - 1
+        m.spotlight.buttonFocus = index + 1
+    else if key = KeyCode.DOWN or key = KeyCode.BACK
+        focusRows()
+    else if key = toMenu
+        focusMenu()
+    else if key = KeyCode.OK
+        if index >= 0 and index < count then spotlightAction(m.spotlight.buttonIds[index])
+    else if key = KeyCode.PLAY
+        spotlightAction("play")
+    else if key = KeyCode.OPTIONS
+        spotlightAction("options")
+    end if
+    return true
+end function
+
+' What an item button does: the same as the remote's key on the highlighted item
+sub spotlightAction(id as string)
+    item = spotlightRowItem()
+    if not isValid(item) then return
+    if id = "play"
+        m.homeRows.quickPlayNode = item
+    else if id = "options"
+        m.optionsRows = m.focusRows
+        openItemOptions()
+    else
+        ' Watch (a programme) and Details/Open: what OK on the item does
+        m.homeRows.selectedItem = item
+        m.homeRows.selectedItem = invalid
+    end if
+end sub
+
+sub openMenuEntry(entry as object)
     if not isValid(entry) then return
 
     if entry.hasField("stingrayHome")
@@ -798,7 +882,7 @@ function onKeyEvent(key as string, press as boolean) as boolean
     if not press then return false
 
     ' If focus ended up anywhere but the menu or the rows (e.g. on the screen itself), start from the menu
-    if not m.menu.isInFocusChain() and not m.focusRows.isInFocusChain() and not m.buttons.isInFocusChain()
+    if not m.menu.isInFocusChain() and not m.focusRows.isInFocusChain() and not m.buttons.isInFocusChain() and not m.spotlight.isInFocusChain()
         focusMenu()
         return true
     end if
@@ -817,8 +901,15 @@ function onKeyEvent(key as string, press as boolean) as boolean
         toMenu = KeyCode.RIGHT
     end if
 
+    if m.spotlight.isInFocusChain() then return spotlightKey(key, toMenu)
+
     if m.menu.isInFocusChain()
         if isStringEqual(key, toRows)
+            ' An entry without rows: onto its card's Open button
+            if not isValid(m.focusRows.content) or m.focusRows.content.getChildCount() = 0
+                if m.spotlight.cardTileCount >= 0 and isValid(m.spotlight.card) and m.spotlight.findNode("card").visible then focusSpotlight("card")
+                return true
+            end if
             focusRows()
             return true
         end if
@@ -830,6 +921,14 @@ function onKeyEvent(key as string, press as boolean) as boolean
         ' Arrow keys past the ends of the menu do nothing
         if inArray([KeyCode.UP, KeyCode.DOWN, KeyCode.LEFT, KeyCode.RIGHT], key) then return true
         return false
+    end if
+
+    ' Up from the first row: onto the spotlight's buttons
+    if isStringEqual(key, KeyCode.UP) and m.focusRows.hasFocus() and (m.spotlight.buttonIds ?? []).count() > 0
+        if chainLookupReturn(m.focusRows, "rowItemFocused", [1, 0])[0] = 0
+            focusSpotlight("item")
+            return true
+        end if
     end if
 
     if isStringEqual(key, toMenu)
@@ -863,37 +962,40 @@ function onKeyEvent(key as string, press as boolean) as boolean
     if isStringEqual(key, KeyCode.OPTIONS)
         ' Stingray: the rows on screen are focusRows (the menu entry's rows); remember which, for the dialog
         if m.focusRows.hasFocus() then m.optionsRows = m.focusRows else m.optionsRows = m.homeRows
-        if m.optionsRows.hasFocus()
-            focusedItem = optionsItem()
-            if not isValidAndNotEmpty(focusedItem) then return false
-            if chainLookupReturn(focusedItem, "json.FavoriteViewAll", false) then return true
-            ' A My List title not in the library yet has no options: OK opens its Requests page
-            if isStringEqual(focusedItem.LookupCI("type") ?? "", "StingrayWish") then return true
-
-            ' Skip loading playlists and mylist data for radio stations
-            if inArray([ItemType.RADIOSTATION], focusedItem.LookupCI("type"))
-                itemID = focusedItem.LookupCI("id")
-                if isStringEqual(itemID, "createstation")
-                    return false
-                end if
-
-                paramData = {
-                    id: itemID
-                }
-                m.global.sceneManager.callFunc("optionDialog", "libraryitem", focusedItem.LookupCI("title") ?? tr("Options"), [], [tr("Delete Radio Station")], paramData)
-                return true
-            end if
-
-
-            m.loadMetaDataTask.itemId = focusedItem.LookupCI("id")
-            m.loadMetaDataTask.control = TaskControl.RUN
-            return true
-        end if
+        if m.optionsRows.hasFocus() then return openItemOptions()
     end if
 
     if inArray([KeyCode.UP, KeyCode.DOWN, KeyCode.LEFT, KeyCode.RIGHT], key) then return true
 
     return false
+end function
+
+' The options dialog for the highlighted item in m.optionsRows
+function openItemOptions() as boolean
+    focusedItem = optionsItem()
+    if not isValidAndNotEmpty(focusedItem) then return false
+    if chainLookupReturn(focusedItem, "json.FavoriteViewAll", false) then return true
+    ' A My List title not in the library yet has no options: OK opens its Requests page
+    if isStringEqual(focusedItem.LookupCI("type") ?? "", "StingrayWish") then return true
+
+    ' Skip loading playlists and mylist data for radio stations
+    if inArray([ItemType.RADIOSTATION], focusedItem.LookupCI("type"))
+        itemID = focusedItem.LookupCI("id")
+        if isStringEqual(itemID, "createstation")
+            return false
+        end if
+
+        paramData = {
+            id: itemID
+        }
+        m.global.sceneManager.callFunc("optionDialog", "libraryitem", focusedItem.LookupCI("title") ?? tr("Options"), [], [tr("Delete Radio Station")], paramData)
+        return true
+    end if
+
+
+    m.loadMetaDataTask.itemId = focusedItem.LookupCI("id")
+    m.loadMetaDataTask.control = TaskControl.RUN
+    return true
 end function
 
 sub onMetaDataLoaded()

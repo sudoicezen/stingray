@@ -1,0 +1,10 @@
+[
+  {
+    "description": "The spotlight's buttons work: press Up from the first row to reach Play, Details and Options (no need for the * key, which Roku keeps while a video plays)",
+    "author": ""
+  },
+  {
+    "description": "Menu entries without rows (DVR, Requests, Apps...): Right moves onto the card's Open button and its tiles",
+    "author": ""
+  }
+]

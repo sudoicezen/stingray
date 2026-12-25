@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.20.13
+
+- New: **the spotlight's buttons are buttons**. Up from the first row moves onto them (Play or Resume, Details or
+  Open, Watch, Options); Left and Right move between them, OK presses one, Down or Back returns to the rows. Options
+  no longer needs the \* key, which Roku keeps for its own panel while anything plays, even behind the menus.
+- New: on a menu entry without rows (DVR, Requests, Apps...), the key into the rows moves onto its card instead: the
+  **Open** button, and Up to its tiles. The menu dims while the card has the focus.
+
 ## 0.20.12 / Stingray Server 0.27.1
 
 - New: **the DVR screen** has four tabs (Left and Right change tab). **Recorded**: recordings by show, newest first,

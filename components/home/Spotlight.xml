@@ -75,6 +75,11 @@
     <field id="artLevel" type="string" value="normal" onChange="applyArtLevel" />
     <!-- true while the rows have the focus: the button hints show -->
     <field id="browsing" type="boolean" value="false" onChange="showHints" />
+    <!-- Stingray: the buttons (an item's Play, Details, Options; a card's Open and its tiles) can take the focus.
+         buttonFocus: which one is highlighted (-1: none). For a card, 0 is Open and 1.. are the tiles. -->
+    <field id="buttonFocus" type="integer" value="-1" onChange="paintButtons" />
+    <field id="buttonIds" type="array" />
+    <field id="cardTileCount" type="integer" value="0" />
     <field id="item" type="node" onChange="showItem" />
     <!-- Live TV's strip: [{ value, label }] -->
     <field id="liveFacts" type="array" onChange="showLiveFacts" />

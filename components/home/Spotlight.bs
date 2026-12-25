@@ -367,34 +367,80 @@ function factChip(value as string, label as string) as object
     return chip
 end function
 
-' What the remote's keys do on the highlighted item, shown while the rows have the focus
+' The highlighted item's buttons, shown while the rows (or the buttons) have the focus. Up from the first row moves
+' onto them; Home does what they say (see Home.bs, spotlightAction). Options is a button, not only the ✱ key: Roku
+' keeps ✱ for its own panel while a video plays, even behind the menus.
 sub showHints()
-    clearChildren(m.hints)
-    if m.kind = "card" or not isValid(m.data) then return
+    m.buttons = []
+    if m.kind = "card" or not isValid(m.data)
+        clearChildren(m.hints)
+        if m.kind <> "card" then m.top.buttonIds = []
+        return
+    end if
     kind = LCase(m.data.LookupCI("Type") ?? "")
     position = chainLookupReturn(m.data, "UserData.PlaybackPositionTicks", 0)
-    hints = []
     if kind = "program"
-        hints.push({ key: "OK", text: tr("Watch"), main: true })
+        m.buttons.push({ id: "watch", text: tr("Watch"), main: true, icon: "" })
     else if inArray(["movie", "episode", "video", "musicvideo"], kind)
-        hints.push({ key: "▶", text: position > 0 ? tr("Resume") : tr("Play"), main: true })
-        hints.push({ key: "OK", text: tr("Details"), main: false })
+        m.buttons.push({ id: "play", text: position > 0 ? tr("Resume") : tr("Play"), main: true, icon: "pkg:/images/icons/play.png" })
+        m.buttons.push({ id: "details", text: tr("Details"), main: false, icon: "" })
     else
-        hints.push({ key: "OK", text: tr("Open"), main: true })
-        if inArray(["series", "season", "boxset", "playlist", "musicalbum"], kind) then hints.push({ key: "▶", text: tr("Play"), main: false })
+        m.buttons.push({ id: "details", text: tr("Open"), main: true, icon: "" })
+        if inArray(["series", "season", "boxset", "playlist", "musicalbum"], kind) then m.buttons.push({ id: "play", text: tr("Play"), main: false, icon: "pkg:/images/icons/play.png" })
     end if
     ' Titles not in the library yet (My List) have no options
-    if kind <> "stingraywish" then hints.push({ key: "✱", text: tr("Options"), main: false })
-    ' The Roku's font has no play or options symbols: those keys are drawn as icons
-    icons = { "▶": "pkg:/images/icons/play.png", "✱": "pkg:/images/icons/options.png" }
-    for each hint in hints
-        icon = icons[hint.key] ?? ""
-        m.hints.appendChild(hintPill(icon = "" ? hint.key + "  " + hint.text : hint.text, hint.main, icon))
+    if kind <> "stingraywish" then m.buttons.push({ id: "options", text: tr("Options"), main: false, icon: "pkg:/images/icons/options.png" })
+    ids = []
+    for each button in m.buttons
+        ids.push(button.id)
     end for
-    m.hints.visible = m.top.browsing
+    m.top.buttonIds = ids
+    if m.top.buttonFocus >= m.buttons.count() then m.top.buttonFocus = m.buttons.count() - 1
+    paintButtons()
 end sub
 
-function hintPill(text as string, main as boolean, icon = "" as string) as object
+' Draws the buttons, the focused one filled (or, with none focused, the main one)
+sub paintButtons()
+    focus = m.top.buttonFocus
+    if m.kind = "card"
+        paintCard(focus)
+        return
+    end if
+    clearChildren(m.hints)
+    if not isValid(m.buttons) then return
+    for i = 0 to m.buttons.count() - 1
+        button = m.buttons[i]
+        filled = focus >= 0 ? i = focus : button.main
+        m.hints.appendChild(hintPill(button.text, filled, button.icon, focus = i))
+    end for
+    m.hints.visible = m.top.browsing or focus >= 0
+end sub
+
+' A card's buttons: Open (0) and its tiles (1..)
+sub paintCard(focus as integer)
+    hints = m.top.findNode("cardHints")
+    clearChildren(hints)
+    card = m.top.card
+    if isValid(card) and isValidAndNotEmpty(card.LookupCI("hint")) then hints.appendChild(hintPill(card.hint, focus <= 0, "", focus = 0))
+    tiles = m.top.findNode("cardTiles")
+    for i = 0 to tiles.getChildCount() - 1
+        tile = tiles.getChild(i)
+        focused = i + 1 = focus
+        tile.blendColor = focused ? stingrayColor(m.theme.accent) : stingrayColor(m.theme.itemBackground ?? m.theme.panel)
+        ' On the accent colour, the accent and grey text would vanish
+        labels = []
+        for each child in tile.getChildren(-1, 0)
+            if child.subtype() = "Label" then labels.push(child)
+        end for
+        ' The first label is the kicker, the last the detail line (see smallTile)
+        if labels.count() >= 3
+            labels[0].color = focused ? stingrayColor(m.theme.text) : stingrayColor(m.theme.accent)
+            labels[labels.count() - 1].color = focused ? stingrayColor(m.theme.text, "CC") : stingrayColor(m.theme.subText)
+        end if
+    end for
+end sub
+
+function hintPill(text as string, main as boolean, icon = "" as string, focused = false as boolean) as object
     pill = CreateObject("roSGNode", "Poster")
     pill.uri = main ? "pkg:/images/stingray/pill.9.png" : "pkg:/images/stingray/pill-outline.9.png"
     pill.blendColor = main ? stingrayColor(m.theme.accent) : stingrayColor(m.theme.text, "AA")
@@ -417,6 +463,18 @@ function hintPill(text as string, main as boolean, icon = "" as string) as objec
     label.vertAlign = "center"
     pill.width = label.boundingRect().width + textX + 26
     pill.height = 50
+    ' The focused button stands out: a little larger, in full colour
+    if focused
+        pill.scaleRotateCenter = [pill.width / 2, 25]
+        pill.scale = [1.08, 1.08]
+        ring = CreateObject("roSGNode", "Poster")
+        ring.uri = "pkg:/images/stingray/pill-outline.9.png"
+        ring.blendColor = stingrayColor(m.theme.text)
+        ring.width = pill.width + 10
+        ring.height = 60
+        ring.translation = [-5, -5]
+        pill.insertChild(ring, 0)
+    end if
     return pill
 end function
 
@@ -489,9 +547,9 @@ sub showCard()
         if tiles.getChildCount() < 4 then tiles.appendChild(smallTile(tile))
     end for
 
-    hints = m.top.findNode("cardHints")
-    clearChildren(hints)
-    if isValidAndNotEmpty(card.LookupCI("hint")) then hints.appendChild(hintPill("OK  " + card.hint, true))
+    m.top.cardTileCount = tiles.getChildCount()
+    if m.top.buttonFocus > m.top.cardTileCount then m.top.buttonFocus = 0
+    paintCard(m.top.buttonFocus)
     arrangeCard()
 end sub
 
@@ -545,6 +603,7 @@ function smallTile(info as object) as object
         textX = 132
     end if
     kicker = tile.createChild("Label")
+    kicker.id = "kicker"
     kicker.font = makeFont("font:BoldSystemFontFile", 18)
     kicker.color = stingrayColor(m.theme.accent)
     kicker.text = UCase(info.LookupCI("kicker") ?? "")
@@ -559,6 +618,7 @@ function smallTile(info as object) as object
     title.maxLines = 2
     title.translation = [textX, 52]
     detail = tile.createChild("Label")
+    detail.id = "detail"
     detail.font = makeFont("font:SystemFontFile", 22)
     detail.color = stingrayColor(m.theme.subText)
     detail.text = info.LookupCI("detail") ?? ""

@@ -196,6 +196,11 @@ were mine, which were Claude's, and what Claude got wrong: [AI transparency](doc
 
 The newest releases; the full history is in [CHANGELOG.md](CHANGELOG.md).
 
+### 0.20.13
+
+- The spotlight's buttons (Play, Details, Options...) and the menu cards' Open button and tiles can be reached and
+  pressed with the arrows.
+
 ### 0.20.12 / Stingray Server 0.27.1
 
 - **A new DVR screen**: Recorded (by show: play, mark watched, delete), Coming Up (by day, clashes, other airings),

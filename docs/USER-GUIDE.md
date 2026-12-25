@@ -20,7 +20,10 @@ When a video plays behind the menus, **Now Playing** appears at the top of the m
 
 **The spotlight.** The top of the panel beside the menu shows the highlighted film, episode or show over its
 backdrop: its logo (or name), year, rating, running time, genres, score, plot, and how much is left if you've
-started it. While you're in the rows, buttons under it say what Play, OK and Options (\*) will do. Under
+started it. While you're in the rows, its buttons show (Play or Resume, Details or Open, Watch, Options); press
+**Up** from the first row to move onto them, Left and Right between them, OK to press one, Down or Back to return
+to the rows. Options is a button as well as the \* key, because Roku keeps \* for its own panel while anything plays,
+even behind the menus. Under
 **Live TV** it shows the highlighted channel instead: a LIVE mark, the programme, its times and how long is left,
 what's on next, and how many channels there are, what's recording, sports on now and channels tuned in elsewhere.
 Every layout has the spotlight; the Home Layout setting only moves the menu.
@@ -28,7 +31,8 @@ Every layout has the spotlight; the Home Layout setting only moves the menu.
 Menu entries without rows of their own (DVR, Requests, Apps, Multiview, Watch Together, What should I watch?,
 My Stats, Search, Switch User, Settings and libraries such as Collections) show a **card** instead: what the
 entry is for, a few live facts (your next recording and space left, requests waiting and on the way, saved
-Multiview line-ups...) and a few tiles to show what's inside. OK opens the entry.
+Multiview line-ups...) and a few tiles to show what's inside. OK opens the entry; or move onto the card (the key
+that would take you into rows, Right in most layouts) to reach its **Open** button, and Up to its tiles.
 
 **Home** starts with the rows you're most likely to want:
 
