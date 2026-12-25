@@ -99,45 +99,52 @@ def window(now: datetime):
 
 def build_xmltv(rows: List[Row], now: datetime) -> str:
     """An XMLTV guide for every channel: 'Coming up: …', the event, 'Ended: …'; channels with no event get
-    'No event scheduled', and events with no time fill the guide in four-hour blocks."""
+    'No event scheduled', and events with no time fill the guide in four-hour blocks.
+
+    Only the event itself is marked Sports and Pay-per-view (apps such as Stingray build a row from that
+    category); the 'Coming up' and 'Ended' slots carry no category, so sports rows don't list them.
+    An event with no time is marked Sports only, because its time is a guess."""
     begin, finish = window(now)
     out = ['<?xml version="1.0" encoding="UTF-8"?>', '<tv generator-info-name="Stingray Events">']
     for r in rows:
         name = r.event.title if r.event else r.name
         out.append(f"  <channel id={quoteattr(r.guide_id)}><display-name>{escape(name)}</display-name></channel>")
     for r in rows:
-        for start, stop, title, sports in _programmes(r, begin, finish):
+        for start, stop, title, categories in _programmes(r, begin, finish):
             out.append(f"  <programme start=\"{_stamp(start)}\" stop=\"{_stamp(stop)}\" channel={quoteattr(r.guide_id)}>")
             out.append(f"    <title>{escape(title)}</title>")
             out.append(f"    <desc>{escape(r.name)}</desc>")
-            if sports:
-                out.append("    <category>Sports</category>")
+            for category in categories:
+                out.append(f"    <category>{escape(category)}</category>")
             out.append("  </programme>")
     out.append("</tv>")
     return "\n".join(out) + "\n"
 
 
+EVENT_CATEGORIES = ("Sports", "Pay-per-view")
+
+
 def _programmes(r: Row, begin: datetime, finish: datetime):
     ev = r.event
     if ev is None:
-        yield from _blocks(begin, finish, "No event scheduled", False)
+        yield from _blocks(begin, finish, "No event scheduled", ())
         return
     if ev.start is None:
-        yield from _blocks(begin, finish, ev.title, True)
+        yield from _blocks(begin, finish, ev.title, ("Sports",))
         return
     start, end = ev.start, ev.end or ev.start + timedelta(hours=3)
     if start > begin:
-        yield begin, min(start, finish), f"Coming up: {ev.title}", True
+        yield begin, min(start, finish), f"Coming up: {ev.title}", ()
     if end > begin and start < finish:
-        yield max(start, begin), min(end, finish), ev.title, True
+        yield max(start, begin), min(end, finish), ev.title, EVENT_CATEGORIES
     if end < finish:
-        yield max(end, begin), finish, f"Ended: {ev.title}", True
+        yield max(end, begin), finish, f"Ended: {ev.title}", ()
 
 
-def _blocks(begin: datetime, finish: datetime, title: str, sports: bool):
+def _blocks(begin: datetime, finish: datetime, title: str, categories):
     t = begin
     while t < finish:
-        yield t, min(t + timedelta(hours=4), finish), title, sports
+        yield t, min(t + timedelta(hours=4), finish), title, categories
         t += timedelta(hours=4)
 
 

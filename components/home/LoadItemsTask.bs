@@ -482,7 +482,7 @@ function loadGameDay() as object
         imageTypeLimit: 1,
         enableImageTypes: `${ImageType.PRIMARY}, ${ImageType.BACKDROP}, ${ImageType.THUMB}`,
         enableTotalRecordCount: false,
-        fields: "ChannelInfo,ChannelImage,PrimaryImageAspectRatio"
+        fields: "ChannelInfo,ChannelImage,PrimaryImageAspectRatio,Genres"
     })
     if not isChainValid(data, "Items") then return results
 
@@ -491,8 +491,11 @@ function loadGameDay() as object
     soon = []
     nowSeconds = now.AsSeconds()
     hidden = stingrayHiddenSet()
+    ' Pay-per-view events have their own row, so Game Day doesn't repeat them
+    skipEvents = chainLookupReturn(m.global.session, "user.settings.`stingray.payPerView`", true) <> false
     for each item in data.Items
         channelId = item.LookupCI("ChannelId") ?? ""
+        if skipEvents and stingrayIsPayPerView(item) then channelId = ""
         if channelId <> "" and not seen.DoesExist(channelId) and not stingrayIsHidden(hidden, channelId)
             seen[channelId] = true
             start = CreateObject("roDateTime")
@@ -523,6 +526,83 @@ function loadGameDay() as object
         results.push(programHomeData(item))
     end for
     return results
+end function
+
+' Stingray: a programme the guide marks Pay-per-view (Stingray Events for Dispatcharr writes that category)
+function stingrayIsPayPerView(item as object) as boolean
+    for each genre in item.LookupCI("Genres") ?? []
+        if LCase(genre ?? "") = "pay-per-view" then return true
+    end for
+    return false
+end function
+
+' Stingray: Pay-per-view. Events on now or starting in the next day, from programmes the guide marks
+' "Pay-per-view", one per channel, on now first. Works without Stingray Server; it needs a guide with that
+' category, such as the one Stingray Events for Dispatcharr writes.
+function loadPayPerView() as object
+    results = []
+    if chainLookupReturn(m.global.session, "user.settings.`stingray.payPerView`", true) = false then return results
+    now = CreateObject("roDateTime")
+    later = CreateObject("roDateTime")
+    later.FromSeconds(now.AsSeconds() + 24 * 3600)
+    data = api.liveTV.GetPrograms({
+        userId: m.global.session.user.id,
+        genres: "Pay-per-view",
+        minEndDate: now.ToISOString(),
+        maxStartDate: later.ToISOString(),
+        sortBy: "StartDate",
+        limit: 200,
+        imageTypeLimit: 1,
+        enableImageTypes: `${ImageType.PRIMARY}, ${ImageType.BACKDROP}, ${ImageType.THUMB}`,
+        enableTotalRecordCount: false,
+        fields: "ChannelInfo,ChannelImage,PrimaryImageAspectRatio,Genres"
+    })
+    if not isChainValid(data, "Items") then return results
+
+    seen = {}
+    onNow = []
+    soon = []
+    nowSeconds = now.AsSeconds()
+    hidden = stingrayHiddenSet()
+    for each item in data.Items
+        channelId = item.LookupCI("ChannelId") ?? ""
+        if channelId <> "" and not seen.DoesExist(channelId) and not stingrayIsHidden(hidden, channelId) and stingrayIsPayPerView(item)
+            seen[channelId] = true
+            start = CreateObject("roDateTime")
+            start.FromISO8601String(item.LookupCI("StartDate") ?? "")
+            tile = programHomeData(item)
+            json = tile.json
+            if start.AsSeconds() <= nowSeconds
+                json.StingrayTunedIn = tr("LIVE") + " · " + (item.LookupCI("ChannelName") ?? "")
+                tile.json = json
+                onNow.push(tile)
+            else
+                json.StingrayTunedIn = stingrayWhen(start, now) + " · " + (item.LookupCI("ChannelName") ?? "")
+                tile.json = json
+                soon.push(tile)
+            end if
+        end if
+    end for
+    for each tile in onNow
+        results.push(tile)
+    end for
+    for each tile in soon
+        results.push(tile)
+    end for
+    return results
+end function
+
+' "8:00 PM", "Tomorrow 1:00 AM": when an event starts, in the TV's time zone and clock format
+function stingrayWhen(start as object, now as object) as string
+    localStart = CreateObject("roDateTime")
+    localStart.FromSeconds(start.AsSeconds())
+    localStart.ToLocalTime()
+    localNow = CreateObject("roDateTime")
+    localNow.FromSeconds(now.AsSeconds())
+    localNow.ToLocalTime()
+    text = formatTime(localStart).trim()
+    if localStart.GetDayOfMonth() <> localNow.GetDayOfMonth() then text = tr("Tomorrow") + " " + text
+    return text
 end function
 
 ' Stingray: saved Multiview line-ups (Stingray Server), one tile each
@@ -673,6 +753,7 @@ function programHomeData(item as object) as object
             EpisodeTitle: item.LookupCI("EpisodeTitle"),
             ChildCount: item.LookupCI("ChildCount"),
             EndDate: item.LookupCI("EndDate"),
+            StartDate: item.LookupCI("StartDate"),
             OfficialRating: item.LookupCI("OfficialRating"),
             ProductionYear: item.LookupCI("ProductionYear"),
             Album: item.LookupCI("Album"),
@@ -1276,6 +1357,11 @@ sub loadItems()
 
     if isStringEqual(m.top.itemsToLoad, "gameDay")
         m.top.content = loadGameDay()
+        return
+    end if
+
+    if isStringEqual(m.top.itemsToLoad, "payPerView")
+        m.top.content = loadPayPerView()
         return
     end if
 

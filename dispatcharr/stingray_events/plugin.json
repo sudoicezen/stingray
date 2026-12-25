@@ -1,7 +1,7 @@
 {
   "manifest_version": 2,
   "name": "Stingray Events",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Pay-per-view and live event channels made tidy: reads each channel's name for the event, date and time, gives it a proper guide entry (Coming up, the event itself, Ended), and hides empty placeholders and finished events. Works with any client: Jellyfin, Plex, Emby, Channels and the Stingray Roku app.",
   "author": "Stingray",
   "license": "GPL-2.0",

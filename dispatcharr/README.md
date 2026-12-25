@@ -20,7 +20,7 @@ player, and the [Stingray](../README.md) Roku app.
   `start:2026 12 19 10:55:00 stop:2026 12 19 16:00:00`, `(2026 10 09 18:00:00)`. Times marked ET are US Eastern,
   `start:`/`stop:` stamps are UTC, and anything else is in the time zone you choose. Channel labels ("PPV 07 |",
   "Football Event 10ⓧ:") and SHOUTING are tidied: "DEMOOR VS. ARLOVSKI" reads "Demoor vs. Arlovski".
-- **Writes a guide** for every event channel ("Coming up: …", the event, "Ended: …", category Sports) as its own XMLTV
+- **Writes a guide** for every event channel ("Coming up: …", the event, "Ended: …"; only the event itself gets the categories Sports and Pay-per-view, which the Stingray Roku app uses for its Pay-per-view row) as its own XMLTV
   source, *Stingray Events*, and attaches it through each channel's override, so provider refreshes don't undo it.
 - **Hides** placeholders, finished events (after a grace period you choose) and duplicates, using Dispatcharr's own
   "hidden from output" flag. It never shows a channel you hid yourself.
@@ -39,6 +39,11 @@ Needs **Dispatcharr 0.35** or later.
    **time zone for times without one**, then **Save**.
 4. Press **Preview**: it lists every channel, what it read, and what it would show or hide. Nothing changes.
 5. Press **Apply**. Then refresh the guide in your client (in Jellyfin: Dashboard > Live TV > Refresh Guide).
+
+**Updating:** Import refuses a plugin that's already installed. Unzip the new `StingrayEvents.zip` and copy its
+`stingray_events` folder over the old one in Dispatcharr's plugins folder (`/data/plugins` in the container), then
+press the refresh button on the Plugins page (or `POST /api/plugins/plugins/reload/`). Your settings and what it
+has hidden are kept. Uninstalling and importing again also works, but you'd choose your settings again.
 
 A tip for the channels themselves: in Dispatcharr's M3U group settings, turn on **auto channel sync** for your
 provider's event group, so new events become channels by themselves; Stingray Events takes it from there.

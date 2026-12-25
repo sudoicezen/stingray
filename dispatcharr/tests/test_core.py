@@ -72,6 +72,14 @@ class GuideTests(unittest.TestCase):
         self.assertEqual([t for _, _, t in progs], ["Coming up: Venados vs Yaquis", "Venados vs Yaquis", "Ended: Venados vs Yaquis"])
         self.assertEqual(("20261225011000 +0000", "20261225041000 +0000"), progs[1][:2])
 
+    def test_only_the_event_is_marked_pay_per_view(self):
+        cats = [(p.findtext("title"), [c.text for c in p.findall("category")])
+                for p in self.tv.iter("programme") if p.get("channel") == "stingray-events.a"]
+        self.assertEqual([[], ["Sports", "Pay-per-view"], []], [c for _, c in cats])
+        for p in self.tv.iter("programme"):
+            if p.get("channel") == "stingray-events.b":
+                self.assertEqual([], p.findall("category"))
+
     def test_programmes_are_contiguous_and_inside_the_window(self):
         begin, finish = core.window(NOW)
         for r in self.rows:

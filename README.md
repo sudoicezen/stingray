@@ -195,6 +195,11 @@ were mine, which were Claude's, and what Claude got wrong: [AI transparency](doc
 
 The newest releases; the full history is in [CHANGELOG.md](CHANGELOG.md).
 
+### 0.20.6
+
+- A **Pay-per-view** row on Home and Live TV, from the guide that Stingray Events writes: what's live and what
+  starts in the next day. Progress bars on On Now and Game Day tiles work again.
+
 ### 0.20.5
 
 - New: **Stingray Events**, a Dispatcharr plugin for pay-per-view and live event channels: a real guide for each

@@ -58,6 +58,8 @@ sub init()
     ' Stingray: Game Day (sports) and saved Multiview line-ups
     m.LoadGameDayTask = createObject("roSGNode", "LoadItemsTask")
     m.LoadGameDayTask.itemsToLoad = "gameDay"
+    m.LoadPayPerViewTask = createObject("roSGNode", "LoadItemsTask")
+    m.LoadPayPerViewTask.itemsToLoad = "payPerView"
     m.LoadPresetsTask = createObject("roSGNode", "LoadItemsTask")
     m.LoadPresetsTask.itemsToLoad = "presets"
     m.LoadRecentTask = createObject("roSGNode", "LoadItemsTask")
@@ -140,8 +142,8 @@ sub processUserSections()
     m.expectedRowCount++
     ' ...and On This Day photos, when Stingray Server has Immich albums
     m.expectedRowCount++
-    ' ...and Game Day (sports), saved Multiview line-ups, and Recently Watched
-    m.expectedRowCount += 3
+    ' ...and Game Day (sports), Pay-per-view, saved Multiview line-ups, and Recently Watched
+    m.expectedRowCount += 4
     ' ...and the two "Because you watched" rows
     m.expectedRowCount += 2
 
@@ -175,6 +177,7 @@ sub processUserSections()
     createTunedInRow()
     createOnThisDayRow()
     createStingrayRow(m.LoadGameDayTask, "updateGameDayItems")
+    createStingrayRow(m.LoadPayPerViewTask, "updatePayPerViewItems")
     createStingrayRow(m.LoadPresetsTask, "updatePresetItems")
     createStingrayRow(m.LoadRecentTask, "updateRecentItems")
     createStingrayRow(m.LoadBecauseMovieTask, "updateBecauseMovieItems")
@@ -569,8 +572,9 @@ end sub
 sub refreshStingrayRows()
     if not isValid(m.LoadPresetsTask) or not isValid(m.top.content) then return
     ' The row count was settled at the first load; these replace their rows in place
-    m.processedRowCount -= 2
+    m.processedRowCount -= 3
     createStingrayRow(m.LoadGameDayTask, "updateGameDayItems")
+    createStingrayRow(m.LoadPayPerViewTask, "updatePayPerViewItems")
     createStingrayRow(m.LoadPresetsTask, "updatePresetItems")
 end sub
 
@@ -581,6 +585,10 @@ end sub
 
 sub updateGameDayItems()
     placeStingrayRow(m.LoadGameDayTask, "updateGameDayItems", tr("Game Day"), true, [tr("On Now"), tr("Tuned In")])
+end sub
+
+sub updatePayPerViewItems()
+    placeStingrayRow(m.LoadPayPerViewTask, "updatePayPerViewItems", tr("Pay-per-view"), true, [tr("Game Day"), tr("On Now"), tr("Tuned In")])
 end sub
 
 sub updateRecentItems()
@@ -606,7 +614,7 @@ sub placeBecauseRow(task as object, kind as string, handler as string, after as 
 end sub
 
 sub updatePresetItems()
-    placeStingrayRow(m.LoadPresetsTask, "updatePresetItems", tr("Multiview Presets"), false, [tr("Game Day"), tr("On Now"), tr("Tuned In")])
+    placeStingrayRow(m.LoadPresetsTask, "updatePresetItems", tr("Multiview Presets"), false, [tr("Pay-per-view"), tr("Game Day"), tr("On Now"), tr("Tuned In")])
 end sub
 
 ' Puts a Stingray row after the first of "after" that exists (or at the end); programmes get On Now's tiles

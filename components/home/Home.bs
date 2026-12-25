@@ -272,7 +272,7 @@ sub showRowsFor(entry)
     if entry.hasField("stingrayHome") and isValid(m.homeRows.content)
         ' Home: every row, as in the standard Jellyfin home screen, with what's playing and what to resume first
         rows = m.homeRows.content.getChildren(-1, 0)
-        first = [tr("Tuned In"), tr("Continue Watching"), tr("On Now"), tr("Game Day"), tr("Next Up")]
+        first = [tr("Tuned In"), tr("Continue Watching"), tr("On Now"), tr("Game Day"), tr("Pay-per-view"), tr("Next Up")]
         for each title in first
             for each row in rows
                 if isStringEqual(row.title, title)
@@ -298,7 +298,7 @@ sub showRowsFor(entry)
                 if types.count() > 0 then copy = copyRow(row, types)
             else if isStringEqual(title, tr("Next Up"))
                 if collectionType = "tvshows" then copy = copyRow(row, invalid)
-            else if inArray([tr("On Now"), tr("Tuned In"), tr("Game Day"), tr("Multiview Presets")], title)
+            else if inArray([tr("On Now"), tr("Tuned In"), tr("Game Day"), tr("Pay-per-view"), tr("Multiview Presets")], title)
                 if collectionType = "livetv" then copy = copyRow(row, invalid)
             else if title.instr(tr("Because you watched {0}").replace("{0}", "")) = 0 and row.getChildCount() > 0
                 ' Stingray: the film row under Movies, the show row under Shows
@@ -326,7 +326,7 @@ sub showRowsFor(entry)
         cursor = row.cursorSize
         ' Each slot has a 20-pixel margin round the card (HomeItem), for the swell
         sizes.push([Int(cursor[0] * scale) + 40, Int(261 * scale) + 110])
-        variableWidth.push(inArray([tr("On Now"), tr("Tuned In"), tr("Game Day")], row.title))
+        variableWidth.push(inArray([tr("On Now"), tr("Tuned In"), tr("Game Day"), tr("Pay-per-view")], row.title))
         ' Each card draws itself smaller, with corners in the background colour and a ring in the accent
         for each item in row.getChildren(-1, 0)
             if not item.hasField("stingrayScale") then item.addFields({ stingrayScale: scale, stingrayCornerColor: "", stingrayAccent: "", stingrayArtWidth: 0 })
@@ -417,6 +417,8 @@ sub onLiveFacts()
     rows = m.liveRows ?? {}
     sports = rows[tr("Game Day")] ?? 0
     if sports > 0 then facts.push({ value: sports.toStr(), label: tr("sports on now") })
+    events = rows[tr("Pay-per-view")] ?? 0
+    if events > 0 then facts.push({ value: events.toStr(), label: tr("pay-per-view events") })
     tuned = rows[tr("Tuned In")] ?? 0
     if tuned > 0 then facts.push({ value: tuned.toStr(), label: tr("tuned in elsewhere") })
     m.spotlight.liveFacts = facts

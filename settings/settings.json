@@ -443,6 +443,13 @@
             "default": "true"
           },
           {
+            "title": "Pay-per-view",
+            "description": "A Home and Live TV row of pay-per-view and event channels on now or starting in the next day. It needs a guide that marks events as Pay-per-view, such as the one Stingray Events for Dispatcharr writes. Game Day then leaves those events to this row.",
+            "settingName": "stingray.payPerView",
+            "type": "bool",
+            "default": "true"
+          },
+          {
             "title": "Game Day Hours Ahead",
             "description": "How far ahead Game Day looks for games.",
             "settingName": "stingray.gameDayHours",

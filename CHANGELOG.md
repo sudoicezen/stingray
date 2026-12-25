@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.20.6
+
+- New: a **Pay-per-view** row on Home and Live TV: pay-per-view and event channels on now (marked LIVE) or starting
+  in the next day (with the start time), one tile per channel. It reads the guide's "Pay-per-view" category, which
+  Stingray Events writes; it doesn't need Stingray Server. Game Day leaves those events to this row. Turn it off in
+  Settings > Stingray > Live TV > Pay-per-view.
+- Fixed: the progress bar on On Now and Game Day tiles never showed, because the tiles didn't carry the
+  programme's start time.
+- Stingray Events 0.1.1: only the event itself is marked Sports and Pay-per-view; "Coming up" and "Ended" carry no
+  category, so sports rows no longer list them. Update by copying the new `stingray_events` folder over the old
+  one and pressing the Plugins page's reload button (or `POST /api/plugins/plugins/reload/`); settings are kept.
+
 ## 0.20.5
 
 - New: **Stingray Events**, a plugin for Dispatcharr (0.35 or later), attached to this release as
