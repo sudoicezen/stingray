@@ -19,6 +19,7 @@ sub init()
     m.hints = m.top.findNode("hints")
     m.channelLogo = m.top.findNode("channelLogo")
     m.liveChip = m.top.findNode("liveChip")
+    m.upcoming = false
     ' Rows don't carry plots or genres: they are fetched for the highlighted item
     m.detailsTask = CreateObject("roSGNode", "LoadItemsTask")
     m.detailsTask.itemsToLoad = "metaData"
@@ -254,7 +255,17 @@ sub showProgramme(data as object)
     logoUrl = ItemImageURL(channel, "Primary", { maxWidth: 170, maxHeight: 100 }, false)
     m.channelLogo.uri = logoUrl
     m.channelLogo.visible = isValidAndNotEmpty(logoUrl)
-    m.liveChip.visible = true
+    ' A programme that hasn't started (Game Day, Pay-per-view) isn't live, and the channel's current slot isn't it
+    m.upcoming = false
+    wait = 0
+    startIso = data.LookupCI("StartDate") ?? ""
+    if startIso <> ""
+        startTime = CreateObject("roDateTime")
+        startTime.FromISO8601String(startIso)
+        wait = startTime.AsSeconds() - CreateObject("roDateTime").AsSeconds()
+        m.upcoming = wait > 0
+    end if
+    m.liveChip.visible = not m.upcoming
     ' Only a wide picture makes a background; a zoomed-in portrait poster doesn't
     url = FirstItemImageURL(data, ["Backdrop", "Thumb"], { maxWidth: 1280, maxHeight: 720 }, false)
     if not isValidAndNotEmpty(url) and (data.LookupCI("PrimaryImageAspectRatio") ?? 0) >= 1.3 then url = ItemImageURL(data, "Primary", { maxWidth: 1280, maxHeight: 720 }, false)
@@ -267,6 +278,8 @@ sub showProgramme(data as object)
     episode = data.LookupCI("EpisodeTitle")
     if isValidAndNotEmpty(episode) then parts.push(episode)
     tuned = data.LookupCI("StingrayTunedIn")
+    ' An upcoming programme's tile text repeats its time and channel; "Starts in" follows instead
+    if m.upcoming then tuned = invalid
     if isValidAndNotEmpty(tuned)
         ' "USA Network · 1 watching": the channel's name is already in the line
         channelName = data.LookupCI("ChannelName") ?? ""
@@ -277,7 +290,11 @@ sub showProgramme(data as object)
     m.overview.text = data.LookupCI("Overview") ?? ""
 
     m.progress.visible = false
-    showAiring(starts, ends)
+    if m.upcoming
+        m.meta.text = m.meta.text + "   ·   " + Substitute(tr("Starts in {0}"), duration(wait))
+    else
+        showAiring(starts, ends)
+    end if
     m.next.text = ""
     m.facts.visible = isValid(m.top.liveFacts) and m.top.liveFacts.count() > 0
     if channelId <> ""
@@ -307,6 +324,7 @@ end sub
 sub onChannelInfo()
     info = m.channelTask.info
     if not isValid(info) or m.kind <> "live" or not isStringEqual(m.channelTask.channelId, m.channelFor ?? "") then return
+    if m.upcoming = true then return
     m.next.text = info.LookupCI("next") ?? ""
     ' Rows of tiles don't always carry the programme's times
     if not m.progress.visible and isValidAndNotEmpty(info.LookupCI("starts")) and isValidAndNotEmpty(info.LookupCI("endsIso"))

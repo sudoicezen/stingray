@@ -20,7 +20,7 @@ player, and the [Stingray](../README.md) Roku app.
   `start:2026 12 19 10:55:00 stop:2026 12 19 16:00:00`, `(2026 10 09 18:00:00)`. Times marked ET are US Eastern,
   `start:`/`stop:` stamps are UTC, and anything else is in the time zone you choose. Channel labels ("PPV 07 |",
   "Football Event 10ⓧ:") and SHOUTING are tidied: "DEMOOR VS. ARLOVSKI" reads "Demoor vs. Arlovski".
-- **Writes a guide** for every event channel ("Coming up: …", the event, "Ended: …"; only the event itself gets the categories Sports and Pay-per-view, which the Stingray Roku app uses for its Pay-per-view row) as its own XMLTV
+- **Writes a guide** for every event channel ("Coming up: …", the event, "Ended: …"; only the event itself gets the categories Sports and Pay-per-view, which the Stingray Roku app uses for its Pay-per-view row; the other slots get "Event placeholder", so apps can leave them out of "on now" lists) as its own XMLTV
   source, *Stingray Events*, and attaches it through each channel's override, so provider refreshes don't undo it.
 - **Hides** placeholders, finished events (after a grace period you choose) and duplicates, using Dispatcharr's own
   "hidden from output" flag. It never shows a channel you hid yourself.

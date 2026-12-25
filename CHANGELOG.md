@@ -8,8 +8,11 @@
   Settings > Stingray > Live TV > Pay-per-view.
 - Fixed: the progress bar on On Now and Game Day tiles never showed, because the tiles didn't carry the
   programme's start time.
-- Stingray Events 0.1.1: only the event itself is marked Sports and Pay-per-view; "Coming up" and "Ended" carry no
-  category, so sports rows no longer list them. Update by copying the new `stingray_events` folder over the old
+- On Now leaves out event channels' "Coming up", "Ended" and "No event scheduled" slots, which had filled the row.
+- The spotlight above a programme that hasn't started says when it starts, instead of LIVE and the time left in
+  the channel's current slot.
+- Stingray Events 0.1.2: only the event itself is marked Sports and Pay-per-view, so sports rows no longer list
+  the "Coming up" and "Ended" slots; those slots are marked "Event placeholder" for apps to leave out. Update by copying the new `stingray_events` folder over the old
   one and pressing the Plugins page's reload button (or `POST /api/plugins/plugins/reload/`); settings are kept.
 
 ## 0.20.5

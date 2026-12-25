@@ -442,21 +442,22 @@ function loadLiveTVOnNow() as object
     params = {
         userId: m.global.session.user.id,
         isAiring: true,
-        limit: 25,
+        limit: 60,
         imageTypeLimit: 1,
         enableImageTypes: `${ImageType.PRIMARY}, ${ImageType.BACKDROP}, ${ImageType.THUMB}`,
         enableTotalRecordCount: false,
-        fields: "ChannelInfo,ChannelImage,PrimaryImageAspectRatio"
+        fields: "ChannelInfo,ChannelImage,PrimaryImageAspectRatio,Genres"
     }
 
     data = api.liveTV.GetRecommendedPrograms(params)
 
     if not isChainValid(data, "Items") then return results
 
-    ' Stingray: not the channels this person has hidden
+    ' Stingray: not the channels this person has hidden, nor event channels' "Coming up" and "Ended" slots
+    ' (Stingray Events marks those "Event placeholder"); asks for more than it shows, so the row stays full
     hidden = stingrayHiddenSet()
     for each item in data.Items
-        if not stingrayIsHidden(hidden, item.LookupCI("ChannelId")) then results.push(programHomeData(item))
+        if results.count() < 25 and not stingrayIsHidden(hidden, item.LookupCI("ChannelId")) and not stingrayHasGenre(item, "event placeholder") then results.push(programHomeData(item))
     end for
 
     return results
@@ -530,8 +531,13 @@ end function
 
 ' Stingray: a programme the guide marks Pay-per-view (Stingray Events for Dispatcharr writes that category)
 function stingrayIsPayPerView(item as object) as boolean
-    for each genre in item.LookupCI("Genres") ?? []
-        if LCase(genre ?? "") = "pay-per-view" then return true
+    return stingrayHasGenre(item, "pay-per-view")
+end function
+
+' Stingray: the guide gave this programme the category (lower case)
+function stingrayHasGenre(item as object, genre as string) as boolean
+    for each one in item.LookupCI("Genres") ?? []
+        if LCase(one ?? "") = genre then return true
     end for
     return false
 end function

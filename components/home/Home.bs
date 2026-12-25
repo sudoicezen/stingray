@@ -418,7 +418,8 @@ sub onLiveFacts()
     sports = rows[tr("Game Day")] ?? 0
     if sports > 0 then facts.push({ value: sports.toStr(), label: tr("sports on now") })
     events = rows[tr("Pay-per-view")] ?? 0
-    if events > 0 then facts.push({ value: events.toStr(), label: tr("pay-per-view events") })
+    if events = 1 then facts.push({ value: "1", label: tr("pay-per-view event") })
+    if events > 1 then facts.push({ value: events.toStr(), label: tr("pay-per-view events") })
     tuned = rows[tr("Tuned In")] ?? 0
     if tuned > 0 then facts.push({ value: tuned.toStr(), label: tr("tuned in elsewhere") })
     m.spotlight.liveFacts = facts

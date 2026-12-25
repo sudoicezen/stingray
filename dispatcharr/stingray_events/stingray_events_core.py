@@ -102,8 +102,8 @@ def build_xmltv(rows: List[Row], now: datetime) -> str:
     'No event scheduled', and events with no time fill the guide in four-hour blocks.
 
     Only the event itself is marked Sports and Pay-per-view (apps such as Stingray build a row from that
-    category); the 'Coming up' and 'Ended' slots carry no category, so sports rows don't list them.
-    An event with no time is marked Sports only, because its time is a guess."""
+    category). The 'Coming up', 'Ended' and 'No event scheduled' slots are marked 'Event placeholder', so apps
+    can leave them out of "on now" lists. An event with no time is marked Sports only, because its time is a guess."""
     begin, finish = window(now)
     out = ['<?xml version="1.0" encoding="UTF-8"?>', '<tv generator-info-name="Stingray Events">']
     for r in rows:
@@ -122,23 +122,24 @@ def build_xmltv(rows: List[Row], now: datetime) -> str:
 
 
 EVENT_CATEGORIES = ("Sports", "Pay-per-view")
+PLACEHOLDER = ("Event placeholder",)
 
 
 def _programmes(r: Row, begin: datetime, finish: datetime):
     ev = r.event
     if ev is None:
-        yield from _blocks(begin, finish, "No event scheduled", ())
+        yield from _blocks(begin, finish, "No event scheduled", PLACEHOLDER)
         return
     if ev.start is None:
         yield from _blocks(begin, finish, ev.title, ("Sports",))
         return
     start, end = ev.start, ev.end or ev.start + timedelta(hours=3)
     if start > begin:
-        yield begin, min(start, finish), f"Coming up: {ev.title}", ()
+        yield begin, min(start, finish), f"Coming up: {ev.title}", PLACEHOLDER
     if end > begin and start < finish:
         yield max(start, begin), min(end, finish), ev.title, EVENT_CATEGORIES
     if end < finish:
-        yield max(end, begin), finish, f"Ended: {ev.title}", ()
+        yield max(end, begin), finish, f"Ended: {ev.title}", PLACEHOLDER
 
 
 def _blocks(begin: datetime, finish: datetime, title: str, categories):
