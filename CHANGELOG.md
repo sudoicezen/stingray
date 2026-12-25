@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.20.5
+
+- New: **Stingray Events**, a plugin for Dispatcharr (0.35 or later), attached to this release as
+  `StingrayEvents.zip`. It reads pay-per-view and event channels' names for the event, date and time (in the many
+  styles providers use), writes a guide for each ("Coming up", the event, "Ended"), and hides placeholders, finished
+  events and duplicates, after every provider refresh and every 15 minutes. Undo puts everything back. Every client
+  of Dispatcharr benefits. See [dispatcharr/README.md](dispatcharr/README.md).
+
 ## 0.20.4 / Stingray Server 0.24.2
 
 - Fixed: after choosing a new theme, the Settings screen kept the old theme's colours until you left it.

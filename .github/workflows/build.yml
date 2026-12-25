@@ -1,7 +1,7 @@
 name: Build
 
 # Builds the Roku app and the server plugin on every push and pull request.
-# Pushing a tag such as v0.2.0 also attaches stingray.zip and StingrayServer.zip to that release.
+# Pushing a tag such as v0.2.0 also attaches stingray.zip, StingrayServer.zip and StingrayEvents.zip to that release.
 on:
   push:
     branches: [stingray]
@@ -39,6 +39,11 @@ jobs:
           dotnet build -c Release server/src/Jellyfin.Plugin.ImmichSync -o server-out
           (cd server-out && zip ../dist/StingrayServer.zip Jellyfin.Plugin.ImmichSync.dll)
 
+      - name: Test and package the Dispatcharr plugin
+        run: |
+          (cd dispatcharr && python3 -m unittest discover -s tests)
+          (cd dispatcharr && zip -r ../dist/StingrayEvents.zip stingray_events -x '*/__pycache__/*')
+
       - uses: actions/upload-artifact@v7
         with:
           name: stingray-${{ github.sha }}
@@ -54,7 +59,7 @@ jobs:
           awk 'BEGIN{n=0} /^## /{n++} n==1{print}' CHANGELOG.md > release-notes.md
           gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || \
             gh release create "$GITHUB_REF_NAME" --prerelease --title "Stingray ${GITHUB_REF_NAME#v}" --notes-file release-notes.md
-          gh release upload "$GITHUB_REF_NAME" dist/stingray.zip dist/StingrayServer.zip --clobber
+          gh release upload "$GITHUB_REF_NAME" dist/stingray.zip dist/StingrayServer.zip dist/StingrayEvents.zip --clobber
 
       # Jellyfin's plugin catalogue (manifest.json on the stingray branch): a release that names a new
       # "Stingray Server" version is added, so servers with this repository get it under Dashboard > Plugins

@@ -1,0 +1,32 @@
+{
+  "manifest_version": 2,
+  "name": "Stingray Events",
+  "version": "0.1.0",
+  "description": "Pay-per-view and live event channels made tidy: reads each channel's name for the event, date and time, gives it a proper guide entry (Coming up, the event itself, Ended), and hides empty placeholders and finished events. Works with any client: Jellyfin, Plex, Emby, Channels and the Stingray Roku app.",
+  "author": "Stingray",
+  "license": "GPL-2.0",
+  "repo_url": "https://github.com/sudoicezen/stingray",
+  "help_url": "https://github.com/sudoicezen/stingray/blob/stingray/dispatcharr/README.md",
+  "min_dispatcharr_version": "v0.35.0",
+  "capabilities": ["background_tasks", "persistent_service", "celery_dispatch"],
+  "fields": [
+    {"id": "about", "label": "How it works", "type": "info", "description": "Choose your event channel groups, press Preview to see what Stingray Events reads from each name, then Apply. It runs again by itself after every provider refresh and on the timer below. Undo puts every channel back as it was."},
+    {"id": "channel_groups", "label": "Event channel groups", "type": "multiselect", "default": [], "options": [], "help_text": "The channel groups that hold your pay-per-view or event channels."},
+    {"id": "default_timezone", "label": "Time zone for times without one", "type": "string", "default": "Europe/London", "help_text": "Times marked ET (or Sportsnet+) are read as US Eastern, and start:/stop: stamps as UTC. Any other time is read in this zone, e.g. Europe/London, America/New_York, America/Chicago."},
+    {"id": "event_hours", "label": "Event length (hours)", "type": "number", "default": 3, "help_text": "How long an event lasts when the name gives only a start time."},
+    {"id": "write_guide", "label": "Write guide entries", "type": "boolean", "default": true, "help_text": "Gives every event channel its own guide: 'Coming up: …', the event itself, then 'Ended: …'."},
+    {"id": "hide_placeholders", "label": "Hide channels with no event", "type": "boolean", "default": true, "help_text": "Hides names such as 'No Event' or 'No live court' from Jellyfin, Plex and your other clients."},
+    {"id": "hide_ended_after_hours", "label": "Hide finished events after (hours)", "type": "number", "default": 2, "help_text": "Hides a channel this many hours after its event ends. -1 never hides them."},
+    {"id": "hide_unknown", "label": "Hide events with no time", "type": "boolean", "default": false, "help_text": "Hides channels whose name gives an event but no date or time."},
+    {"id": "hide_duplicates", "label": "Hide duplicates", "type": "boolean", "default": true, "help_text": "When several channels show the same event at the same time, keeps only the lowest-numbered one."},
+    {"id": "tidy_names", "label": "Tidy channel names", "type": "boolean", "default": false, "help_text": "Shows the event as the channel's name ('Paul v Doumbe' instead of 'PPV 01 | 07:30AM PAUL V DOUMBE (DEC 24)'). Undo restores the names."},
+    {"id": "run_after_refresh", "label": "Run after every provider refresh", "type": "boolean", "default": true},
+    {"id": "run_every_minutes", "label": "Also run every (minutes)", "type": "number", "default": 15, "help_text": "Keeps finished events hidden on time. 0 turns the timer off."}
+  ],
+  "actions": [
+    {"id": "preview", "label": "Preview", "description": "Shows what each channel's name says and what would change. Changes nothing.", "button_label": "Preview", "button_variant": "outline", "button_color": "blue"},
+    {"id": "apply", "label": "Apply now", "description": "Writes the guide and shows or hides channels as the preview says.", "button_label": "Apply", "button_variant": "filled", "button_color": "green"},
+    {"id": "undo", "label": "Undo everything", "description": "Shows every channel Stingray Events hid, removes its guide and puts back channel names.", "button_label": "Undo", "button_variant": "outline", "button_color": "red", "confirm": {"required": true, "title": "Undo Stingray Events?", "message": "Every channel it hid is shown again, its guide entries are removed and tidied names are put back."}},
+    {"id": "on_m3u_refresh", "label": "Run after a provider refresh", "description": "Dispatcharr runs this by itself after each M3U refresh while 'Run after every provider refresh' is on.", "events": ["m3u_refresh"]}
+  ]
+}

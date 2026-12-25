@@ -97,6 +97,14 @@ Jellyfin catalogue (see [Quick start](#quick-start)); its settings are under Das
 - **backs up and restores** its own settings;
 - encodes with **Jellyfin's own transcoding settings** (your GPU), never its own.
 
+## Stingray Events, for Dispatcharr (optional)
+
+A third, separate piece for anyone using [Dispatcharr](https://github.com/Dispatcharr/Dispatcharr) with an IPTV
+provider's pay-per-view or event channels. It reads each channel's name for the event, date and time, gives it a
+proper guide entry (Coming up, the event, Ended), and hides empty placeholders and finished events. It works in
+Dispatcharr itself, so every client benefits, not only Stingray. Install `StingrayEvents.zip` from the Releases page
+through Dispatcharr's Plugins > Import: [dispatcharr/README.md](dispatcharr/README.md).
+
 ## Quick start
 
 1. **The plugin (optional, recommended).** In Jellyfin: Dashboard > Plugins > Repositories > add
@@ -128,7 +136,7 @@ installs it. The plugin: `server/build.sh`. Details in [DEVGUIDE.md](docs/DEVGUI
 |---|---|---|
 | Jellyfin | 12.4 | 12.4.0, in Docker |
 | Rokus | Roku OS with developer mode (players and Roku TVs, HD and 4K) | a TCL Roku TV (720p), a Roku Premiere+ (1080p), Roku OS 16.0.4 |
-| Live TV | Jellyfin's own tuners and IPTV; Dispatcharr optional | Dispatcharr with an IPTV provider |
+| Live TV | Jellyfin's own tuners and IPTV; Dispatcharr optional | Dispatcharr 0.35 with an IPTV provider |
 | Requests | Seerr / Jellyseerr | Seerr 3.5.2 |
 | Photos | Immich share links | current Immich |
 
@@ -186,6 +194,11 @@ were mine, which were Claude's, and what Claude got wrong: [AI transparency](doc
 ## Recent changes
 
 The newest releases; the full history is in [CHANGELOG.md](CHANGELOG.md).
+
+### 0.20.5
+
+- New: **Stingray Events**, a Dispatcharr plugin for pay-per-view and live event channels: a real guide for each
+  event, and placeholders, finished events and duplicates hidden. [dispatcharr/README.md](dispatcharr/README.md).
 
 ### 0.20.4
 

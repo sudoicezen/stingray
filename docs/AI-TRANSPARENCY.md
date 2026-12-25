@@ -40,6 +40,8 @@ Roku, are in [stingray/LESSONS.md](stingray/LESSONS.md); how it's tested is in [
 - **Screenshots from a real server**, without anyone's name, photos or viewing history in them.
 - **A better panel beside the menu**, then a slimmer menu with a choice of sizes, after using the first redesign.
 - **The README should say clearly that the app and the plugin are two things**, and what works without the plugin.
+- **Pay-per-view as a Dispatcharr plugin** (Stingray Events) rather than more Stingray Server code, so everyone
+  using Dispatcharr benefits, not only Stingray; and Stream-Mapparr for grouping a station's many streams.
 - **No Trakt**, and no separate web app.
 
 ## Ideas from Claude
@@ -69,6 +71,9 @@ Honestly listed, with what changed.
   a decimal; Watch Together's seeks never happened, and that went unnoticed until the Roku's debug log was read.
 - **Sent data the server refused** (field names in lower case, from Roku's JSON writer) while the TV said it was
   saved. Found by reading back what the server stored, which is now part of each test.
+- **Started writing a pay-per-view name reader before looking for one that already existed.** The maintainer asked
+  whether the wheel was being reinvented; the search found Dispatcharr's plugin system and Event Channel Managarr,
+  which was tried first (it misread this provider's names, so Stingray Events was written, reusing the tested reader).
 - **Pressed the wrong buttons on a TV** while testing over the network: opened an app, started a programme, ticked
   "save password". Each step is now checked with a screenshot before the next.
 
