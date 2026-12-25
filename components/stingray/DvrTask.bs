@@ -10,46 +10,93 @@ sub doDvr()
     action = m.top.action
     ok = true
     if action = "load"
-        timers = getJson(APIRequest("/LiveTv/Timers"))
-        upcoming = []
-        nowSeconds = CreateObject("roDateTime").AsSeconds()
-        for each timer in chainLookupReturn(timers, "Items", [])
-            status = timer.LookupCI("Status") ?? ""
-            ends = CreateObject("roDateTime")
-            ends.FromISO8601String(timer.LookupCI("EndDate") ?? "")
-            if not inArray(["Completed", "Cancelled", "Aborted"], status) and ends.AsSeconds() > nowSeconds then upcoming.push(timer)
-        end for
-        upcoming.SortBy("StartDate")
-        m.top.timers = upcoming
-        series = getJson(APIRequest("/LiveTv/SeriesTimers"))
-        m.top.series = chainLookupReturn(series, "Items", [])
-        if inArray(m.global.stingrayFeatures ?? [], "dvr-status")
-            status = getJson(APIRequest("/Stingray/Recordings/Status"))
-            if type(status) = "roAssociativeArray" then m.top.status = status
-        end if
+        load()
     else if action = "cancel"
         ok = stingrayCancelTimer(m.top.timerId)
     else if action = "cancelSeries"
         ok = deleteVoid(APIRequest("/LiveTv/SeriesTimers/" + m.top.timerId))
-    else if action = "mode"
-        ' What the series records (stingraySeries.bs); Jellyfin re-plans its recordings when the rule is saved
+    else if action = "keep" or action = "mode" or action = "padding"
+        ' Change a series recording; Jellyfin re-plans its recordings when it's saved
         timer = getJson(APIRequest("/LiveTv/SeriesTimers/" + m.top.timerId))
         if type(timer) = "roAssociativeArray"
-            stingraySeriesApply(timer, m.top.mode)
+            if action = "keep"
+                ' Jellyfin deletes the oldest episodes beyond this number after each recording (0: keep all)
+                timer.KeepUpTo = m.top.keep
+            else if action = "mode"
+                stingraySeriesApply(timer, m.top.mode)
+            else
+                if m.top.preMinutes >= 0
+                    timer.PrePaddingSeconds = m.top.preMinutes * 60
+                    timer.IsPrePaddingRequired = m.top.preMinutes > 0
+                end if
+                if m.top.postMinutes >= 0
+                    timer.PostPaddingSeconds = m.top.postMinutes * 60
+                    timer.IsPostPaddingRequired = m.top.postMinutes > 0
+                end if
+            end if
             ok = postVoid(APIRequest("/LiveTv/SeriesTimers/" + m.top.timerId), FormatJson(timer))
+            runGuard()
         else
             ok = false
         end if
-    else if action = "keep"
-        ' Jellyfin deletes the oldest episodes of the series beyond this number after each recording (0: keep all)
-        timer = getJson(APIRequest("/LiveTv/SeriesTimers/" + m.top.timerId))
-        if type(timer) = "roAssociativeArray"
-            timer.KeepUpTo = m.top.keep
-            ok = postVoid(APIRequest("/LiveTv/SeriesTimers/" + m.top.timerId), FormatJson(timer))
-        else
-            ok = false
-        end if
+    else if action = "delete"
+        ' Recordings (needs the right to delete in Jellyfin)
+        count = 0
+        for each id in m.top.itemIds
+            if deleteVoid(APIRequest("/Items/" + id)) then count++
+        end for
+        m.top.count = count
+        ok = count = m.top.itemIds.count()
+    else if action = "played"
+        for each id in m.top.itemIds
+            ok = postVoid(APIRequest(`/Users/${m.global.session.user.id}/PlayedItems/${id}`)) and ok
+        end for
+    else if action = "record"
+        ok = recordProgram(m.top.programId)
+    else if action = "swap"
+        ' Other airings: record the chosen one instead of this one
+        ok = recordProgram(m.top.programId)
+        if ok then ok = stingrayCancelTimer(m.top.timerId)
     end if
     m.top.ok = ok
     m.top.done = true
+end sub
+
+sub load()
+    allTimers = chainLookupReturn(getJson(APIRequest("/LiveTv/Timers")), "Items", []) ?? []
+    upcoming = []
+    nowSeconds = CreateObject("roDateTime").AsSeconds()
+    for each timer in allTimers
+        status = timer.LookupCI("Status") ?? ""
+        ends = CreateObject("roDateTime")
+        ends.FromISO8601String(timer.LookupCI("EndDate") ?? "")
+        if inArray(["New", "InProgress"], status) and ends.AsSeconds() > nowSeconds then upcoming.push(timer)
+    end for
+    upcoming.SortBy("StartDate")
+    m.top.allTimers = allTimers
+    m.top.timers = upcoming
+    m.top.series = chainLookupReturn(getJson(APIRequest("/LiveTv/SeriesTimers")), "Items", []) ?? []
+    params = { userId: m.global.session.user.id, fields: "DateCreated,Overview", enableImages: true, enableUserData: true, limit: 2000 }
+    m.top.recordings = chainLookupReturn(getJson(APIRequest("/LiveTv/Recordings", params)), "Items", []) ?? []
+    features = m.global.stingrayFeatures ?? []
+    if inArray(features, "dvr-status")
+        status = getJson(APIRequest("/Stingray/Recordings/Status"))
+        if type(status) = "roAssociativeArray" then m.top.status = status
+    end if
+    if inArray(features, "recording-history")
+        m.top.history = chainLookupReturn(getJson(APIRequest("/Stingray/Recordings/History", { limit: 200 })), "Items", []) ?? []
+    end if
+end sub
+
+' Schedules one airing, the way Jellyfin's own apps do (its defaults, then the timer). A cancelled airing is
+' scheduled again.
+function recordProgram(programId as string) as boolean
+    defaults = getJson(APIRequest("/LiveTv/Timers/Defaults", { programId: programId }))
+    if type(defaults) <> "roAssociativeArray" then return false
+    return postVoid(APIRequest("/LiveTv/Timers"), FormatJson(defaults))
+end function
+
+' Stingray Server's episode guard re-checks at once after a series recording changes
+sub runGuard()
+    if inArray(m.global.stingrayFeatures ?? [], "recording-history") then postVoid(APIRequest("/Stingray/Recordings/Guard/Run"))
 end sub

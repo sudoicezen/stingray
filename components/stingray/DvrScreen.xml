@@ -1,13 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Stingray: DVR. Space left, recordings coming up (with clashes against the TV service's stream limit), series rules. -->
+<!-- Stingray: DVR. Recorded (by show), Coming Up (by day, with clashes), Series (what each records) and History (what
+     won't record and why). Left and Right change the tab; OK opens a row's choices. -->
 <component name="DvrScreen" extends="JFScreen">
   <children>
     <Rectangle id="background" width="1920" height="1080" color="0x000000FF" />
     <Label id="heading" text="DVR" font="font:MediumBoldSystemFont" translation="[100, 50]" />
-    <Label id="space" translation="[100, 110]" width="1700" font="font:SmallSystemFont" />
-    <Rectangle id="spaceBack" translation="[100, 160]" width="600" height="14" color="0x333333FF" visible="false" />
-    <Rectangle id="spaceUsed" translation="[100, 160]" width="0" height="14" color="0x12A6DCFF" visible="false" />
-    <LabelList id="list" translation="[100, 210]" itemSize="[1720, 58]" numRows="13" vertFocusAnimationStyle="floatingFocus" />
-    <Label id="message" translation="[100, 300]" width="1700" wrap="true" font="font:MediumSystemFont" />
+    <Label id="space" translation="[400, 58]" width="1420" horizAlign="right" font="font:SmallSystemFont" />
+    <Rectangle id="spaceBack" translation="[1220, 100]" width="600" height="10" color="0x333333FF" visible="false" />
+    <Rectangle id="spaceUsed" translation="[1220, 100]" width="0" height="10" color="0x12A6DCFF" visible="false" />
+    <Group id="tabs" translation="[100, 140]" />
+    <Rectangle id="tabLine" translation="[100, 200]" width="1720" height="2" color="0x333333FF" />
+    <Label id="crumb" translation="[100, 215]" width="1720" font="font:SmallSystemFont" />
+    <MarkupList id="list" translation="[100, 260]" itemComponentName="DvrRow" itemSize="[1720, 96]" itemSpacing="[0, 0]"
+      numRows="8" vertFocusAnimationStyle="floatingFocus" drawFocusFeedback="true" />
+    <Label id="message" translation="[100, 300]" width="1720" wrap="true" font="font:MediumSystemFont" />
+    <Label id="hint" translation="[100, 1030]" width="1720" font="font:SmallestSystemFont" />
   </children>
 </component>

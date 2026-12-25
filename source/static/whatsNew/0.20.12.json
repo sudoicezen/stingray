@@ -1,0 +1,10 @@
+[
+  {
+    "description": "A new DVR screen: Recorded (by show: play, mark watched, delete), Coming Up (clashes, other airings), Series (what to record, how many to keep, start early, end late) and History (what won't record and why)",
+    "author": ""
+  },
+  {
+    "description": "With Stingray Server 0.27.1: an episode Jellyfin skipped because only an incomplete copy is in the library records at its next airing",
+    "author": ""
+  }
+]

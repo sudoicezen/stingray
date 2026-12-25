@@ -1,8 +1,15 @@
+import "pkg:/source/api/Image.bs"
 import "pkg:/source/enums/KeyCode.bs"
 import "pkg:/source/utils/misc.bs"
 import "pkg:/source/utils/stingraySeries.bs"
 import "pkg:/source/utils/stingrayTheme.bs"
 
+' Stingray: DVR. Four tabs:
+'   Recorded   recordings by show (newest first); OK on a show lists its recordings: play, mark watched, delete
+'   Coming Up  what will record, by day, with clashes against the TV service's stream limit: don't record this
+'              airing, or pick another airing of the same episode
+'   Series     each series recording: what it records, how many it keeps, start early / end late, stop it
+'   History    (Stingray Server) airings that won't record and why; record one anyway
 sub init()
     m.top.optionsAvailable = false
     m.top.overhangVisible = false
@@ -11,36 +18,656 @@ sub init()
     m.top.findNode("background").color = stingrayColor(t.background)
     m.top.findNode("heading").color = stingrayColor(t.accent)
     m.top.findNode("space").color = stingrayColor(t.subText)
+    m.top.findNode("crumb").color = stingrayColor(t.subText)
     m.top.findNode("message").color = stingrayColor(t.subText)
+    m.top.findNode("hint").color = stingrayColor(t.subText)
     m.top.findNode("spaceUsed").color = stingrayColor(t.accent)
     m.list = m.top.findNode("list")
-    m.list.color = stingrayColor(t.subText)
-    m.list.focusedColor = stingrayColor(t.text)
     m.list.focusBitmapBlendColor = stingrayColor(t.accent)
     m.list.observeField("itemSelected", "onSelected")
+
+    m.tabKeys = ["recorded", "coming", "series", "history"]
+    m.tabNames = [tr("Recorded"), tr("Coming Up"), tr("Series"), tr("History")]
+    m.tab = 0
+    m.show = invalid
+    buildTabs()
+    m.top.findNode("hint").text = tr("Left and Right: change tab   ·   OK: choices   ·   Back: close")
     load()
 end sub
 
 sub OnScreenShown()
     m.list.setFocus(true)
+    ' Back from watching a recording: its watched mark may have changed
+    if isValid(m.data) then load()
 end sub
 
 sub load()
-    m.top.findNode("message").text = tr("Loading") + "..."
+    if not isValid(m.data) then m.top.findNode("message").text = tr("Loading") + "..."
     m.loadTask = CreateObject("roSGNode", "DvrTask")
     m.loadTask.observeField("done", "onLoaded")
     m.loadTask.control = "RUN"
 end sub
 
-function localTime(iso as string) as string
+' ---- tabs ----
+
+sub buildTabs()
+    group = m.top.findNode("tabs")
+    group.removeChildrenIndex(group.getChildCount(), 0)
+    x = 0
+    for i = 0 to m.tabNames.count() - 1
+        label = group.createChild("Label")
+        label.text = m.tabNames[i]
+        label.font = i = m.tab ? "font:MediumBoldSystemFont" : "font:MediumSystemFont"
+        label.color = i = m.tab ? stingrayColor(m.theme.accent) : stingrayColor(m.theme.subText)
+        label.translation = [x, 0]
+        x = x + label.boundingRect().width + 60
+        if i = m.tab
+            line = group.createChild("Rectangle")
+            line.color = stingrayColor(m.theme.accent)
+            line.width = label.boundingRect().width
+            line.height = 4
+            line.translation = [label.translation[0], 52]
+        end if
+    end for
+end sub
+
+sub changeTab(delta as integer)
+    m.tab = (m.tab + delta + m.tabKeys.count()) mod m.tabKeys.count()
+    m.show = invalid
+    buildTabs()
+    render(0)
+end sub
+
+' ---- data ----
+
+sub onLoaded()
+    task = m.loadTask
+    m.data = {
+        timers: task.timers ?? [],
+        allTimers: task.allTimers ?? [],
+        series: task.series ?? [],
+        recordings: task.recordings ?? [],
+        history: task.history ?? [],
+        status: task.status
+    }
+    showSpace(task.status)
+    render(m.list.itemFocused)
+end sub
+
+sub showSpace(status as dynamic)
+    m.limit = invalid
+    spaceText = ""
+    if isValid(status)
+        m.limit = status.LookupCI("StreamLimit")
+        free = status.LookupCI("FreeBytes")
+        total = status.LookupCI("TotalBytes")
+        if isValid(free) and isValid(total) and total > 0
+            spaceText = `${gb(free)} ${tr("free of")} ${gb(total)}`
+            if status.LookupCI("LowSpace") = true then spaceText = spaceText + "  ·  " + tr("NEARLY FULL")
+            used = m.top.findNode("spaceUsed")
+            used.width = Int(600 * (total - free) / total)
+            used.color = status.LookupCI("LowSpace") = true ? "0xC62828FF" : stingrayColor(m.theme.accent)
+            used.visible = true
+            m.top.findNode("spaceBack").visible = true
+        end if
+        if isValid(m.limit) then spaceText = spaceText + `   ·   ${tr("TV service")}: ${m.limit.toStr()} ${tr("streams")}`
+    end if
+    m.top.findNode("space").text = spaceText
+end sub
+
+' Fills the list for the current tab
+sub render(focus as integer)
+    if not isValid(m.data) then return
+    m.rows = []
+    content = CreateObject("roSGNode", "ContentNode")
+    key = m.tabKeys[m.tab]
+    crumb = ""
+    if key = "recorded"
+        if isValid(m.show)
+            crumb = tr("Recorded") + "  ›  " + m.show
+            renderShow(content)
+        else
+            renderShows(content)
+        end if
+    else if key = "coming"
+        renderComing(content)
+    else if key = "series"
+        renderSeries(content)
+    else
+        renderHistory(content)
+    end if
+    m.top.findNode("crumb").text = crumb
+    m.list.content = content
+    m.top.findNode("message").text = ""
+    if content.getChildCount() = 0 then m.top.findNode("message").text = emptyText(key)
+    ' Never land on a heading
+    if focus >= content.getChildCount() then focus = content.getChildCount() - 1
+    if focus < 0 then focus = 0
+    while focus < m.rows.count() - 1 and m.rows[focus].kind = "head"
+        focus++
+    end while
+    if content.getChildCount() > 0 then m.list.jumpToItem = focus
+    m.list.setFocus(true)
+end sub
+
+function emptyText(key as string) as string
+    if key = "recorded" then return tr("Nothing recorded yet. Choose a programme in the guide and press Record or Record Series.")
+    if key = "coming" then return tr("Nothing will record. Choose a programme in the guide and press Record or Record Series.")
+    if key = "series" then return tr("No series recordings. Choose an episode in the guide and press Record Series.")
+    if inArray(m.global.stingrayFeatures ?? [], "recording-history")
+        return tr("Nothing skipped. Airings of series recordings that won't record (a repeat, or an episode you have) show here, with the reason.")
+    end if
+    return tr("With Stingray Server 0.27 or newer, airings of series recordings that won't record (a repeat, or an episode you have) show here, with the reason.")
+end function
+
+sub addRow(content as object, row as object, title as string, detail = "" as string, right = "" as string, badge = "" as string, badgeKind = "" as string, image = "" as string)
+    m.rows.push(row)
+    node = content.createChild("ContentNode")
+    node.title = title
+    node.description = detail
+    node.ShortDescriptionLine1 = right
+    node.ShortDescriptionLine2 = badge
+    node.HDPosterUrl = image
+    kind = row.kind
+    if kind <> "head" and image = "" then kind = "action"
+    node.addFields({ dvrKind: kind, dvrBadgeKind: badgeKind })
+end sub
+
+' ---- Recorded ----
+
+' Recordings grouped by show: series by series name, everything else by its own name
+function groupRecordings() as object
+    groups = {}
+    order = []
+    for each item in m.data.recordings
+        name = item.LookupCI("SeriesName")
+        if not isValidAndNotEmpty(name) then name = item.LookupCI("Name") ?? ""
+        if not groups.DoesExist(name)
+            groups[name] = []
+            order.push(name)
+        end if
+        groups[name].push(item)
+    end for
+    return { groups: groups, order: order }
+end function
+
+function isWatched(item as object) as boolean
+    return chainLookupReturn(item, "UserData.Played", false) = true
+end function
+
+function isRecordingNow(item as object) as boolean
+    return (item.LookupCI("Status") ?? "") = "InProgress"
+end function
+
+function newestDate(items as object) as string
+    newest = ""
+    for each item in items
+        created = item.LookupCI("DateCreated") ?? ""
+        if created > newest then newest = created
+    end for
+    return newest
+end function
+
+sub renderShows(content as object)
+    data = groupRecordings()
+    shows = []
+    for each name in data.order
+        shows.push({ name: name, items: data.groups[name], newest: newestDate(data.groups[name]) })
+    end for
+    shows.SortBy("newest", "r")
+
+    watched = []
+    for each item in m.data.recordings
+        if isWatched(item) and not isRecordingNow(item) then watched.push(item.LookupCI("Id"))
+    end for
+    if watched.count() > 0
+        addRow(content, { kind: "deleteWatched", ids: watched }, Substitute(tr("Delete every watched recording ({0})"), watched.count().toStr()), tr("Frees the space; unwatched recordings stay"))
+    end if
+
+    for each show in shows
+        unwatched = 0
+        now = false
+        for each item in show.items
+            if not isWatched(item) then unwatched++
+            if isRecordingNow(item) then now = true
+        end for
+        count = show.items.count()
+        detail = count = 1 ? tr("1 recording") : Substitute(tr("{0} recordings"), count.toStr())
+        if unwatched > 0 then detail = detail + "  ·  " + Substitute(tr("{0} not watched"), unwatched.toStr())
+        badge = ""
+        badgeKind = ""
+        if now
+            badge = tr("RECORDING NOW")
+            badgeKind = "live"
+        end if
+        addRow(content, { kind: "show", name: show.name }, show.name, detail, shortDate(show.newest), badge, badgeKind, picture(show.items[0]))
+    end for
+end sub
+
+sub renderShow(content as object)
+    data = groupRecordings()
+    items = data.groups[m.show] ?? []
+    ' By season and episode, then date
+    sorted = []
+    for each item in items
+        season = item.LookupCI("ParentIndexNumber") ?? 0
+        episode = item.LookupCI("IndexNumber") ?? 0
+        sorted.push({ item: item, order: Right("0000" + season.toStr(), 4) + Right("0000" + episode.toStr(), 4) + (item.LookupCI("DateCreated") ?? "") })
+    end for
+    sorted.SortBy("order")
+
+    watched = []
+    for each entry in sorted
+        if isWatched(entry.item) and not isRecordingNow(entry.item) then watched.push(entry.item.LookupCI("Id"))
+    end for
+    if watched.count() > 0
+        addRow(content, { kind: "deleteWatched", ids: watched }, Substitute(tr("Delete the watched ones ({0})"), watched.count().toStr()))
+    end if
+
+    for each entry in sorted
+        item = entry.item
+        title = episodeTitle(item)
+        parts = []
+        created = item.LookupCI("DateCreated") ?? ""
+        if created <> "" then parts.push(tr("Recorded") + " " + localTime(created))
+        minutes = Int((item.LookupCI("RunTimeTicks") ?? 0) / 600000000#)
+        if minutes > 0 then parts.push(Substitute(tr("{0} min"), minutes.toStr()))
+        position = chainLookupReturn(item, "UserData.PlaybackPositionTicks", 0) ?? 0
+        if position > 0 and not isWatched(item) then parts.push(Substitute(tr("stopped at {0} min"), Int(position / 600000000#).toStr()))
+        badge = ""
+        badgeKind = ""
+        if isRecordingNow(item)
+            badge = tr("RECORDING NOW")
+            badgeKind = "live"
+        else if isWatched(item)
+            badge = tr("WATCHED")
+        end if
+        addRow(content, { kind: "recording", item: item }, title, parts.join("  ·  "), "", badge, badgeKind, picture(item))
+    end for
+end sub
+
+function episodeTitle(item as object) as string
+    season = item.LookupCI("ParentIndexNumber")
+    episode = item.LookupCI("IndexNumber")
+    name = item.LookupCI("Name") ?? ""
+    if isValidAndNotEmpty(item.LookupCI("SeriesName")) and name = item.LookupCI("SeriesName") then name = item.LookupCI("EpisodeTitle") ?? name
+    if isValid(season) and isValid(episode) then return `S${season} E${episode}  ·  ${name}`
+    return name
+end function
+
+function picture(item as object) as string
+    id = item.LookupCI("Id")
+    if not isValid(id) then return ""
+    if isValid(chainLookupReturn(item, "ImageTags.Primary", invalid))
+        return ImageURL(id, "Primary", { maxWidth: 284, maxHeight: 160 })
+    end if
+    seriesId = item.LookupCI("SeriesId")
+    if isValidAndNotEmpty(seriesId) then return ImageURL(seriesId, "Primary", { maxWidth: 284, maxHeight: 160 })
+    return ""
+end function
+
+' ---- Coming Up ----
+
+sub renderComing(content as object)
+    timers = m.data.timers
+    counts = clashes(timers)
+    day = ""
+    for i = 0 to timers.count() - 1
+        timer = timers[i]
+        start = timer.LookupCI("StartDate") ?? ""
+        label = dayLabel(start)
+        if label <> day
+            addRow(content, { kind: "head" }, label)
+            day = label
+        end if
+        program = timer.LookupCI("ProgramInfo") ?? {}
+        title = timer.LookupCI("Name") ?? ""
+        episodeName = program.LookupCI("EpisodeTitle")
+        season = program.LookupCI("ParentIndexNumber")
+        episode = program.LookupCI("IndexNumber")
+        if isValid(season) and isValid(episode) then title = title + `  ·  S${season} E${episode}`
+        if isValidAndNotEmpty(episodeName) then title = title + "  ·  " + episodeName
+        detail = `${clock(start)} – ${clock(timer.LookupCI("EndDate") ?? "")}  ·  ${timer.LookupCI("ChannelName") ?? ""}`
+        if not isValidAndNotEmpty(timer.LookupCI("SeriesTimerId")) then detail = detail + "  ·  " + tr("just this one")
+        badge = ""
+        badgeKind = ""
+        if (timer.LookupCI("Status") ?? "") = "InProgress"
+            badge = tr("RECORDING NOW")
+            badgeKind = "live"
+        else if isValid(m.limit) and counts[i] > m.limit
+            badge = Substitute(tr("CLASH: {0} AT ONCE"), counts[i].toStr())
+            badgeKind = "warn"
+        end if
+        programImage = ""
+        if isValidAndNotEmpty(timer.LookupCI("ProgramId")) then programImage = ImageURL(timer.LookupCI("ProgramId"), "Primary", { maxWidth: 284, maxHeight: 160 })
+        addRow(content, { kind: "timer", timer: timer }, title, detail, "", badge, badgeKind, programImage)
+    end for
+end sub
+
+' The other airings of a scheduled episode: Jellyfin's timers for the same series and episode (other airings of
+' a series recording are there, cancelled, when they won't record)
+function otherAirings(timer as object) as object
+    program = timer.LookupCI("ProgramInfo") ?? {}
+    name = LCase(timer.LookupCI("Name") ?? "")
+    season = program.LookupCI("ParentIndexNumber")
+    episode = program.LookupCI("IndexNumber")
+    episodeName = LCase(program.LookupCI("EpisodeTitle") ?? "")
+    nowSeconds = CreateObject("roDateTime").AsSeconds()
+    found = []
+    for each other in m.data.allTimers
+        if other.LookupCI("Id") <> timer.LookupCI("Id") and LCase(other.LookupCI("Name") ?? "") = name
+            p = other.LookupCI("ProgramInfo") ?? {}
+            same = false
+            if isValid(season) and isValid(episode) then same = p.LookupCI("ParentIndexNumber") = season and p.LookupCI("IndexNumber") = episode
+            if not same and episodeName <> "" then same = LCase(p.LookupCI("EpisodeTitle") ?? "") = episodeName
+            starts = CreateObject("roDateTime")
+            starts.FromISO8601String(other.LookupCI("StartDate") ?? "")
+            if same and starts.AsSeconds() > nowSeconds and inArray(["New", "Cancelled"], other.LookupCI("Status") ?? "") then found.push(other)
+        end if
+    end for
+    found.SortBy("StartDate")
+    return found
+end function
+
+' ---- Series ----
+
+sub renderSeries(content as object)
+    for each rule in m.data.series
+        parts = [stingraySeriesDescribe(rule)]
+        if rule.LookupCI("RecordAnyChannel") <> true and isValidAndNotEmpty(rule.LookupCI("ChannelName")) then parts.push(rule.LookupCI("ChannelName"))
+        keep = rule.LookupCI("KeepUpTo") ?? 0
+        parts.push(keep > 0 ? Substitute(tr("keeps the last {0}"), keep.toStr()) : tr("keeps all"))
+        early = Int((rule.LookupCI("PrePaddingSeconds") ?? 0) / 60)
+        late = Int((rule.LookupCI("PostPaddingSeconds") ?? 0) / 60)
+        if early > 0 then parts.push(Substitute(tr("starts {0} min early"), early.toStr()))
+        if late > 0 then parts.push(Substitute(tr("ends {0} min late"), late.toStr()))
+        ' The next airing it will record, and how many
+        nextStart = ""
+        coming = 0
+        for each timer in m.data.timers
+            if timer.LookupCI("SeriesTimerId") = rule.LookupCI("Id")
+                coming++
+                if nextStart = "" then nextStart = timer.LookupCI("StartDate") ?? ""
+            end if
+        end for
+        right = nextStart <> "" ? tr("Next") + ": " + localTime(nextStart) : tr("Nothing coming up")
+        badge = coming > 0 ? Substitute(tr("{0} TO RECORD"), coming.toStr()) : ""
+        image = ""
+        if isValid(chainLookupReturn(rule, "ImageTags.Primary", invalid)) then image = ImageURL(rule.LookupCI("Id"), "Primary", { maxWidth: 284, maxHeight: 160 })
+        if image = "" and isValidAndNotEmpty(rule.LookupCI("ProgramId")) then image = ImageURL(rule.LookupCI("ProgramId"), "Primary", { maxWidth: 284, maxHeight: 160 })
+        addRow(content, { kind: "series", rule: rule }, rule.LookupCI("Name") ?? "", parts.join("  ·  "), right, badge, "", image)
+    end for
+end sub
+
+' ---- History ----
+
+sub renderHistory(content as object)
+    day = ""
+    for each entry in m.data.history
+        label = dayLabel(entry.LookupCI("Start") ?? "")
+        if label <> day
+            addRow(content, { kind: "head" }, label)
+            day = label
+        end if
+        title = entry.LookupCI("Name") ?? ""
+        season = entry.LookupCI("Season")
+        episode = entry.LookupCI("Episode")
+        if isValid(season) and isValid(episode) then title = title + `  ·  S${season} E${episode}`
+        if isValidAndNotEmpty(entry.LookupCI("EpisodeTitle")) then title = title + "  ·  " + entry.LookupCI("EpisodeTitle")
+        detail = `${clock(entry.LookupCI("Start") ?? "")}  ·  ${entry.LookupCI("ChannelName") ?? ""}  ·  ${entry.LookupCI("Reason") ?? ""}`
+        recording = (entry.LookupCI("Action") ?? "") = "Recording"
+        badge = recording ? tr("WILL RECORD") : tr("WON'T RECORD")
+        addRow(content, { kind: "history", entry: entry }, title, detail, "", badge, recording ? "good" : "")
+    end for
+end sub
+
+' ---- choices ----
+
+sub onSelected()
+    row = m.rows[m.list.itemSelected]
+    if not isValid(row) or row.kind = "head" then return
+    m.choice = row
+    if row.kind = "show"
+        m.show = row.name
+        render(0)
+        return
+    end if
+    if row.kind = "deleteWatched"
+        ask(tr("Delete watched recordings"), [Substitute(tr("Delete {0} watched recording(s)? This can't be undone."), row.ids.count().toStr())], [{ id: "deleteIds", title: tr("Delete") }])
+        return
+    end if
+    if row.kind = "recording"
+        item = row.item
+        buttons = []
+        buttons.push({ id: "play", title: tr("Play") })
+        position = chainLookupReturn(item, "UserData.PlaybackPositionTicks", 0) ?? 0
+        if position > 0 then buttons.push({ id: "playStart", title: tr("Play from the start") })
+        if not isWatched(item) then buttons.push({ id: "played", title: tr("Mark as watched") })
+        if not isRecordingNow(item) then buttons.push({ id: "deleteOne", title: tr("Delete this recording") })
+        ask(episodeTitle(item), [], buttons)
+        return
+    end if
+    if row.kind = "timer"
+        buttons = [{ id: "cancel", title: tr("Don't record this airing") }]
+        m.airings = otherAirings(row.timer)
+        if m.airings.count() > 0 then buttons.push({ id: "airings", title: Substitute(tr("Other airings ({0})…"), m.airings.count().toStr()) })
+        ask(row.timer.LookupCI("Name") ?? "", [], buttons)
+        return
+    end if
+    if row.kind = "series"
+        ask(row.rule.LookupCI("Name") ?? "", [stingraySeriesDescribe(row.rule)], [
+            { id: "what", title: tr("What to record…") },
+            { id: "keepMenu", title: tr("How many to keep…") },
+            { id: "earlyMenu", title: tr("Start early…") },
+            { id: "lateMenu", title: tr("End late…") },
+            { id: "cancelSeries", title: tr("Stop recording this series") }
+        ])
+        return
+    end if
+    if row.kind = "history"
+        entry = row.entry
+        if (entry.LookupCI("Action") ?? "") <> "Recording" and isValidAndNotEmpty(entry.LookupCI("ProgramId"))
+            ask(entry.LookupCI("Name") ?? "", [entry.LookupCI("Reason") ?? ""], [{ id: "recordAnyway", title: tr("Record this airing anyway") }])
+        end if
+    end if
+end sub
+
+' A dialog: buttons [{ id, title }], with Back added
+sub ask(title as string, message as object, buttons as object)
+    dialog = CreateObject("roSGNode", "StandardMessageDialog")
+    dialog.title = title
+    if message.count() > 0 then dialog.message = message
+    m.choices = []
+    titles = []
+    for each button in buttons
+        m.choices.push(button.id)
+        titles.push(button.title)
+    end for
+    m.choices.push("back")
+    titles.push(tr("Back"))
+    dialog.buttons = titles
+    dialog.observeField("buttonSelected", "onChoice")
+    m.dialog = dialog
+    m.top.getScene().dialog = dialog
+end sub
+
+sub onChoice()
+    choice = m.choices[m.dialog.buttonSelected]
+    m.dialog.close = true
+    if choice = "back" then return
+    row = m.choice
+
+    if choice = "play" or choice = "playStart"
+        item = row.item
+        start = 0
+        if choice = "play" then start = chainLookupReturn(item, "UserData.PlaybackPositionTicks", 0) ?? 0
+        mediaType = item.LookupCI("Type") ?? "Recording"
+        m.top.getScene().jumpTo = { selectionType: "remotePlay", contentId: item.LookupCI("Id"), mediaType: mediaType, startTicks: start, from: "" }
+        return
+    end if
+    if choice = "what"
+        buttons = []
+        for each mode in stingraySeriesModes()
+            buttons.push({ id: "mode:" + mode, title: stingraySeriesModeTitle(mode) })
+        end for
+        ask(row.rule.LookupCI("Name") ?? "", [tr("Episodes you don't have: every airing, skipping episodes already in your library. An episode shown twice is recorded once.")], buttons)
+        return
+    end if
+    if choice = "keepMenu"
+        ask(row.rule.LookupCI("Name") ?? "", [tr("After each recording, Jellyfin deletes the oldest episodes beyond the number kept.")], [
+            { id: "keep:0", title: tr("Keep all") },
+            { id: "keep:3", title: Substitute(tr("Keep the last {0}"), "3") },
+            { id: "keep:5", title: Substitute(tr("Keep the last {0}"), "5") },
+            { id: "keep:10", title: Substitute(tr("Keep the last {0}"), "10") }
+        ])
+        return
+    end if
+    if choice = "earlyMenu" or choice = "lateMenu"
+        early = choice = "earlyMenu"
+        minutes = early ? [0, 1, 2, 5, 10] : [0, 5, 15, 30, 60]
+        buttons = []
+        for each n in minutes
+            title = n = 0 ? tr("On time") : Substitute(early ? tr("{0} min early") : tr("{0} min late"), n.toStr())
+            buttons.push({ id: (early ? "pre:" : "post:") + n.toStr(), title: title })
+        end for
+        ask(row.rule.LookupCI("Name") ?? "", [early ? tr("Start recording before the programme is due (guides are often a little off).") : tr("Keep recording after the programme is due to end (for sport that runs over).")], buttons)
+        return
+    end if
+    if choice = "airings"
+        buttons = []
+        for i = 0 to m.airings.count() - 1
+            other = m.airings[i]
+            state = (other.LookupCI("Status") ?? "") = "New" ? tr("also recording") : tr("not recording")
+            buttons.push({ id: "swap:" + i.toStr(), title: `${localTime(other.LookupCI("StartDate") ?? "")}  ·  ${other.LookupCI("ChannelName") ?? ""}  ·  ${state}` })
+            if buttons.count() = 6 then exit for
+        end for
+        ask(tr("Record another airing instead"), [], buttons)
+        return
+    end if
+
+    task = CreateObject("roSGNode", "DvrTask")
+    if choice = "deleteIds"
+        task.action = "delete"
+        task.itemIds = row.ids
+    else if choice = "deleteOne"
+        task.action = "delete"
+        task.itemIds = [row.item.LookupCI("Id")]
+    else if choice = "played"
+        task.action = "played"
+        task.itemIds = [row.item.LookupCI("Id")]
+    else if choice = "cancel"
+        task.action = "cancel"
+        task.timerId = row.timer.LookupCI("Id")
+    else if choice = "cancelSeries"
+        task.action = "cancelSeries"
+        task.timerId = row.rule.LookupCI("Id")
+    else if choice = "recordAnyway"
+        task.action = "record"
+        task.programId = row.entry.LookupCI("ProgramId")
+    else if choice.left(5) = "swap:"
+        other = m.airings[val(choice.mid(5))]
+        task.action = "swap"
+        task.timerId = row.timer.LookupCI("Id")
+        task.programId = other.LookupCI("ProgramId")
+    else if choice.left(5) = "mode:"
+        task.action = "mode"
+        task.timerId = row.rule.LookupCI("Id")
+        task.mode = choice.mid(5)
+    else if choice.left(5) = "keep:"
+        task.action = "keep"
+        task.timerId = row.rule.LookupCI("Id")
+        task.keep = val(choice.mid(5))
+    else if choice.left(4) = "pre:"
+        task.action = "padding"
+        task.timerId = row.rule.LookupCI("Id")
+        task.preMinutes = val(choice.mid(4))
+    else if choice.left(5) = "post:"
+        task.action = "padding"
+        task.timerId = row.rule.LookupCI("Id")
+        task.postMinutes = val(choice.mid(5))
+    else
+        return
+    end if
+    task.observeField("done", "onChanged")
+    task.control = "RUN"
+    m.changeTask = task
+end sub
+
+sub onChanged()
+    if not m.changeTask.ok
+        if m.changeTask.action = "delete"
+            m.top.findNode("message").text = tr("Jellyfin didn't delete it: this account needs the right to delete in Jellyfin (Dashboard > Users > the account > Allow media deletion).")
+        else
+            m.top.findNode("message").text = tr("Jellyfin didn't accept the change (recording needs permission in Jellyfin).")
+        end if
+    end if
+    load()
+end sub
+
+function onKeyEvent(key as string, press as boolean) as boolean
+    if not press then return false
+    if key = KeyCode.LEFT or key = KeyCode.RIGHT
+        changeTab(key = KeyCode.RIGHT ? 1 : -1)
+        return true
+    end if
+    if key = KeyCode.BACK
+        if isValid(m.show)
+            name = m.show
+            m.show = invalid
+            render(0)
+            ' Back on the show that was open
+            for i = 0 to m.rows.count() - 1
+                if m.rows[i].kind = "show" and m.rows[i].name = name
+                    m.list.jumpToItem = i
+                    exit for
+                end if
+            end for
+            return true
+        end if
+        m.global.sceneManager.callFunc("popScene")
+        return true
+    end if
+    return false
+end function
+
+' ---- times and sizes ----
+
+function toLocal(iso as string) as object
     when = CreateObject("roDateTime")
     when.FromISO8601String(iso)
     when.ToLocalTime()
+    return when
+end function
+
+function clock(iso as string) as string
+    when = toLocal(iso)
     hour = when.GetHours()
     suffix = hour >= 12 ? "pm" : "am"
     hour12 = hour mod 12
     if hour12 = 0 then hour12 = 12
-    return `${when.GetWeekday().left(3)} ${hour12}:${Right("0" + when.GetMinutes().toStr(), 2)} ${suffix}`
+    return `${hour12}:${Right("0" + when.GetMinutes().toStr(), 2)} ${suffix}`
+end function
+
+function localTime(iso as string) as string
+    return `${toLocal(iso).GetWeekday().left(3)} ${clock(iso)}`
+end function
+
+function shortDate(iso as string) as string
+    if iso = "" then return ""
+    return dayLabel(iso)
+end function
+
+' Today, Tomorrow, Yesterday, or "Sat 27 Dec"
+function dayLabel(iso as string) as string
+    when = toLocal(iso)
+    today = CreateObject("roDateTime")
+    today.ToLocalTime()
+    days = Int(when.AsSeconds() / 86400) - Int(today.AsSeconds() / 86400)
+    if days = 0 then return tr("Today")
+    if days = 1 then return tr("Tomorrow")
+    if days = -1 then return tr("Yesterday")
+    months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+    return `${when.GetWeekday().left(3)} ${when.GetDayOfMonth()} ${months[when.GetMonth() - 1]}`
 end function
 
 function gb(bytes as dynamic) as string
@@ -76,150 +703,4 @@ function clashes(timers as object) as object
         counts.push(most)
     end for
     return counts
-end function
-
-sub onLoaded()
-    task = m.loadTask
-    status = task.status
-    limit = invalid
-    spaceText = ""
-    if isValid(status)
-        limit = status.LookupCI("StreamLimit")
-        free = status.LookupCI("FreeBytes")
-        total = status.LookupCI("TotalBytes")
-        if isValid(free) and isValid(total) and total > 0
-            spaceText = `${gb(free)} ${tr("free of")} ${gb(total)}`
-            if status.LookupCI("LowSpace") = true then spaceText = spaceText + "  ·  " + tr("NEARLY FULL")
-            used = m.top.findNode("spaceUsed")
-            used.width = Int(600 * (total - free) / total)
-            used.color = status.LookupCI("LowSpace") = true ? "0xC62828FF" : stingrayColor(m.theme.accent)
-            used.visible = true
-            m.top.findNode("spaceBack").visible = true
-        end if
-        if isValid(limit) then spaceText = spaceText + `   ·   ${tr("TV service")}: ${limit.toStr()} ${tr("streams")}`
-    end if
-    m.top.findNode("space").text = spaceText
-
-    m.rows = []
-    content = CreateObject("roSGNode", "ContentNode")
-    timers = task.timers
-    counts = clashes(timers)
-    addRow(content, { kind: "head" }, tr("Coming up") + ` (${timers.count().toStr()})`)
-    if timers.count() = 0 then addRow(content, { kind: "head" }, "     " + tr("Nothing scheduled"))
-    for i = 0 to timers.count() - 1
-        timer = timers[i]
-        text = `     ${localTime(timer.LookupCI("StartDate") ?? "")}   ${timer.LookupCI("Name") ?? ""}   ·   ${timer.LookupCI("ChannelName") ?? ""}`
-        if (timer.LookupCI("Status") ?? "") = "InProgress" then text = text + "   ·   " + tr("recording now")
-        if isValid(limit) and counts[i] > limit then text = text + `   ·   ${tr("CLASH")}: ${counts[i].toStr()} ${tr("at once")}, ${limit.toStr()} ${tr("streams")}`
-        addRow(content, { kind: "timer", id: timer.LookupCI("Id"), name: timer.LookupCI("Name") ?? "" }, text)
-    end for
-    series = task.series
-    addRow(content, { kind: "head" }, tr("Series") + ` (${series.count().toStr()})`)
-    if series.count() = 0 then addRow(content, { kind: "head" }, "     " + tr("No series recordings"))
-    for each rule in series
-        keep = rule.LookupCI("KeepUpTo") ?? 0
-        keepText = keep > 0 ? Substitute(tr("keeps the last {0}"), keep.toStr()) : tr("keeps all")
-        channel = rule.LookupCI("ChannelName") ?? ""
-        if rule.LookupCI("RecordAnyChannel") = true then channel = tr("any channel")
-        if rule.LookupCI("RecordAnyChannel") = true then channel = ""
-        parts = [rule.LookupCI("Name") ?? "", stingraySeriesDescribe(rule)]
-        if channel <> "" then parts.push(channel)
-        parts.push(keepText)
-        addRow(content, { kind: "series", id: rule.LookupCI("Id"), name: rule.LookupCI("Name") ?? "" }, "     " + parts.join("   ·   "))
-    end for
-    addRow(content, { kind: "back" }, tr("Back"))
-    focused = m.list.itemFocused
-    m.list.content = content
-    if focused > 0 and focused < content.getChildCount() then m.list.jumpToItem = focused
-    m.top.findNode("message").text = ""
-    m.list.setFocus(true)
-end sub
-
-sub addRow(content as object, row as object, text as string)
-    m.rows.push(row)
-    content.createChild("ContentNode").title = text
-end sub
-
-sub onSelected()
-    row = m.rows[m.list.itemSelected]
-    if row.kind = "back"
-        m.global.sceneManager.callFunc("popScene")
-        return
-    end if
-    if row.kind = "head" then return
-    m.choice = row
-    dialog = CreateObject("roSGNode", "StandardMessageDialog")
-    dialog.title = row.name
-    if row.kind = "timer"
-        m.choices = ["cancel", "back"]
-        dialog.buttons = [tr("Cancel this recording"), tr("Back")]
-    else
-        m.choices = ["what", "keep0", "keep3", "keep5", "keep10", "cancelSeries", "back"]
-        dialog.message = [tr("After each recording, Jellyfin deletes the oldest episodes beyond the number kept.")]
-        dialog.buttons = [tr("What to record…"), tr("Keep all"), Substitute(tr("Keep the last {0}"), "3"), Substitute(tr("Keep the last {0}"), "5"), Substitute(tr("Keep the last {0}"), "10"), tr("Cancel this series recording"), tr("Back")]
-    end if
-    showDialog(dialog)
-end sub
-
-' Series: which episodes the rule records (stingraySeries.bs)
-sub askSeriesMode()
-    dialog = CreateObject("roSGNode", "StandardMessageDialog")
-    dialog.title = m.choice.name
-    dialog.message = [tr("Episodes you don't have: every airing, skipping episodes already in your library. An episode shown twice is recorded once.")]
-    m.choices = []
-    buttons = []
-    for each mode in stingraySeriesModes()
-        m.choices.push("mode:" + mode)
-        buttons.push(stingraySeriesModeTitle(mode))
-    end for
-    m.choices.push("back")
-    buttons.push(tr("Back"))
-    dialog.buttons = buttons
-    showDialog(dialog)
-end sub
-
-sub showDialog(dialog as object)
-    dialog.observeField("buttonSelected", "onChoice")
-    m.dialog = dialog
-    m.top.getScene().dialog = dialog
-end sub
-
-sub onChoice()
-    choice = m.choices[m.dialog.buttonSelected]
-    m.dialog.close = true
-    if choice = "back" then return
-    if choice = "what"
-        askSeriesMode()
-        return
-    end if
-    task = CreateObject("roSGNode", "DvrTask")
-    task.timerId = m.choice.id
-    if choice = "cancel"
-        task.action = "cancel"
-    else if choice = "cancelSeries"
-        task.action = "cancelSeries"
-    else if choice.left(5) = "mode:"
-        task.action = "mode"
-        task.mode = choice.mid(5)
-    else
-        task.action = "keep"
-        task.keep = val(choice.mid(4))
-    end if
-    task.observeField("done", "onChanged")
-    task.control = "RUN"
-    m.changeTask = task
-end sub
-
-sub onChanged()
-    if not m.changeTask.ok then m.top.findNode("message").text = tr("Jellyfin didn't accept the change (recording needs permission in Jellyfin).")
-    load()
-end sub
-
-function onKeyEvent(key as string, press as boolean) as boolean
-    if not press then return false
-    if key = KeyCode.BACK
-        m.global.sceneManager.callFunc("popScene")
-        return true
-    end if
-    return false
 end function

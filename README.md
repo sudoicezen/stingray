@@ -54,7 +54,7 @@ Everything here works with any Jellyfin 12.4 server, plugin or not.
 | 🎨 **Looks** | Thirteen themes (Estuary, Ocean, Ember, Forest, Midnight, Nord, Twilight, Sakura, Titan Gold, Crimson, High Contrast, Jellyfin Classic, Custom), community themes, a menu editor, artwork strength, a clock, a screensaver, theme music. A Kodi-style List view and Info-style details screen. |
 | ▶️ **Watching** | Back keeps the video playing behind the menus. Skip Intro and Credits (when the server has the markers). Next-episode countdown and "Are you still watching?". Remove From Continue Watching. Audio and subtitles remembered per show (on this TV). Find Subtitles. Night mode. Lower quality when buffering. |
 | 📺 **Live TV** | The guide over the playing channel, channel banner with what's next, last channel, sleep timer, record from the banner, favourites-only stepping, guide filters (sports, films, news, kids), Game Day, a Pay-per-view row, hide channels (on this TV), channel groups by content and region (filter the guide, hide groups per profile), adult channels hidden until Show Adult Channels is on (with the profile's PIN), Start on Live TV, programmes in Search. |
-| ⏺️ **Recordings** | DVR: what's coming up and series recordings, cancel, keep the last 3, 5 or 10 episodes. Record Series records the episodes you don't have, from every airing. |
+| ⏺️ **Recordings** | DVR with four tabs: Recorded (by show: play, mark watched, delete, delete everything watched), Coming Up (clashes, other airings), Series (what to record, how many to keep, start early, end late) and History (what won't record and why). Record Series records the episodes you don't have, from every airing. |
 | 👪 **People** | Switch User, "Who's watching?" at start-up, a PIN per profile, each profile's own theme, My Stats and Recently Watched. |
 | 🤝 **Together** | Watch Together (Jellyfin SyncPlay), in step with other TVs, the web app and phones. |
 | 🖼️ **Photos** | Immich albums shared by link: a viewer and slideshow. Add album links on the TV. |
@@ -195,6 +195,12 @@ were mine, which were Claude's, and what Claude got wrong: [AI transparency](doc
 ## Recent changes
 
 The newest releases; the full history is in [CHANGELOG.md](CHANGELOG.md).
+
+### 0.20.12 / Stingray Server 0.27.1
+
+- **A new DVR screen**: Recorded (by show: play, mark watched, delete), Coming Up (by day, clashes, other airings),
+  Series (what to record, how many to keep, start early, end late) and History (what won't record and why).
+- The episode guard records an episode Jellyfin skipped because only an incomplete copy is in the library.
 
 ### 0.20.11 / Stingray Server 0.27.0
 

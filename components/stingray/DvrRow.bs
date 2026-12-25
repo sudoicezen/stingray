@@ -1,0 +1,62 @@
+import "pkg:/source/utils/misc.bs"
+import "pkg:/source/utils/stingrayTheme.bs"
+
+sub init()
+    t = stingrayTheme()
+    m.top.findNode("title").color = stingrayColor(t.text)
+    m.top.findNode("detail").color = stingrayColor(t.subText)
+    m.top.findNode("right").color = stingrayColor(t.subText)
+    m.top.findNode("heading").color = stingrayColor(t.accent)
+    m.top.findNode("badgeText").color = "0xFFFFFFFF"
+end sub
+
+' The row's content: title, description (detail line), ShortDescriptionLine1 (time, right), ShortDescriptionLine2
+' (badge), HDPosterUrl (picture) and dvrKind ("head" for a section heading, "action" for a row without a picture)
+sub itemContentChanged()
+    item = m.top.itemContent
+    if not isValid(item) then return
+    kind = item.dvrKind ?? ""
+    isHead = kind = "head"
+    m.top.findNode("heading").visible = isHead
+    for each id in ["thumbFrame", "thumb", "title", "detail", "right"]
+        m.top.findNode(id).visible = not isHead
+    end for
+    if isHead
+        m.top.findNode("heading").text = UCase(item.title ?? "")
+        m.top.findNode("badge").visible = false
+        m.top.findNode("badgeText").visible = false
+        return
+    end if
+
+    hasPicture = kind <> "action"
+    m.top.findNode("thumbFrame").visible = hasPicture
+    m.top.findNode("thumb").visible = hasPicture
+    m.top.findNode("thumb").uri = hasPicture ? (item.HDPosterUrl ?? "") : ""
+    x = hasPicture ? 172 : 20
+    m.top.findNode("title").translation = [x, 10]
+    m.top.findNode("detail").translation = [x, 54]
+    m.top.findNode("title").text = item.title ?? ""
+    m.top.findNode("detail").text = item.description ?? ""
+    m.top.findNode("right").text = item.ShortDescriptionLine1 ?? ""
+
+    badge = item.ShortDescriptionLine2 ?? ""
+    badgeText = m.top.findNode("badgeText")
+    back = m.top.findNode("badge")
+    back.visible = badge <> ""
+    badgeText.visible = back.visible
+    if back.visible
+        badgeText.text = badge
+        width = badgeText.boundingRect().width + 20
+        back.width = width
+        back.translation = [1700 - width, 52]
+        badgeText.translation = [1710 - width, 52]
+        back.color = badgeColour(item.dvrBadgeKind ?? "")
+    end if
+end sub
+
+function badgeColour(kind as string) as string
+    if kind = "live" then return "0xC62828FF"
+    if kind = "warn" then return "0xB26A00FF"
+    if kind = "good" then return "0x2E7D32FF"
+    return "0x3A4250FF"
+end function

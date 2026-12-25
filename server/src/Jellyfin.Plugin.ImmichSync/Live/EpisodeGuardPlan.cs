@@ -172,6 +172,10 @@ public static class EpisodeGuardPlan
         return false;
     }
 
+    /// <summary>Whether the library has any copy of this airing's episode, however short (Jellyfin's own check).</summary>
+    public static bool AnyCopy(Airing airing, ILookup<string, LibraryEpisode> library) =>
+        Keys(airing.Series, airing.Season, airing.Episode, airing.EpisodeTitle).Any(k => library[k].Any());
+
     /// <summary>The library's episodes by key.</summary>
     public static ILookup<string, LibraryEpisode> Index(IEnumerable<LibraryEpisode> episodes) =>
         episodes.SelectMany(e => Keys(e.Series, e.Season, e.Episode, e.Title).Select(k => (Key: k, Episode: e)))
@@ -187,21 +191,26 @@ public static class EpisodeGuardPlan
     /// put back by hand stays.</param>
     /// <param name="keptBefore">The airing kept for each episode on earlier passes.</param>
     /// <param name="now">Now (UTC).</param>
+    /// <param name="restoredBefore">Guide entries (ids) the guard scheduled again: an episode is brought back only
+    /// once, so one cancelled by hand afterwards stays cancelled.</param>
     public static Decisions Plan(
         IReadOnlyList<Airing> airings,
         ISet<string> guardedSeries,
         ILookup<string, LibraryEpisode> library,
         ISet<string> cancelledBefore,
         IReadOnlyDictionary<string, (string TimerId, DateTime End)> keptBefore,
-        DateTime now)
+        DateTime now,
+        ISet<string>? restoredBefore = null)
     {
+        restoredBefore ??= new HashSet<string>();
         var cancel = new List<(Airing, string)>();
         var restore = new List<Airing>();
         var kept = new Dictionary<string, (string TimerId, DateTime End)>(StringComparer.Ordinal);
         var byId = airings.ToDictionary(a => a.Id, StringComparer.OrdinalIgnoreCase);
 
         bool Guarded(Airing a) => a.FromSeries && guardedSeries.Contains(a.SeriesTimerId!);
-        bool MayCancel(Airing a) => a.Status == New && Guarded(a) && a.Start > now && (a.ProgramId is null || !cancelledBefore.Contains(a.ProgramId));
+        bool MayCancel(Airing a) => a.Status == New && Guarded(a) && a.Start > now && (a.ProgramId is null || (!cancelledBefore.Contains(a.ProgramId) && !restoredBefore.Contains(a.ProgramId)));
+        bool RestoredHere(IEnumerable<Airing> g) => g.Any(a => a.ProgramId is not null && restoredBefore.Contains(a.ProgramId));
 
         // Every episode any guarded series (or a one-off of the same episode) has an airing for
         var groups = airings
@@ -239,6 +248,19 @@ public static class EpisodeGuardPlan
                 if (keptBefore.TryGetValue(key, out var was) && KeptFailed(was, byId, now))
                 {
                     var next = group.Where(a => a.Status == Cancelled && a.Start > now.AddMinutes(1) && a.ProgramId is not null && cancelledBefore.Contains(a.ProgramId))
+                        .OrderBy(a => a.Start)
+                        .FirstOrDefault();
+                    if (next is not null)
+                    {
+                        restore.Add(next);
+                        kept[key] = (next.Id, next.End);
+                    }
+                }
+                else if (!RestoredHere(group) && AnyCopy(group.First(), library) && group.Any(Guarded))
+                {
+                    // Jellyfin skipped every airing because the library has a copy, but the copy is incomplete (a
+                    // stub from a recording that failed): Jellyfin doesn't look at its length. Record the next one.
+                    var next = group.Where(a => a.Status == Cancelled && a.Start > now.AddMinutes(1) && a.ProgramId is not null)
                         .OrderBy(a => a.Start)
                         .FirstOrDefault();
                     if (next is not null)

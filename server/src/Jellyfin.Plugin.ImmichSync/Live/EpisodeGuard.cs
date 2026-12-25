@@ -70,6 +70,9 @@ public sealed class EpisodeGuard(
         /// <summary>Gets or sets guide entries cancelled (id → end), never cancelled twice.</summary>
         public Dictionary<string, DateTime> Cancelled { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 
+        /// <summary>Gets or sets guide entries scheduled again (id → end): each episode is brought back once.</summary>
+        public Dictionary<string, DateTime> Restored { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+
         /// <summary>Gets or sets the airing kept per episode key.</summary>
         public Dictionary<string, KeptAiring> Kept { get; set; } = new(StringComparer.Ordinal);
 
@@ -175,7 +178,7 @@ public sealed class EpisodeGuard(
             var names = airings.Where(a => a.FromSeries && guarded.Contains(a.SeriesTimerId!)).Select(a => EpisodeGuardPlan.Normalise(a.Series)).Where(n => n.Length > 0).ToHashSet();
             var library = EpisodeGuardPlan.Index(LibraryEpisodes(names));
             var keptBefore = state.Kept.ToDictionary(kv => kv.Key, kv => (kv.Value.TimerId, kv.Value.End), StringComparer.Ordinal);
-            var decisions = EpisodeGuardPlan.Plan(airings, guarded, library, state.Cancelled.Keys.ToHashSet(StringComparer.OrdinalIgnoreCase), keptBefore, now);
+            var decisions = EpisodeGuardPlan.Plan(airings, guarded, library, state.Cancelled.Keys.ToHashSet(StringComparer.OrdinalIgnoreCase), keptBefore, now, state.Restored.Keys.ToHashSet(StringComparer.OrdinalIgnoreCase));
             var dtoById = timers.ToDictionary(t => t.Id, StringComparer.OrdinalIgnoreCase);
 
             var cancelled = 0;
@@ -208,7 +211,13 @@ public sealed class EpisodeGuard(
                 {
                     // Jellyfin schedules a cancelled guide entry again as a one-off
                     await liveTvManager.CreateTimer(dto, cancellationToken).ConfigureAwait(false);
-                    AddHistory(state, dto, "Recording", "the airing chosen before didn't record, so this one will");
+                    if (airing.ProgramId is not null)
+                    {
+                        state.Restored[airing.ProgramId] = airing.End;
+                    }
+
+                    var stub = EpisodeGuardPlan.AnyCopy(airing, library);
+                    AddHistory(state, dto, "Recording", stub ? "only an incomplete copy is in the library, so this airing will record" : "the airing chosen before didn't record, so this one will");
                     restored++;
                 }
                 catch (Exception ex) when (ex is not OperationCanceledException)
@@ -222,6 +231,11 @@ public sealed class EpisodeGuard(
             foreach (var id in state.Cancelled.Where(kv => kv.Value < now.AddDays(-2)).Select(kv => kv.Key).ToList())
             {
                 state.Cancelled.Remove(id);
+            }
+
+            foreach (var id in state.Restored.Where(kv => kv.Value < now.AddDays(-2)).Select(kv => kv.Key).ToList())
+            {
+                state.Restored.Remove(id);
             }
 
             SaveState(state);
@@ -359,6 +373,7 @@ public sealed class EpisodeGuard(
         _state ??= new State();
         // Case-insensitive lookups after reading back
         _state.Cancelled = new Dictionary<string, DateTime>(_state.Cancelled, StringComparer.OrdinalIgnoreCase);
+        _state.Restored = new Dictionary<string, DateTime>(_state.Restored ?? [], StringComparer.OrdinalIgnoreCase);
         return _state;
     }
 

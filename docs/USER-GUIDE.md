@@ -166,10 +166,21 @@ The Sleep timer button is also in the playback controls of movies and episodes.
 
 ### DVR
 
-**DVR** in the menu (if Jellyfin lets you record) lists recordings coming up and series recordings. A recording
-marked **CLASH** would need more streams than your TV service allows at that time. OK on a recording cancels it; OK
-on a series sets **what to record**, how many episodes to keep (all, or the last 3, 5 or 10), or cancels it. With
-Stingray Server, the top shows the space left for recordings.
+**DVR** in the menu (if Jellyfin lets you record) has four tabs; **Left** and **Right** change tab, **OK** opens a
+row's choices. With Stingray Server, the top shows the space left and your TV service's stream limit.
+
+- **Recorded**: your recordings by show, newest first, with how many you haven't watched and what's recording now.
+  OK on a show lists its recordings: **Play**, **Play from the start**, **Mark as watched**, **Delete this
+  recording**. "Delete every watched recording" (or a show's "Delete the watched ones") frees space in one go.
+  Deleting needs the account to be allowed to delete in Jellyfin (Dashboard > Users > the account).
+- **Coming Up**: what will record, by day. **CLASH** means more recordings at once than your TV service has streams.
+  OK: **Don't record this airing**, or **Other airings…** to record a different airing of the same episode.
+- **Series**: each series recording, what it records, how many it keeps, and when it records next. OK: **What to
+  record…**, **How many to keep…**, **Start early…** (guides are often a little off), **End late…** (sport that runs
+  over), **Stop recording this series**.
+- **History** (Stingray Server): airings of series recordings that won't record and why (another airing of the
+  episode is recorded, it's already in your library), and ones brought back. OK on one: **Record this airing
+  anyway**.
 
 **Record Series** (on a programme in the guide) records, unless you choose otherwise, **episodes you don't have**:
 every airing at any time on any channel, skipping episodes already in your library (Jellyfin matches them by season
@@ -177,7 +188,9 @@ and episode number). Jellyfin records an episode shown twice only once when the 
 episode id; many guides (an XMLTV from Dispatcharr, for one) don't, and a marathon then records every airing. With
 Stingray Server, its **episode guard** keeps the first airing of each episode and skips the repeats, and airings of
 episodes already in any library (a recording counts once it holds 80% of the programme). If the airing it kept
-fails, the next one records. A recording you schedule by hand, or put back by hand, is never skipped. Settings > Stingray > Live TV > **Series Recordings**
+fails, the next one records. Jellyfin also skips an episode when the library has any copy of it, even a few minutes
+left by a recording that failed; the guard then schedules its next airing (once). A recording you schedule by hand,
+or put back by hand, is never skipped. Settings > Stingray > Live TV > **Series Recordings**
 changes this for new series (episodes you don't have on this channel only, or new episodes only); DVR > a series >
 What to record… changes one you already record. Without season and episode numbers or episode titles in the guide,
 nothing can tell which episodes you have, and every airing records.

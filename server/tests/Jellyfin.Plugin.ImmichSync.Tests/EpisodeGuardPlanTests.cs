@@ -15,8 +15,34 @@ public class EpisodeGuardPlanTests
     private static Airing A(string id, int hoursFromNow, int? s, int? e, string? title = null, string status = New, string? series = Rule, string name = "Harry Potter and the Philosopher's Stone", int minutes = 60) =>
         new(id, series, "p" + id, status, Now.AddHours(hoursFromNow), Now.AddHours(hoursFromNow).AddMinutes(minutes), name, s, e, title);
 
-    private static Decisions Run(IReadOnlyList<Airing> airings, IEnumerable<LibraryEpisode>? library = null, ISet<string>? cancelledBefore = null, Dictionary<string, (string, DateTime)>? kept = null, DateTime? now = null) =>
-        Plan(airings, new HashSet<string> { Rule }, Index(library ?? []), cancelledBefore ?? new HashSet<string>(), kept ?? new Dictionary<string, (string, DateTime)>(), now ?? Now);
+    private static Decisions Run(IReadOnlyList<Airing> airings, IEnumerable<LibraryEpisode>? library = null, ISet<string>? cancelledBefore = null, Dictionary<string, (string, DateTime)>? kept = null, DateTime? now = null, ISet<string>? restored = null) =>
+        Plan(airings, new HashSet<string> { Rule }, Index(library ?? []), cancelledBefore ?? new HashSet<string>(), kept ?? new Dictionary<string, (string, DateTime)>(), now ?? Now, restored);
+
+    [Fact]
+    public void JellyfinSkippingAnEpisodeForAStubBringsBackTheNextAiring()
+    {
+        // A 7-minute stub in the library; Jellyfin cancelled every airing of that episode (not the guard)
+        var library = new[] { new LibraryEpisode("Harry Potter and the Philosopher's Stone", 1, 2, "The Sorting Hat", TimeSpan.FromMinutes(7.8), true) };
+        var d = Run([A("x", 2, 1, 2, status: Cancelled), A("y", 4, 1, 2, status: Cancelled)], library);
+        Assert.Equal("x", d.Restore.Single().Id);
+    }
+
+    [Fact]
+    public void AnEpisodeIsBroughtBackOnlyOnce()
+    {
+        // Brought back before, then cancelled by hand: stays cancelled
+        var library = new[] { new LibraryEpisode("Harry Potter and the Philosopher's Stone", 1, 2, null, TimeSpan.FromMinutes(7.8), true) };
+        var d = Run([A("x", 2, 1, 2, status: Cancelled), A("y", 4, 1, 2, status: Cancelled)], library, restored: new HashSet<string> { "px" });
+        Assert.Empty(d.Restore);
+    }
+
+    [Fact]
+    public void EveryAiringCancelledWithNoCopyAnywhereIsLeftAlone()
+    {
+        // Nothing in the library: someone cancelled them on purpose
+        var d = Run([A("x", 2, 1, 2, status: Cancelled), A("y", 4, 1, 2, status: Cancelled)]);
+        Assert.Empty(d.Restore);
+    }
 
     [Fact]
     public void NormaliseIgnoresCaseAccentsPunctuationTheAndYear()

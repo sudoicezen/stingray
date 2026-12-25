@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Stingray: one row of the DVR screen: a section heading, or a picture, a title, a detail line, a time and a badge -->
+<component name="DvrRow" extends="Group">
+  <children>
+    <Rectangle id="thumbFrame" width="142" height="80" translation="[10, 8]" color="0x1A1F28FF" />
+    <Poster id="thumb" width="142" height="80" translation="[10, 8]" loadDisplayMode="scaleToFit" loadWidth="142" loadHeight="80" />
+    <Label id="title" translation="[172, 10]" width="1180" font="font:MediumSystemFont" />
+    <Label id="detail" translation="[172, 54]" width="1180" font="font:SmallSystemFont" />
+    <Label id="right" translation="[1360, 12]" width="340" horizAlign="right" font="font:SmallSystemFont" />
+    <Rectangle id="badge" visible="false" height="34" translation="[0, 52]" />
+    <Label id="badgeText" height="34" translation="[0, 52]" vertAlign="center" font="font:SmallestBoldSystemFont" />
+    <Label id="heading" translation="[10, 40]" width="1700" font="font:SmallBoldSystemFont" visible="false" />
+  </children>
+  <interface>
+    <field id="itemContent" type="node" onChange="itemContentChanged" />
+    <field id="focusPercent" type="float" />
+    <field id="width" type="float" />
+    <field id="height" type="float" />
+  </interface>
+</component>

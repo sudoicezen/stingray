@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.20.12 / Stingray Server 0.27.1
+
+- New: **the DVR screen** has four tabs (Left and Right change tab). **Recorded**: recordings by show, newest first,
+  with how many aren't watched and what's recording now; a show's recordings can be played, played from the start,
+  marked watched or deleted, and every watched recording (or a show's) deleted at once. **Coming Up**: by day, with
+  clashes against the TV service's stream limit; don't record an airing, or record another airing of the same
+  episode instead. **Series**: what each records, how many it keeps, when it records next; change what to record,
+  how many to keep, start up to 10 minutes early, end up to an hour late, or stop it. **History** (Stingray Server):
+  airings that won't record and why, and ones brought back; record one anyway. After a series recording changes,
+  Stingray Server's episode guard checks again at once.
+- Fixed (Stingray Server): Jellyfin skips every airing of an episode when the library has any copy of it, even a
+  few minutes left by a recording that failed. The episode guard now schedules the next airing of such an episode
+  (once; cancel it by hand and it stays cancelled), and says so in the history.
+
 ## 0.20.11 / Stingray Server 0.27.0
 
 - New (Stingray Server): **the episode guard**. For series recordings that skip episodes already in the library,
