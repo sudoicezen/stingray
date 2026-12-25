@@ -115,6 +115,8 @@ through Dispatcharr's Plugins > Import: [dispatcharr/README.md](dispatcharr/READ
    [Releases page](https://github.com/sudoicezen/stingray/releases) with a web browser:
    [INSTALL.md](docs/INSTALL.md), step by step. With the plugin, its TVs tab can install it on your Rokus for you.
 3. **Sign in.** Pick your server, then sign in or use Quick Connect.
+4. **Live TV (optional).** [LIVE-TV-SETUP.md](docs/LIVE-TV-SETUP.md): from an IPTV subscription to local stations
+   first, everything else after, groups each person can hide, and recordings that keep each episode once.
 
 Building it yourself instead: `tools/build.sh` (Docker) makes `out/stingray.zip`; `ROKU=<ip> tools/deploy.sh`
 installs it. The plugin: `server/build.sh`. Details in [DEVGUIDE.md](docs/DEVGUIDE.md).
@@ -195,6 +197,10 @@ were mine, which were Claude's, and what Claude got wrong: [AI transparency](doc
 ## Recent changes
 
 The newest releases; the full history is in [CHANGELOG.md](CHANGELOG.md).
+
+### 0.20.15 / Stingray Server 0.28.1
+
+- A step-by-step [Live TV set-up guide](docs/LIVE-TV-SETUP.md), and the Doctor now checks Live TV.
 
 ### 0.20.14 / Stingray Server 0.28.0
 

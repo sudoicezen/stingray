@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.20.15 / Stingray Server 0.28.1
+
+- New: **docs/LIVE-TV-SETUP.md**, a step-by-step Live TV set-up: your provider in Dispatcharr, local stations from
+  your ZIP code (a line-up file built on a web page, then a Dispatcharr plugin to build and match the channels), the
+  rest of the streams, one line-up per group, Jellyfin's tuners and guide, Stingray Server's tags, and the TV.
+- New (Stingray Server): **the Doctor checks Live TV**: tuners without a guide or channels, many channels with
+  nothing in the guide or no logo, channel names used more than once on one tuner (a station whose streams became
+  separate channels), several tuners without tags, series recordings that record every airing, and the episode
+  guard switched off. Each finding says how to fix it.
+
 ## 0.20.14 / Stingray Server 0.28.0
 
 - New: in DVR > Recorded, a recording holding under 80% of what the show's airings run in the guide is marked

@@ -92,6 +92,8 @@ buffer twice within three minutes, Stingray carries on from the same spot at a l
 
 ## Live TV
 
+Setting it up on the server (local stations, groups, recording): [LIVE-TV-SETUP.md](LIVE-TV-SETUP.md).
+
 | Button | What it does |
 |---|---|
 | Left / Right, or Channel Up / Down | Change channel. Press quickly to surf: the banner moves along and only the channel you stop on is tuned. |

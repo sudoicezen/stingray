@@ -30,7 +30,9 @@ public class DoctorController(
     UserPrefService userPrefs,
     IApplicationPaths paths,
     MediaBrowser.Controller.Library.ILibraryManager library,
-    MediaBrowser.Controller.MediaSegments.IMediaSegmentManager segments) : ControllerBase
+    MediaBrowser.Controller.MediaSegments.IMediaSegmentManager segments,
+    MediaBrowser.Controller.LiveTv.ILiveTvManager liveTv,
+    MediaBrowser.Common.Configuration.IConfigurationManager configurationManager) : ControllerBase
 {
     /// <summary>What a TV sends after a crash (its log already scrubbed of addresses and tokens).</summary>
     public sealed record CrashBody(string? ExitCode, string? When, string? AppVersion, string? Model, string? Firmware, string? Log);
@@ -84,6 +86,15 @@ public class DoctorController(
         }
 
         findings.AddRange(SkipIntroFindings());
+        try
+        {
+            findings.AddRange(DoctorRules.LiveTv(await LookAtLiveTvAsync(ct).ConfigureAwait(false)));
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            findings.Add(new Finding("warning", "The doctor couldn't look at Live TV.", ex.Message));
+        }
+
         findings.AddRange(DoctorRules.Events(Health.Since(TimeSpan.FromDays(1))));
         findings.AddRange(DoctorRules.Crashes(crashes.Recent(TimeSpan.FromDays(7))));
 
@@ -240,4 +251,43 @@ public class DoctorController(
     {
         "multiview-presets.json", "reminders.json", "track-prefs.json"
     };
+
+    /// <summary>Gathers what the Live TV checklist looks at.</summary>
+    private async Task<LiveTvLook> LookAtLiveTvAsync(System.Threading.CancellationToken ct)
+    {
+        var options = configurationManager.GetConfiguration<MediaBrowser.Model.LiveTv.LiveTvOptions>("livetv");
+        var tunerTags = Live.ChannelTagger.TunerTags(Plugin.Instance?.Configuration ?? new Configuration.PluginConfiguration());
+        var tuners = (options.TunerHosts ?? []).Select(t => (t.FriendlyName ?? t.Url ?? t.Type ?? "tuner", tunerTags.TryGetValue(t.Id ?? string.Empty, out var tags) ? tags.Count : 0)).ToList();
+        var channels = library.GetItemList(new MediaBrowser.Controller.Entities.InternalItemsQuery { IncludeItemTypes = [Jellyfin.Data.Enums.BaseItemKind.LiveTvChannel] })
+            .OfType<MediaBrowser.Controller.LiveTv.LiveTvChannel>()
+            .ToList();
+        var now = DateTime.UtcNow;
+        var withGuide = library.GetItemList(new MediaBrowser.Controller.Entities.InternalItemsQuery
+            {
+                IncludeItemTypes = [Jellyfin.Data.Enums.BaseItemKind.LiveTvProgram],
+                MinEndDate = now,
+                MaxStartDate = now.AddHours(24)
+            })
+            .OfType<MediaBrowser.Controller.LiveTv.LiveTvProgram>()
+            .Select(p => p.ChannelId)
+            .ToHashSet();
+        // Channel ids carry the tuner they come from (m3u_<tuner>...): duplicates count within one tuner
+        var duplicates = channels
+            .GroupBy(c => ((c.ExternalId ?? string.Empty).Length > 36 ? c.ExternalId![..36] : string.Empty) + "|" + (c.Name ?? string.Empty).Trim().ToLowerInvariant())
+            .Where(g => g.Count() > 1 && !string.IsNullOrWhiteSpace(g.First().Name))
+            .Select(g => (g.First().Name!, g.Count()))
+            .OrderByDescending(d => d.Item2)
+            .ToList();
+        var series = (await liveTv.GetSeriesTimers(new MediaBrowser.Model.LiveTv.SeriesTimerQuery(), ct).ConfigureAwait(false)).Items;
+        return new LiveTvLook(
+            tuners,
+            (options.ListingProviders ?? []).Length,
+            channels.Count,
+            channels.Count(c => !withGuide.Contains(c.Id)),
+            channels.Count(c => !c.HasImage(MediaBrowser.Model.Entities.ImageType.Primary, 0)),
+            duplicates,
+            series.Where(s => !s.RecordNewOnly && !s.SkipEpisodesInLibrary).Select(s => s.Name).ToList(),
+            series.Count(s => s.SkipEpisodesInLibrary),
+            Plugin.Instance?.Configuration.EpisodeGuardEnabled != false);
+    }
 }
