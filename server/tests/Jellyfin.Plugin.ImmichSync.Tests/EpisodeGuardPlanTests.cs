@@ -190,4 +190,24 @@ public class EpisodeGuardPlanTests
         Assert.Empty(d.Restore);
         Assert.True(d.Kept.ContainsKey(key));
     }
+
+    [Fact]
+    public void ShowsSharingAnIdNumberAreTheSameShow()
+    {
+        var tv = new Dictionary<string, string> { ["Imdb"] = "tt13918446", ["Tvdb"] = "433637" };
+        var dvr = new Dictionary<string, string> { ["Tvdb"] = " 433637 " };
+        var other = new Dictionary<string, string> { ["Imdb"] = "tt0000001", ["Tvdb"] = "" };
+        Assert.True(SameShow(tv, dvr));
+        Assert.False(SameShow(tv, other));
+        Assert.False(SameShow(other, new Dictionary<string, string> { ["Tvdb"] = "" }));
+        Assert.False(SameShow(null, tv));
+    }
+
+    [Fact]
+    public void AnEpisodeFromTheTvLibraryUnderTheGuideNameIsHad()
+    {
+        // The TV library's "Harry Potter" S01E01, filed under the guide's name because the two share an ID number
+        var library = Index(new[] { new LibraryEpisode("Harry Potter and the Philosopher's Stone", 1, 1, "The Boy Who Lived", TimeSpan.FromMinutes(61), false) });
+        Assert.True(InLibrary(A("x", 1, 1, 1), library));
+    }
 }

@@ -136,16 +136,30 @@ public sealed class EpisodeLookup(ILibraryManager libraryManager, ILiveTvManager
         }
 
         var shows = libraryManager.GetItemList(new InternalItemsQuery { IncludeItemTypes = [BaseItemKind.Series], Recursive = true })
-            .Where(s => names.Contains(EpisodeGuardPlan.Normalise(s.Name)))
             .ToList();
-        foreach (var show in shows)
+        var byName = shows.Where(s => names.Contains(EpisodeGuardPlan.Normalise(s.Name))).ToList();
+
+        // The same show can be in the library under another name ("Harry Potter" from the TV library, "Harry Potter and
+        // the Philosopher's Stone" as the guide calls it): a series sharing an IMDb, TVDB or TMDB number with one matched
+        // by name counts too, its episodes filed under the matched name.
+        var matched = byName.Select(s => (Show: s, Name: s.Name)).ToList();
+        foreach (var other in shows.Where(s => !byName.Contains(s)))
+        {
+            var twin = byName.FirstOrDefault(s => EpisodeGuardPlan.SameShow(s.ProviderIds, other.ProviderIds));
+            if (twin is not null)
+            {
+                matched.Add((other, twin.Name));
+            }
+        }
+
+        foreach (var (show, seriesName) in matched)
         {
             var episodes = libraryManager.GetItemList(new InternalItemsQuery { IncludeItemTypes = [BaseItemKind.Episode], AncestorIds = [show.Id], IsVirtualItem = false, Recursive = true });
             foreach (var e in episodes.OfType<Episode>())
             {
                 var length = e.RunTimeTicks is > 0 ? TimeSpan.FromTicks(e.RunTimeTicks.Value) : (TimeSpan?)null;
                 var isRecording = !string.IsNullOrEmpty(e.Path) && folders.Any(f => e.Path.StartsWith(f, StringComparison.Ordinal));
-                result.Add(new EpisodeGuardPlan.LibraryEpisode(show.Name, e.ParentIndexNumber, e.IndexNumber, e.Name, length, isRecording));
+                result.Add(new EpisodeGuardPlan.LibraryEpisode(seriesName, e.ParentIndexNumber, e.IndexNumber, e.Name, length, isRecording));
             }
         }
 

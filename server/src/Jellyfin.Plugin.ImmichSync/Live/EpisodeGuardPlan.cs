@@ -68,6 +68,25 @@ public static class EpisodeGuardPlan
     /// <summary>
     /// A name for comparing: lower case, no accents or punctuation, no leading "the", no trailing "(2026)".
     /// </summary>
+    /// <summary>Whether two series are the same show: they share an IMDb, TVDB or TMDB number.</summary>
+    public static bool SameShow(IReadOnlyDictionary<string, string>? a, IReadOnlyDictionary<string, string>? b)
+    {
+        if (a is null || b is null)
+        {
+            return false;
+        }
+
+        foreach (var key in new[] { "Imdb", "Tvdb", "Tmdb" })
+        {
+            if (a.TryGetValue(key, out var x) && b.TryGetValue(key, out var y) && !string.IsNullOrWhiteSpace(x) && string.Equals(x.Trim(), y?.Trim(), StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     public static string Normalise(string? name)
     {
         if (string.IsNullOrWhiteSpace(name))

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.20.18 / Stingray Server 0.28.3
+
+- Fixed (Stingray Server): "episodes I don't have" missed episodes kept under a different show name, such as a TV
+  library's "Harry Potter" while the guide says "Harry Potter and the Philosopher's Stone", so they were recorded
+  anyway. A show sharing an IMDb, TVDB or TMDB number with the guide's now counts as the same show, for the episode
+  guard and for "You have this episode" in the guide. (The guide's show needs one recording or library entry of its
+  own for its numbers to be known.)
+
 ## 0.20.17 / Stingray Server 0.28.2
 
 - Fixed (Stingray Server): a recording still under way (no length yet) counted as having the episode: the guide
