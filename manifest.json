@@ -3,6 +3,14 @@
     "guid": "7c0c6a1e-52a4-4d0b-9a43-6f3b0d6f5c1d",
     "versions": [
       {
+        "version": "0.28.3.0",
+        "changelog": "- Fixed (Stingray Server): \"episodes I don't have\" missed episodes kept under a different show name, such as a TV\n  library's \"Harry Potter\" while the guide says \"Harry Potter and the Philosopher's Stone\", so they were recorded\n  anyway. A show sharing an IMDb, TVDB or TMDB number with the guide's now counts as the same show, for the episode\n  guard and for \"You have this episode\" in the guide. (The guide's show needs one recording or library entry of its\n  own for its numbers to be known.)",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/sudoicezen/stingray/releases/download/v0.20.18/StingrayServer.zip",
+        "checksum": "b5c6a0b593e876a3213adc8a097cc9bc",
+        "timestamp": "2026-12-26T01:44:03Z"
+      },
+      {
         "version": "0.28.2.0",
         "changelog": "- Fixed (Stingray Server): a recording still under way (no length yet) counted as having the episode: the guide\n  said \"You have this episode\", and the episode guard could skip that episode's other airings while it recorded.\n  It now counts only once finished, and only at 80% of the programme.",
         "targetAbi": "12.0.0.0",
