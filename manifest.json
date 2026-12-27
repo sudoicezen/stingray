@@ -3,6 +3,14 @@
     "guid": "7c0c6a1e-52a4-4d0b-9a43-6f3b0d6f5c1d",
     "versions": [
       {
+        "version": "0.29.0.0",
+        "changelog": "- New (Stingray Server): **Restart when it's safe**. A restart cuts a recording under way into two files, so the\n  plugin page has a Restarting Jellyfin section: it says whether an update is waiting for a restart and what would\n  be interrupted (recordings under way or starting within 10 minutes, people watching), and **Restart when it's\n  safe** restarts Jellyfin by itself once nothing is. A setting (off by default) does this after every update.\n  Administrators' TVs are told when an update waits and a recording is under way.\n- New: in Recordings > Recorded, **Delete incomplete copies** clears incomplete recordings whose episode also has a\n  complete copy (a whole recording, or the episode in another library, the same show under another name included),\n  after asking. Needs Stingray Server 0.29.0.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/sudoicezen/stingray/releases/download/v0.20.20/StingrayServer.zip",
+        "checksum": "50fe38bbca8a5c313c954ebc7f4b87d5",
+        "timestamp": "2026-12-27T23:33:46Z"
+      },
+      {
         "version": "0.28.3.0",
         "changelog": "- Fixed (Stingray Server): \"episodes I don't have\" missed episodes kept under a different show name, such as a TV\n  library's \"Harry Potter\" while the guide says \"Harry Potter and the Philosopher's Stone\", so they were recorded\n  anyway. A show sharing an IMDb, TVDB or TMDB number with the guide's now counts as the same show, for the episode\n  guard and for \"You have this episode\" in the guide. (The guide's show needs one recording or library entry of its\n  own for its numbers to be known.)",
         "targetAbi": "12.0.0.0",
