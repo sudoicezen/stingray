@@ -1,7 +1,8 @@
 # Setting up Live TV for Stingray
 
 A path from "I have an IPTV subscription" to a tidy guide: your local stations first, then everything else, each
-group taggable so every person in the house sees what they want. It uses free, open-source tools:
+group taggable so every person in the house sees what they want. With Stingray Server, its plugin page (Live TV >
+Set-up checklist) ticks these steps off as you do them. It uses free, open-source tools:
 
 | Tool | What it does here |
 |---|---|

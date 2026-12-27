@@ -253,6 +253,17 @@ public class DoctorController(
     };
 
     /// <summary>Gathers what the Live TV checklist looks at.</summary>
+    /// <summary>The Live TV set-up as a checklist, for the plugin page.</summary>
+    /// <returns>The steps.</returns>
+    [HttpGet("Live/Checklist")]
+    [Authorize(Policy = "RequiresElevation")]
+    public async Task<ActionResult> LiveTvChecklist()
+    {
+        var options = configurationManager.GetConfiguration<MediaBrowser.Model.LiveTv.LiveTvOptions>("livetv");
+        var look = await LookAtLiveTvAsync(HttpContext.RequestAborted).ConfigureAwait(false);
+        return Ok(DoctorRules.LiveTvChecklist(look, !string.IsNullOrWhiteSpace(options.RecordingPath), dispatcharr.IsConfigured));
+    }
+
     private async Task<LiveTvLook> LookAtLiveTvAsync(System.Threading.CancellationToken ct)
     {
         var options = configurationManager.GetConfiguration<MediaBrowser.Model.LiveTv.LiveTvOptions>("livetv");

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.20.22 / Stingray Server 0.29.1
+
+- New (Stingray Server): **a Live TV set-up checklist** at the top of the plugin page's Live TV section. It ticks
+  itself off as each step is done: tuner, guide, channels with programmes and logos, tags when there are several
+  tuners, a recordings folder, series recordings that skip what you have, and Dispatcharr (optional). Each step not
+  done says how, and links the step-by-step guide.
+
 ## 0.20.21
 
 - New: **a first-start setup**. The first time a profile opens Stingray on a TV, four questions: the Home layout, the

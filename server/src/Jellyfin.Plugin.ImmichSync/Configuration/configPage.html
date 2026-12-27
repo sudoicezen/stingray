@@ -49,6 +49,9 @@
       </div>
       <p>Multiview recordings go to Jellyfin's own recording folder (Dashboard &gt; Live TV &gt; DVR). The user Jellyfin runs as must be able to write to it.</p>
       <h2>Live TV</h2>
+      <h3>Set-up checklist</h3>
+      <div id="LiveChecklist">Checking...</div>
+      <p class="fieldDescription">Ticks itself off as you go. Step by step: <a is="emby-linkbutton" class="button-link" href="https://github.com/sudoicezen/stingray/blob/stingray/docs/LIVE-TV-SETUP.md" target="_blank">the Live TV set-up guide</a>. <a href="#" id="LiveChecklistRefresh">Check again</a></p>
       <div class="checkboxContainer">
         <label><input id="LiveShared" type="checkbox" is="emby-checkbox" /><span>Share live channels between Stingray TVs</span></label>
         <div class="fieldDescription">A channel is tuned once: anyone else on a Stingray TV who tunes it joins at once, without buffering. A channel stays open for a while after its last viewer leaves, so going back to it is instant. Other apps tune as usual.</div>
@@ -484,6 +487,17 @@
         field('RestartCancel').style.display = st.Requested ? '' : 'none';
         field('RestartSafe').style.display = st.Requested ? 'none' : '';
       }
+      function loadChecklist() {
+        ApiClient.getJSON(ApiClient.getUrl('Stingray/Live/Checklist')).then(function (steps) {
+          field('LiveChecklist').innerHTML = steps.map(function (s) {
+            var mark = s.Done ? '\u2705' : (s.Optional ? '\u25CB' : '\u274C');
+            return '<div style="margin:0.6em 0"><b>' + mark + ' ' + esc(s.Title) + '</b>' + (s.Optional && !s.Done ? ' <span style="opacity:0.6">(optional)</span>' : '')
+              + '<div class="fieldDescription" style="margin-left:1.8em">' + esc(s.Detail) + (s.Done ? '' : ' ' + esc(s.How)) + '</div></div>';
+          }).join('');
+        }, function () { field('LiveChecklist').textContent = 'Couldn\'t read the Live TV set-up.'; });
+      }
+      loadChecklist();
+      field('LiveChecklistRefresh').addEventListener('click', function (e) { e.preventDefault(); loadChecklist(); });
       function loadRestart() {
         ApiClient.getJSON(ApiClient.getUrl('Stingray/Server/Restart')).then(showRestart, function () { field('RestartStatus').textContent = 'Couldn\'t read the restart state.'; });
       }

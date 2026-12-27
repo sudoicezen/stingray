@@ -32,6 +32,9 @@ public sealed record LiveTvLook(
     int SkippingSeries,
     bool GuardOn);
 
+/// <summary>One step of the Live TV checklist: Done, or not yet (Optional ones don't hold anything up), and how.</summary>
+public sealed record ChecklistStep(string Title, bool Done, bool Optional, string Detail, string How);
+
 /// <summary>The doctor check's rules, apart from gathering the facts (so they can be tested).</summary>
 public static class DoctorRules
 {
@@ -66,6 +69,62 @@ public static class DoctorRules
     /// The Live TV checklist: what a new set-up usually lacks, in the order it's set up (see docs/LIVE-TV-SETUP.md).
     /// Nothing when Live TV isn't set up at all and has no channels: not everyone wants it.
     /// </summary>
+    /// <summary>
+    /// The Live TV set-up as a checklist (docs/LIVE-TV-SETUP.md as ticks): tuner, guide, programmes and logos on the
+    /// channels, tags when there are several tuners, series recordings that skip what you have, Dispatcharr.
+    /// </summary>
+    /// <param name="tv">What the server has.</param>
+    /// <param name="recordingFolderSet">Whether a recordings folder is chosen.</param>
+    /// <param name="dispatcharrLinked">Whether Stingray Server knows Dispatcharr.</param>
+    /// <returns>The steps, in order.</returns>
+    public static List<ChecklistStep> LiveTvChecklist(LiveTvLook tv, bool recordingFolderSet, bool dispatcharrLinked)
+    {
+        static int Pct(int part, int whole) => whole == 0 ? 0 : (int)Math.Round(100.0 * part / whole);
+        var steps = new List<ChecklistStep>
+        {
+            new("Add your TV service as a tuner", tv.Tuners.Count > 0, false,
+                tv.Tuners.Count == 0 ? "No tuner yet." : (tv.Tuners.Count == 1 ? $"1 tuner, {tv.Channels} channels." : $"{tv.Tuners.Count} tuners, {tv.Channels} channels."),
+                "Dashboard > Live TV > Tuner Devices > +: M3U Tuner, with the M3U address of your TV service (in Dispatcharr: one per channel profile)."),
+            new("Add the guide", tv.GuideProviders > 0, false,
+                tv.GuideProviders == 0 ? "No guide yet." : $"{tv.GuideProviders} guide source(s).",
+                "Dashboard > Live TV > TV Guide Data Providers > +: XMLTV, with your TV service's guide (EPG) address. Then Refresh Guide."),
+        };
+
+        if (tv.Channels > 0)
+        {
+            var noGuide = Pct(tv.ChannelsWithoutGuide, tv.Channels);
+            steps.Add(new("Channels show what's on", noGuide <= 20, false,
+                tv.ChannelsWithoutGuide == 0 ? "Every channel has programmes for the next day." : $"{tv.ChannelsWithoutGuide} of {tv.Channels} channels ({noGuide}%) have nothing in the guide.",
+                "Match those channels to guide entries: in Dispatcharr (Channels > the channel > EPG, or a matching plugin), or Dashboard > Live TV > the guide > Map Channels. Then Refresh Guide."));
+            var noLogo = Pct(tv.ChannelsWithoutLogo, tv.Channels);
+            steps.Add(new("Channels have logos", noLogo <= 20, true,
+                tv.ChannelsWithoutLogo == 0 ? "Every channel has a logo." : $"{tv.ChannelsWithoutLogo} of {tv.Channels} channels ({noLogo}%) have no logo.",
+                "Logos come with the tuner's M3U (tvg-logo) or the guide. In Dispatcharr a logo plugin can fill them in."));
+        }
+
+        if (tv.Tuners.Count > 1)
+        {
+            var untagged = tv.Tuners.Where(t => t.Tags == 0).Select(t => t.Name).ToList();
+            steps.Add(new("Tag each tuner's channels", untagged.Count == 0, false,
+                untagged.Count == 0 ? "Every tuner has tags." : "No tags yet: " + string.Join(", ", untagged) + ".",
+                "Below, in Channel tags: give each tuner a content or region tag (Sports, Texas locals, Adult). People filter the guide by them, hide them in Stingray, and you can block a tag per account in Jellyfin."));
+        }
+
+        steps.Add(new("Choose a recordings folder", recordingFolderSet, true,
+            recordingFolderSet ? "Set." : "Jellyfin records into its own data folder.",
+            "Dashboard > Live TV > DVR: Recording path, on a disk with room. Give accounts that may record \"Allow Live TV recording management\" (Users > the user)."));
+
+        var everyAiring = tv.EverySeries.Count;
+        steps.Add(new("Series recordings skip what you have", everyAiring == 0 && tv.GuardOn, false,
+            !tv.GuardOn ? "The episode guard is off." : (everyAiring == 0 ? "Series recordings record each episode once." : $"{everyAiring} series recording(s) record every airing: " + string.Join(", ", tv.EverySeries.Take(3)) + "."),
+            !tv.GuardOn ? "Turn on Record each episode once (Series recordings, below)." : "In Stingray, Recordings > Series > the series > What to record > Episodes I don't have."));
+
+        steps.Add(new("Link Dispatcharr", dispatcharrLinked, true,
+            dispatcharrLinked ? "Linked." : "Not linked.",
+            "Dispatcharr (optional), below: its address and API key. Stingray then shows when every stream is in use, and the Doctor checks it."));
+        return steps;
+    }
+
     public static IEnumerable<Finding> LiveTv(LiveTvLook tv)
     {
         const string Guide = " (docs/LIVE-TV-SETUP.md in Stingray's repository walks through it)";
