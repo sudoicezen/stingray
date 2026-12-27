@@ -196,6 +196,11 @@ were mine, which were Claude's, and what Claude got wrong: [AI transparency](doc
 
 ## Recent changes
 
+### 0.20.21
+
+- A first-start setup: four quick questions (layout, colours, how full Home is, Live TV); Settings > Look > Set Up
+  Again.
+
 ### 0.20.20 / Stingray Server 0.29.0
 
 - **Restart when it's safe** on the plugin page: Jellyfin restarts once nothing records or plays, so an update never

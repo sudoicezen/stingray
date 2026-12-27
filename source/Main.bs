@@ -113,7 +113,14 @@ sub Main (args as dynamic) as void
     ' Delete any old library filters
     clearOldLibraryFilters()
 
-    displayWhatsNewPopup(args)
+    ' Stingray: a profile's first start of Stingray on this TV asks a few setup questions (instead of What's New)
+    firstRun = not isValidAndNotEmpty(m.global.session.user.settings.lastRunVersion) and not isValidAndNotEmpty(m.global.session.user.settings["stingray.setupDone"])
+    if firstRun and not (isValidAndNotEmpty(args.mediaType) and isValidAndNotEmpty(args.contentId))
+        set_user_setting("LastRunVersion", m.global.app.version)
+        m.global.sceneManager.callFunc("pushScene", CreateObject("roSGNode", "SetupScreen"))
+    else
+        displayWhatsNewPopup(args)
+    end if
 
     ' Handle input messages
     input = CreateObject("roInput")

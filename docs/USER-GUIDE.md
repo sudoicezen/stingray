@@ -420,6 +420,12 @@ sign in. Without the plugin, each Roku keeps its own.
 
 ## Settings
 
+**The first start:** the first time a profile opens Stingray on a TV, it asks four quick questions: the Home layout,
+the colours, how full Home should be (everything, or just Continue Watching, Next Up and new arrivals), and, when the
+server has Live TV, whether you watch it (No hides Live TV and Recordings from the menu). Each starts on the current
+choice, marked (now), so OK keeps it; Back on the first question skips the rest. **Settings > Look > Set Up Again**
+asks them again.
+
 Six sections, each a short list; the rarely needed ones are kept inside them (**Look > Colours (advanced)**,
 **Playback > Advanced**).
 

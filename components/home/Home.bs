@@ -110,7 +110,7 @@ sub buildMenu()
         title = library.LookupCI("name")
         if not isValidAndNotEmpty(title) then title = chainLookupReturn(library, "json.Name", "")
         if canRecord and isRecordingsFolder(library, title) then continue for
-        entries.push({ key: "lib:" + (library.LookupCI("id") ?? title), title: title, fields: { stingrayLibrary: library } })
+        entries.push({ key: "lib:" + (library.LookupCI("id") ?? title), title: title, type: LCase(library.LookupCI("collectionType") ?? ""), fields: { stingrayLibrary: library } })
     end for
     for each extra in stingrayMenuExtras()
         ' Multiview once used; Requests when Stingray Server has Seerr linked
@@ -127,7 +127,7 @@ sub buildMenu()
     ' Every entry, hidden or not, for the menu editor (Settings > Stingray > Customise Menu)
     all = []
     for each entry in entries
-        all.push({ key: entry.key, title: entry.title })
+        all.push({ key: entry.key, title: entry.title, type: entry.type ?? "" })
     end for
     if not m.global.hasField("stingrayMenuEntries") then m.global.addFields({ stingrayMenuEntries: [] })
     m.global.stingrayMenuEntries = all

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Stingray: the first-run setup. A few questions (the look, how full Home is, Live TV), each with the current choice
+     first, so OK keeps it. Back goes back a step; Back on the first step skips the rest. Settings > Look > Set Up Again. -->
+<component name="SetupScreen" extends="JFScreen">
+  <children>
+    <Rectangle id="background" width="1920" height="1080" color="0x000000FF" />
+    <Label id="step" translation="[160, 110]" font="font:SmallSystemFont" />
+    <Label id="heading" translation="[160, 150]" width="1600" font="font:LargeBoldSystemFont" />
+    <Label id="text" translation="[160, 230]" width="1500" wrap="true" font="font:SmallSystemFont" />
+    <LabelList
+      id="choices"
+      translation="[160, 330]"
+      itemSize="[820, 64]"
+      itemSpacing="[0, 6]"
+      numRows="9"
+      font="font:MediumSystemFont"
+      focusedFont="font:MediumBoldSystemFont"
+      vertFocusAnimationStyle="floatingFocus"
+      focusBitmapUri="pkg:/images/white.9.png" />
+    <Label id="detail" translation="[1060, 340]" width="700" wrap="true" font="font:SmallSystemFont" />
+    <Label id="hint" translation="[160, 980]" width="1600" font="font:SmallSystemFont"
+      text="OK: choose   ·   Back: previous step (on the first, skip setup)" />
+  </children>
+</component>

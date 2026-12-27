@@ -1,0 +1,239 @@
+import "pkg:/source/enums/KeyCode.bs"
+import "pkg:/source/utils/config.bs"
+import "pkg:/source/utils/misc.bs"
+import "pkg:/source/utils/stingrayTheme.bs"
+
+sub init()
+    m.top.optionsAvailable = false
+    m.top.overhangVisible = false
+    m.list = m.top.findNode("choices")
+    m.list.observeField("itemSelected", "onChosen")
+    m.list.observeField("itemFocused", "onFocused")
+    if not m.global.hasField("stingrayMenuEntries") then m.global.addFields({ stingrayMenuEntries: [] })
+    m.global.observeFieldScoped("stingrayMenuEntries", "onMenuKnown")
+    m.steps = buildSteps()
+    m.index = 0
+    paint()
+    show()
+end sub
+
+sub paint()
+    t = stingrayTheme()
+    m.top.findNode("background").color = stingrayColor(t.background)
+    m.top.findNode("heading").color = stingrayColor(t.text)
+    m.top.findNode("step").color = stingrayColor(t.accent)
+    m.top.findNode("text").color = stingrayColor(t.subText)
+    m.top.findNode("detail").color = stingrayColor(t.subText)
+    m.top.findNode("hint").color = stingrayColor(t.subText)
+    m.list.focusBitmapBlendColor = stingrayColor(t.accent)
+    m.list.color = stingrayColor(t.subText)
+    m.list.focusedColor = stingrayColor(t.text)
+end sub
+
+function currentSetting(name as string, fallback as dynamic) as dynamic
+    return chainLookupReturn(m.global.session, "user.settings.`" + name + "`", fallback) ?? fallback
+end function
+
+' The questions. Each choice: title, detail, and what it sets. The current choice comes first.
+function buildSteps() as object
+    steps = []
+
+    layouts = [
+        { id: "estuary", detail: tr("The menu down the left; the highlighted item shown large above its rows.") },
+        { id: "estuaryright", detail: tr("The same, with the menu down the right.") },
+        { id: "embuary", detail: tr("A slim menu on the left and more room for artwork.") },
+        { id: "horizon", detail: tr("The menu across the top, rows below.") },
+        { id: "nox", detail: tr("The menu along the bottom, artwork filling the screen.") },
+        { id: "bingie", detail: tr("Rows of posters with a large preview, streaming-app style.") }
+    ]
+    names = optionTitles("stingray.layout")
+    choices = []
+    for each layout in layouts
+        choices.push({ title: names[layout.id] ?? layout.id, detail: layout.detail, set: { "stingray.layout": layout.id } })
+    end for
+    steps.push({ heading: tr("How should Home look?"), text: tr("Where the menu goes. You can change it any time in Settings > Look > Home Layout."), choices: currentFirst(choices, "stingray.layout", "estuary") })
+
+    themes = []
+    for each option in optionList("stingray.theme")
+        if option.id <> "custom" then themes.push({ title: tr(option.title), detail: tr("Colours for the whole app."), theme: option.id, set: {} })
+    end for
+    steps.push({ heading: tr("Pick your colours"), text: tr("More themes, and your own highlight colour: Settings > Look."), choices: currentFirstTheme(themes) })
+
+    full = isOn(currentSetting("stingray.recentlyWatched", true)) or isOn(currentSetting("stingray.becauseWatched", true))
+    home = [
+        { title: tr("Everything"), detail: tr("Continue Watching, Next Up and new arrivals, plus Recently Watched, Because You Watched and On This Day."), set: { "stingray.recentlyWatched": "true", "stingray.becauseWatched": "true", "stingray.onThisDay": "true" } },
+        { title: tr("Simple"), detail: tr("Just Continue Watching, Next Up and new arrivals. Turn the others back on in Settings > Home."), set: { "stingray.recentlyWatched": "false", "stingray.becauseWatched": "false", "stingray.onThisDay": "false" } }
+    ]
+    if not full then home.Reverse()
+    ' "Everything" is current only when all three rows are on
+    if isOn(currentSetting("stingray.recentlyWatched", true)) and isOn(currentSetting("stingray.becauseWatched", true)) and isOn(currentSetting("stingray.onThisDay", true)) then home[0].current = true
+    if not full then home[0].current = true
+    steps.push({ heading: tr("How full should Home be?"), text: tr("Which rows Home shows."), choices: home })
+
+    return steps
+end function
+
+' A bool setting, stored as true or "true"
+function isOn(value as dynamic) as boolean
+    if type(value) = "roBoolean" or type(value) = "Boolean" then return value
+    return LCase(value.toStr()) = "true"
+end function
+
+' Live TV, once the menu is known (on a first start it's still loading when setup opens), if the server has it
+sub ensureLiveStep()
+    if m.liveAdded = true then return
+    ' Live TV only when the server has it
+    liveKeys = []
+    for each entry in (chainLookupReturn(m.global, "stingrayMenuEntries", []) ?? [])
+        if entry.LookupCI("type") = "livetv" or entry.key = "dvr" then liveKeys.push(entry.key)
+    end for
+    if liveKeys.count() > 0
+        m.liveAdded = true
+        hidden = currentSetting("stingray.menuHidden", "")
+        live = [
+            { title: tr("Yes"), detail: tr("Live TV and Recordings stay in the menu."), menu: { show: liveKeys }, set: {} },
+            { title: tr("No"), detail: tr("Live TV and Recordings are hidden from the menu. Settings > Home > Customise Menu brings them back."), menu: { hide: liveKeys }, set: {} }
+        ]
+        if Instr(1, "," + hidden + ",", "," + liveKeys[0] + ",") > 0 then live.Reverse()
+        live[0].current = true
+        m.steps.push({ heading: tr("Do you watch live TV here?"), text: tr("This server has Live TV."), choices: live })
+    end if
+end sub
+
+function optionList(name as string) as object
+    item = findConfigTreeKey(name, GetConfigTree())
+    if not isValid(item) or not isValid(item.options) then return []
+    return item.options
+end function
+
+function optionTitles(name as string) as object
+    titles = {}
+    for each option in optionList(name)
+        titles[option.id] = tr(option.title)
+    end for
+    return titles
+end function
+
+function currentFirst(choices as object, name as string, fallback as string) as object
+    current = currentSetting(name, fallback)
+    result = []
+    for each c in choices
+        if c.set[name] = current
+            c.current = true
+            result.push(c)
+        end if
+    end for
+    for each c in choices
+        if c.set[name] <> current then result.push(c)
+    end for
+    return result
+end function
+
+function currentFirstTheme(choices as object) as object
+    current = currentSetting("stingray.theme", STINGRAY_DEFAULT_THEME)
+    result = []
+    for each c in choices
+        if c.theme = current
+            c.current = true
+            result.push(c)
+        end if
+    end for
+    for each c in choices
+        if c.theme <> current then result.push(c)
+    end for
+    return result
+end function
+
+sub show()
+    ensureLiveStep()
+    cur = m.steps[m.index]
+    m.top.findNode("step").text = Substitute(tr("Setting up Stingray  ·  {0} of {1}"), (m.index + 1).toStr(), m.steps.count().toStr())
+    m.top.findNode("heading").text = cur.heading
+    m.top.findNode("text").text = cur.text
+    content = CreateObject("roSGNode", "ContentNode")
+    for each choice in cur.choices
+        title = choice.title
+        if choice.current = true then title = title + "   (" + tr("now") + ")"
+        content.createChild("ContentNode").title = title
+    end for
+    m.list.content = content
+    m.list.jumpToItem = 0
+    m.list.setFocus(true)
+    onFocused()
+end sub
+
+sub onMenuKnown()
+    if m.liveAdded = true then return
+    ensureLiveStep()
+    if m.liveAdded = true then m.top.findNode("step").text = Substitute(tr("Setting up Stingray  ·  {0} of {1}"), (m.index + 1).toStr(), m.steps.count().toStr())
+end sub
+
+sub onFocused()
+    cur = m.steps[m.index]
+    choice = cur.choices[m.list.itemFocused]
+    if isValid(choice) then m.top.findNode("detail").text = choice.detail
+end sub
+
+sub onChosen()
+    choice = m.steps[m.index].choices[m.list.itemSelected]
+    if not isValid(choice) then return
+    ' The current choice changes nothing (re-applying the theme would reset custom colours)
+    if choice.current = true
+        nextStep()
+        return
+    end if
+    for each name in choice.set
+        set_user_setting(name, choice.set[name])
+    end for
+    if isValid(choice.theme)
+        applyStingrayTheme(choice.theme)
+        paint()
+    end if
+    if isValid(choice.menu) then changeMenu(choice.menu)
+    nextStep()
+end sub
+
+sub nextStep()
+    if m.index + 1 < m.steps.count()
+        m.index++
+        show()
+    else
+        finish()
+    end if
+end sub
+
+' Shows or hides menu entries (Customise Menu's list)
+sub changeMenu(change as object)
+    hidden = []
+    for each key in currentSetting("stingray.menuHidden", "").Split(",")
+        if key <> "" and not inArray(change.show ?? [], key) then hidden.push(key)
+    end for
+    for each key in change.hide ?? []
+        if not inArray(hidden, key) then hidden.push(key)
+    end for
+    set_user_setting("stingray.menuHidden", hidden.Join(","))
+end sub
+
+sub finish()
+    set_user_setting("stingray.setupDone", "true")
+    m.global.sceneManager.callFunc("popScene")
+end sub
+
+function onKeyEvent(key as string, press as boolean) as boolean
+    if not press then return false
+    if key = KeyCode.BACK
+        if m.index = 0
+            finish()
+        else
+            m.index--
+            show()
+        end if
+        return true
+    end if
+    return false
+end function
+
+' JFScreen hook: the list takes the focus once the screen is on show
+sub OnScreenShown()
+    m.list.setFocus(true)
+end sub

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.20.21
+
+- New: **a first-start setup**. The first time a profile opens Stingray on a TV, four questions: the Home layout, the
+  colours, how full Home should be, and (when the server has Live TV) whether you watch it. Each starts on the
+  current choice, so OK keeps it; Back skips. It replaces that first What's New. Settings > Look > **Set Up Again**
+  asks them again.
+
 ## 0.20.20 / Stingray Server 0.29.0
 
 - New (Stingray Server): **Restart when it's safe**. A restart cuts a recording under way into two files, so the
