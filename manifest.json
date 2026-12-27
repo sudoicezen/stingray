@@ -3,6 +3,14 @@
     "guid": "7c0c6a1e-52a4-4d0b-9a43-6f3b0d6f5c1d",
     "versions": [
       {
+        "version": "0.29.1.0",
+        "changelog": "- New (Stingray Server): **a Live TV set-up checklist** at the top of the plugin page's Live TV section. It ticks\n  itself off as each step is done: tuner, guide, channels with programmes and logos, tags when there are several\n  tuners, a recordings folder, series recordings that skip what you have, and Dispatcharr (optional). Each step not\n  done says how, and links the step-by-step guide.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/sudoicezen/stingray/releases/download/v0.20.22/StingrayServer.zip",
+        "checksum": "2f2177e2d087823456846b8fa3ec1437",
+        "timestamp": "2026-12-27T23:45:50Z"
+      },
+      {
         "version": "0.29.0.0",
         "changelog": "- New (Stingray Server): **Restart when it's safe**. A restart cuts a recording under way into two files, so the\n  plugin page has a Restarting Jellyfin section: it says whether an update is waiting for a restart and what would\n  be interrupted (recordings under way or starting within 10 minutes, people watching), and **Restart when it's\n  safe** restarts Jellyfin by itself once nothing is. A setting (off by default) does this after every update.\n  Administrators' TVs are told when an update waits and a recording is under way.\n- New: in Recordings > Recorded, **Delete incomplete copies** clears incomplete recordings whose episode also has a\n  complete copy (a whole recording, or the episode in another library, the same show under another name included),\n  after asking. Needs Stingray Server 0.29.0.",
         "targetAbi": "12.0.0.0",
