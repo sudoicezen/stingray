@@ -9,7 +9,7 @@ const STINGRAY_DEFAULT_THEME = "estuary"
 
 function stingrayThemes() as object
     themes = stingrayBuiltInThemes()
-    ' Community themes installed from Settings > Stingray > Get More Themes
+    ' Community themes installed from Settings > Look > Get More Themes
     extra = stingrayExtraThemes()
     for each id in extra
         themes[id] = extra[id]
@@ -189,7 +189,7 @@ function stingrayMenuExtras() as object
         { key: "immich", title: tr("Photos") },
         { key: "picker", title: tr("What should I watch?") },
         { key: "requests", title: tr("Requests") },
-        { key: "dvr", title: tr("DVR") },
+        { key: "dvr", title: tr("Recordings") },
         { key: "stats", title: tr("My Stats") },
         { key: "multiview", title: tr("Multiview") },
         { key: "together", title: tr("Watch Together") },

@@ -49,7 +49,7 @@ function stingrayIsHidden(hidden as object, channelId as dynamic) as boolean
 end function
 
 ' Stingray: channel groups are Jellyfin channel tags (Stingray Server gives each tuner's channels tags; an admin can
-' also tag channels by hand). Each person can hide groups (Settings > Live TV > Channel Groups), and "Adult" is hidden
+' also tag channels by hand). Each person can hide groups (Settings > Live TV > Channels > Channel Groups), and "Adult" is hidden
 ' on every profile unless Show Adult Channels is on. Accounts Jellyfin blocks from a tag never receive those channels.
 
 ' The groups this person has hidden (a Stingray setting, so it follows them to every TV)

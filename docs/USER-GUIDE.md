@@ -28,7 +28,7 @@ even behind the menus. Under
 what's on next, and how many channels there are, what's recording, sports on now and channels tuned in elsewhere.
 Every layout has the spotlight; the Home Layout setting only moves the menu.
 
-Menu entries without rows of their own (DVR, Requests, Apps, Multiview, Watch Together, What should I watch?,
+Menu entries without rows of their own (Recordings, Requests, Apps, Multiview, Watch Together, What should I watch?,
 My Stats, Search, Switch User, Settings and libraries such as Collections) show a **card** instead: what the
 entry is for, a few live facts (your next recording and space left, requests waiting and on the way, saved
 Multiview line-ups...) and a few tiles to show what's inside. OK opens the entry; or move onto the card (the key
@@ -45,7 +45,7 @@ that would take you into rows, Right in most layouts) to reach its **Open** butt
 
 Then come the rest of your Jellyfin home rows, and two **Because you watched…** rows: films like the last film
 you finished (ones you haven't seen), and shows like the last show you watched. The film row also appears under
-**Movies** and the show row under **Shows** (Settings > Stingray > Because You Watched). The **Live TV** menu entry
+**Movies** and the show row under **Shows** (Settings > Home > Because You Watched). The **Live TV** menu entry
 shows Tuned In above On Now.
 
 **Options (\*)** on a tile lists what you can do with it: My List, Favorites, Playlist, Played, Go To Series and so
@@ -124,23 +124,23 @@ Options panel, and no app can have it then. Press **Play/Pause** instead: the gu
 the top of the guide says so.
 
 **Channel groups:** groups of channels the server has tagged by content or region (Stingray Server gives each
-tuner's channels tags; an administrator can also tag channels in Jellyfin). **Settings > Stingray > Live TV >
-Channel Groups** lists them; OK hides a group from your guide, channel surfing and every row, or shows it again. For
+tuner's channels tags; an administrator can also tag channels in Jellyfin). **Settings > Live TV >
+Channels > Channel Groups** lists them; OK hides a group from your guide, channel surfing and every row, or shows it again. For
 this profile, on every TV you use.
 
 **Hide channels you never watch:** in the guide, choose a programme and press **Hide Channel**. It's gone from your
-guide, channel surfing, On Now and Game Day. **Settings > Stingray > Live TV > My Channels** lists every channel;
+guide, channel surfing, On Now and Game Day. **Settings > Live TV > Channels > My Channels** lists every channel;
 OK hides or shows one. Only for you; with Stingray Server, on every TV you use.
 
 **Adult channels:** channels your server tags **Adult** (Stingray Server tags a whole tuner's channels, or an
 administrator adds the tag in Jellyfin) are hidden on every profile: from the guide, channel surfing, My Channels and
-every row. **Settings > Stingray > Live TV > Show Adult Channels** shows them; if the profile has a PIN, turning it on
+every row. **Settings > Live TV > Channels > Show Adult Channels** shows them; if the profile has a PIN, turning it on
 asks for it. Accounts the server blocks from the tag (Jellyfin's Parental Control) never see them, whatever the
 setting says.
 
 **What's on next:** the channel banner shows the programme after this one and when it starts.
 
-**Start on Live TV:** Settings > Stingray > Live TV > Start on Live TV opens Stingray straight onto the channel you
+**Start on Live TV:** Settings > Live TV > Watching > Start on Live TV opens Stingray straight onto the channel you
 watched last, like a cable box.
 
 **Find a programme:** Search also looks through the guide for the next 7 days. Programmes show in **On TV: now and
@@ -174,9 +174,9 @@ but never a stream an administrator is watching, a recording or a Multiview. Wit
 apps' streams (Plex, Jellyfin's own apps) can be offered too; their viewers just see the stream end.
 The Sleep timer button is also in the playback controls of movies and episodes.
 
-### DVR
+### Recordings
 
-**DVR** in the menu (if Jellyfin lets you record) has four tabs; **Left** and **Right** change tab, **OK** opens a
+**Recordings** in the menu (if Jellyfin lets you record; it replaces Jellyfin's plain Recordings folder there) has four tabs; **Left** and **Right** change tab, **OK** opens a
 row's choices. With Stingray Server, the top shows the space left and your TV service's stream limit.
 
 - **Recorded**: your recordings by show, newest first, with how many you haven't watched and what's recording now.
@@ -201,8 +201,8 @@ Stingray Server, its **episode guard** keeps the first airing of each episode an
 episodes already in any library (a recording counts once it holds 80% of the programme). If the airing it kept
 fails, the next one records. Jellyfin also skips an episode when the library has any copy of it, even a few minutes
 left by a recording that failed; the guard then schedules its next airing (once). A recording you schedule by hand,
-or put back by hand, is never skipped. Settings > Stingray > Live TV > **Series Recordings**
-changes this for new series (episodes you don't have on this channel only, or new episodes only); DVR > a series >
+or put back by hand, is never skipped. Settings > Live TV > Recording and Alerts > **Series Recordings**
+changes this for new series (episodes you don't have on this channel only, or new episodes only); Recordings > a series >
 What to record… changes one you already record. Without season and episode numbers or episode titles in the guide,
 nothing can tell which episodes you have, and every airing records.
 
@@ -210,7 +210,7 @@ In the guide, with Stingray Server, a programme's details say **You have this ep
 copy is in your library), and **Other Airings** lists the episode's other showings from now on, on any channel; pick
 one to record it instead of this one.
 
-Cancelling one airing of a series (OK on it in DVR, or Cancel Recording in the guide) really cancels it: Jellyfin 12
+Cancelling one airing of a series (OK on it in Recordings > Coming Up, or Cancel Recording in the guide) really cancels it: Jellyfin 12
 marks it cancelled but would record it anyway unless the server restarts, so Stingray saves it once more, which stops
 that.
 
@@ -218,20 +218,20 @@ that.
 
 - **Game Day** (Home and the Live TV entry): sports on now or starting soon, from the guide. OK on a game tunes it.
   When two or more are on at once, the first tile, **Watch N at once**, opens up to four in Multiview (with Stingray
-  Server). Settings > Stingray > Live TV > Game Day turns it off or changes how far ahead it looks.
+  Server). Settings > Live TV > Channels > Game Day turns it off or changes how far ahead it looks.
 - **Pay-per-view** (Home and the Live TV entry): pay-per-view and event channels on now (LIVE) or starting in the
   next day (with the time). It needs a guide that marks events "Pay-per-view", such as the one
   [Stingray Events](../dispatcharr/README.md) writes for Dispatcharr. While it's on, Game Day leaves those events
-  to it. Settings > Stingray > Live TV > Pay-per-view turns it off.
+  to it. Settings > Live TV > Channels > Pay-per-view turns it off.
 - **Multiview presets:** in Multiview, OK, then **Save**, and give the line-up a name. It appears on the Live TV
-  entry under **Multiview Presets**, on every TV you use; OK starts it. Delete presets in Settings > Stingray >
-  Live TV > Multiview Presets.
+  entry under **Multiview Presets**, on every TV you use; OK starts it. Delete presets in Settings > Live TV >
+  Multiview > Multiview Presets.
 
 ### Reminders, alerts and Start Over (with Stingray Server)
 
 - **Remind Me:** in the guide, highlight a programme still to come, press OK for its details, then **Remind Me**.
   When it starts, a box appears over whatever you're watching: **Watch now** or **Dismiss**.
-- **Keyword alerts:** Settings > Stingray > Live TV > Reminders and Alerts > Add a keyword alert. When a programme
+- **Keyword alerts:** Settings > Live TV > Recording and Alerts > Reminders and Alerts > Add a keyword alert. When a programme
   with that word or phrase in its name starts on any channel, the same box appears. The screen also lists your
   reminders; OK on one cancels it.
 - **Start Over:** while watching a channel, open the playback controls and choose **Start Over** (the curved arrow)
@@ -271,23 +271,23 @@ other TVs in the house watching Live TV). A channel that hasn't started after ab
 left out, the others keep playing, and the TV says which one. If that keeps happening with four channels, the
 source probably allows fewer.
 
-With **Settings > Stingray > Live TV > Multiview Controls: Remote shortcuts**, the arrows still pick a channel,
+With **Settings > Live TV > Multiview > Multiview Controls: Remote shortcuts**, the arrows still pick a channel,
 and then: OK watches it full screen, Play takes its sound, Replay changes it, Fast Forward adds a channel,
 Rewind removes it.
 
 ### Live TV settings
 
-**Settings > Stingray > Live TV**:
+**Settings > Live TV** has five groups:
 
-| Setting | Choices |
+| Group | Settings |
 |---|---|
-| Playback Controls Stay Up | 10, 20 (default) or 30 seconds, or until you close them (Back or the X button). |
-| Live TV Controls | On-screen buttons, or buttons plus remote shortcuts: Replay = last channel, Rewind = sleep timer, Fast Forward = record (then Rewind and Fast Forward can't catch up after a pause). |
-| Left/Right on a Channel | Change channel, or skip back and forward. Channel Up/Down and the guide always change channel. |
-| Channel Left/Right | All channels, or favourites only. |
-| Multiview Controls | On-screen menu, or remote shortcuts. |
-| Shared Channels | On (default) or off. Off plays Live TV the usual Jellyfin way on this TV. Needs Stingray Server. |
-| Keep Channels Open | How long a channel you leave stays open: the server's setting (default), or 1, 5, 10, 15, 30 or 60 minutes. |
+| Watching | **Live TV Controls** (on-screen buttons, or buttons plus remote shortcuts: Replay = last channel, Rewind = sleep timer, Fast Forward = record); **Left/Right on a Channel** (change channel, or skip back and forward); **Channel Left/Right** (all channels or favourites only); **Start on Live TV**; **Keep Channels Open** (the server's setting, or 1–60 minutes); **Shared Channels** (on by default; needs Stingray Server). |
+| Channels | **My Channels**, **Channel Groups**, **Show Adult Channels**, **Pay-per-view**, **Game Day** and how many hours ahead it looks. |
+| Guide | How channels are named and shown in the guide. |
+| Recording and Alerts | **Series Recordings** (what Record Series records) and **Reminders and Alerts**. |
+| Multiview | **Multiview Controls** (on-screen menu or remote shortcuts) and **Multiview Presets**. |
+
+How long the playback controls stay up is under **Settings > Playback > Playback Controls Stay Up**.
 
 ## Photos (Immich)
 
@@ -311,7 +311,7 @@ from **+ Add album link** at the bottom of the album list.
   intros, credits, recaps, previews and adverts.
 - **Next Episode Countdown.** When the credits start and another episode follows, the credits shrink to the top
   corner and "Next Up in 15" counts down; at 0 the next episode plays. OK plays it now; Back keeps watching the
-  credits full size. Settings > Stingray > Next Episode Countdown.
+  credits full size. Settings > Playback > Next Episode Countdown.
 - **Are you still watching?** After 90 minutes without a key press, playback stops between episodes and asks.
   Settings > Playback > Are You Still Watching Popup (0 turns it off).
 
@@ -320,25 +320,25 @@ from **+ Add album link** at the bottom of the album list.
 With Immich albums shared through Stingray Server, Home has an **On This Day** row: photos and videos taken on
 today's date in earlier years, marked "1 year ago", "3 years ago" and so on. OK starts a slideshow of the whole
 row, with random songs from your music libraries; Left/Right move, Play pauses the slideshow, Back leaves.
-Settings > Stingray > On This Day and Slideshow Music turn them off.
+Settings > Home > On This Day and Slideshow Music turn them off.
 
 ## Send to another TV (with Stingray Server)
 
 While something plays, open the playback controls and choose **Send to another TV** (two screens and an arrow). Pick
 a TV from the list (other TVs with Stingray open): it carries on there from the same point, or on the same channel,
-and stops here. On a TV shared by several people, **Settings > Global > Ask Who's Watching** shows the profiles at
+and stops here. On a TV shared by several people, **Settings > Profile & Notices > Ask Who's Watching** shows the profiles at
 every start.
 
 ## My Stats and Recently Watched
 
 **My Stats** in the menu shows how much you watched in the last week and month, your most watched shows this month
-and what you watched lately. Home has a **Recently Watched** row (Settings > Stingray > Recently Watched).
+and what you watched lately. Home has a **Recently Watched** row (Settings > Home > Recently Watched).
 
 ## Server notices
 
 A card in the corner says when the Jellyfin server can't be reached (and when it's back). With Stingray Server it
 also says when the recordings folder is nearly full, the TV service isn't answering, or Jellyfin is about to restart
-for an update. Settings > Stingray > Server Notices turns them off.
+for an update. Settings > Profile & Notices > Server Notices turns them off.
 
 ## Apps
 
@@ -385,7 +385,7 @@ whatever Seerr allows your account.
 
 **Notices.** A card appears in the top corner for 10 seconds, over whatever you're watching, when something you
 asked for arrives ("Ready to watch"), partly arrives, or is declined; and, if you approve requests, when someone
-asks for something. Turn them off on a TV in Settings > Stingray > Request Notices.
+asks for something. Turn them off on a TV in Settings > Profile & Notices > Request Notices.
 
 **Download progress.** While something you asked for downloads, its poster says "Downloading 43%", and the line
 above the rows says how long is left.
@@ -412,27 +412,23 @@ Watch Together needs Stingray connected to the server's plain `http://` address.
 
 ## Your settings on every TV
 
-With Stingray Server, your Stingray settings (layout, theme, clock, menu and the rest under Settings > Stingray)
+With Stingray Server, your Stingray settings (layout, theme, clock, menu, Live TV and the rest)
 are kept on the server. Change them on one TV and every TV you sign in to uses them; a TV picks them up when you
 sign in. Without the plugin, each Roku keeps its own.
 
-## Settings > Stingray
+## Settings
 
-| Setting | What it does |
+Six sections, each a short list; the rarely needed ones are kept inside them (**Look > Colours (advanced)**,
+**Playback > Advanced**).
+
+| Section | What's in it |
 |---|---|
-| Menu Size | Small, Medium or Large: the side menu's width and text size (layouts with the menu down the side). Smaller leaves more room for the spotlight and rows. |
-| Home Layout | Where the menu goes: Estuary (left), Estuary Right, Embuary, Arctic (across the top), Aeon Nox (along the bottom) or Bingie. Every layout has the spotlight. |
-| Theme | Thirteen built-in themes, Custom, and any you download. |
-| Background Artwork | How strongly the highlighted item's artwork shows behind the home screen. |
-| Show Clock | The time in the corner. |
-| Custom Theme Colour | The highlight colour of the Custom theme. |
-| Get More Themes | Download community themes, with a preview. OK installs and uses one. |
-| Customise Menu | OK shows or hides an entry. Play picks it up; Up / Down moves it; Play or OK puts it down. |
-| Screensaver | Library artwork, your Immich photos, or off. |
-| Screensaver Delay | 2, 5, 10 or 15 minutes. |
-| Theme Music | Play a movie's or show's theme song on its page (when the server has one). |
+| Look | **Theme** (thirteen built in, Custom, and any you download), **Custom Theme Colour**, **Get More Themes** (community themes with a preview), **Home Layout** (Estuary, Estuary Right, Embuary, Arctic, Aeon Nox or Bingie; every layout has the spotlight), **Menu Size**, **Background Artwork**, the clock, **Screensaver** and its delay, **Theme Music**, **Slideshow Music**, and Colours (advanced). |
+| Home | **Customise Menu** (OK shows or hides an entry; Play picks it up, Up / Down moves it, Play or OK puts it down), **Recently Watched**, **Because You Watched**, **On This Day**, Home Rows, the Favorites row and Next Up. |
+| Libraries | Poster shape, titles and columns in library grids, filters, TV show lists, and what details pages show. |
+| Playback | **Next Episode Countdown**, Are You Still Watching, **Playback Controls Stay Up**, **Media Segment Actions** (skip intros and the like), Cinema Mode, **Night Mode**, **Lower Quality When Buffering**, subtitles, and **Advanced** (direct play, transcoding, bitrate, resolution, codecs: leave these unless a video won't play). |
 | Live TV | See [Live TV settings](#live-tv-settings). |
-| Profile PIN | A 4-digit PIN asked when switching to your profile. Kept on this Roku only. |
+| Profile & Notices | **Profile PIN** (a 4-digit PIN asked when switching to your profile; kept on this Roku only), **Ask Who's Watching**, Remember Me, Confirm Exit, **Request Notices**, **Server Notices** and the What's New pop-up. |
 
 **Switch User** in the menu goes back to the user list. A profile with a PIN asks for it.
 

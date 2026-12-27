@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.20.19
+
+- Changed: **Settings has six sections**: Look, Home, Libraries, Playback, Live TV and Profile & Notices, in place of
+  Stingray, Global, Playback and User Interface. Live TV is split into Watching, Channels, Guide, Recording and Alerts,
+  and Multiview; the technical playback options are under Playback > Advanced, the colour options under Look >
+  Colours (advanced). Every setting keeps its value. Playback Controls Stay Up, listed twice before, is now once
+  (Playback).
+- Changed: the menu's **DVR is now Recordings**, and Jellyfin's plain Recordings folder is left out of the menu while
+  it shows, so there is one Recordings, not two.
+- Changed: while something plays behind the menus (when Roku keeps \* for itself), **Play opens options** on Home, in
+  libraries and on details pages, as it already did in the guide. Otherwise Play still starts the highlighted item.
+
 ## 0.20.18 / Stingray Server 0.28.3
 
 - Fixed (Stingray Server): "episodes I don't have" missed episodes kept under a different show name, such as a TV

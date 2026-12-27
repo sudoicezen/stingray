@@ -791,3 +791,16 @@ function scaleMaskSize(size as integer) as integer
 
     return size
 end function
+
+' Stingray: the options key. Roku keeps * for its own panel while a video plays, even behind the menus, so then
+' Play stands in for it
+function stingrayOptionsKey(key as string) as string
+    if key = "play" and stingrayVideoBehind() then return "options"
+    return key
+end function
+
+function stingrayVideoBehind() as boolean
+    scene = m.top.getScene()
+    return scene <> invalid and scene.backgroundVideoActive = true
+end function
+

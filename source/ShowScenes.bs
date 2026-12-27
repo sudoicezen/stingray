@@ -40,7 +40,7 @@ function LoginFlow()
     end if
 
     activeUser = get_setting("active_user")
-    ' Stingray: "Who's watching?" asks at every start when more than one profile is saved (Settings > Global)
+    ' Stingray: "Who's watching?" asks at every start when more than one profile is saved (Settings > Profile & Notices)
     if isValid(activeUser) and get_setting("global.whoswatching", "false") = "true" and getSavedUsers().count() > 1 and m.global.stingrayAskedWho <> true
         activeUser = invalid
     end if

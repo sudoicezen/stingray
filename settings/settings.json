@@ -1,56 +1,10 @@
 [
   {
-    "title": "Stingray",
-    "description": "Stingray's look and layout.",
+    "title": "Look",
     "children": [
       {
-        "title": "Home Layout",
-        "description": "How the home screen is arranged, after popular Kodi skins: menu on the left (Estuary), on the right (Estuary Right), left with a spotlight (Embuary), across the top (Arctic), across the lower screen (Aeon Nox), or a Netflix-style spotlight (Bingie).",
-        "settingName": "stingray.layout",
-        "type": "radio",
-        "default": "estuary",
-        "options": [
-          {
-            "title": "Estuary",
-            "id": "estuary"
-          },
-          {
-            "title": "Estuary Right",
-            "id": "estuaryright"
-          },
-          {
-            "title": "Embuary",
-            "id": "embuary"
-          },
-          {
-            "title": "Arctic",
-            "id": "horizon"
-          },
-          {
-            "title": "Aeon Nox",
-            "id": "nox"
-          },
-          {
-            "title": "Bingie",
-            "id": "bingie"
-          }
-        ]
-      },
-      {
-        "title": "Menu Size",
-        "description": "How wide the side menu is and how big its text, for the layouts with the menu down the side (Estuary, Estuary Right, Embuary). Smaller gives the spotlight and rows more room.",
-        "settingName": "stingray.menuSize",
-        "type": "radio",
-        "default": "medium",
-        "options": [
-          { "title": "Small", "id": "small" },
-          { "title": "Medium", "id": "medium" },
-          { "title": "Large", "id": "large" }
-        ]
-      },
-      {
         "title": "Theme",
-        "description": "Colours for the whole app. Picking a theme replaces any colours set under User Interface > Colors.",
+        "description": "Colours for the whole app. Picking a theme replaces any colours set under Look > Colours (advanced).",
         "settingName": "stingray.theme",
         "type": "radio",
         "default": "estuary",
@@ -110,6 +64,72 @@
         ]
       },
       {
+        "title": "Custom Theme Colour",
+        "description": "The highlight colour of the Custom theme. Pick Custom under Theme to use it.",
+        "settingName": "stingray.customAccent",
+        "type": "colorgrid",
+        "default": "#12A6DC"
+      },
+      {
+        "title": "Get More Themes",
+        "description": "Download themes made by the Stingray community. A downloaded theme appears under Theme.",
+        "type": "themestore"
+      },
+      {
+        "title": "Home Layout",
+        "description": "How the home screen is arranged, after popular Kodi skins: menu on the left (Estuary), on the right (Estuary Right), left with a spotlight (Embuary), across the top (Arctic), across the lower screen (Aeon Nox), or a Netflix-style spotlight (Bingie).",
+        "settingName": "stingray.layout",
+        "type": "radio",
+        "default": "estuary",
+        "options": [
+          {
+            "title": "Estuary",
+            "id": "estuary"
+          },
+          {
+            "title": "Estuary Right",
+            "id": "estuaryright"
+          },
+          {
+            "title": "Embuary",
+            "id": "embuary"
+          },
+          {
+            "title": "Arctic",
+            "id": "horizon"
+          },
+          {
+            "title": "Aeon Nox",
+            "id": "nox"
+          },
+          {
+            "title": "Bingie",
+            "id": "bingie"
+          }
+        ]
+      },
+      {
+        "title": "Menu Size",
+        "description": "How wide the side menu is and how big its text, for the layouts with the menu down the side (Estuary, Estuary Right, Embuary). Smaller gives the spotlight and rows more room.",
+        "settingName": "stingray.menuSize",
+        "type": "radio",
+        "default": "medium",
+        "options": [
+          {
+            "title": "Small",
+            "id": "small"
+          },
+          {
+            "title": "Medium",
+            "id": "medium"
+          },
+          {
+            "title": "Large",
+            "id": "large"
+          }
+        ]
+      },
+      {
         "title": "Background Artwork",
         "description": "How strongly the highlighted item's artwork shows behind the home screen.",
         "settingName": "stingray.artwork",
@@ -135,6 +155,31 @@
         ]
       },
       {
+        "title": "Channel Background Image",
+        "description": "Overlay a background image over the channel's background color",
+        "settingName": "imageBackground",
+        "type": "radio",
+        "default": "",
+        "options": [
+          {
+            "title": "None",
+            "id": ""
+          },
+          {
+            "title": "Circles",
+            "id": "pkg:/images/background/bg1.jpg"
+          },
+          {
+            "title": "Swoosh",
+            "id": "pkg:/images/background/bg2.jpg"
+          },
+          {
+            "title": "Splashscreen Image",
+            "id": "splash"
+          }
+        ]
+      },
+      {
         "title": "Show Clock",
         "description": "Show the time in the corner of the home screen.",
         "settingName": "stingray.clock",
@@ -142,21 +187,11 @@
         "default": "true"
       },
       {
-        "title": "Custom Theme Colour",
-        "description": "The highlight colour of the Custom theme. Pick Custom under Theme to use it.",
-        "settingName": "stingray.customAccent",
-        "type": "colorgrid",
-        "default": "#12A6DC"
-      },
-      {
-        "title": "Get More Themes",
-        "description": "Download themes made by the Stingray community. A downloaded theme appears under Theme.",
-        "type": "themestore"
-      },
-      {
-        "title": "Customise Menu",
-        "description": "Choose which entries the home menu shows, and their order.",
-        "type": "menueditor"
+        "title": "Hide All Clocks",
+        "description": "Hide all clocks in Jellyfin. Jellyfin will need to be closed and reopened for changes to take effect.",
+        "settingName": "ui.design.hideclock",
+        "type": "bool",
+        "default": "false"
       },
       {
         "title": "Screensaver",
@@ -212,49 +247,6 @@
         "default": "true"
       },
       {
-        "title": "Request Notices",
-        "description": "With Seerr linked on the server: a short card in the corner when something you asked for arrives or is declined, and, if you approve requests, when someone asks for something.",
-        "settingName": "stingray.seerrNotices",
-        "type": "bool",
-        "default": "true"
-      },
-      {
-        "title": "Next Episode Countdown",
-        "description": "When an episode's credits start and another follows, shrink the credits to a corner and play the next episode after this many seconds. Back keeps watching the credits.",
-        "settingName": "stingray.upNextCountdown",
-        "type": "radio",
-        "default": "15",
-        "options": [
-          {
-            "title": "Off",
-            "id": "0"
-          },
-          {
-            "title": "10 seconds",
-            "id": "10"
-          },
-          {
-            "title": "15 seconds",
-            "id": "15"
-          },
-          {
-            "title": "20 seconds",
-            "id": "20"
-          },
-          {
-            "title": "30 seconds",
-            "id": "30"
-          }
-        ]
-      },
-      {
-        "title": "On This Day",
-        "description": "With Immich albums on the server: a Home row of photos taken on today's date in earlier years. OK starts a slideshow.",
-        "settingName": "stingray.onThisDay",
-        "type": "bool",
-        "default": "true"
-      },
-      {
         "title": "Slideshow Music",
         "description": "Play random songs from your music libraries during an On This Day slideshow.",
         "settingName": "stingray.slideshowMusic",
@@ -262,766 +254,14 @@
         "default": "true"
       },
       {
-        "title": "Recently Watched",
-        "description": "A Home row of the films and episodes you finished most recently. (My Stats in the menu shows totals.)",
-        "settingName": "stingray.recentlyWatched",
-        "type": "bool",
-        "default": "true"
-      },
-      {
-        "title": "Because You Watched",
-        "description": "Home rows of films and shows like the ones you watched last, from your server's own suggestions.",
-        "settingName": "stingray.becauseWatched",
-        "type": "bool",
-        "default": "true"
-      },
-      {
-        "title": "Server Notices",
-        "description": "A short card when the Jellyfin server can't be reached, or (with Stingray Server) when the recordings folder is nearly full, the TV service isn't answering, or Jellyfin is about to restart.",
-        "settingName": "stingray.serverNotices",
-        "type": "bool",
-        "default": "true"
-      },
-      {
-        "title": "Live TV",
-        "description": "How Live TV, Multiview and the playback controls respond to the remote.",
-        "children": [
-          {
-            "title": "Playback Controls Stay Up",
-            "description": "How long the playback controls (press OK while watching) stay on screen without a key press. With 'Until I close them', Back or the X button closes them. The same as Playback > Playback Controls Inactivity Timeout.",
-            "settingName": "playback.inactiveTimeoutLength",
-            "type": "radio",
-            "default": "20",
-            "options": [
-              {
-                "title": "10 seconds",
-                "id": "10"
-              },
-              {
-                "title": "20 seconds",
-                "id": "20"
-              },
-              {
-                "title": "30 seconds",
-                "id": "30"
-              },
-              {
-                "title": "Until I close them",
-                "id": "0"
-              }
-            ]
-          },
-          {
-            "title": "Live TV Controls",
-            "description": "Guide, last channel, Multiview, recording and the sleep timer are always buttons in the playback controls (press OK while watching). With remote shortcuts as well, Replay goes to the last channel, Rewind sets the sleep timer and Fast Forward records - but then Rewind and Fast Forward can't be used to catch up after pausing a channel.",
-            "settingName": "stingray.liveControls",
-            "type": "radio",
-            "default": "buttons",
-            "options": [
-              {
-                "title": "On-screen buttons",
-                "id": "buttons"
-              },
-              {
-                "title": "On-screen buttons and remote shortcuts",
-                "id": "both"
-              }
-            ]
-          },
-          {
-            "title": "Left/Right on a Channel",
-            "description": "What Left and Right do while watching a live channel. Channel Up/Down and the guide always change channel.",
-            "settingName": "stingray.liveLeftRight",
-            "type": "radio",
-            "default": "channel",
-            "options": [
-              {
-                "title": "Change channel",
-                "id": "channel"
-              },
-              {
-                "title": "Skip back and forward",
-                "id": "skip"
-              }
-            ]
-          },
-          {
-            "title": "Start on Live TV",
-            "description": "Open Stingray straight onto the channel you watched last, like a cable box. Back sends it behind the menus as usual.",
-            "settingName": "stingray.startOnLiveTv",
-            "type": "bool",
-            "default": "false"
-          },
-          {
-            "title": "Channel Left/Right",
-            "description": "Which channels Left/Right step through while watching Live TV.",
-            "settingName": "stingray.channelStep",
-            "type": "radio",
-            "default": "all",
-            "options": [
-              {
-                "title": "All channels",
-                "id": "all"
-              },
-              {
-                "title": "Favourites only",
-                "id": "favorites"
-              }
-            ]
-          },
-          {
-            "title": "Multiview Controls",
-            "description": "On-screen menu: arrows pick a channel, OK opens its menu (full screen, change, sound, remove, add, layout, exit). Remote shortcuts: arrows pick a channel, OK watches it full screen, Play takes its sound, Replay changes it, Fast Forward adds a channel, Rewind removes it.",
-            "settingName": "stingray.multiviewControls",
-            "type": "radio",
-            "default": "menu",
-            "options": [
-              {
-                "title": "On-screen menu",
-                "id": "menu"
-              },
-              {
-                "title": "Remote shortcuts",
-                "id": "shortcuts"
-              }
-            ]
-          },
-          {
-            "title": "Shared Channels",
-            "description": "With Stingray Server: a channel already open on any Stingray TV starts at once, without buffering, and channels you leave stay open for a while so you can go back instantly (Left/Right go through them first). Off: Live TV plays the usual Jellyfin way.",
-            "settingName": "stingray.liveShared",
-            "type": "bool",
-            "default": "true"
-          },
-          {
-            "title": "Keep Channels Open",
-            "description": "With Shared Channels: how long a channel you leave stays open, so going back to it is instant. Each open channel uses one of your TV service's streams; Stingray Server closes them early if another TV needs a stream (with Dispatcharr linked).",
-            "settingName": "stingray.liveKeepMinutes",
-            "type": "radio",
-            "default": "0",
-            "options": [
-              {
-                "title": "Server's setting",
-                "id": "0"
-              },
-              {
-                "title": "1 minute",
-                "id": "1"
-              },
-              {
-                "title": "5 minutes",
-                "id": "5"
-              },
-              {
-                "title": "10 minutes",
-                "id": "10"
-              },
-              {
-                "title": "15 minutes",
-                "id": "15"
-              },
-              {
-                "title": "30 minutes",
-                "id": "30"
-              },
-              {
-                "title": "1 hour",
-                "id": "60"
-              }
-            ]
-          },
-          {
-            "title": "Reminders and Alerts",
-            "description": "With Stingray Server: keyword alerts (for example a team's name: you're told when a matching programme starts) and the reminders you've set in the guide.",
-            "type": "livealerts"
-          },
-          {
-            "title": "Game Day",
-            "description": "A Home and Live TV row of sports on now or starting soon, from the guide. With Stingray Server, the first tile watches up to four games at once in Multiview.",
-            "settingName": "stingray.gameDay",
-            "type": "bool",
-            "default": "true"
-          },
-          {
-            "title": "Pay-per-view",
-            "description": "A Home and Live TV row of pay-per-view and event channels on now or starting in the next day. It needs a guide that marks events as Pay-per-view, such as the one Stingray Events for Dispatcharr writes. Game Day then leaves those events to this row.",
-            "settingName": "stingray.payPerView",
-            "type": "bool",
-            "default": "true"
-          },
-          {
-            "title": "Series Recordings",
-            "description": "What Record Series records. Episodes I don't have: every airing at any time, skipping episodes already in your library (matched by season and episode number); an episode shown twice is recorded once. Change a series you already record in DVR > Series.",
-            "settingName": "stingray.seriesMode",
-            "type": "radio",
-            "default": "missing",
-            "options": [
-              { "title": "Episodes I don't have, any channel", "id": "missing" },
-              { "title": "Episodes I don't have, this channel only", "id": "missingChannel" },
-              { "title": "New episodes only", "id": "new" }
-            ]
-          },
-          {
-            "title": "Channel Groups",
-            "description": "Show or hide groups of channels your server has tagged by content or region (for example Texas locals, Sports, Spanish). For this profile, on every TV you use.",
-            "type": "channelgroups"
-          },
-          {
-            "title": "Show Adult Channels",
-            "description": "Adult channels (the ones your server tags Adult, for example with Stingray Server's adult tuner setting) are hidden from the guide, channel surfing and every row unless this is on. If this profile has a PIN, turning it on asks for it. Accounts the server blocks from adult channels never see them, whatever this says.",
-            "settingName": "stingray.showAdult",
-            "type": "bool",
-            "default": "false"
-          },
-          {
-            "title": "Game Day Hours Ahead",
-            "description": "How far ahead Game Day looks for games.",
-            "settingName": "stingray.gameDayHours",
-            "type": "radio",
-            "default": "3",
-            "options": [
-              {
-                "title": "1 hours",
-                "id": "1"
-              },
-              {
-                "title": "3 hours",
-                "id": "3"
-              },
-              {
-                "title": "6 hours",
-                "id": "6"
-              },
-              {
-                "title": "12 hours",
-                "id": "12"
-              }
-            ]
-          },
-          {
-            "title": "My Channels",
-            "description": "Hide channels you never watch from your guide, channel surfing, On Now and Game Day (or show them again). Only for you; with Stingray Server, on every TV you use.",
-            "type": "mychannels"
-          },
-          {
-            "title": "Multiview Presets",
-            "description": "The Multiview line-ups you've saved (Save in Multiview's menu); delete them here.",
-            "type": "mvpresets"
-          }
-        ]
-      },
-      {
-        "title": "Profile PIN",
-        "description": "A 4-digit PIN Stingray asks for when switching to your profile (Switch User in the menu). Kept on this Roku only.",
-        "type": "pineditor"
-      }
-    ]
-  },
-  {
-    "title": "Global",
-    "description": "Global settings that affect everyone that uses this Roku device.",
-    "children": [
-      {
-        "title": "Confirm Exit",
-        "description": "Show a confirmation prompt before exiting Jellyfin from the home screen.",
-        "settingName": "global.confirmexit",
+        "title": "Use Fallback Font Across App",
+        "description": "Changes the font used in the app to the server's configured fallback font.",
+        "settingName": "useFallbackFont",
         "type": "bool",
         "default": "false"
       },
       {
-        "title": "Remember Me?",
-        "description": "Remember the currently logged in user and try to log them in again next time you start Jellyfin.",
-        "settingName": "global.rememberme",
-        "type": "bool",
-        "default": "true"
-      },
-      {
-        "title": "Ask Who's Watching",
-        "description": "Stingray: when more than one person has signed in on this TV, show the profiles at every start instead of signing back in to the last one. Each person's theme and PIN come with their profile.",
-        "settingName": "global.whoswatching",
-        "type": "bool",
-        "default": "false"
-      }
-    ]
-  },
-  {
-    "title": "Playback",
-    "description": "Settings relating to playback and supported codec and media types.",
-    "children": [
-      {
-        "title": "Always Attempt Direct Playing Video Media",
-        "description": "Forces Jellyfin to try direct playing video media, Live TV excluded. Enabling this ignores all other playback support settings and will always first attempt direct playback. It also changes how transcode reason is displayed.",
-        "settingName": "attemptDirectPlay",
-        "type": "bool",
-        "default": "false"
-      },
-      {
-        "title": "Are You Still Watching Popup",
-        "description": "How many minutes without a key press before playback stops between items and asks whether you're still watching? Set to 0 to turn off. (Stingray: 90 by default.)",
-        "settingName": "stillwatchingPopupInactivityTime",
-        "type": "integer",
-        "default": "90"
-      },
-      {
-        "title": "Attempt Direct Play Anamorphic Video",
-        "description": "Newer devices may support direct play of anamorphic video.",
-        "settingName": "playback.media.directPlayAnamorphic",
-        "type": "bool",
-        "default": "false"
-      },
-      {
-        "title": "Autoplay Episode Limit",
-        "description": "The number of episodes that will play automatically after the selected episode. Requires 'Play next episode automatically' server setting to be enabled.",
-        "settingName": "episodeQueueLimit",
-        "type": "integer",
-        "default": "50"
-      },
-      {
-        "title": "Night Mode",
-        "description": "Stereo sound with loud and quiet parts evened out, for films and episodes. The server converts surround soundtracks with its Stereo Downmix Algorithm: for the full effect, the server owner sets it to Nightmode Dialogue (Dashboard > Playback > Transcoding). Also a moon button in the player's controls.",
-        "settingName": "playback.stingray.nightMode",
-        "type": "bool",
-        "default": "false"
-      },
-      {
-        "title": "Lower Quality When Buffering",
-        "description": "If a film or episode stops to buffer twice within three minutes, Stingray carries on from the same spot at a lower quality (8, then 4, 2 and 1 Mbps). Only for that video; the next starts at full quality. Not for Live TV.",
-        "settingName": "playback.stingray.autoQuality",
-        "type": "bool",
-        "default": "true"
-      },
-      {
-        "title": "Bitrate Limit",
-        "description": "Configure the maximum playback bitrate.",
-        "children": [
-          {
-            "title": "Enable Limit",
-            "description": "Enable or disable the 'Maximum Bitrate' setting.",
-            "settingName": "playback.bitrate.maxlimited",
-            "type": "bool",
-            "default": "true"
-          },
-          {
-            "title": "Maximum Bitrate",
-            "description": "Set the maximum bitrate in Mbps. Set to 0 to use Roku's specifications. This setting must be enabled to take effect.",
-            "settingName": "playback.bitrate.limit",
-            "type": "integer",
-            "default": "0"
-          }
-        ]
-      },
-      {
-        "title": "Burn in subtitle when transcoding",
-        "description": "Burn in all subtitles when transcoding is triggered. This ensures subtitle synchronization after transcoding at the cost of reduced transcoding speed.",
-        "settingName": "playback.subs.burnin",
-        "type": "bool",
-        "default": "true"
-      },
-      {
-        "title": "Cinema Mode",
-        "description": "Bring the theater experience straight to your living room with the ability to play custom intros before the main feature.",
-        "settingName": "playback.cinemamode",
-        "type": "bool",
-        "default": "false"
-      },
-      {
-        "title": "Compatibility",
-        "description": "Attempt to prevent playback failures.",
-        "children": [
-          {
-            "title": "Disable HEVC",
-            "description": "Disable the HEVC codec on this device. This may improve playback for some devices (ultra).",
-            "settingName": "playback.compatibility.disablehevc",
-            "type": "bool",
-            "default": "false"
-          }
-        ]
-      },
-      {
-        "title": "Custom Subtitles",
-        "description": "Replace Roku's default subtitle functions with custom functions. If fallback fonts are configured and enabled on the server, those fonts will be used. A CJK fallback font is required for CJK rendering. To support bold and italics, you must have additional font files with the words \"bold\", \"italic\", and \"bolditalic\" in the filename.",
-        "settingName": "playback.subs.custom",
-        "type": "bool",
-        "default": "false"
-      },
-      {
-        "title": "Trickplay Display",
-        "description": "Select trickplay display format.",
-        "settingName": "playback.trickplay.displayTrickplayFormat",
-        "type": "radio",
-        "default": "five",
-        "options": [
-          {
-            "title": "Five trickplay images",
-            "id": "five"
-          },
-          {
-            "title": "Single trickplay image that moves",
-            "id": "single"
-          }
-        ]
-      },
-      {
-        "title": "Force Transcoding",
-        "description": "Force media to be transcoded.",
-        "children": [
-          {
-            "title": "All Playable Media",
-            "description": "Force all playable media to be transcoded.",
-            "settingName": "playback.media.forceTranscode",
-            "type": "radio",
-            "default": "playNormally",
-            "options": [
-              {
-                "title": "Play Normally",
-                "id": "playNormally"
-              },
-              {
-                "title": "Force Transcode (Allow Remux)",
-                "id": "forceTranscodeAllowRemux"
-              },
-              {
-                "title": "Force Transcode (Remux Disabled)",
-                "id": "forceTranscodeDisableRemux"
-              }
-            ]
-          },
-          {
-            "title": "Live TV",
-            "description": "Force live TV to be transcoded. If All Playable Media is already set to Force Transcode (Remux Disabled), this setting is ignored.",
-            "settingName": "playback.media.forceTranscodeLiveTV",
-            "type": "radio",
-            "default": "playNormally",
-            "options": [
-              {
-                "title": "Play Normally",
-                "id": "playNormally"
-              },
-              {
-                "title": "Force Transcode (Allow Remux)",
-                "id": "forceTranscodeAllowRemux"
-              },
-              {
-                "title": "Force Transcode (Remux Disabled)",
-                "id": "forceTranscodeDisableRemux"
-              }
-            ]
-          }
-        ]
-      },
-      {
-        "title": "Maximum Audio Channels",
-        "description": "Configure the maximum audio channels when playing video files on this device.",
-        "settingName": "playback.media.maxAudioChannels",
-        "type": "radio",
-        "default": "off",
-        "options": [
-          {
-            "title": "Off - Attempt to play all channels",
-            "id": "off"
-          },
-          {
-            "title": "7.1",
-            "id": "8"
-          },
-          {
-            "title": "5.1",
-            "id": "6"
-          },
-          {
-            "title": "2.0",
-            "id": "2"
-          }
-        ]
-      },
-      {
-        "title": "Maximum Resolution",
-        "description": "Configure the maximum resolution when playing video files on this device.",
-        "children": [
-          {
-            "title": "Mode",
-            "description": "Apply max resolution to all files or only transcoded files.",
-            "settingName": "playback.resolution.mode",
-            "type": "radio",
-            "default": "transcoding",
-            "options": [
-              {
-                "title": "All files",
-                "id": "everything"
-              },
-              {
-                "title": "Only transcoded files",
-                "id": "transcoding"
-              }
-            ]
-          },
-          {
-            "title": "Value",
-            "description": "Set the maximum resolution when playing video files on this device.",
-            "settingName": "playback.resolution.max",
-            "type": "radio",
-            "default": "auto",
-            "options": [
-              {
-                "title": "Off - Attempt to play all resolutions",
-                "id": "off"
-              },
-              {
-                "title": "Auto - Use TV resolution",
-                "id": "auto"
-              },
-              {
-                "title": "360p",
-                "id": "360"
-              },
-              {
-                "title": "480p",
-                "id": "480"
-              },
-              {
-                "title": "720p",
-                "id": "720"
-              },
-              {
-                "title": "1080p",
-                "id": "1080"
-              },
-              {
-                "title": "4k",
-                "id": "2160"
-              },
-              {
-                "title": "8k",
-                "id": "4320"
-              }
-            ]
-          }
-        ]
-      },
-      {
-        "title": "Media Segment Actions",
-        "description": "Settings relating to how Jellyfin should handle media segments.",
-        "children": [
-          {
-            "title": "Commercial Segments",
-            "description": "What action should Jellyfin take for commercial segments?",
-            "settingName": "playback.mediasegments.commercial",
-            "type": "radio",
-            "default": "none",
-            "options": [
-              {
-                "title": "Ask To Skip",
-                "id": "asktoskip"
-              },
-              {
-                "title": "Skip",
-                "id": "skip"
-              },
-              {
-                "title": "None",
-                "id": "none"
-              }
-            ]
-          },
-          {
-            "title": "Intro Segments",
-            "description": "What action should Jellyfin take for intro segments?",
-            "settingName": "playback.mediasegments.intro",
-            "type": "radio",
-            "default": "asktoskip",
-            "options": [
-              {
-                "title": "Ask To Skip",
-                "id": "asktoskip"
-              },
-              {
-                "title": "Skip",
-                "id": "skip"
-              },
-              {
-                "title": "None",
-                "id": "None"
-              }
-            ]
-          },
-          {
-            "title": "Outro Segments",
-            "description": "What action should Jellyfin take for outro segments?",
-            "settingName": "playback.mediasegments.outro",
-            "type": "radio",
-            "default": "asktoskip",
-            "options": [
-              {
-                "title": "Ask To Skip",
-                "id": "asktoskip"
-              },
-              {
-                "title": "Skip",
-                "id": "skip"
-              },
-              {
-                "title": "None",
-                "id": "none"
-              }
-            ]
-          },
-          {
-            "title": "Preview Segments",
-            "description": "What action should Jellyfin take for preview segments?",
-            "settingName": "playback.mediasegments.preview",
-            "type": "radio",
-            "default": "none",
-            "options": [
-              {
-                "title": "Ask To Skip",
-                "id": "asktoskip"
-              },
-              {
-                "title": "Skip",
-                "id": "skip"
-              },
-              {
-                "title": "None",
-                "id": "none"
-              }
-            ]
-          },
-          {
-            "title": "Recap Segments",
-            "description": "What action should Jellyfin take for recap segments?",
-            "settingName": "playback.mediasegments.recap",
-            "type": "radio",
-            "default": "none",
-            "options": [
-              {
-                "title": "Ask To Skip",
-                "id": "asktoskip"
-              },
-              {
-                "title": "Skip",
-                "id": "skip"
-              },
-              {
-                "title": "None",
-                "id": "none"
-              }
-            ]
-          }
-        ]
-      },
-      {
-        "title": "Next Episode Button Time",
-        "description": "If no Outro media segment exists, set how many seconds before the end of an episode the Skip Outro button should appear. Set to 0 to disable.",
-        "settingName": "playback.nextupbuttonseconds",
-        "type": "integer",
-        "default": "30"
-      },
-      {
-        "title": "Playback Controls Inactivity Timeout",
-        "description": "Set the length of time in seconds that the playback control overlay will remain visible when no buttons are pressed. Set to 0 to disable.",
-        "settingName": "playback.inactiveTimeoutLength",
-        "type": "integer",
-        "max": "60",
-        "default": "20"
-      },
-      {
-        "title": "Playback Speed Controls (Experimental)",
-        "description": "Use at your own risk. We make no guarantees this will work for you. \n 1. This feature may not work on this device, yet work on others \n 2. Some speed options may not work on this device, yet work on others \n 3. Roku may block this feature without warning; even if the Jellyfin client doesn't update",
-        "settingName": "playback.showPlaybackSpeedControls",
-        "type": "bool",
-        "default": "false"
-      },
-      {
-        "title": "Preferred Audio Codec",
-        "description": "Use the selected audio codec for transcodes. If the device or stream does not support it, a fallback codec will be used.",
-        "settingName": "playback.preferredAudioCodec",
-        "type": "radio",
-        "default": "auto",
-        "options": [
-          {
-            "title": "Use system settings",
-            "id": "auto"
-          },
-          {
-            "title": "AAC",
-            "id": "aac"
-          },
-          {
-            "title": "DD (AC3)",
-            "id": "ac3"
-          },
-          {
-            "title": "DD+ (EAC3)",
-            "id": "eac3"
-          },
-          {
-            "title": "DTS",
-            "id": "dts"
-          }
-        ]
-      },
-      {
-        "title": "Show Next Episode Details After Finish",
-        "description": "If auto play next episode is disabled, display the next episode's detail screen after an episode finishes playing. If no next up episode is found, return to the just-played episode's page.",
-        "settingName": "playback.showNextUpAfterFinish",
-        "type": "bool",
-        "default": "false"
-      },
-      {
-        "title": "Text Subtitles Only",
-        "description": "Only display text subtitles to minimize transcoding.",
-        "settingName": "playback.subs.onlytext",
-        "type": "bool",
-        "default": "false"
-      },
-      {
-        "title": "Video Codec Support",
-        "description": "Enable or disable Direct Play support for certain codecs.",
-        "children": [
-          {
-            "title": "MPEG-2",
-            "description": "Support Direct Play of MPEG-2 content (e.g., Live TV). This will prevent transcoding of MPEG-2 content, but uses significantly more bandwidth.",
-            "settingName": "playback.mpeg2",
-            "type": "bool",
-            "default": "false"
-          },
-          {
-            "title": "MPEG-4",
-            "description": "Support Direct Play of MPEG-4 content. This may need to be disabled for playback of DIVX encoded video files.",
-            "settingName": "playback.mpeg4",
-            "type": "bool",
-            "default": "true"
-          }
-        ]
-      },
-      {
-        "title": "Video Profile Level Support",
-        "description": "Attempt Direct Play of potentially unsupported profile levels",
-        "children": [
-          {
-            "title": "H.264",
-            "description": "Attempt Direct Play for H.264 media with unsupported profile levels before falling back to transcoding if it fails.",
-            "settingName": "playback.tryDirect.h264ProfileLevel",
-            "type": "bool",
-            "default": "false"
-          },
-          {
-            "title": "HEVC",
-            "description": "Attempt Direct Play for HEVC media with unsupported profile levels before falling back to transcoding if it fails.",
-            "settingName": "playback.tryDirect.hevcProfileLevel",
-            "type": "bool",
-            "default": "false"
-          }
-        ]
-      }
-    ]
-  },
-  {
-    "title": "User Interface",
-    "description": "Settings relating to how the application looks.",
-    "children": [
-      {
-        "title": "Colors",
+        "title": "Colours (advanced)",
         "description": "Change the colors of elements in the app.",
         "children": [
           {
@@ -1196,172 +436,38 @@
             ]
           }
         ]
+      }
+    ],
+    "description": "Theme, layout, clock and screensaver."
+  },
+  {
+    "title": "Home",
+    "children": [
+      {
+        "title": "Customise Menu",
+        "description": "Choose which entries the home menu shows, and their order.",
+        "type": "menueditor"
       },
       {
-        "title": "General",
-        "description": "Settings relating to the appearance of the Home screen and the program in general.",
-        "children": [
-          {
-            "title": "Channel Background Image",
-            "description": "Overlay a background image over the channel's background color",
-            "settingName": "imageBackground",
-            "type": "radio",
-            "default": "",
-            "options": [
-              {
-                "title": "None",
-                "id": ""
-              },
-              {
-                "title": "Circles",
-                "id": "pkg:/images/background/bg1.jpg"
-              },
-              {
-                "title": "Swoosh",
-                "id": "pkg:/images/background/bg2.jpg"
-              },
-              {
-                "title": "Splashscreen Image",
-                "id": "splash"
-              }
-            ]
-          },
-          {
-            "title": "Community and Critical Ratings",
-            "description": "Community and critic review ratings from Rotten Tomatoes.",
-            "settingName": "ui.itemdetail.showRatings",
-            "type": "bool",
-            "default": "true"
-          },
-          {
-            "title": "Episode Images Next Up",
-            "description": "What type of images to use for Episodes shown in the 'Next Up' and 'Continue Watching' sections.",
-            "settingName": "ui-general-episodeimagesnextup",
-            "type": "radio",
-            "default": "webclient",
-            "options": [
-              {
-                "title": "Use Web Client Setting",
-                "id": "webclient"
-              },
-              {
-                "title": "Use Episode Image",
-                "id": "episode"
-              },
-              {
-                "title": "Use Show Image",
-                "id": "show"
-              }
-            ]
-          },
-          {
-            "title": "Favorites Row",
-            "description": "Settings relating to the favorites row on the home screen.",
-            "children": [
-              {
-                "title": "Sort By Field",
-                "description": "Field to sort the row by.",
-                "settingName": "ui.home.favoritesSortField",
-                "type": "radio",
-                "default": "SortName",
-                "options": [
-                  {
-                    "title": "Date Created",
-                    "id": "DateCreated"
-                  },
-                  {
-                    "title": "DATE_PLAYED",
-                    "id": "DatePlayed"
-                  },
-                  {
-                    "title": "Is Unplayed",
-                    "id": "IsUnplayed"
-                  },
-                  {
-                    "title": "Name",
-                    "id": "SortName"
-                  },
-                  {
-                    "title": "PLAY_COUNT",
-                    "id": "PlayCount"
-                  },
-                  {
-                    "title": "RELEASE_DATE",
-                    "id": "PremiereDate"
-                  },
-                  {
-                    "title": "Random",
-                    "id": "random"
-                  },
-                  {
-                    "title": "RUNTIME",
-                    "id": "Runtime"
-                  }
-                ]
-              },
-              {
-                "title": "Sort Order",
-                "description": "Sort Order for the row - Ascending,Descending.",
-                "settingName": "ui.home.favoritesSortOrder",
-                "type": "radio",
-                "default": "Ascending",
-                "options": [
-                  {
-                    "title": "Ascending",
-                    "id": "Ascending"
-                  },
-                  {
-                    "title": "Descending",
-                    "id": "Descending"
-                  }
-                ]
-              }
-            ]
-          },
-          {
-            "title": "Hide Clock",
-            "description": "Hide all clocks in Jellyfin. Jellyfin will need to be closed and reopened for changes to take effect.",
-            "settingName": "ui.design.hideclock",
-            "type": "bool",
-            "default": "false"
-          },
-          {
-            "title": "Max Days Next Up",
-            "description": "Set the maximum amount of days a show should stay in the 'Next Up' list without watching it. Maximum value is 1000 days.",
-            "settingName": "ui.details.maxdaysnextup",
-            "type": "integer",
-            "max": "1000",
-            "default": "365"
-          },
-          {
-            "title": "Rewatching Next Up",
-            "description": "Show already watched episodes in 'Next Up' sections.",
-            "settingName": "ui.details.enablerewatchingnextup",
-            "type": "bool",
-            "default": "false"
-          },
-          {
-            "title": "Show Roku OS Version Popup",
-            "description": "Show Roku OS Version popup when app starts.",
-            "settingName": "load.rokuospopup",
-            "type": "bool",
-            "default": "true"
-          },
-          {
-            "title": "Show What's New Popup",
-            "description": "Show What's New popup when Jellyfin is updated to a new version.",
-            "settingName": "load.allowwhatsnew",
-            "type": "bool",
-            "default": "true"
-          },
-          {
-            "title": "Use Fallback Font Across App",
-            "description": "Changes the font used in the app to the server's configured fallback font.",
-            "settingName": "useFallbackFont",
-            "type": "bool",
-            "default": "false"
-          }
-        ]
+        "title": "Recently Watched",
+        "description": "A Home row of the films and episodes you finished most recently. (My Stats in the menu shows totals.)",
+        "settingName": "stingray.recentlyWatched",
+        "type": "bool",
+        "default": "true"
+      },
+      {
+        "title": "Because You Watched",
+        "description": "Home rows of films and shows like the ones you watched last, from your server's own suggestions.",
+        "settingName": "stingray.becauseWatched",
+        "type": "bool",
+        "default": "true"
+      },
+      {
+        "title": "On This Day",
+        "description": "With Immich albums on the server: a Home row of photos taken on today's date in earlier years. OK starts a slideshow.",
+        "settingName": "stingray.onThisDay",
+        "type": "bool",
+        "default": "true"
       },
       {
         "title": "Home Rows",
@@ -1777,256 +883,1178 @@
         ]
       },
       {
-        "title": "Item Detail Screen",
-        "description": "Settings relating to the appearance of the item detail screen.",
+        "title": "Favorites Row",
+        "description": "Settings relating to the favorites row on the home screen.",
         "children": [
           {
-            "title": "Overview Content",
-            "description": "A quick overview of the item selected - typically a short plot outline.",
-            "settingName": "ui.itemdetail.showoverviewcontent",
-            "type": "bool",
-            "default": "true"
+            "title": "Sort By Field",
+            "description": "Field to sort the row by.",
+            "settingName": "ui.home.favoritesSortField",
+            "type": "radio",
+            "default": "SortName",
+            "options": [
+              {
+                "title": "Date Created",
+                "id": "DateCreated"
+              },
+              {
+                "title": "DATE_PLAYED",
+                "id": "DatePlayed"
+              },
+              {
+                "title": "Is Unplayed",
+                "id": "IsUnplayed"
+              },
+              {
+                "title": "Name",
+                "id": "SortName"
+              },
+              {
+                "title": "PLAY_COUNT",
+                "id": "PlayCount"
+              },
+              {
+                "title": "RELEASE_DATE",
+                "id": "PremiereDate"
+              },
+              {
+                "title": "Random",
+                "id": "random"
+              },
+              {
+                "title": "RUNTIME",
+                "id": "Runtime"
+              }
+            ]
+          },
+          {
+            "title": "Sort Order",
+            "description": "Sort Order for the row - Ascending,Descending.",
+            "settingName": "ui.home.favoritesSortOrder",
+            "type": "radio",
+            "default": "Ascending",
+            "options": [
+              {
+                "title": "Ascending",
+                "id": "Ascending"
+              },
+              {
+                "title": "Descending",
+                "id": "Descending"
+              }
+            ]
           }
         ]
       },
       {
-        "title": "Libraries",
-        "description": "Settings relating to the appearance of Library pages.",
+        "title": "Episode Images Next Up",
+        "description": "What type of images to use for Episodes shown in the 'Next Up' and 'Continue Watching' sections.",
+        "settingName": "ui-general-episodeimagesnextup",
+        "type": "radio",
+        "default": "webclient",
+        "options": [
+          {
+            "title": "Use Web Client Setting",
+            "id": "webclient"
+          },
+          {
+            "title": "Use Episode Image",
+            "id": "episode"
+          },
+          {
+            "title": "Use Show Image",
+            "id": "show"
+          }
+        ]
+      },
+      {
+        "title": "Max Days Next Up",
+        "description": "Set the maximum amount of days a show should stay in the 'Next Up' list without watching it. Maximum value is 1000 days.",
+        "settingName": "ui.details.maxdaysnextup",
+        "type": "integer",
+        "max": "1000",
+        "default": "365"
+      },
+      {
+        "title": "Rewatching Next Up",
+        "description": "Show already watched episodes in 'Next Up' sections.",
+        "settingName": "ui.details.enablerewatchingnextup",
+        "type": "bool",
+        "default": "false"
+      }
+    ],
+    "description": "The menu and the rows on the Home screen."
+  },
+  {
+    "title": "Libraries",
+    "children": [
+      {
+        "title": "Library Image Orientation",
+        "description": "Select the poster image orientation for the library views.",
+        "settingName": "libraryPosterOrientation",
+        "type": "radio",
+        "default": "default",
+        "options": [
+          {
+            "title": "Default (Varies By Media Type)",
+            "id": "default"
+          },
+          {
+            "title": "Landscape (Wide)",
+            "id": "landscape"
+          },
+          {
+            "title": "Portrait (Vertical)",
+            "id": "portrait"
+          }
+        ]
+      },
+      {
+        "title": "Grid View Item Titles",
+        "description": "Select when to show titles in grid view.",
+        "settingName": "itemgrid.gridTitles",
+        "type": "radio",
+        "default": "showonhover",
+        "options": [
+          {
+            "title": "Show On Hover",
+            "id": "showonhover"
+          },
+          {
+            "title": "Always Show",
+            "id": "showalways"
+          },
+          {
+            "title": "Always Hide",
+            "id": "hidealways"
+          }
+        ]
+      },
+      {
+        "title": "Library Portrait Column Count",
+        "description": "Number of columns in library view when showing portrait (tall) images",
+        "settingName": "numberOfColumnsPortrait",
+        "type": "slider",
+        "default": "7",
+        "options": [
+          {
+            "value": "6",
+            "data": "272"
+          },
+          {
+            "value": "7",
+            "data": "230"
+          },
+          {
+            "value": "8",
+            "data": "198"
+          },
+          {
+            "value": "9",
+            "data": "175"
+          },
+          {
+            "value": "10",
+            "data": "154"
+          },
+          {
+            "value": "11",
+            "data": "139"
+          }
+        ]
+      },
+      {
+        "title": "Library Landscape Column Count",
+        "description": "Number of columns in library view when showing landscape (wide) images",
+        "settingName": "numberOfColumnsLandscape",
+        "type": "slider",
+        "default": "4",
+        "options": [
+          {
+            "value": "3",
+            "data": "565"
+          },
+          {
+            "value": "4",
+            "data": "418"
+          },
+          {
+            "value": "5",
+            "data": "330"
+          },
+          {
+            "value": "6",
+            "data": "272"
+          },
+          {
+            "value": "7",
+            "data": "230"
+          },
+          {
+            "value": "8",
+            "data": "199"
+          }
+        ]
+      },
+      {
+        "title": "Library Square Column Count",
+        "description": "Number of columns in library view when showing square images",
+        "settingName": "numberOfColumnsSquare",
+        "type": "slider",
+        "default": "6",
+        "options": [
+          {
+            "value": "5",
+            "data": "330"
+          },
+          {
+            "value": "6",
+            "data": "272"
+          },
+          {
+            "value": "7",
+            "data": "230"
+          },
+          {
+            "value": "8",
+            "data": "198"
+          },
+          {
+            "value": "9",
+            "data": "175"
+          },
+          {
+            "value": "10",
+            "data": "154"
+          }
+        ]
+      },
+      {
+        "title": "Forget Filters",
+        "description": "Forget applied library filters when Jellyfin is closed.",
+        "settingName": "itemgrid.forgetFilters",
+        "type": "bool",
+        "default": "true"
+      },
+      {
+        "title": "TV Shows",
+        "description": "Settings relating to the appearance of pages in TV Libraries.",
         "children": [
           {
-            "title": "Forget Filters",
-            "description": "Forget applied library filters when Jellyfin is closed.",
-            "settingName": "itemgrid.forgetFilters",
+            "title": "Disable Unwatched Episode Count",
+            "description": "If enabled, the number of unwatched episodes in a series/season will be removed.",
+            "settingName": "ui.tvshows.disableUnwatchedEpisodeCount",
             "type": "bool",
-            "default": "true"
+            "default": "false"
           },
           {
-            "title": "Grid View Item Titles",
-            "description": "Select when to show titles in grid view.",
-            "settingName": "itemgrid.gridTitles",
+            "title": "Skip Details for Single Seasons",
+            "description": "If enabled, selecting a TV series with only one season will go straight to the episode list rather than the show details and season list.",
+            "settingName": "ui.tvshows.goStraightToEpisodeListing",
+            "type": "bool",
+            "default": "false"
+          },
+          {
+            "title": "Start Episode List From First Unwatched Episode",
+            "description": "When opening a season's list of episodes, automatically scroll down and start the cursor on the first unwatched episode.",
+            "settingName": "ui.tvshows.startListFromUnwatched",
+            "type": "bool",
+            "default": "false"
+          }
+        ]
+      },
+      {
+        "title": "Overview Content",
+        "description": "A quick overview of the item selected - typically a short plot outline.",
+        "settingName": "ui.itemdetail.showoverviewcontent",
+        "type": "bool",
+        "default": "true"
+      },
+      {
+        "title": "Community and Critical Ratings",
+        "description": "Community and critic review ratings from Rotten Tomatoes.",
+        "settingName": "ui.itemdetail.showRatings",
+        "type": "bool",
+        "default": "true"
+      },
+      {
+        "title": "Load Items Limit",
+        "description": "Number of items to load together on library screens.",
+        "settingName": "ui.library.loadItemsLimit",
+        "type": "integer",
+        "min": "15",
+        "default": "60"
+      }
+    ],
+    "description": "Library grids and details pages."
+  },
+  {
+    "title": "Playback",
+    "children": [
+      {
+        "title": "Next Episode Countdown",
+        "description": "When an episode's credits start and another follows, shrink the credits to a corner and play the next episode after this many seconds. Back keeps watching the credits.",
+        "settingName": "stingray.upNextCountdown",
+        "type": "radio",
+        "default": "15",
+        "options": [
+          {
+            "title": "Off",
+            "id": "0"
+          },
+          {
+            "title": "10 seconds",
+            "id": "10"
+          },
+          {
+            "title": "15 seconds",
+            "id": "15"
+          },
+          {
+            "title": "20 seconds",
+            "id": "20"
+          },
+          {
+            "title": "30 seconds",
+            "id": "30"
+          }
+        ]
+      },
+      {
+        "title": "Next Episode Button Time",
+        "description": "If no Outro media segment exists, set how many seconds before the end of an episode the Skip Outro button should appear. Set to 0 to disable.",
+        "settingName": "playback.nextupbuttonseconds",
+        "type": "integer",
+        "default": "30"
+      },
+      {
+        "title": "Show Next Episode Details After Finish",
+        "description": "If auto play next episode is disabled, display the next episode's detail screen after an episode finishes playing. If no next up episode is found, return to the just-played episode's page.",
+        "settingName": "playback.showNextUpAfterFinish",
+        "type": "bool",
+        "default": "false"
+      },
+      {
+        "title": "Autoplay Episode Limit",
+        "description": "The number of episodes that will play automatically after the selected episode. Requires 'Play next episode automatically' server setting to be enabled.",
+        "settingName": "episodeQueueLimit",
+        "type": "integer",
+        "default": "50"
+      },
+      {
+        "title": "Are You Still Watching Popup",
+        "description": "How many minutes without a key press before playback stops between items and asks whether you're still watching? Set to 0 to turn off. (Stingray: 90 by default.)",
+        "settingName": "stillwatchingPopupInactivityTime",
+        "type": "integer",
+        "default": "90"
+      },
+      {
+        "title": "Playback Controls Stay Up",
+        "description": "How long the playback controls (press OK while watching) stay on screen without a key press. With 'Until I close them', Back or the X button closes them.",
+        "settingName": "playback.inactiveTimeoutLength",
+        "type": "radio",
+        "default": "20",
+        "options": [
+          {
+            "title": "10 seconds",
+            "id": "10"
+          },
+          {
+            "title": "20 seconds",
+            "id": "20"
+          },
+          {
+            "title": "30 seconds",
+            "id": "30"
+          },
+          {
+            "title": "Until I close them",
+            "id": "0"
+          }
+        ]
+      },
+      {
+        "title": "Media Segment Actions",
+        "description": "Settings relating to how Jellyfin should handle media segments.",
+        "children": [
+          {
+            "title": "Commercial Segments",
+            "description": "What action should Jellyfin take for commercial segments?",
+            "settingName": "playback.mediasegments.commercial",
             "type": "radio",
-            "default": "showonhover",
+            "default": "none",
             "options": [
               {
-                "title": "Show On Hover",
-                "id": "showonhover"
+                "title": "Ask To Skip",
+                "id": "asktoskip"
               },
               {
-                "title": "Always Show",
-                "id": "showalways"
+                "title": "Skip",
+                "id": "skip"
               },
               {
-                "title": "Always Hide",
-                "id": "hidealways"
+                "title": "None",
+                "id": "none"
               }
             ]
           },
           {
-            "title": "Library Image Orientation",
-            "description": "Select the poster image orientation for the library views.",
-            "settingName": "libraryPosterOrientation",
+            "title": "Intro Segments",
+            "description": "What action should Jellyfin take for intro segments?",
+            "settingName": "playback.mediasegments.intro",
             "type": "radio",
-            "default": "default",
+            "default": "asktoskip",
             "options": [
               {
-                "title": "Default (Varies By Media Type)",
-                "id": "default"
+                "title": "Ask To Skip",
+                "id": "asktoskip"
               },
               {
-                "title": "Landscape (Wide)",
-                "id": "landscape"
+                "title": "Skip",
+                "id": "skip"
               },
               {
-                "title": "Portrait (Vertical)",
-                "id": "portrait"
+                "title": "None",
+                "id": "None"
               }
             ]
           },
           {
-            "title": "Library Landscape Column Count",
-            "description": "Number of columns in library view when showing landscape (wide) images",
-            "settingName": "numberOfColumnsLandscape",
-            "type": "slider",
-            "default": "4",
+            "title": "Outro Segments",
+            "description": "What action should Jellyfin take for outro segments?",
+            "settingName": "playback.mediasegments.outro",
+            "type": "radio",
+            "default": "asktoskip",
             "options": [
               {
-                "value": "3",
-                "data": "565"
+                "title": "Ask To Skip",
+                "id": "asktoskip"
               },
               {
-                "value": "4",
-                "data": "418"
+                "title": "Skip",
+                "id": "skip"
               },
               {
-                "value": "5",
-                "data": "330"
-              },
-              {
-                "value": "6",
-                "data": "272"
-              },
-              {
-                "value": "7",
-                "data": "230"
-              },
-              {
-                "value": "8",
-                "data": "199"
+                "title": "None",
+                "id": "none"
               }
             ]
           },
           {
-            "title": "Library Portrait Column Count",
-            "description": "Number of columns in library view when showing portrait (tall) images",
-            "settingName": "numberOfColumnsPortrait",
-            "type": "slider",
-            "default": "7",
+            "title": "Preview Segments",
+            "description": "What action should Jellyfin take for preview segments?",
+            "settingName": "playback.mediasegments.preview",
+            "type": "radio",
+            "default": "none",
             "options": [
               {
-                "value": "6",
-                "data": "272"
+                "title": "Ask To Skip",
+                "id": "asktoskip"
               },
               {
-                "value": "7",
-                "data": "230"
+                "title": "Skip",
+                "id": "skip"
               },
               {
-                "value": "8",
-                "data": "198"
-              },
-              {
-                "value": "9",
-                "data": "175"
-              },
-              {
-                "value": "10",
-                "data": "154"
-              },
-              {
-                "value": "11",
-                "data": "139"
+                "title": "None",
+                "id": "none"
               }
             ]
           },
           {
-            "title": "Library Square Column Count",
-            "description": "Number of columns in library view when showing square images",
-            "settingName": "numberOfColumnsSquare",
-            "type": "slider",
-            "default": "6",
+            "title": "Recap Segments",
+            "description": "What action should Jellyfin take for recap segments?",
+            "settingName": "playback.mediasegments.recap",
+            "type": "radio",
+            "default": "none",
             "options": [
               {
-                "value": "5",
-                "data": "330"
+                "title": "Ask To Skip",
+                "id": "asktoskip"
               },
               {
-                "value": "6",
-                "data": "272"
+                "title": "Skip",
+                "id": "skip"
               },
               {
-                "value": "7",
-                "data": "230"
-              },
-              {
-                "value": "8",
-                "data": "198"
-              },
-              {
-                "value": "9",
-                "data": "175"
-              },
-              {
-                "value": "10",
-                "data": "154"
-              }
-            ]
-          },
-          {
-            "title": "Live TV",
-            "description": "Settings relating to Live TV.",
-            "children": [
-              {
-                "title": "Channel Title Info",
-                "description": "Select what information to use as a channel's title.",
-                "settingName": "tvChannelTitleInfo",
-                "type": "radio",
-                "default": "numberName",
-                "options": [
-                  {
-                    "title": "Channel Number and Name",
-                    "id": "numberName"
-                  },
-                  {
-                    "title": "Channel Number",
-                    "id": "number"
-                  },
-                  {
-                    "title": "Channel Name",
-                    "id": "name"
-                  }
-                ]
-              },
-              {
-                "title": "TV Guide Channel Display",
-                "description": "Select how to display a channel in the Live TV guide.",
-                "settingName": "tvGuideChannelDisplay",
-                "type": "radio",
-                "default": "logoTitle",
-                "options": [
-                  {
-                    "title": "Channel Logo and Title",
-                    "id": "logoTitle"
-                  },
-                  {
-                    "title": "Channel Logo",
-                    "id": "logo"
-                  },
-                  {
-                    "title": "Channel Title",
-                    "id": "title"
-                  }
-                ]
-              }
-            ]
-          },
-          {
-            "title": "Load Items Limit",
-            "description": "Number of items to load together on library screens.",
-            "settingName": "ui.library.loadItemsLimit",
-            "type": "integer",
-            "min": "15",
-            "default": "60"
-          },
-          {
-            "title": "TV Shows",
-            "description": "Settings relating to the appearance of pages in TV Libraries.",
-            "children": [
-              {
-                "title": "Disable Unwatched Episode Count",
-                "description": "If enabled, the number of unwatched episodes in a series/season will be removed.",
-                "settingName": "ui.tvshows.disableUnwatchedEpisodeCount",
-                "type": "bool",
-                "default": "false"
-              },
-              {
-                "title": "Skip Details for Single Seasons",
-                "description": "If enabled, selecting a TV series with only one season will go straight to the episode list rather than the show details and season list.",
-                "settingName": "ui.tvshows.goStraightToEpisodeListing",
-                "type": "bool",
-                "default": "false"
-              },
-              {
-                "title": "Start Episode List From First Unwatched Episode",
-                "description": "When opening a season's list of episodes, automatically scroll down and start the cursor on the first unwatched episode.",
-                "settingName": "ui.tvshows.startListFromUnwatched",
-                "type": "bool",
-                "default": "false"
+                "title": "None",
+                "id": "none"
               }
             ]
           }
         ]
+      },
+      {
+        "title": "Cinema Mode",
+        "description": "Bring the theater experience straight to your living room with the ability to play custom intros before the main feature.",
+        "settingName": "playback.cinemamode",
+        "type": "bool",
+        "default": "false"
+      },
+      {
+        "title": "Night Mode",
+        "description": "Stereo sound with loud and quiet parts evened out, for films and episodes. The server converts surround soundtracks with its Stereo Downmix Algorithm: for the full effect, the server owner sets it to Nightmode Dialogue (Dashboard > Playback > Transcoding). Also a moon button in the player's controls.",
+        "settingName": "playback.stingray.nightMode",
+        "type": "bool",
+        "default": "false"
+      },
+      {
+        "title": "Lower Quality When Buffering",
+        "description": "If a film or episode stops to buffer twice within three minutes, Stingray carries on from the same spot at a lower quality (8, then 4, 2 and 1 Mbps). Only for that video; the next starts at full quality. Not for Live TV.",
+        "settingName": "playback.stingray.autoQuality",
+        "type": "bool",
+        "default": "true"
+      },
+      {
+        "title": "Custom Subtitles",
+        "description": "Replace Roku's default subtitle functions with custom functions. If fallback fonts are configured and enabled on the server, those fonts will be used. A CJK fallback font is required for CJK rendering. To support bold and italics, you must have additional font files with the words \"bold\", \"italic\", and \"bolditalic\" in the filename.",
+        "settingName": "playback.subs.custom",
+        "type": "bool",
+        "default": "false"
+      },
+      {
+        "title": "Text Subtitles Only",
+        "description": "Only display text subtitles to minimize transcoding.",
+        "settingName": "playback.subs.onlytext",
+        "type": "bool",
+        "default": "false"
+      },
+      {
+        "title": "Burn in subtitle when transcoding",
+        "description": "Burn in all subtitles when transcoding is triggered. This ensures subtitle synchronization after transcoding at the cost of reduced transcoding speed.",
+        "settingName": "playback.subs.burnin",
+        "type": "bool",
+        "default": "true"
+      },
+      {
+        "title": "Trickplay Display",
+        "description": "Select trickplay display format.",
+        "settingName": "playback.trickplay.displayTrickplayFormat",
+        "type": "radio",
+        "default": "five",
+        "options": [
+          {
+            "title": "Five trickplay images",
+            "id": "five"
+          },
+          {
+            "title": "Single trickplay image that moves",
+            "id": "single"
+          }
+        ]
+      },
+      {
+        "title": "Playback Speed Controls (Experimental)",
+        "description": "Use at your own risk. We make no guarantees this will work for you. \n 1. This feature may not work on this device, yet work on others \n 2. Some speed options may not work on this device, yet work on others \n 3. Roku may block this feature without warning; even if the Jellyfin client doesn't update",
+        "settingName": "playback.showPlaybackSpeedControls",
+        "type": "bool",
+        "default": "false"
+      },
+      {
+        "title": "Advanced",
+        "children": [
+          {
+            "title": "Always Attempt Direct Playing Video Media",
+            "description": "Forces Jellyfin to try direct playing video media, Live TV excluded. Enabling this ignores all other playback support settings and will always first attempt direct playback. It also changes how transcode reason is displayed.",
+            "settingName": "attemptDirectPlay",
+            "type": "bool",
+            "default": "false"
+          },
+          {
+            "title": "Attempt Direct Play Anamorphic Video",
+            "description": "Newer devices may support direct play of anamorphic video.",
+            "settingName": "playback.media.directPlayAnamorphic",
+            "type": "bool",
+            "default": "false"
+          },
+          {
+            "title": "Bitrate Limit",
+            "description": "Configure the maximum playback bitrate.",
+            "children": [
+              {
+                "title": "Enable Limit",
+                "description": "Enable or disable the 'Maximum Bitrate' setting.",
+                "settingName": "playback.bitrate.maxlimited",
+                "type": "bool",
+                "default": "true"
+              },
+              {
+                "title": "Maximum Bitrate",
+                "description": "Set the maximum bitrate in Mbps. Set to 0 to use Roku's specifications. This setting must be enabled to take effect.",
+                "settingName": "playback.bitrate.limit",
+                "type": "integer",
+                "default": "0"
+              }
+            ]
+          },
+          {
+            "title": "Compatibility",
+            "description": "Attempt to prevent playback failures.",
+            "children": [
+              {
+                "title": "Disable HEVC",
+                "description": "Disable the HEVC codec on this device. This may improve playback for some devices (ultra).",
+                "settingName": "playback.compatibility.disablehevc",
+                "type": "bool",
+                "default": "false"
+              }
+            ]
+          },
+          {
+            "title": "Force Transcoding",
+            "description": "Force media to be transcoded.",
+            "children": [
+              {
+                "title": "All Playable Media",
+                "description": "Force all playable media to be transcoded.",
+                "settingName": "playback.media.forceTranscode",
+                "type": "radio",
+                "default": "playNormally",
+                "options": [
+                  {
+                    "title": "Play Normally",
+                    "id": "playNormally"
+                  },
+                  {
+                    "title": "Force Transcode (Allow Remux)",
+                    "id": "forceTranscodeAllowRemux"
+                  },
+                  {
+                    "title": "Force Transcode (Remux Disabled)",
+                    "id": "forceTranscodeDisableRemux"
+                  }
+                ]
+              },
+              {
+                "title": "Live TV",
+                "description": "Force live TV to be transcoded. If All Playable Media is already set to Force Transcode (Remux Disabled), this setting is ignored.",
+                "settingName": "playback.media.forceTranscodeLiveTV",
+                "type": "radio",
+                "default": "playNormally",
+                "options": [
+                  {
+                    "title": "Play Normally",
+                    "id": "playNormally"
+                  },
+                  {
+                    "title": "Force Transcode (Allow Remux)",
+                    "id": "forceTranscodeAllowRemux"
+                  },
+                  {
+                    "title": "Force Transcode (Remux Disabled)",
+                    "id": "forceTranscodeDisableRemux"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "title": "Maximum Resolution",
+            "description": "Configure the maximum resolution when playing video files on this device.",
+            "children": [
+              {
+                "title": "Mode",
+                "description": "Apply max resolution to all files or only transcoded files.",
+                "settingName": "playback.resolution.mode",
+                "type": "radio",
+                "default": "transcoding",
+                "options": [
+                  {
+                    "title": "All files",
+                    "id": "everything"
+                  },
+                  {
+                    "title": "Only transcoded files",
+                    "id": "transcoding"
+                  }
+                ]
+              },
+              {
+                "title": "Value",
+                "description": "Set the maximum resolution when playing video files on this device.",
+                "settingName": "playback.resolution.max",
+                "type": "radio",
+                "default": "auto",
+                "options": [
+                  {
+                    "title": "Off - Attempt to play all resolutions",
+                    "id": "off"
+                  },
+                  {
+                    "title": "Auto - Use TV resolution",
+                    "id": "auto"
+                  },
+                  {
+                    "title": "360p",
+                    "id": "360"
+                  },
+                  {
+                    "title": "480p",
+                    "id": "480"
+                  },
+                  {
+                    "title": "720p",
+                    "id": "720"
+                  },
+                  {
+                    "title": "1080p",
+                    "id": "1080"
+                  },
+                  {
+                    "title": "4k",
+                    "id": "2160"
+                  },
+                  {
+                    "title": "8k",
+                    "id": "4320"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "title": "Video Codec Support",
+            "description": "Enable or disable Direct Play support for certain codecs.",
+            "children": [
+              {
+                "title": "MPEG-2",
+                "description": "Support Direct Play of MPEG-2 content (e.g., Live TV). This will prevent transcoding of MPEG-2 content, but uses significantly more bandwidth.",
+                "settingName": "playback.mpeg2",
+                "type": "bool",
+                "default": "false"
+              },
+              {
+                "title": "MPEG-4",
+                "description": "Support Direct Play of MPEG-4 content. This may need to be disabled for playback of DIVX encoded video files.",
+                "settingName": "playback.mpeg4",
+                "type": "bool",
+                "default": "true"
+              }
+            ]
+          },
+          {
+            "title": "Video Profile Level Support",
+            "description": "Attempt Direct Play of potentially unsupported profile levels",
+            "children": [
+              {
+                "title": "H.264",
+                "description": "Attempt Direct Play for H.264 media with unsupported profile levels before falling back to transcoding if it fails.",
+                "settingName": "playback.tryDirect.h264ProfileLevel",
+                "type": "bool",
+                "default": "false"
+              },
+              {
+                "title": "HEVC",
+                "description": "Attempt Direct Play for HEVC media with unsupported profile levels before falling back to transcoding if it fails.",
+                "settingName": "playback.tryDirect.hevcProfileLevel",
+                "type": "bool",
+                "default": "false"
+              }
+            ]
+          },
+          {
+            "title": "Preferred Audio Codec",
+            "description": "Use the selected audio codec for transcodes. If the device or stream does not support it, a fallback codec will be used.",
+            "settingName": "playback.preferredAudioCodec",
+            "type": "radio",
+            "default": "auto",
+            "options": [
+              {
+                "title": "Use system settings",
+                "id": "auto"
+              },
+              {
+                "title": "AAC",
+                "id": "aac"
+              },
+              {
+                "title": "DD (AC3)",
+                "id": "ac3"
+              },
+              {
+                "title": "DD+ (EAC3)",
+                "id": "eac3"
+              },
+              {
+                "title": "DTS",
+                "id": "dts"
+              }
+            ]
+          },
+          {
+            "title": "Maximum Audio Channels",
+            "description": "Configure the maximum audio channels when playing video files on this device.",
+            "settingName": "playback.media.maxAudioChannels",
+            "type": "radio",
+            "default": "off",
+            "options": [
+              {
+                "title": "Off - Attempt to play all channels",
+                "id": "off"
+              },
+              {
+                "title": "7.1",
+                "id": "8"
+              },
+              {
+                "title": "5.1",
+                "id": "6"
+              },
+              {
+                "title": "2.0",
+                "id": "2"
+              }
+            ]
+          }
+        ],
+        "description": "Direct play, transcoding, bitrate, resolution and codecs. Leave these alone unless a video won't play."
       }
-    ]
+    ],
+    "description": "Next episode, skipping intros, subtitles and picture quality."
+  },
+  {
+    "title": "Live TV",
+    "children": [
+      {
+        "title": "Watching",
+        "children": [
+          {
+            "title": "Live TV Controls",
+            "description": "Guide, last channel, Multiview, recording and the sleep timer are always buttons in the playback controls (press OK while watching). With remote shortcuts as well, Replay goes to the last channel, Rewind sets the sleep timer and Fast Forward records - but then Rewind and Fast Forward can't be used to catch up after pausing a channel.",
+            "settingName": "stingray.liveControls",
+            "type": "radio",
+            "default": "buttons",
+            "options": [
+              {
+                "title": "On-screen buttons",
+                "id": "buttons"
+              },
+              {
+                "title": "On-screen buttons and remote shortcuts",
+                "id": "both"
+              }
+            ]
+          },
+          {
+            "title": "Left/Right on a Channel",
+            "description": "What Left and Right do while watching a live channel. Channel Up/Down and the guide always change channel.",
+            "settingName": "stingray.liveLeftRight",
+            "type": "radio",
+            "default": "channel",
+            "options": [
+              {
+                "title": "Change channel",
+                "id": "channel"
+              },
+              {
+                "title": "Skip back and forward",
+                "id": "skip"
+              }
+            ]
+          },
+          {
+            "title": "Channel Left/Right",
+            "description": "Which channels Left/Right step through while watching Live TV.",
+            "settingName": "stingray.channelStep",
+            "type": "radio",
+            "default": "all",
+            "options": [
+              {
+                "title": "All channels",
+                "id": "all"
+              },
+              {
+                "title": "Favourites only",
+                "id": "favorites"
+              }
+            ]
+          },
+          {
+            "title": "Start on Live TV",
+            "description": "Open Stingray straight onto the channel you watched last, like a cable box. Back sends it behind the menus as usual.",
+            "settingName": "stingray.startOnLiveTv",
+            "type": "bool",
+            "default": "false"
+          },
+          {
+            "title": "Keep Channels Open",
+            "description": "With Shared Channels: how long a channel you leave stays open, so going back to it is instant. Each open channel uses one of your TV service's streams; Stingray Server closes them early if another TV needs a stream (with Dispatcharr linked).",
+            "settingName": "stingray.liveKeepMinutes",
+            "type": "radio",
+            "default": "0",
+            "options": [
+              {
+                "title": "Server's setting",
+                "id": "0"
+              },
+              {
+                "title": "1 minute",
+                "id": "1"
+              },
+              {
+                "title": "5 minutes",
+                "id": "5"
+              },
+              {
+                "title": "10 minutes",
+                "id": "10"
+              },
+              {
+                "title": "15 minutes",
+                "id": "15"
+              },
+              {
+                "title": "30 minutes",
+                "id": "30"
+              },
+              {
+                "title": "1 hour",
+                "id": "60"
+              }
+            ]
+          },
+          {
+            "title": "Shared Channels",
+            "description": "With Stingray Server: a channel already open on any Stingray TV starts at once, without buffering, and channels you leave stay open for a while so you can go back instantly (Left/Right go through them first). Off: Live TV plays the usual Jellyfin way.",
+            "settingName": "stingray.liveShared",
+            "type": "bool",
+            "default": "true"
+          }
+        ],
+        "description": "How channels play and change."
+      },
+      {
+        "title": "Channels",
+        "children": [
+          {
+            "title": "My Channels",
+            "description": "Hide channels you never watch from your guide, channel surfing, On Now and Game Day (or show them again). Only for you; with Stingray Server, on every TV you use.",
+            "type": "mychannels"
+          },
+          {
+            "title": "Channel Groups",
+            "description": "Show or hide groups of channels your server has tagged by content or region (for example Texas locals, Sports, Spanish). For this profile, on every TV you use.",
+            "type": "channelgroups"
+          },
+          {
+            "title": "Show Adult Channels",
+            "description": "Adult channels (the ones your server tags Adult, for example with Stingray Server's adult tuner setting) are hidden from the guide, channel surfing and every row unless this is on. If this profile has a PIN, turning it on asks for it. Accounts the server blocks from adult channels never see them, whatever this says.",
+            "settingName": "stingray.showAdult",
+            "type": "bool",
+            "default": "false"
+          },
+          {
+            "title": "Pay-per-view",
+            "description": "A Home and Live TV row of pay-per-view and event channels on now or starting in the next day. It needs a guide that marks events as Pay-per-view, such as the one Stingray Events for Dispatcharr writes. Game Day then leaves those events to this row.",
+            "settingName": "stingray.payPerView",
+            "type": "bool",
+            "default": "true"
+          },
+          {
+            "title": "Game Day",
+            "description": "A Home and Live TV row of sports on now or starting soon, from the guide. With Stingray Server, the first tile watches up to four games at once in Multiview.",
+            "settingName": "stingray.gameDay",
+            "type": "bool",
+            "default": "true"
+          },
+          {
+            "title": "Game Day Hours Ahead",
+            "description": "How far ahead Game Day looks for games.",
+            "settingName": "stingray.gameDayHours",
+            "type": "radio",
+            "default": "3",
+            "options": [
+              {
+                "title": "1 hours",
+                "id": "1"
+              },
+              {
+                "title": "3 hours",
+                "id": "3"
+              },
+              {
+                "title": "6 hours",
+                "id": "6"
+              },
+              {
+                "title": "12 hours",
+                "id": "12"
+              }
+            ]
+          }
+        ],
+        "description": "Which channels and rows you see."
+      },
+      {
+        "title": "Guide",
+        "children": [
+          {
+            "title": "Channel Title Info",
+            "description": "Select what information to use as a channel's title.",
+            "settingName": "tvChannelTitleInfo",
+            "type": "radio",
+            "default": "numberName",
+            "options": [
+              {
+                "title": "Channel Number and Name",
+                "id": "numberName"
+              },
+              {
+                "title": "Channel Number",
+                "id": "number"
+              },
+              {
+                "title": "Channel Name",
+                "id": "name"
+              }
+            ]
+          },
+          {
+            "title": "TV Guide Channel Display",
+            "description": "Select how to display a channel in the Live TV guide.",
+            "settingName": "tvGuideChannelDisplay",
+            "type": "radio",
+            "default": "logoTitle",
+            "options": [
+              {
+                "title": "Channel Logo and Title",
+                "id": "logoTitle"
+              },
+              {
+                "title": "Channel Logo",
+                "id": "logo"
+              },
+              {
+                "title": "Channel Title",
+                "id": "title"
+              }
+            ]
+          }
+        ],
+        "description": "How the guide shows channels."
+      },
+      {
+        "title": "Recording and Alerts",
+        "children": [
+          {
+            "title": "Series Recordings",
+            "description": "What Record Series records. Episodes I don't have: every airing at any time, skipping episodes already in your library (matched by season and episode number); an episode shown twice is recorded once. Change a series you already record in DVR > Series.",
+            "settingName": "stingray.seriesMode",
+            "type": "radio",
+            "default": "missing",
+            "options": [
+              {
+                "title": "Episodes I don't have, any channel",
+                "id": "missing"
+              },
+              {
+                "title": "Episodes I don't have, this channel only",
+                "id": "missingChannel"
+              },
+              {
+                "title": "New episodes only",
+                "id": "new"
+              }
+            ]
+          },
+          {
+            "title": "Reminders and Alerts",
+            "description": "With Stingray Server: keyword alerts (for example a team's name: you're told when a matching programme starts) and the reminders you've set in the guide.",
+            "type": "livealerts"
+          }
+        ],
+        "description": "Series recordings, reminders and alerts."
+      },
+      {
+        "title": "Multiview",
+        "children": [
+          {
+            "title": "Multiview Controls",
+            "description": "On-screen menu: arrows pick a channel, OK opens its menu (full screen, change, sound, remove, add, layout, exit). Remote shortcuts: arrows pick a channel, OK watches it full screen, Play takes its sound, Replay changes it, Fast Forward adds a channel, Rewind removes it.",
+            "settingName": "stingray.multiviewControls",
+            "type": "radio",
+            "default": "menu",
+            "options": [
+              {
+                "title": "On-screen menu",
+                "id": "menu"
+              },
+              {
+                "title": "Remote shortcuts",
+                "id": "shortcuts"
+              }
+            ]
+          },
+          {
+            "title": "Multiview Presets",
+            "description": "The Multiview line-ups you've saved (Save in Multiview's menu); delete them here.",
+            "type": "mvpresets"
+          }
+        ],
+        "description": "Several channels at once."
+      }
+    ],
+    "description": "Channels, guide, recording and Multiview."
+  },
+  {
+    "title": "Profile & Notices",
+    "children": [
+      {
+        "title": "Profile PIN",
+        "description": "A 4-digit PIN Stingray asks for when switching to your profile (Switch User in the menu). Kept on this Roku only.",
+        "type": "pineditor"
+      },
+      {
+        "title": "Ask Who's Watching",
+        "description": "Stingray: when more than one person has signed in on this TV, show the profiles at every start instead of signing back in to the last one. Each person's theme and PIN come with their profile.",
+        "settingName": "global.whoswatching",
+        "type": "bool",
+        "default": "false"
+      },
+      {
+        "title": "Remember Me?",
+        "description": "Remember the currently logged in user and try to log them in again next time you start Jellyfin.",
+        "settingName": "global.rememberme",
+        "type": "bool",
+        "default": "true"
+      },
+      {
+        "title": "Confirm Exit",
+        "description": "Show a confirmation prompt before exiting Jellyfin from the home screen.",
+        "settingName": "global.confirmexit",
+        "type": "bool",
+        "default": "false"
+      },
+      {
+        "title": "Request Notices",
+        "description": "With Seerr linked on the server: a short card in the corner when something you asked for arrives or is declined, and, if you approve requests, when someone asks for something.",
+        "settingName": "stingray.seerrNotices",
+        "type": "bool",
+        "default": "true"
+      },
+      {
+        "title": "Server Notices",
+        "description": "A short card when the Jellyfin server can't be reached, or (with Stingray Server) when the recordings folder is nearly full, the TV service isn't answering, or Jellyfin is about to restart.",
+        "settingName": "stingray.serverNotices",
+        "type": "bool",
+        "default": "true"
+      },
+      {
+        "title": "Show What's New Popup",
+        "description": "Show What's New popup when Jellyfin is updated to a new version.",
+        "settingName": "load.allowwhatsnew",
+        "type": "bool",
+        "default": "true"
+      },
+      {
+        "title": "Show Roku OS Version Popup",
+        "description": "Show Roku OS Version popup when app starts.",
+        "settingName": "load.rokuospopup",
+        "type": "bool",
+        "default": "true"
+      }
+    ],
+    "description": "PIN, sign-in, and the notices Stingray shows."
   },
   {
     "title": "Secret",

@@ -1715,6 +1715,7 @@ end sub
 
 function onKeyEvent(key as string, press as boolean) as boolean
     if not press then return false
+    key = stingrayOptionsKey(key)
 
     if isStringEqual(key, KeyCode.DOWN)
         if m.alphaMenu.isinFocusChain()

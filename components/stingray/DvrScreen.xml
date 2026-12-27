@@ -4,7 +4,7 @@
 <component name="DvrScreen" extends="JFScreen">
   <children>
     <Rectangle id="background" width="1920" height="1080" color="0x000000FF" />
-    <Label id="heading" text="DVR" font="font:MediumBoldSystemFont" translation="[100, 50]" />
+    <Label id="heading" text="Recordings" font="font:MediumBoldSystemFont" translation="[100, 50]" />
     <Label id="space" translation="[400, 58]" width="1420" horizAlign="right" font="font:SmallSystemFont" />
     <Rectangle id="spaceBack" translation="[1220, 100]" width="600" height="10" color="0x333333FF" visible="false" />
     <Rectangle id="spaceUsed" translation="[1220, 100]" width="0" height="10" color="0x12A6DCFF" visible="false" />

@@ -75,7 +75,7 @@ channel in one profile. Each profile has its own address: `http://<dispatcharr>:
 
 ## 7. On the TV
 
-- **Settings > Stingray > Live TV > Channel Groups**: each person hides the groups they don't want.
+- **Settings > Live TV > Channels > Channel Groups**: each person hides the groups they don't want.
 - **Show Adult Channels** is off on every profile until turned on (with the profile's PIN, if it has one).
 - **Series Recordings**: what Record Series records; "Episodes I don't have" is the usual choice.
 - The guide's **Options > Filter** shows one group at a time.

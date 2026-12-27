@@ -971,6 +971,7 @@ end function
 
 function onKeyEvent(key as string, press as boolean) as boolean
     if not press then return false
+    key = stingrayOptionsKey(key)
 
     topGrp = m.itemGrid.opacity = 1 ? m.itemGrid : m.genreList
 

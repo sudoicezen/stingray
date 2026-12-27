@@ -3,7 +3,7 @@ import "pkg:/source/utils/misc.bs"
 
 ' Stingray: what a series recording records. Jellyfin's own default depends on the episode picked (a new one: new
 ' airings only, so reruns of missing episodes are skipped; a rerun: everything, even episodes already in the library).
-' Stingray asks for one of these instead (Settings > Stingray > Live TV > Series Recordings, or DVR > Series):
+' Stingray asks for one of these instead (Settings > Live TV > Recording and Alerts > Series Recordings, or DVR > Series):
 '   missing         every airing, any time, any channel, skipping episodes in the library (Jellyfin also records an
 '                   episode aired twice only once, when the guide gives both airings the same episode id)
 '   missingChannel  the same, on this channel only

@@ -974,6 +974,7 @@ sub onButtonItemUnfocused()
 end sub
 
 function onKeyEvent(key as string, press as boolean) as boolean
+    key = stingrayOptionsKey(key)
 
     if key = KeyCode.UP and m.extrasGrid.isInFocusChain()
         if m.extrasGrid.itemFocused = 0

@@ -103,9 +103,13 @@ sub buildMenu()
     ' The entries, each with a key; Settings > Stingray > Customise Menu orders and hides them
     entries = []
     entries.push({ key: "home", title: tr("Home"), fields: { stingrayHome: true } })
+    ' The DVR screen (Recorded, Coming Up, Series, History) is the menu's "Recordings": Jellyfin's own recordings
+    ' folder, a plain list of files, is left out while it shows, so there is one Recordings, not two
+    canRecord = chainLookupReturn(m.global.session, "user.settings.`livetv.canrecord`", false) = true
     for each library in m.homeRows.libraries
         title = library.LookupCI("name")
         if not isValidAndNotEmpty(title) then title = chainLookupReturn(library, "json.Name", "")
+        if canRecord and isRecordingsFolder(library, title) then continue for
         entries.push({ key: "lib:" + (library.LookupCI("id") ?? title), title: title, fields: { stingrayLibrary: library } })
     end for
     for each extra in stingrayMenuExtras()
@@ -115,7 +119,7 @@ sub buildMenu()
         if extra.key = "requests" then show = inArray(m.global.stingrayFeatures ?? [], "seerr")
         if extra.key = "remote" then show = inArray(m.global.stingrayFeatures ?? [], "remote")
         ' DVR: for those Jellyfin lets record
-        if extra.key = "dvr" then show = chainLookupReturn(m.global.session, "user.settings.`livetv.canrecord`", false) = true
+        if extra.key = "dvr" then show = canRecord
         if show
             entries.push({ key: extra.key, title: extra.title, fields: { stingrayAction: extra.key } })
         end if
@@ -525,6 +529,13 @@ sub spotlightAction(id as string)
     end if
 end sub
 
+' Jellyfin's recordings folder: a library of mixed content named Recordings (in English or the app's language)
+function isRecordingsFolder(library as object, title as string) as boolean
+    ' A library without a content type gets its item type here ("CollectionFolder"), or "folders"
+    if not inArray(["", "collectionfolder", "folders"], LCase(library.LookupCI("collectionType") ?? "")) then return false
+    return LCase(title) = "recordings" or LCase(title) = LCase(tr("Recordings"))
+end function
+
 sub openMenuEntry(entry as object)
     if not isValid(entry) then return
 
@@ -880,6 +891,7 @@ end function
 ' Special handling for key presses on the home screen.
 function onKeyEvent(key as string, press as boolean) as boolean
     if not press then return false
+    key = stingrayOptionsKey(key)
 
     ' If focus ended up anywhere but the menu or the rows (e.g. on the screen itself), start from the menu
     if not m.menu.isInFocusChain() and not m.focusRows.isInFocusChain() and not m.buttons.isInFocusChain() and not m.spotlight.isInFocusChain()
