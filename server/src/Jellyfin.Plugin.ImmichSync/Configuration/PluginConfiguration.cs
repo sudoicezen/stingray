@@ -118,6 +118,12 @@ public class PluginConfiguration : BasePluginConfiguration
     /// <summary>Gets or sets a value indicating whether series recordings that skip episodes you have record each episode once (the episode guard).</summary>
     public bool EpisodeGuardEnabled { get; set; } = true;
 
+    /// <summary>
+    /// Gets or sets a value indicating whether Jellyfin restarts by itself, once nothing is recording or playing,
+    /// when an update (Update Plugins, for one) is waiting for a restart. Off by default.
+    /// </summary>
+    public bool RestartWhenSafe { get; set; }
+
     /// <summary>Gets or sets a value indicating whether Comskip .edl files beside videos become advert markers.</summary>
     public bool ComskipMarkers { get; set; } = true;
 

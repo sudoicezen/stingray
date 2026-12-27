@@ -14,7 +14,7 @@ namespace Jellyfin.Plugin.ImmichSync.Api;
 [ApiController]
 [Route("Stingray/Recordings")]
 [Authorize]
-public class RecordingsController(IConfigurationManager configuration, DispatcharrClient dispatcharr, MediaBrowser.Controller.IServerApplicationHost host, Updates.UpdateService updates, EpisodeGuard guard, EpisodeLookup lookup) : ControllerBase
+public class RecordingsController(IConfigurationManager configuration, DispatcharrClient dispatcharr, MediaBrowser.Controller.IServerApplicationHost host, Updates.UpdateService updates, EpisodeGuard guard, EpisodeLookup lookup, SafeRestart safeRestart) : ControllerBase
 {
     /// <summary>Recordings holding under 80% of what that show's airings run in the guide.</summary>
     /// <returns>Item ids with the minutes recorded and expected.</returns>
@@ -82,7 +82,18 @@ public class RecordingsController(IConfigurationManager configuration, Dispatcha
 
         if (host.HasPendingRestart)
         {
-            notices.Add(new { Key = "restart", Kind = "restart", Text = "Jellyfin will restart soon to finish an update. Playback may stop for a minute." });
+            // An administrator restarting now would cut a recording in two: say so
+            var recording = await safeRestart.RecordingAsync(HttpContext.RequestAborted).ConfigureAwait(false);
+            if (recording.Count > 0 && User.IsInRole("Administrator"))
+            {
+                var last = recording.Max(r => r.End);
+                var minutes = Math.Max(1, (int)Math.Ceiling((last - DateTime.UtcNow).TotalMinutes));
+                notices.Add(new { Key = $"restart-rec-{last:HHmm}", Kind = "restart", Text = $"Jellyfin is waiting to restart for an update, and {recording.Count} recording{(recording.Count == 1 ? " is" : "s are")} under way for another {minutes} min. Restarting now cuts {(recording.Count == 1 ? "it" : "them")} in two: use Restart when it's safe on the Stingray Server page." });
+            }
+            else
+            {
+                notices.Add(new { Key = "restart", Kind = "restart", Text = "Jellyfin will restart soon to finish an update. Playback may stop for a minute." });
+            }
         }
 
         // Administrators hear about a newer Stingray (this TV's app, or the server plugin)
@@ -103,6 +114,32 @@ public class RecordingsController(IConfigurationManager configuration, Dispatcha
         }
 
         return Ok(notices);
+    }
+
+    /// <summary>Restarting: an update waiting, whether a safe restart is asked for, and what it waits for.</summary>
+    /// <returns>The state.</returns>
+    [HttpGet("/Stingray/Server/Restart")]
+    [Authorize(Policy = "RequiresElevation")]
+    public async Task<ActionResult> RestartState() => Ok(await safeRestart.GetStateAsync(HttpContext.RequestAborted).ConfigureAwait(false));
+
+    /// <summary>Restart Jellyfin as soon as nothing is recording or playing (checked every minute).</summary>
+    /// <returns>The state.</returns>
+    [HttpPost("/Stingray/Server/Restart")]
+    [Authorize(Policy = "RequiresElevation")]
+    public async Task<ActionResult> RequestRestart()
+    {
+        safeRestart.Requested = true;
+        return Ok(await safeRestart.GetStateAsync(HttpContext.RequestAborted).ConfigureAwait(false));
+    }
+
+    /// <summary>Don't restart after all.</summary>
+    /// <returns>The state.</returns>
+    [HttpDelete("/Stingray/Server/Restart")]
+    [Authorize(Policy = "RequiresElevation")]
+    public async Task<ActionResult> CancelRestart()
+    {
+        safeRestart.Requested = false;
+        return Ok(await safeRestart.GetStateAsync(HttpContext.RequestAborted).ConfigureAwait(false));
     }
 
     private (long? Free, long? Total) Space()

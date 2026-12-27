@@ -196,6 +196,11 @@ were mine, which were Claude's, and what Claude got wrong: [AI transparency](doc
 
 ## Recent changes
 
+### 0.20.20 / Stingray Server 0.29.0
+
+- **Restart when it's safe** on the plugin page: Jellyfin restarts once nothing records or plays, so an update never
+  cuts a recording in two. Recordings offers to delete incomplete copies of episodes you have whole.
+
 ### 0.20.19
 
 - Simpler: Settings has six plain sections (Look, Home, Libraries, Playback, Live TV, Profile & Notices) with the

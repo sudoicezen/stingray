@@ -182,7 +182,9 @@ row's choices. With Stingray Server, the top shows the space left and your TV se
 - **Recorded**: your recordings by show, newest first, with how many you haven't watched and what's recording now.
   OK on a show lists its recordings: **Play**, **Play from the start**, **Mark as watched**, **Delete this
   recording**. With Stingray Server, a recording holding under 80% of what the show's airings run is marked
-  **INCOMPLETE** ("8 of 62 min"). "Delete every watched recording" (or a show's "Delete the watched ones") frees space in one go.
+  **INCOMPLETE** ("8 of 62 min"). "Delete every watched recording" (or a show's "Delete the watched ones") frees space in one go. With Stingray
+  Server, **Delete incomplete copies** appears when an incomplete recording's episode also has a complete copy (a
+  whole recording, or the episode in another library) and clears those in one go, after asking.
   Deleting needs the account to be allowed to delete in Jellyfin (Dashboard > Users > the account).
 - **Coming Up**: what will record, by day. **CLASH** means more recordings at once than your TV service has streams.
   OK: **Don't record this airing**, or **Other airings…** to record a different airing of the same episode.

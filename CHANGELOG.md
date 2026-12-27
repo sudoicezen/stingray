@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.20.20 / Stingray Server 0.29.0
+
+- New (Stingray Server): **Restart when it's safe**. A restart cuts a recording under way into two files, so the
+  plugin page has a Restarting Jellyfin section: it says whether an update is waiting for a restart and what would
+  be interrupted (recordings under way or starting within 10 minutes, people watching), and **Restart when it's
+  safe** restarts Jellyfin by itself once nothing is. A setting (off by default) does this after every update.
+  Administrators' TVs are told when an update waits and a recording is under way.
+- New: in Recordings > Recorded, **Delete incomplete copies** clears incomplete recordings whose episode also has a
+  complete copy (a whole recording, or the episode in another library, the same show under another name included),
+  after asking. Needs Stingray Server 0.29.0.
+
 ## 0.20.19
 
 - Changed: **Settings has six sections**: Look, Home, Libraries, Playback, Live TV and Profile & Notices, in place of

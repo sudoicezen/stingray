@@ -1,0 +1,10 @@
+[
+  {
+    "description": "Recordings > Recorded: Delete incomplete copies of episodes you have whole (with Stingray Server 0.29.0)",
+    "author": ""
+  },
+  {
+    "description": "Stingray Server 0.29.0: Restart when it's safe, so an update doesn't cut a recording in two",
+    "author": ""
+  }
+]

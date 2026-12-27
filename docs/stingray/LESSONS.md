@@ -321,3 +321,10 @@ season and episode exists: a 7-minute stub of a failed recording counts. Saving 
 so every airing of that episode is cancelled. The episode guard counts a recording only at 80% of the airing and
 schedules the next airing of such an episode (once). Scheduling a cancelled airing again (CreateTimer) marks it
 manual, and Jellyfin's series refresh never cancels manual timers.
+
+## A restart cuts a recording in two (0.20.20)
+
+Restarting Jellyfin while it records ends that recording's file; after the restart Jellyfin starts the timer again
+into a new file, so one airing becomes several pieces (Harry Potter on 25 December: six pieces from three plugin
+updates). Stingray Server's Restart when it's safe waits until nothing records, nothing starts within 10 minutes and
+nobody watches, then calls ISystemManager.Restart(). Updates should go through it, not the dashboard's Restart.

@@ -21,8 +21,8 @@ namespace Jellyfin.Plugin.ImmichSync.Live;
 /// </summary>
 public sealed class EpisodeLookup(ILibraryManager libraryManager, ILiveTvManager liveTvManager, IConfigurationManager configurationManager)
 {
-    /// <summary>A recording that holds too little of its programme.</summary>
-    public sealed record Incomplete(Guid Id, int RecordedMinutes, int ExpectedMinutes);
+    /// <summary>A recording that holds too little of its programme; HaveComplete when a full copy of the episode is in a library.</summary>
+    public sealed record Incomplete(Guid Id, int RecordedMinutes, int ExpectedMinutes, bool HaveComplete = false);
 
     /// <summary>One airing of an episode.</summary>
     public sealed record AiringInfo(string ProgramId, DateTime Start, DateTime End, string? ChannelName, string? ChannelNumber, string? TimerId, string? TimerStatus, bool IsThis);
@@ -43,6 +43,7 @@ public sealed class EpisodeLookup(ILibraryManager libraryManager, ILiveTvManager
             .Where(i => !string.IsNullOrEmpty(i.Path) && folders.Any(f => i.Path.StartsWith(f, StringComparison.Ordinal)) && i.RunTimeTicks is > 0)
             .ToList();
         var expected = new Dictionary<string, TimeSpan?>(StringComparer.OrdinalIgnoreCase);
+        var libraries = new Dictionary<string, ILookup<string, EpisodeGuardPlan.LibraryEpisode>>(StringComparer.OrdinalIgnoreCase);
         var result = new List<Incomplete>();
         foreach (var item in items)
         {
@@ -60,11 +61,31 @@ public sealed class EpisodeLookup(ILibraryManager libraryManager, ILiveTvManager
             var recorded = TimeSpan.FromTicks(item.RunTimeTicks!.Value);
             if (length is { } full && EpisodeGuardPlan.IsIncomplete(recorded, full))
             {
-                result.Add(new Incomplete(item.Id, (int)recorded.TotalMinutes, (int)Math.Round(full.TotalMinutes)));
+                result.Add(new Incomplete(item.Id, (int)recorded.TotalMinutes, (int)Math.Round(full.TotalMinutes), HaveComplete(item, name, full, libraries)));
             }
         }
 
         return result;
+    }
+
+    // Whether a full copy of this incomplete recording's episode is in a library (a whole recording, or a copy in
+    // another library, the same show under another name included): then the incomplete one can go
+    private bool HaveComplete(BaseItem item, string name, TimeSpan full, Dictionary<string, ILookup<string, EpisodeGuardPlan.LibraryEpisode>> libraries)
+    {
+        if (item is not Episode episode || (episode.IndexNumber is null && string.IsNullOrEmpty(episode.Name)))
+        {
+            return false;
+        }
+
+        var key = EpisodeGuardPlan.Normalise(name);
+        if (!libraries.TryGetValue(key, out var library))
+        {
+            libraries[key] = library = EpisodeGuardPlan.Index(LibraryEpisodes(libraryManager, EpisodeGuard.RecordingFolders(configurationManager), [key]));
+        }
+
+        var start = DateTime.UtcNow;
+        var airing = new EpisodeGuardPlan.Airing(string.Empty, null, null, EpisodeGuardPlan.New, start, start + full, name, episode.ParentIndexNumber, episode.IndexNumber, episode.IndexNumber is null ? episode.Name : null);
+        return EpisodeGuardPlan.InLibrary(airing, library);
     }
 
     /// <summary>How long a show's airings in the guide usually run (the median), or null when it has none.</summary>

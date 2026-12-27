@@ -235,6 +235,7 @@ sub renderShows(content as object)
     if watched.count() > 0
         addRow(content, { kind: "deleteWatched", ids: watched }, Substitute(tr("Delete every watched recording ({0})"), watched.count().toStr()), tr("Frees the space; unwatched recordings stay"))
     end if
+    addReplacedRow(content, m.data.recordings)
 
     for each show in shows
         unwatched = 0
@@ -259,6 +260,17 @@ sub renderShows(content as object)
     end for
 end sub
 
+'  Incomplete recordings of episodes that also have a complete copy (Stingray Server knows): one press clears them
+sub addReplacedRow(content as object, items as object)
+    ids = []
+    for each item in items
+        info = incompleteInfo(item)
+        if isValid(info) and info.LookupCI("HaveComplete") = true and not isRecordingNow(item) then ids.push(item.LookupCI("Id"))
+    end for
+    if ids.count() = 0 then return
+    addRow(content, { kind: "deleteReplaced", ids: ids }, Substitute(tr("Delete incomplete copies ({0})"), ids.count().toStr()), tr("Each episode also has a complete copy"))
+end sub
+
 sub renderShow(content as object)
     data = groupRecordings()
     items = data.groups[m.show] ?? []
@@ -278,6 +290,7 @@ sub renderShow(content as object)
     if watched.count() > 0
         addRow(content, { kind: "deleteWatched", ids: watched }, Substitute(tr("Delete the watched ones ({0})"), watched.count().toStr()))
     end if
+    addReplacedRow(content, items)
 
     for each entry in sorted
         item = entry.item
@@ -453,6 +466,10 @@ sub onSelected()
     if row.kind = "show"
         m.show = row.name
         render(0)
+        return
+    end if
+    if row.kind = "deleteReplaced"
+        ask(tr("Delete incomplete copies"), [Substitute(tr("Delete {0} incomplete recording(s)? A complete copy of each episode is in your library. This can't be undone."), row.ids.count().toStr())], [{ id: "deleteIds", title: tr("Delete") }])
         return
     end if
     if row.kind = "deleteWatched"

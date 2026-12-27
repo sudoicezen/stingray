@@ -197,6 +197,13 @@
         <input id="AutoInstallHour" type="number" min="0" max="23" is="emby-input" label="Hour the three-hour update window starts (server time, 0 to 23)" />
         <div class="fieldDescription">The server's clock says <b id="ServerTime">?</b> now. In Docker it's often UTC unless the container has a TZ setting.</div>
       </div>
+      <h2>Restarting Jellyfin</h2>
+      <p id="RestartStatus">Checking...</p>
+      <p><button is="emby-button" type="button" id="RestartSafe" class="raised"><span>Restart when it's safe</span></button> <button is="emby-button" type="button" id="RestartCancel" class="raised" style="display:none"><span>Don't restart</span></button></p>
+      <div class="checkboxContainer checkboxContainer-withDescription">
+        <label><input id="RestartWhenSafe" type="checkbox" is="emby-checkbox" /><span>After an update, restart Jellyfin by itself when it's safe</span></label>
+        <div class="fieldDescription">A restart cuts a recording under way into two files. "When it's safe" means nothing is recording, nothing starts recording within 10 minutes, and nobody is watching; Stingray Server checks every minute. Without this, updates (Scheduled Tasks &gt; Update Plugins) wait for you to restart.</div>
+      </div>
       <h2>Backup</h2>
       <p class="fieldDescription">Stingray Server's settings and what people keep on the server (Stingray settings, hidden channels, audio and subtitle choices, Multiview presets, reminders) in one file, for moving to a new server. The Roku developer password isn't in it; the Seerr and Dispatcharr keys are, so keep the file safe.</p>
       <p><button is="emby-button" type="button" id="BackupDownload" class="raised"><span>Download a backup</span></button>
@@ -380,6 +387,7 @@
           loadUpdates();
           field('ComskipMarkers').checked = config.ComskipMarkers !== false;
           field('EpisodeGuardEnabled').checked = config.EpisodeGuardEnabled !== false;
+          field('RestartWhenSafe').checked = config.RestartWhenSafe === true;
           field('RemindersEnabled').checked = config.RemindersEnabled !== false;
           field('AlertsEnabled').checked = config.AlertsEnabled !== false;
           field('ReminderLeadMinutes').value = config.ReminderLeadMinutes == null ? 2 : config.ReminderLeadMinutes;
@@ -467,6 +475,22 @@
       function loadUpdates() {
         return ApiClient.getJSON(ApiClient.getUrl('Stingray/Updates')).then(showUpdates, function () { field('UpdateStatus').textContent = 'Couldn\'t read the update state.'; });
       }
+      function showRestart(st) {
+        var text;
+        if (st.Requested) text = st.Busy.length ? 'Jellyfin will restart when it\'s safe. Waiting: ' + st.Busy.join('; ') + '.' : 'Jellyfin will restart within a minute.';
+        else if (st.PendingRestart) text = 'An update is waiting for Jellyfin to restart.' + (st.Busy.length ? ' Not now: ' + st.Busy.join('; ') + '.' : ' Nothing is recording or playing, so now is a good time.') + (st.Automatic ? ' Stingray Server will restart it by itself when it\'s safe.' : '');
+        else text = 'Nothing is waiting for a restart.' + (st.Busy.length ? ' Right now: ' + st.Busy.join('; ') + '.' : '');
+        field('RestartStatus').textContent = text;
+        field('RestartCancel').style.display = st.Requested ? '' : 'none';
+        field('RestartSafe').style.display = st.Requested ? 'none' : '';
+      }
+      function loadRestart() {
+        ApiClient.getJSON(ApiClient.getUrl('Stingray/Server/Restart')).then(showRestart, function () { field('RestartStatus').textContent = 'Couldn\'t read the restart state.'; });
+      }
+      loadRestart();
+      setInterval(function () { if (document.body.contains(field('RestartStatus'))) loadRestart(); }, 30000);
+      field('RestartSafe').addEventListener('click', function () { post('Stingray/Server/Restart').then(showRestart, loadRestart); });
+      field('RestartCancel').addEventListener('click', function () { post('Stingray/Server/Restart', null, 'DELETE').then(showRestart, loadRestart); });
       field('UpdateCheckNow').addEventListener('click', function () {
         field('UpdateStatus').textContent = 'Asking GitHub...';
         post('Stingray/Updates/Check').then(showUpdates, function () { field('UpdateStatus').textContent = 'GitHub couldn\'t be asked. Jellyfin\'s log may say why.'; });
@@ -651,6 +675,7 @@
           config.HomeScreenRokus = Array.prototype.map.call(page.querySelectorAll('.homeScreenRoku:checked'), function (box) { return box.value; });
           config.ComskipMarkers = field('ComskipMarkers').checked;
           config.EpisodeGuardEnabled = field('EpisodeGuardEnabled').checked;
+          config.RestartWhenSafe = field('RestartWhenSafe').checked;
           config.ChannelTags = Array.prototype.map.call(page.querySelectorAll('.tunerTags'), function (box) { return { TunerId: box.getAttribute('data-tuner'), Tags: box.value.trim() }; }).filter(function (r) { return r.Tags; });
           // The older Adult list is now part of the tags
           config.AdultTunerIds = [];
