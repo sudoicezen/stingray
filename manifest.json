@@ -3,6 +3,14 @@
     "guid": "7c0c6a1e-52a4-4d0b-9a43-6f3b0d6f5c1d",
     "versions": [
       {
+        "version": "0.29.3.0",
+        "changelog": "- New: **one-line installers**. With the Roku in developer mode, on a computer on the same network:\n  `curl -fsSL https://raw.githubusercontent.com/sudoicezen/stingray/stingray/tools/install.sh | bash` (Mac, Linux)\n  or `irm https://raw.githubusercontent.com/sudoicezen/stingray/stingray/tools/install.ps1 | iex` (Windows\n  PowerShell). They find the Rokus on the computer's network, ask for the developer password (not saved), and install\n  the newest release; `--roku` / `-Roku` gives an address, `--from` / `-From` gets Stingray from a server with\n  Stingray Server.\n- New (Stingray Server): **the Get Stingray page**, `/Stingray/Get` on the server's address: one link a server\n  owner sends people, with what Stingray is, the steps, and a download that opens on that server (the address set\n  on the plugin page for people elsewhere, such as a proxy's, or the one the page was opened at). On by default;\n  TVs tab > Get Stingray page.\n- New: a Stingray downloaded from a Get Stingray page (or installed with `--from`) starts on that server the first\n  time, so there's nothing to type but the sign-in.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/sudoicezen/stingray/releases/download/v0.20.24/StingrayServer.zip",
+        "checksum": "b7b90408afb1b03ecadd2df28735ba45",
+        "timestamp": "2026-12-28T00:34:07Z"
+      },
+      {
         "version": "0.29.2.0",
         "changelog": "- New: **Stingray updates itself from your Jellyfin server**, so TVs the server can't reach (family and friends\n  elsewhere) stay current too. When the server has a newer Stingray, Stingray offers it when it starts (once per\n  version); **Settings > Profile & Notices > Update Stingray** checks any time. The TV downloads the app from Jellyfin\n  and installs it with its own developer password, asked once and kept on that TV. Needs Stingray Server 0.29.2.\n- Changed (Stingray Server): the plugin page's TVs tab has one **TVs and Stingray updates** section: what's out and\n  how many TVs at home need it, TVs at home (Update ticked TVs, overnight updates), TVs elsewhere (updating\n  themselves, on by default), where new versions come from, and Add a TV (**Find TVs**, with a range or one address\n  under More ways). Restarting Jellyfin is on the TVs tab and Series recordings on the Live TV tab; before, they\n  showed on every tab.",
         "targetAbi": "12.0.0.0",
