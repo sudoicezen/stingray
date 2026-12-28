@@ -53,6 +53,7 @@ public class ServiceRegistrator : IPluginServiceRegistrator
         serviceCollection.AddHostedService(provider => provider.GetRequiredService<EpisodeGuard>());
         serviceCollection.AddHostedService(provider => provider.GetRequiredService<ChannelTagger>());
         serviceCollection.AddSingleton<ChannelPool>();
+        serviceCollection.AddSingleton<LocalChannels>();
         serviceCollection.AddSingleton<StreamTakeover>();
         serviceCollection.AddSingleton<LiveMultiviewService>();
     }

@@ -331,6 +331,69 @@ public sealed partial class DispatcharrClient(IHttpClientFactory httpClientFacto
         return new DispatcharrStatus(limit, inUse + vod.Count, live) { Names = names, Vod = vod };
     }
 
+    /// <summary>Sends a JSON request to Dispatcharr's API (POST, PATCH...) and returns its answer (an empty object when there's none).</summary>
+    /// <param name="method">The method.</param>
+    /// <param name="path">The path, from /api/.</param>
+    /// <param name="body">The body, serialised as JSON.</param>
+    /// <param name="cancellationToken">Cancellation.</param>
+    /// <returns>The answer.</returns>
+    public async Task<JsonDocument> SendJsonAsync(HttpMethod method, string path, object? body, CancellationToken cancellationToken)
+    {
+        using var client = httpClientFactory.CreateClient();
+        client.Timeout = TimeSpan.FromSeconds(30);
+        using var request = new HttpRequestMessage(method, BaseUrl + path);
+        request.Headers.Add("X-API-Key", ApiKey);
+        request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
+        if (body is not null)
+        {
+            request.Content = new StringContent(JsonSerializer.Serialize(body), System.Text.Encoding.UTF8, "application/json");
+        }
+
+        using var response = await client.SendAsync(request, cancellationToken).ConfigureAwait(false);
+        var text = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
+        if (!response.IsSuccessStatusCode)
+        {
+            throw new HttpRequestException($"{method} {path} answered {(int)response.StatusCode}: {(text.Length > 200 ? text[..200] : text)}");
+        }
+
+        return JsonDocument.Parse(string.IsNullOrWhiteSpace(text) ? "{}" : text);
+    }
+
+    /// <summary>Every item of a Dispatcharr list, following its pages when it has them.</summary>
+    /// <param name="path">The list's path, with any filters (page_size is added).</param>
+    /// <param name="cancellationToken">Cancellation.</param>
+    /// <returns>The items.</returns>
+    public async Task<List<JsonElement>> GetAllAsync(string path, CancellationToken cancellationToken)
+    {
+        var items = new List<JsonElement>();
+        var page = 1;
+        while (page < 200)
+        {
+            var sep = path.Contains('?', StringComparison.Ordinal) ? '&' : '?';
+            using var doc = await GetJsonAsync($"{path}{sep}page_size=1000&page={page}", cancellationToken).ConfigureAwait(false);
+            var root = doc.RootElement;
+            if (root.ValueKind == JsonValueKind.Array)
+            {
+                items.AddRange(root.EnumerateArray().Select(e => e.Clone()));
+                break;
+            }
+
+            if (root.TryGetProperty("results", out var results))
+            {
+                items.AddRange(results.EnumerateArray().Select(e => e.Clone()));
+            }
+
+            if (!root.TryGetProperty("next", out var next) || next.ValueKind != JsonValueKind.String)
+            {
+                break;
+            }
+
+            page++;
+        }
+
+        return items;
+    }
+
     private async Task<JsonDocument> GetJsonAsync(string path, CancellationToken cancellationToken)
     {
         using var client = httpClientFactory.CreateClient();

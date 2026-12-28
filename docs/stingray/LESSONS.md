@@ -370,3 +370,14 @@ random: an item's id is MD5(UTF-16LE(type full name + file path)) as a GUID (che
 "MediaBrowser.Controller.Entities.TV.Episode" + "/tv/..."). Published advisories assume the ids can't be guessed.
 Stingray Server's StreamGuard (an IStartupFilter middleware) asks IAuthorizationContext for a valid sign-in on those
 routes. Any token value passes Jellyfin's own anonymous endpoint, so presence alone isn't a check.
+
+## Dispatcharr: new channels join every line-up unless told (0.20.38)
+
+`POST /api/channels/channels/` adds the new channel to **every** channel profile when `channel_profile_ids` is
+left out (Dispatcharr keeps that for backward compatibility); `[]` means none, `[id]` only that one. A new profile
+likewise starts with every channel unless `start_empty: true`. Stingray's local stations always pass both, or
+they'd appear in every tuner, the adult one included.
+
+Local stations' data: FCC LMS `facility.dat` (service codes DTV full power, DCA Class A, LPD low power; status
+LICEN/LICRP/LICSL) placed by the community of license against the Census place gazetteer, ZIPs from the Census ZCTA
+gazetteer. Both public domain; Nielsen market tables (the usual "ZIP to DMA" files) are not, so they're avoided.

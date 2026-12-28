@@ -229,6 +229,20 @@ that.
   entry under **Multiview Presets**, on every TV you use; OK starts it. Delete presets in Settings > Live TV >
   Multiview > Multiview Presets.
 
+### My Local Channels (with Stingray Server)
+
+**Settings > Live TV > Channels > My Local Channels**: enter your US ZIP code. The list shows the stations an
+antenna would get there (from the FCC's public licence list): ✓ with the channel number for those your channels
+carry, ✗ for those they don't. Then:
+
+- **Add my local channels to my favourites** puts them in your favourites (Jellyfin's own: they come first, and
+  every Jellyfin app sees them). **Take them out of my favourites** undoes it.
+- The guide's filter (Play, or \* when nothing plays behind) has **Local**.
+
+If your server's administrator allows it (plugin page > Local channels, needs Dispatcharr), stations your TV service
+streams but your channels don't have yet are added for you: "Adding..." shows on the screen, and they appear in the
+guide a few minutes later.
+
 ### My Teams (with Stingray Server)
 
 **Settings > Live TV > Channels > My Teams**: OK adds a team, from those playing on your channels in the next few

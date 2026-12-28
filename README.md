@@ -205,6 +205,11 @@ were mine, which were Claude's, and what Claude got wrong: [AI transparency](doc
 
 ## Recent changes
 
+### 0.20.38 / Stingray Server 0.33.0
+
+- My Local Channels: your local stations from your ZIP code, favourites in one press, a Local guide filter, and
+  (optionally) the missing ones added to Dispatcharr for you.
+
 ### 0.20.37 / Stingray Server 0.32.1
 
 - Fixes to the stream sign-in check (older key forms) and to My Teams (event guide blocks, shared nicknames).
@@ -380,6 +385,9 @@ The newest releases; the full history is in [CHANGELOG.md](CHANGELOG.md).
 - The episode guard's ideas (how episodes are matched, how much of a programme a recording must hold to count,
   cancelling an airing only once) follow the open-source JellyDVR Episode History plugin by mackandall
   (GPL-2.0). No code was copied.
+- My Local Channels uses public-domain US government data: TV station licences from the FCC's Licensing and
+  Management System public database, and ZIP code and place centres from the US Census Bureau's gazetteer files.
+  `tools/locals-data.py` rebuilds it.
 
 ## Licence
 

@@ -1839,6 +1839,11 @@
         "title": "Channels",
         "children": [
           {
+            "title": "My Local Channels",
+            "description": "Enter your ZIP code to see your local stations (US): which your channels carry, add them to your favourites in one press, and a Local filter in the guide. Needs Stingray Server.",
+            "type": "mylocals"
+          },
+          {
             "title": "My Teams",
             "description": "Your teams: their games first in Game Day, a My teams filter in the guide, a notice 10 minutes before each game, and optionally a recording of every game. Needs Stingray Server.",
             "type": "myteams"

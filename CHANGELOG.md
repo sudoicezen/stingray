@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.20.38 / Stingray Server 0.33.0
+
+- New: **My Local Channels** (Settings > Live TV > Channels > My Local Channels, with Stingray Server). Enter a US
+  ZIP code to see your local stations (those an antenna would get there: full power within 60 miles, Class A 40,
+  low power 25, from the FCC's public licence list), with ✓ and the channel number for those your channels carry.
+  One press puts them in your favourites (Jellyfin's own, so every app sees them), and the guide's filter gains
+  **Local**.
+- New (Stingray Server, optional): **Add missing local stations to Dispatcharr** (plugin page > Local channels).
+  When someone enters their ZIP code, each local station your TV service streams becomes one Dispatcharr channel
+  (every copy of it behind, best first; guide matched by Dispatcharr) in a line-up of its own ("Locals", numbered
+  from 5000). The first time, Stingray adds that line-up to Jellyfin as a tuner, copied from your existing
+  Dispatcharr tuner and tagged Local, and refreshes the guide. Only the areas your people live in are added. The
+  plugin page can look up any ZIP code and add an area by hand.
+
 ## 0.20.37 / Stingray Server 0.32.1
 
 - Fixed (Stingray Server): the stream sign-in check refused a valid key sent the older ways (`api_key` in the

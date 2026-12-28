@@ -62,6 +62,9 @@ public partial class StingrayController(LiveMultiviewService live, StreamTakeove
         // My Teams: teams per person, their games first, notices, recording
         features.Add("teams");
 
+        // My Local Channels: stations near a ZIP code, favourites, Local filter
+        features.Add("locals");
+
         // Who else is watching what, to join them
         if (config?.WatchingNowEnabled != false)
         {

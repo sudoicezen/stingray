@@ -1,0 +1,185 @@
+import "pkg:/source/enums/KeyCode.bs"
+import "pkg:/source/utils/misc.bs"
+import "pkg:/source/utils/stingrayTheme.bs"
+
+' Stingray: My Local Channels. A ZIP code, the stations near it (✓ in your channels with their number, ✗ not), one
+' press to make them favourites. While Stingray Server adds missing stations, the screen looks again every 10 s.
+
+sub init()
+    m.top.optionsAvailable = false
+    m.top.overhangVisible = false
+    t = stingrayTheme()
+    m.top.findNode("background").color = stingrayColor(t.background)
+    m.top.findNode("heading").color = stingrayColor(t.accent)
+    m.top.findNode("intro").color = stingrayColor(t.subText)
+    m.status = m.top.findNode("status")
+    m.status.color = stingrayColor(t.subText)
+    m.list = m.top.findNode("list")
+    m.list.color = stingrayColor(t.text)
+    m.list.focusedColor = stingrayColor(t.text)
+    m.list.focusBitmapBlendColor = stingrayColor(t.accent)
+    m.list.observeField("itemSelected", "onSelected")
+    m.data = {}
+    m.rows = []
+    m.polls = 0
+    m.timer = CreateObject("roSGNode", "Timer")
+    m.timer.duration = 10
+    m.timer.repeat = false
+    m.timer.observeField("fire", "load")
+    load()
+end sub
+
+sub OnScreenShown()
+    m.list.setFocus(true)
+end sub
+
+sub load()
+    m.loadTask = CreateObject("roSGNode", "StingrayGetTask")
+    m.loadTask.path = "/Stingray/Locals"
+    m.loadTask.observeField("done", "onLoaded")
+    m.loadTask.control = "RUN"
+end sub
+
+sub onLoaded()
+    result = m.loadTask.result
+    if not isValid(result)
+        m.status.text = tr("My Local Channels needs Stingray Server.")
+        return
+    end if
+    showData(result)
+end sub
+
+sub showData(result as object)
+    m.data = result
+    focus = m.list.itemFocused
+    if focus = invalid or focus < 0 then focus = 0
+    stations = result.LookupCI("Stations") ?? []
+    zip = result.LookupCI("Zip") ?? ""
+    status = result.LookupCI("Status") ?? ""
+    have = 0
+    for each s in stations
+        if s.LookupCI("InLineup") = true then have++
+    end for
+    if zip = ""
+        m.status.text = tr("Enter your ZIP code to find your local stations.")
+    else
+        text = Substitute(tr("{0} of {1} local stations are in your channels."), have.toStr(), stations.count().toStr())
+        if status <> "" then text = text + "  " + status
+        m.status.text = text
+    end if
+
+    m.content = CreateObject("roSGNode", "ContentNode")
+    m.rows = []
+    if zip = ""
+        addRow(tr("Enter my ZIP code..."), { kind: "zip" })
+    else
+        addRow(tr("ZIP code") + ": " + zip + "      " + tr("(OK to change)"), { kind: "zip" })
+    end if
+    if have > 0
+        addRow("★  " + tr("Add my local channels to my favourites"), { kind: "fav" })
+        addRow("    " + tr("Take them out of my favourites"), { kind: "unfav" })
+    end if
+    for each s in stations
+        name = s.LookupCI("Call")
+        network = s.LookupCI("Network") ?? ""
+        if network <> "" then name = network + " " + (s.LookupCI("Virtual") ?? "") + " (" + name + ")"
+        where = (s.LookupCI("City") ?? "") + ", " + Int(s.LookupCI("Miles") ?? 0).toStr() + " mi"
+        if s.LookupCI("InLineup") = true
+            star = ""
+            if s.LookupCI("Favorite") = true then star = "  ★"
+            addRow("✓  " + (s.LookupCI("ChannelNumber") ?? "") + "   " + (s.LookupCI("ChannelName") ?? name) + "   ·  " + where + star, { kind: "info" })
+        else
+            addRow("✗  " + name + "   ·  " + where + "  —  " + tr("not in your channels"), { kind: "info" })
+        end if
+    end for
+    m.list.content = m.content
+    if focus >= m.rows.count() then focus = m.rows.count() - 1
+    m.list.jumpToItem = focus
+
+    ' Look again while stations are being added (up to 3 minutes)
+    if Left(status, 6) = "Adding" and m.polls < 18
+        m.polls++
+        m.timer.control = "start"
+    end if
+end sub
+
+sub addRow(text as string, info as object)
+    m.content.createChild("ContentNode").title = text
+    m.rows.push(info)
+end sub
+
+sub onSelected()
+    row = m.rows[m.list.itemSelected]
+    if not isValid(row) then return
+    if row.kind = "zip"
+        askZip()
+    else if row.kind = "fav" or row.kind = "unfav"
+        task = CreateObject("roSGNode", "StingrayPostTask")
+        task.path = "/Stingray/Locals/Favorites" + iif(row.kind = "unfav", "?remove=true", "")
+        task.body = "{}"
+        task.observeField("done", "onFavDone")
+        task.control = "RUN"
+        m.favTask = task
+        m.favRemoved = row.kind = "unfav"
+    end if
+end sub
+
+function iif(c as boolean, a as dynamic, b as dynamic) as dynamic
+    if c then return a
+    return b
+end function
+
+sub onFavDone()
+    changed = 0
+    if isValid(m.favTask.result) then changed = m.favTask.result.LookupCI("Changed") ?? 0
+    if m.favRemoved
+        m.status.text = Substitute(tr("Took {0} channel(s) out of your favourites."), changed.toStr())
+    else
+        m.status.text = Substitute(tr("Added {0} channel(s) to your favourites."), changed.toStr())
+    end if
+    load()
+end sub
+
+sub askZip()
+    dialog = CreateObject("roSGNode", "StandardKeyboardDialog")
+    dialog.title = tr("Your ZIP code")
+    dialog.message = [tr("Five digits, for example 78701.")]
+    dialog.buttons = [tr("OK"), tr("Cancel")]
+    dialog.text = m.data.LookupCI("Zip") ?? ""
+    dialog.palette = stingrayDialogPalette()
+    dialog.observeField("buttonSelected", "onZip")
+    m.zipDialog = dialog
+    m.top.getScene().dialog = dialog
+end sub
+
+sub onZip()
+    zip = m.zipDialog.text.Trim()
+    m.zipDialog.close = true
+    if m.zipDialog.buttonSelected <> 0 then return
+    m.status.text = tr("Looking...")
+    m.polls = 0
+    task = CreateObject("roSGNode", "StingrayPostTask")
+    task.path = "/Stingray/Locals"
+    task.body = FormatJson({ Zip: zip })
+    task.observeField("done", "onZipSaved")
+    task.control = "RUN"
+    m.zipTask = task
+end sub
+
+sub onZipSaved()
+    if m.zipTask.ok and isValid(m.zipTask.result)
+        showData(m.zipTask.result)
+    else
+        m.status.text = tr("That isn't a US ZIP code we know. Try again.")
+    end if
+end sub
+
+function onKeyEvent(key as string, press as boolean) as boolean
+    if not press then return false
+    if key = KeyCode.BACK
+        m.timer.control = "stop"
+        m.global.sceneManager.callFunc("popScene")
+        return true
+    end if
+    return false
+end function

@@ -230,7 +230,9 @@ sub onChannelListLoaded()
         m.LoadChannelsTask.channels = []
         stopLoadingSpinner()
         ' Stingray: say why the guide is empty when a Sports / Films / News / Kids filter has nothing on
-        if inArray(["sports", "movies", "news", "kids", "myteams"], LCase(m.top.filter ?? ""))
+        if LCase(m.top.filter ?? "") = "local"
+            m.scheduleGrid.loadingDataText = tr("No local channels yet: Settings > Live TV > Channels > My Local Channels.")
+        else if inArray(["sports", "movies", "news", "kids", "myteams"], LCase(m.top.filter ?? ""))
             m.scheduleGrid.loadingDataText = m.top.overlayMode ? tr("Nothing of that kind on now or in the next 3 hours. Press Play to change the filter.") : tr("Nothing of that kind on now or in the next 3 hours. Press * to change the filter.")
         end if
         return
@@ -916,6 +918,7 @@ sub showOverlayMenu()
     filters = [
         { name: "All", title: tr("All channels") },
         { name: "Favorites", title: tr("Favorites") },
+        { name: "Local", title: tr("Local") },
         { name: "Sports", title: tr("Sports") },
         { name: "MyTeams", title: tr("My teams") },
         { name: "Movies", title: tr("Films") },

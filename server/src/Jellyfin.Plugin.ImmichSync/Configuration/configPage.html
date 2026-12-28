@@ -132,10 +132,29 @@
       </div>
       <div class="inputContainer">
         <input id="DispatcharrApiKey" type="password" is="emby-input" label="Dispatcharr API key" autocomplete="off" />
-        <div class="fieldDescription">A Dispatcharr administrator's key (in Dispatcharr: Users, the user's API &amp; XC tab). Only read access is used.</div>
+        <div class="fieldDescription">A Dispatcharr administrator's key (in Dispatcharr: Users, the user's API &amp; XC tab). Stingray only reads, except when it adds local stations (below) if you allow it.</div>
       </div>
       <div><button is="emby-button" type="button" id="DispatcharrTest" class="raised"><span>Test the Dispatcharr link</span></button></div>
       <div id="DispatcharrResult" class="fieldDescription" style="margin:0.5em 0 1.5em;font-size:1.1em;"></div>
+      <h2>Local channels</h2>
+      <p>On the TVs, Settings &gt; Live TV &gt; Channels &gt; <b>My Local Channels</b> lets each person enter their US ZIP code and see their local stations (those an antenna would get there, from the FCC's public licence list): which your channels carry, one press to make them favourites, and a <b>Local</b> filter in the guide.</p>
+      <div class="checkboxContainer checkboxContainer-withDescription">
+        <label><input id="LocalsAddToDispatcharr" type="checkbox" is="emby-checkbox" /><span>Add missing local stations to Dispatcharr when someone enters their ZIP code</span></label>
+        <div class="fieldDescription checkboxFieldDescription">Needs the Dispatcharr link above. Each station your TV service streams becomes one channel (every copy of it behind, best first) in a line-up of its own; the first time, Stingray also adds that line-up to Jellyfin as a tuner (copied from your existing Dispatcharr tuner, tagged Local). Only stations someone's area needs are added, never the whole country.</div>
+      </div>
+      <div class="inputContainer">
+        <input id="LocalsLineup" type="text" is="emby-input" label="Line-up for local stations (Dispatcharr channel profile and group)" />
+      </div>
+      <div class="inputContainer">
+        <input id="LocalsStartNumber" type="number" is="emby-input" label="First channel number for added stations" min="1" />
+      </div>
+      <div class="inputContainer">
+        <input id="LocalsZip" type="text" is="emby-input" label="Try a ZIP code" maxlength="5" />
+        <div class="fieldDescription">See an area's local stations and which your channels carry.</div>
+      </div>
+      <div><button is="emby-button" type="button" id="LocalsLook" class="raised"><span>Look</span></button>
+        <button is="emby-button" type="button" id="LocalsAdd" class="raised"><span>Add the missing ones now</span></button></div>
+      <div id="LocalsResult" class="fieldDescription" style="margin:0.5em 0 1.5em;font-size:1.05em;white-space:pre-line;"></div>
       <h2>Web app look</h2>
       <p>Give Jellyfin's web app the Stingray look, in the same theme as the TVs. This adds one marked line at the top of Jellyfin's Custom CSS (Dashboard &gt; Branding) and takes it out again when turned off; the rest of your Custom CSS is left alone. Reload the web page to see a change.</p>
       <div class="checkboxContainer checkboxContainer-withDescription">
@@ -368,6 +387,26 @@
         ApiClient.getJSON(ApiClient.getUrl('Stingray/Live/Tags')).then(function (r) { field('TagStatus').textContent = r.Result || ''; }, function () {});
       }
 
+      // Local channels: an area's stations, and adding the missing ones
+      function showLocals(r) {
+        var lines = (r.Stations || []).map(function (s) {
+          var name = (s.Network ? s.Network + ' ' : '') + (s.Virtual || '') + ' ' + s.Call + ', ' + s.City + ' (' + Math.round(s.Miles) + ' mi)';
+          return (s.InLineup ? '\u2713 ' : '\u2717 ') + name + (s.InLineup ? '  \u2192  ' + (s.ChannelNumber || '') + ' ' + s.ChannelName : '  not in your channels');
+        });
+        var have = (r.Stations || []).filter(function (s) { return s.InLineup; }).length;
+        field('LocalsResult').textContent = have + ' of ' + (r.Stations || []).length + ' local stations in your channels.' + (r.Status ? '\n' + r.Status : '') + '\n\n' + lines.join('\n');
+      }
+      function lookLocals(post) {
+        var zip = field('LocalsZip').value.trim();
+        if (!/^\d{5}$/.test(zip)) { field('LocalsResult').textContent = 'Enter a five-digit ZIP code.'; return; }
+        field('LocalsResult').textContent = post ? 'Adding (save the page first if you just ticked the box)...' : 'Looking...';
+        var url = ApiClient.getUrl('Stingray/Locals/Area', { zip: zip });
+        var call = post ? ApiClient.ajax({ type: 'POST', url: url, dataType: 'json' }) : ApiClient.getJSON(url);
+        call.then(showLocals, function () { field('LocalsResult').textContent = 'That ZIP code isn\'t known, or Stingray Server needs updating.'; });
+      }
+      field('LocalsLook').addEventListener('click', function () { lookLocals(false); });
+      field('LocalsAdd').addEventListener('click', function () { lookLocals(true); });
+
       function checkLinks(config) {
         var box = field('ImmichLinkStatus');
         if (!(config.ShareLinks || []).length) { box.textContent = ''; return Promise.resolve(); }
@@ -421,6 +460,9 @@
           field('TakeoverConfirm').checked = config.TakeoverConfirm !== false;
           field('DispatcharrUrl').value = config.DispatcharrUrl || '';
           field('DispatcharrApiKey').value = config.DispatcharrApiKey || '';
+          field('LocalsAddToDispatcharr').checked = config.LocalsAddToDispatcharr === true;
+          field('LocalsLineup').value = config.LocalsLineup || 'Locals';
+          field('LocalsStartNumber').value = config.LocalsStartNumber || 5000;
           field('SeerrUrl').value = config.SeerrUrl || '';
           field('SeerrApiKey').value = config.SeerrApiKey || '';
           field('SeerrNotifyReady').checked = config.SeerrNotifyReady !== false;
@@ -733,6 +775,9 @@
           config.TakeoverConfirm = field('TakeoverConfirm').checked;
           config.DispatcharrUrl = field('DispatcharrUrl').value.trim();
           config.DispatcharrApiKey = field('DispatcharrApiKey').value.trim();
+          config.LocalsAddToDispatcharr = field('LocalsAddToDispatcharr').checked;
+          config.LocalsLineup = field('LocalsLineup').value.trim() || 'Locals';
+          config.LocalsStartNumber = parseInt(field('LocalsStartNumber').value, 10) || 5000;
           config.SeerrUrl = field('SeerrUrl').value.trim();
           config.SeerrApiKey = field('SeerrApiKey').value.trim();
           config.SeerrNotifyReady = field('SeerrNotifyReady').checked;

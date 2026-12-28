@@ -67,6 +67,15 @@ public class PluginConfiguration : BasePluginConfiguration
     /// <summary>Gets or sets a Dispatcharr administrator's API key.</summary>
     public string DispatcharrApiKey { get; set; } = string.Empty;
 
+    /// <summary>Gets or sets a value indicating whether My Local Channels adds an area's stations to Dispatcharr (in the Locals line-up) when someone enters their ZIP code.</summary>
+    public bool LocalsAddToDispatcharr { get; set; }
+
+    /// <summary>Gets or sets the Dispatcharr line-up (channel profile and group) local stations are added to.</summary>
+    public string LocalsLineup { get; set; } = "Locals";
+
+    /// <summary>Gets or sets the first channel number for added local stations.</summary>
+    public int LocalsStartNumber { get; set; } = 5000;
+
     /// <summary>Gets or sets Seerr's address (optional), e.g. http://host:5055 or a container name.</summary>
     public string SeerrUrl { get; set; } = string.Empty;
 

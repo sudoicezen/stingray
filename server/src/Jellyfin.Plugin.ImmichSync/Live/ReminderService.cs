@@ -28,6 +28,9 @@ public sealed class PersonAlerts
     /// <summary>Gets or sets a value indicating whether every game of the person's teams is recorded.</summary>
     public bool RecordTeams { get; set; }
 
+    /// <summary>Gets or sets the person's ZIP code, for My Local Channels.</summary>
+    public string Zip { get; set; } = string.Empty;
+
     /// <summary>"programme|TV" already alerted, with when the programme starts (forgotten a day later).</summary>
     public Dictionary<string, DateTime> Alerted { get; set; } = [];
 }
@@ -122,6 +125,18 @@ public sealed class ReminderService
                 person.RecordTeams = r;
             }
 
+            Save();
+        }
+    }
+
+    /// <summary>Saves the person's ZIP code (My Local Channels).</summary>
+    /// <param name="user">The person.</param>
+    /// <param name="zip">Five digits, or empty.</param>
+    public void SetZip(Guid user, string zip)
+    {
+        lock (_lock)
+        {
+            For(user).Zip = zip;
             Save();
         }
     }
