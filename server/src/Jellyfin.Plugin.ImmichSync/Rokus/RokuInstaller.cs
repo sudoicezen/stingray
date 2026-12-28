@@ -82,11 +82,21 @@ public sealed class RokuInstaller(ILogger<RokuInstaller> logger)
         var url = $"http://{ip}/plugin_install";
         try
         {
-            using var client = new HttpClient { Timeout = TimeSpan.FromMinutes(2) };
-
             // The Roku asks for its digest sign-in only once an upload has begun, and then closes the connection, so
             // the upload breaks. Ask first with an empty request, then upload once with the answer to its challenge.
-            using var probe = await client.GetAsync(url, cancellationToken).ConfigureAwait(false);
+            // The Roku closes the connection after the challenge too: the upload goes on a new connection (a new
+            // client, and the probe asks to close), or it can be written into a closed one ("Error while copying
+            // content to a stream"). The upload also waits for the Roku's go-ahead (Expect: 100-continue).
+            HttpResponseMessage probe;
+            using (var asker = new HttpClient { Timeout = TimeSpan.FromSeconds(20) })
+            using (var ask = new HttpRequestMessage(HttpMethod.Get, url))
+            {
+                ask.Headers.ConnectionClose = true;
+                probe = await asker.SendAsync(ask, cancellationToken).ConfigureAwait(false);
+            }
+
+            using var _probe = probe;
+            using var client = new HttpClient(new SocketsHttpHandler { PooledConnectionLifetime = TimeSpan.Zero, Expect100ContinueTimeout = TimeSpan.FromSeconds(5) }) { Timeout = TimeSpan.FromMinutes(2) };
             if (probe.StatusCode != HttpStatusCode.Unauthorized || probe.Headers.WwwAuthenticate.FirstOrDefault(h => h.Scheme.Equals("Digest", StringComparison.OrdinalIgnoreCase)) is not { } challenge)
             {
                 return new InstallResult(ip, false, probe.IsSuccessStatusCode
@@ -106,6 +116,7 @@ public sealed class RokuInstaller(ILogger<RokuInstaller> logger)
             file.Headers.ContentDisposition = new ContentDispositionHeaderValue("form-data") { Name = "\"archive\"", FileName = "\"stingray.zip\"" };
             form.Add(file);
             using var request = new HttpRequestMessage(HttpMethod.Post, url) { Content = form };
+            request.Headers.ExpectContinue = true;
             request.Headers.Authorization = new AuthenticationHeaderValue("Digest", DigestAnswer(challenge.Parameter ?? string.Empty, "rokudev", password, "POST", "/plugin_install"));
             using var response = await client.SendAsync(request, cancellationToken).ConfigureAwait(false);
             var page = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);

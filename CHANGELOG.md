@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.20.39 / Stingray Server 0.33.1
+
+- Fixed (Stingray Server): local stations' guides. Dispatcharr's fuzzy guide matching left some without a guide
+  and gave others a network feed ("Univision Network HD") or another time zone ("UniMás HD (Pacific)"). Stingray
+  now gives each Locals channel the guide entry named exactly for its call sign (KNVA, then KNVA-DT, -TV, -CA...),
+  corrects earlier guesses, and asks Dispatcharr only for stations with no such entry. "Add the missing ones now" on
+  the plugin page also corrects the guides when there's nothing to add.
+- Fixed (Stingray Server): installing Stingray on a TV from the plugin page could fail with "Error while copying
+  content to a stream" and work on a second try. The Roku closes the connection after asking for its password; the
+  upload now goes on a fresh connection and waits for the Roku's go-ahead.
+
 ## 0.20.38 / Stingray Server 0.33.0
 
 - New: **My Local Channels** (Settings > Live TV > Channels > My Local Channels, with Stingray Server). Enter a US

@@ -120,7 +120,12 @@ public class LocalsController(ReminderService reminders, LocalChannels locals, I
         }
 
         var missing = locals.Match(zip, null).Where(m => m.Channel is null).Select(m => m.Station).ToList();
-        locals.StartAdding(zip, missing);
+        if (!locals.StartAdding(zip, missing) && locals.CanAdd)
+        {
+            // Nothing to add: still correct the local stations' guides
+            _ = System.Threading.Tasks.Task.Run(() => locals.AssignGuidesAsync(CancellationToken.None));
+        }
+
         return Ok(Describe(null, zip));
     }
 

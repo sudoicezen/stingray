@@ -205,6 +205,10 @@ were mine, which were Claude's, and what Claude got wrong: [AI transparency](doc
 
 ## Recent changes
 
+### 0.20.39 / Stingray Server 0.33.1
+
+- Local stations get the right guide; installing on a TV from the plugin page works first time.
+
 ### 0.20.38 / Stingray Server 0.33.0
 
 - My Local Channels: your local stations from your ZIP code, favourites in one press, a Local guide filter, and

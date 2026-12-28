@@ -50,4 +50,17 @@ public class LocalStationsTests
         Assert.Equal("https://tv.example/output/m3u/Locals?cachedlogos=false", LocalChannels.LineupUrl("https://tv.example/output/m3u/News?cachedlogos=false", "Locals"));
         Assert.Equal("http://dispatcharr:9191/output/m3u/My%20Locals", LocalChannels.LineupUrl("http://dispatcharr:9191/output/m3u/Sports%20Networks", "My Locals"));
     }
+
+    [Fact]
+    public void TheGuideIsTheEntryNamedForTheStation()
+    {
+        var guide = new System.Collections.Generic.Dictionary<string, int>(System.StringComparer.OrdinalIgnoreCase)
+        {
+            ["KNVA-DT2"] = 2, ["KNVA-DT"] = 3, ["Univision Network HD"] = 9, ["KTFO-CA"] = 5, ["KLRU"] = 7, ["KLRU-DT"] = 8
+        };
+        Assert.Equal(3, LocalChannels.GuideFor("KNVA", guide));
+        Assert.Equal(5, LocalChannels.GuideFor("KTFO", guide));
+        Assert.Equal(7, LocalChannels.GuideFor("KLRU", guide));
+        Assert.Equal(0, LocalChannels.GuideFor("KAKW", guide));
+    }
 }

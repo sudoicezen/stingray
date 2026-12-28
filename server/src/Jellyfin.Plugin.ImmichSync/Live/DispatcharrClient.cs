@@ -336,11 +336,11 @@ public sealed partial class DispatcharrClient(IHttpClientFactory httpClientFacto
     /// <param name="path">The path, from /api/.</param>
     /// <param name="body">The body, serialised as JSON.</param>
     /// <param name="cancellationToken">Cancellation.</param>
-    /// <returns>The answer.</returns>
-    public async Task<JsonDocument> SendJsonAsync(HttpMethod method, string path, object? body, CancellationToken cancellationToken)
+    /// <param name="timeout">How long to wait (30 seconds if not given).</param>
+    public async Task<JsonDocument> SendJsonAsync(HttpMethod method, string path, object? body, CancellationToken cancellationToken, TimeSpan? timeout = null)
     {
         using var client = httpClientFactory.CreateClient();
-        client.Timeout = TimeSpan.FromSeconds(30);
+        client.Timeout = timeout ?? TimeSpan.FromSeconds(30);
         using var request = new HttpRequestMessage(method, BaseUrl + path);
         request.Headers.Add("X-API-Key", ApiKey);
         request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));

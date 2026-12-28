@@ -381,3 +381,15 @@ they'd appear in every tuner, the adult one included.
 Local stations' data: FCC LMS `facility.dat` (service codes DTV full power, DCA Class A, LPD low power; status
 LICEN/LICRP/LICSL) placed by the community of license against the Census place gazetteer, ZIPs from the Census ZCTA
 gazetteer. Both public domain; Nielsen market tables (the usual "ZIP to DMA" files) are not, so they're avoided.
+
+## Roku uploads: a fresh connection after the challenge (0.20.39)
+
+The Roku's `/plugin_install` closes the connection after its 401 digest challenge. .NET's HttpClient pooled that
+connection and wrote the upload into it: "Error while copying content to a stream", fine on a retry. Probe with
+`Connection: close`, upload with a separate client (no pooling) and `Expect: 100-continue`. Tested 5/5 on two TVs.
+
+## Dispatcharr guide matching for locals (0.20.39)
+
+`/api/epg/epgdata/` ignores `epg_source` and returns all entries (70k, about 1 s). Fuzzy `match-epg` is unreliable
+for locals (network feeds, Pacific feeds); Schedules Direct names entries by call sign (KNVA, KNVA-DT, KTFO-CA), so
+exact call-sign lookup is right. Schedules Direct only has stations in the account's chosen line-ups.

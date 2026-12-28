@@ -191,18 +191,14 @@ public sealed partial class LocalChannels(
                 logger.LogInformation("Stingray: added local station {Call} as channel {Number} with {Count} stream(s)", station.Call, next, streams.Count);
             }
 
+            var guides = await AssignGuidesAsync(groupId, ct).ConfigureAwait(false);
             if (created.Count > 0)
             {
-                try
-                {
-                    using var _ = await dispatcharr.SendJsonAsync(HttpMethod.Post, "/api/channels/channels/match-epg/", new { channel_ids = created }, ct).ConfigureAwait(false);
-                }
-                catch (Exception ex)
-                {
-                    logger.LogInformation(ex, "Stingray: Dispatcharr's guide matching didn't start for the new local stations");
-                }
-
                 await EnsureTunerAsync(lineup).ConfigureAwait(false);
+            }
+
+            if (created.Count > 0 || guides > 0)
+            {
                 RefreshGuide();
             }
 
@@ -212,6 +208,129 @@ public sealed partial class LocalChannels(
         {
             _adding.Release();
         }
+    }
+
+    /// <summary>Gives the local stations' channels their guide by exact call sign, correcting fuzzy guesses.</summary>
+    /// <param name="ct">Cancellation.</param>
+    /// <returns>How many channels changed.</returns>
+    public async Task<int> AssignGuidesAsync(CancellationToken ct)
+    {
+        await _adding.WaitAsync(ct).ConfigureAwait(false);
+        try
+        {
+            var lineup = string.IsNullOrWhiteSpace(Config.LocalsLineup) ? "Locals" : Config.LocalsLineup.Trim();
+            var groups = await dispatcharr.GetAllAsync("/api/channels/groups/", ct).ConfigureAwait(false);
+            var groupId = groups.Where(g => string.Equals(Str(g, "name"), lineup, StringComparison.OrdinalIgnoreCase)).Select(g => g.GetProperty("id").GetInt32()).FirstOrDefault();
+            if (groupId == 0)
+            {
+                return 0;
+            }
+
+            var changed = await AssignGuidesAsync(groupId, ct).ConfigureAwait(false);
+            if (changed > 0)
+            {
+                RefreshGuide();
+            }
+
+            return changed;
+        }
+        finally
+        {
+            _adding.Release();
+        }
+    }
+
+    // Each Locals channel's guide: the entry named exactly for its call sign in an active guide source (KNVA, then
+    // KNVA-DT, -TV, -CA, -LD, -CD; never a sub-channel like -DT2). Dispatcharr's fuzzy matching is only asked for
+    // channels with no such entry, since it picks network feeds ("Univision Network HD") or other time zones.
+    private async Task<int> AssignGuidesAsync(int groupId, CancellationToken ct)
+    {
+        var sources = await dispatcharr.GetAllAsync("/api/epg/sources/", ct).ConfigureAwait(false);
+        var active = sources
+            .Where(s => s.TryGetProperty("is_active", out var a) && a.ValueKind == JsonValueKind.True && Str(s, "source_type") != "dummy")
+            .Select(s => s.GetProperty("id").GetInt32())
+            .ToHashSet();
+        var byName = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        // One list of every guide entry (Dispatcharr ignores a source filter here), kept for the active sources
+        using (var all = await dispatcharr.SendJsonAsync(HttpMethod.Get, "/api/epg/epgdata/", null, ct, TimeSpan.FromMinutes(2)).ConfigureAwait(false))
+        {
+            var list = all.RootElement.ValueKind == JsonValueKind.Array ? all.RootElement
+                : all.RootElement.TryGetProperty("results", out var r) ? r : default;
+            if (list.ValueKind == JsonValueKind.Array)
+            {
+                foreach (var e in list.EnumerateArray())
+                {
+                    if (e.TryGetProperty("epg_source", out var src) && src.ValueKind == JsonValueKind.Number && active.Contains(src.GetInt32())
+                        && e.TryGetProperty("id", out var id) && Str(e, "name").Trim() is { Length: > 0 } name)
+                    {
+                        byName.TryAdd(name, id.GetInt32());
+                    }
+                }
+            }
+        }
+
+        var channels = await dispatcharr.GetAllAsync("/api/channels/channels/", ct).ConfigureAwait(false);
+        var changed = 0;
+        var unmatched = new List<int>();
+        foreach (var c in channels)
+        {
+            if (!c.TryGetProperty("channel_group_id", out var g) || g.ValueKind != JsonValueKind.Number || g.GetInt32() != groupId)
+            {
+                continue;
+            }
+
+            var channelId = c.GetProperty("id").GetInt32();
+            var call = LocalStations.CallSigns(Str(c, "name")).FirstOrDefault();
+            var current = c.TryGetProperty("epg_data_id", out var cur) && cur.ValueKind == JsonValueKind.Number ? cur.GetInt32() : 0;
+            var best = call is null ? 0 : GuideFor(call, byName);
+            if (best == 0)
+            {
+                if (current == 0)
+                {
+                    unmatched.Add(channelId);
+                }
+
+                continue;
+            }
+
+            if (best != current)
+            {
+                using var _ = await dispatcharr.SendJsonAsync(HttpMethod.Patch, $"/api/channels/channels/{channelId}/", new { epg_data_id = best }, ct).ConfigureAwait(false);
+                logger.LogInformation("Stingray: local station {Call} now takes its guide from the entry named for it", call);
+                changed++;
+            }
+        }
+
+        if (unmatched.Count > 0)
+        {
+            try
+            {
+                using var _ = await dispatcharr.SendJsonAsync(HttpMethod.Post, "/api/channels/channels/match-epg/", new { channel_ids = unmatched }, ct).ConfigureAwait(false);
+            }
+            catch (Exception ex)
+            {
+                logger.LogInformation(ex, "Stingray: Dispatcharr's guide matching didn't start for local stations without a guide");
+            }
+        }
+
+        return changed;
+    }
+
+    /// <summary>The guide entry for a call sign: named exactly for it, or for its main digital or Class A signal.</summary>
+    /// <param name="call">The call sign.</param>
+    /// <param name="byName">Guide entries by name.</param>
+    /// <returns>The entry's id, or 0.</returns>
+    public static int GuideFor(string call, IReadOnlyDictionary<string, int> byName)
+    {
+        foreach (var suffix in new[] { string.Empty, "-DT", "-TV", "-CA", "-LD", "-CD", "-DT1" })
+        {
+            if (byName.TryGetValue(call + suffix, out var id))
+            {
+                return id;
+            }
+        }
+
+        return 0;
     }
 
     // The station's streams, best first: its call sign on its own in the name, not in adult, on-demand or event
