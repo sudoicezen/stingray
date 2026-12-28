@@ -229,6 +229,15 @@
         <p><button is="emby-button" type="button" id="RokuAdd" class="raised"><span>Add this Roku</span></button> <span id="RokuAddResult"></span></p>
       </details>
 
+      <h2>Stream sign-in</h2>
+      <div class="checkboxContainer checkboxContainer-withDescription">
+        <label><input id="StreamGuardEnabled" type="checkbox" is="emby-checkbox" /><span>Video and audio streams need a Jellyfin sign-in</span></label>
+        <div class="fieldDescription">Jellyfin answers its stream addresses (/Videos/&hellip;/stream, HLS playlists, /Audio/&hellip;/stream) without a sign-in, and an item's id can be worked out from its file path, so anyone who reaches the server and guesses a path could watch it. With this on, those addresses need a valid sign-in. Jellyfin's apps, the web app and Stingray send one; a player given a bare stream address (DLNA, some casting) needs an exception below. Takes effect at the next Jellyfin restart.</div>
+      </div>
+      <div class="inputContainer">
+        <input id="StreamGuardExceptions" type="text" is="emby-input" label="Addresses that may stream without a sign-in (IPs or ranges, comma-separated)" />
+        <div class="fieldDescription">For example 192.168.1.60 or 192.168.1.0/24. The server itself always may.</div>
+      </div>
       <h2>Restarting Jellyfin</h2>
       <p id="RestartStatus">Checking...</p>
       <p><button is="emby-button" type="button" id="RestartSafe" class="raised"><span>Restart when it's safe</span></button> <button is="emby-button" type="button" id="RestartCancel" class="raised" style="display:none"><span>Don't restart</span></button></p>
@@ -421,6 +430,8 @@
           field('ServerNoticesEnabled').checked = config.ServerNoticesEnabled !== false;
           field('EpisodeNoticesEnabled').checked = config.EpisodeNoticesEnabled !== false;
           field('WatchingNowEnabled').checked = config.WatchingNowEnabled !== false;
+          field('StreamGuardEnabled').checked = config.StreamGuardEnabled !== false;
+          field('StreamGuardExceptions').value = config.StreamGuardExceptions || '';
           field('DvrLowSpaceGb').value = config.DvrLowSpaceGb || 50;
           field('HomeScreenEnabled').checked = config.HomeScreenEnabled === true;
           field('HomeScreenGraceMinutes').value = config.HomeScreenGraceMinutes == null ? 10 : config.HomeScreenGraceMinutes;
@@ -662,7 +673,7 @@
       // ---- Tabs: each heading's section belongs to one tab ----
       (function () {
         var tabs = [
-          ['TVs', ['TVs and Stingray updates', 'Restarting Jellyfin', 'Backup', 'Stingray as the home screen', 'Phone remote', 'Server notices on the TVs', 'Watching now', 'Hand-off', 'Audio and subtitles per show']],
+          ['TVs', ['TVs and Stingray updates', 'Stream sign-in', 'Restarting Jellyfin', 'Backup', 'Stingray as the home screen', 'Phone remote', 'Server notices on the TVs', 'Watching now', 'Hand-off', 'Audio and subtitles per show']],
           ['Live TV', ['Live TV', 'Series recordings', 'Multiview', 'Dispatcharr (optional)']],
           ['Photos', ['Immich albums', 'Photo library (optional)']],
           ['Requests', ['Seerr (optional)']],
@@ -735,6 +746,8 @@
           config.ServerNoticesEnabled = field('ServerNoticesEnabled').checked;
           config.EpisodeNoticesEnabled = field('EpisodeNoticesEnabled').checked;
           config.WatchingNowEnabled = field('WatchingNowEnabled').checked;
+          config.StreamGuardEnabled = field('StreamGuardEnabled').checked;
+          config.StreamGuardExceptions = field('StreamGuardExceptions').value.trim();
           config.DvrLowSpaceGb = Math.max(1, parseInt(field('DvrLowSpaceGb').value, 10) || 50);
           config.HomeScreenEnabled = field('HomeScreenEnabled').checked;
           var grace = parseInt(field('HomeScreenGraceMinutes').value, 10);

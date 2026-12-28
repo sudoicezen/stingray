@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.20.35 / Stingray Server 0.31.1
+
+- Security (Stingray Server): **video and audio streams need a Jellyfin sign-in.** Jellyfin answers its stream
+  addresses (/Videos/{id}/stream, its HLS playlists and segments, /Audio/{id}/stream) without one, and an item's id
+  is an MD5 of its type and file path, so anyone who could reach the server and guess a path (media managers name
+  files predictably) could watch that title, on-demand titles included. Stingray Server now checks those requests
+  for a valid sign-in (a user's token or an API key, however it's sent); the server itself and addresses on an
+  exceptions list (for DLNA players and the like) are let through. On by default; plugin page > TVs > Stream sign-in.
+  The Doctor warns when it's off.
+
 ## 0.20.34
 
 - Fixed: accepting **Watch together** (from Watching Now), or creating or joining a Watch Together group on a TV that

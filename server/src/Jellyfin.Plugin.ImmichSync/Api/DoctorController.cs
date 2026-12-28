@@ -123,6 +123,11 @@ public class DoctorController(
             findings.Add(new Finding("warning", $"Stingray Server {updates.Latest!.Server!.ToString(3)} is out (this server has {server!.ToString(3)}).", "Dashboard > Plugins: update it (or Scheduled Tasks > Update Plugins), then restart Jellyfin."));
         }
 
+        if (config?.StreamGuardEnabled == false)
+        {
+            findings.Add(new Finding("warning", "Video and audio streams answer without a sign-in.", "Jellyfin's stream addresses need no sign-in, and an item's id can be worked out from its file path, so anyone who reaches this server could watch a title whose path they guess. Plugin page > TVs > Stream sign-in: turn it on (add exceptions for players that need them), then restart Jellyfin."));
+        }
+
         var folder = Path.GetFileName(Path.GetDirectoryName(Plugin.Instance?.AssemblyFilePath ?? string.Empty) ?? string.Empty);
         if (DoctorRules.InstalledByHand(folder) is { } byHand)
         {

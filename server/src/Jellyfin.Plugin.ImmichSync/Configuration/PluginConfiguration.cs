@@ -207,6 +207,15 @@ public class PluginConfiguration : BasePluginConfiguration
     /// (each person can still hide themselves in Stingray's settings).
     /// </summary>
     public bool WatchingNowEnabled { get; set; } = true;
+
+    /// <summary>
+    /// Gets or sets a value indicating whether Jellyfin's video and audio stream addresses need a valid sign-in
+    /// (Jellyfin answers them without one, and item ids can be worked out from file paths). On by default.
+    /// </summary>
+    public bool StreamGuardEnabled { get; set; } = true;
+
+    /// <summary>Gets or sets addresses (IPs or CIDR ranges) that may stream without a sign-in, such as a DLNA player.</summary>
+    public string StreamGuardExceptions { get; set; } = string.Empty;
 }
 
 /// <summary>The tags one tuner's channels get.</summary>

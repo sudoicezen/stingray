@@ -38,6 +38,8 @@ public class ServiceRegistrator : IPluginServiceRegistrator
         serviceCollection.AddHostedService<Web.WebThemeBranding>();
         serviceCollection.AddSingleton<MediaBrowser.Controller.MediaSegments.IMediaSegmentProvider, Segments.ComskipSegmentProvider>();
         serviceCollection.AddSingleton<ChannelTagger>();
+        // Jellyfin's stream addresses need a valid sign-in (Security/StreamGuard.cs)
+        serviceCollection.AddTransient<Microsoft.AspNetCore.Hosting.IStartupFilter, Security.StreamGuardStartupFilter>();
         serviceCollection.AddSingleton<OnDemandLibraries>();
         serviceCollection.AddSingleton<OnDemandHealth>();
         serviceCollection.AddSingleton<EpisodeArrivals>();

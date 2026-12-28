@@ -51,6 +51,15 @@ Roku's control port lets anyone on the same network press buttons and open apps 
   (or "Enabled") for the plugin to see them; the Doctor tells you which need it;
 - **don't forward port 8060 from your router.** Anyone on the internet could then control the TV.
 
+### Streams need a sign-in
+
+Jellyfin answers its video and audio stream addresses without a sign-in, and an item's id is an MD5 of its type and
+file path. Anyone who can reach the server and guess a path (media managers name files predictably) could therefore
+watch that title without an account. Stingray Server puts a check in front of those addresses (/Videos/…/stream,
+the HLS playlists and segments, /Audio/…/stream): a request needs a valid Jellyfin sign-in, or comes from the server
+itself or an address on the exceptions list. On by default (plugin page, TVs tab, Stream sign-in); the Doctor warns
+when it's off. Players that are handed a bare stream address (some DLNA or casting setups) need an exception.
+
 ### The Roku developer password
 
 Installing an app in developer mode needs the password you set when you turned developer mode on (user `rokudev`).

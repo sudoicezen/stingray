@@ -362,3 +362,11 @@ silently ignored: setting `m.top.state` in the task does nothing, and the screen
 Jellyfin takes SyncPlay/New and SyncPlay/Join only from a session whose WebSocket is connected. Posting them right
 after starting the SyncPlay task, before it connects, does nothing (no error, no group). Queue the request and send
 it from the "connected" callback.
+
+## Jellyfin stream addresses and item ids (0.20.35)
+
+Jellyfin's /Videos/{id}/stream (and the HLS and audio stream routes) answer without a sign-in. Item ids aren't
+random: an item's id is MD5(UTF-16LE(type full name + file path)) as a GUID (checked on four items:
+"MediaBrowser.Controller.Entities.TV.Episode" + "/tv/..."). Published advisories assume the ids can't be guessed.
+Stingray Server's StreamGuard (an IStartupFilter middleware) asks IAuthorizationContext for a valid sign-in on those
+routes. Any token value passes Jellyfin's own anonymous endpoint, so presence alone isn't a check.
