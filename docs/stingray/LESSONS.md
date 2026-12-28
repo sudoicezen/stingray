@@ -356,3 +356,9 @@ silently ignored: setting `m.top.state` in the task does nothing, and the screen
   IsRemote + Http + not an infinite (live) stream.
 - Many of a provider's duplicate VOD entries are dead (HTTP 404 at the provider); about two in three of the films
   listed more than once failed in a sample of 20, against one in ten of the rest.
+
+## Watch Together needs the socket first (0.20.34)
+
+Jellyfin takes SyncPlay/New and SyncPlay/Join only from a session whose WebSocket is connected. Posting them right
+after starting the SyncPlay task, before it connects, does nothing (no error, no group). Queue the request and send
+it from the "connected" callback.

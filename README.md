@@ -205,6 +205,10 @@ were mine, which were Claude's, and what Claude got wrong: [AI transparency](doc
 
 ## Recent changes
 
+### 0.20.34
+
+- Watch Together starts reliably the first time (also from Watching Now).
+
 ### 0.20.33 / Stingray Server 0.31.0
 
 - Watching Now: see what others in the house are watching and join them, on your own or together.

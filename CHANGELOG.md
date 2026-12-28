@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.20.34
+
+- Fixed: accepting **Watch together** (from Watching Now), or creating or joining a Watch Together group on a TV that
+  had just started, could do nothing: the group was asked for before Stingray's connection to Jellyfin was up. It
+  now waits for the connection.
+- Fixed: two harmless errors in the TV's log (an empty answer read as data; live notices with nothing back).
+
 ## 0.20.33 / Stingray Server 0.31.0
 
 - New: **Watching Now**. A Home row shows what other people in the house are watching, with how far in. OK on one:

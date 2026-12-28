@@ -810,7 +810,9 @@ function onDemandFull(video as object) as boolean
     msg = wait(40000, port)
     if type(msg) <> "roUrlEvent" then return false
     code = msg.GetResponseCode()
-    body = ParseJson(msg.GetString()) ?? {}
+    text = msg.GetString() ?? ""
+    body = {}
+    if text <> "" then body = ParseJson(text) ?? {}
     if code = 200
         video.stingrayMediaSourceId = body.LookupCI("MediaSourceId") ?? ""
         return false
@@ -841,7 +843,9 @@ function playSharedChannel(video as object) as boolean
     msg = wait(180000, port)
     if type(msg) <> "roUrlEvent" then return false
     code = msg.GetResponseCode()
-    body = ParseJson(msg.GetString()) ?? {}
+    text = msg.GetString() ?? ""
+    body = {}
+    if text <> "" then body = ParseJson(text) ?? {}
     if code = 404
         ' No Stingray Server (or sharing is off there): don't ask again until the app restarts
         m.global.stingrayLiveShared = "no"

@@ -38,6 +38,8 @@ end sub
 sub onNotices()
     found = m.task.items
     m.task = invalid
+    ' Nothing back (no server answer): nothing to show
+    if type(found) <> "roArray" then return
     for each notice in found
         m.queue.push(notice)
     end for

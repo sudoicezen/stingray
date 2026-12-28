@@ -41,11 +41,20 @@ sub onAction()
         if m.top.inGroup then post("Leave", "")
         if isValid(m.task) then m.task.stop = true
     else if kind = "create"
-        connect()
-        post("New", FormatJson({ "GroupName": action.name }))
+        ' The server only takes a new group from a TV connected to it: wait for the connection when it's new
+        if isValid(m.task) and m.task.connected
+            post("New", FormatJson({ "GroupName": action.name }))
+        else
+            m.pendingCreate = action.name
+            connect()
+        end if
     else if kind = "join"
-        connect()
-        post("Join", `{"GroupId":"${action.groupId}"}`)
+        if isValid(m.task) and m.task.connected
+            post("Join", `{"GroupId":"${action.groupId}"}`)
+        else
+            m.pendingJoin = action.groupId
+            connect()
+        end if
     else if kind = "leave"
         post("Leave", "")
     else if kind = "pause"
@@ -71,6 +80,14 @@ end sub
 
 sub onConnected()
     m.top.connected = m.task.connected
+    if m.task.connected and isValidAndNotEmpty(m.pendingCreate)
+        post("New", FormatJson({ "GroupName": m.pendingCreate }))
+        m.pendingCreate = ""
+    end if
+    if m.task.connected and isValidAndNotEmpty(m.pendingJoin)
+        post("Join", `{"GroupId":"${m.pendingJoin}"}`)
+        m.pendingJoin = ""
+    end if
     if not m.task.connected and m.top.inGroup
         resetGroup()
         toast(tr("Watch Together disconnected"))
