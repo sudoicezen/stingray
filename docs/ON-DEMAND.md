@@ -61,6 +61,10 @@ Stingray Server's Doctor warns if trickplay or chapter images are left on for an
 - **A free stream first**: when every stream your service allows is in use, playing an on-demand title says so and
   offers to take one over (as live channels do), instead of failing after a long wait. Films playing through
   Dispatcharr count as streams, and can be taken over too (never an administrator's).
+- **Watch Now in Requests**: a title your service has on demand gets **Watch Now (On Demand)** on its Requests
+  page, beside Request (for your own copy).
+- **One title, not two**: a film you have in your own library and on demand shows once in search (your copy), and
+  the on-demand copy's page offers **Play Your Own Copy**. Matched by TMDb id.
 - **The Doctor** checks the on-demand libraries (above).
 
 Stingray Server finds the on-demand libraries by looking: a library whose films and episodes are mostly `.strm`

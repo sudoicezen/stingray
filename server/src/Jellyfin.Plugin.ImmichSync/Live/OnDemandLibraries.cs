@@ -5,6 +5,7 @@ using Jellyfin.Data.Enums;
 using MediaBrowser.Controller.Entities;
 using MediaBrowser.Controller.Library;
 using MediaBrowser.Model.Configuration;
+using MediaBrowser.Model.Entities;
 
 namespace Jellyfin.Plugin.ImmichSync.Live;
 
@@ -24,7 +25,8 @@ public sealed class OnDemandLibraries(ILibraryManager libraryManager)
     /// <param name="Id">The library's id.</param>
     /// <param name="Name">Its name.</param>
     /// <param name="Options">Its options (for the Doctor).</param>
-    public sealed record Library(Guid Id, string Name, LibraryOptions? Options);
+    /// <param name="Locations">Its folders.</param>
+    public sealed record Library(Guid Id, string Name, LibraryOptions? Options, IReadOnlyList<string> Locations);
 
     /// <summary>Whether a sample of a library's file paths is mostly .strm: at least half, from at least 3.</summary>
     /// <param name="paths">File paths of some of its films and episodes.</param>
@@ -65,7 +67,7 @@ public sealed class OnDemandLibraries(ILibraryManager libraryManager)
             }).Select(i => i.Path).ToList();
             if (LooksOnDemand(sample))
             {
-                found.Add(new Library(id, folder.Name, folder.LibraryOptions));
+                found.Add(new Library(id, folder.Name, folder.LibraryOptions, folder.Locations ?? []));
             }
         }
 
@@ -76,6 +78,46 @@ public sealed class OnDemandLibraries(ILibraryManager libraryManager)
         }
 
         return found;
+    }
+
+    /// <summary>Whether a path is in an on-demand library (a series' folder, or a film's .strm file).</summary>
+    /// <param name="path">The path.</param>
+    /// <returns>Whether it is.</returns>
+    public bool InOnDemand(string? path) =>
+        !string.IsNullOrEmpty(path) && (path.EndsWith(".strm", StringComparison.OrdinalIgnoreCase)
+            || Get().Any(l => l.Locations.Any(loc => path.StartsWith(loc.TrimEnd('/', '\\') + "/", StringComparison.Ordinal) || path.StartsWith(loc.TrimEnd('/', '\\') + "\\", StringComparison.Ordinal))));
+
+    /// <summary>Films or series with a TMDB id, split into on-demand copies and the library's own.</summary>
+    /// <param name="tmdbId">The TMDB id.</param>
+    /// <param name="series">Series rather than films.</param>
+    /// <returns>The on-demand copy and the own copy, each or null.</returns>
+    public (BaseItem? OnDemand, BaseItem? Own) ByTmdb(string tmdbId, bool series)
+    {
+        var items = libraryManager.GetItemList(new InternalItemsQuery
+        {
+            IncludeItemTypes = [series ? BaseItemKind.Series : BaseItemKind.Movie],
+            HasAnyProviderId = new Dictionary<string, string> { ["Tmdb"] = tmdbId },
+            Recursive = true,
+            IsVirtualItem = false
+        });
+        return (items.FirstOrDefault(i => InOnDemand(i.Path)), items.FirstOrDefault(i => !InOnDemand(i.Path)));
+    }
+
+    /// <summary>The other copy of a film or series: the library's own for an on-demand one, or the on-demand one.</summary>
+    /// <param name="itemId">A film or series.</param>
+    /// <returns>The other copy and whether the item itself is on demand, or null.</returns>
+    public (BaseItem Twin, bool IsOnDemand)? Twin(Guid itemId)
+    {
+        var item = libraryManager.GetItemById(itemId);
+        if (item is null || item.GetProviderId("Tmdb") is not { Length: > 0 } tmdb || item is not (MediaBrowser.Controller.Entities.Movies.Movie or MediaBrowser.Controller.Entities.TV.Series))
+        {
+            return null;
+        }
+
+        var onDemand = InOnDemand(item.Path);
+        var (vod, own) = ByTmdb(tmdb, item is MediaBrowser.Controller.Entities.TV.Series);
+        var twin = onDemand ? own : vod;
+        return twin is null || twin.Id == item.Id ? null : (twin, onDemand);
     }
 
     /// <summary>Whether an item is on demand (a .strm file).</summary>

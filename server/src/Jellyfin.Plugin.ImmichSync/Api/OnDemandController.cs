@@ -57,6 +57,41 @@ public class OnDemandController(OnDemandLibraries onDemand, IUserManager userMan
         return NoContent();
     }
 
+    /// <summary>A film or series' other copy: the library's own for an on-demand one, or the on-demand one.</summary>
+    /// <param name="itemId">The film or series.</param>
+    /// <returns>TwinId and whether the item itself is on demand; 204 when there's no other copy.</returns>
+    [HttpGet("Twin")]
+    public ActionResult Twin([FromQuery] Guid itemId)
+    {
+        if (onDemand.Get().Count == 0 || onDemand.Twin(itemId) is not { } t)
+        {
+            return NoContent();
+        }
+
+        return Ok(new { TwinId = t.Twin.Id.ToString("N"), IsOnDemand = t.IsOnDemand });
+    }
+
+    /// <summary>Which of these films and series are on-demand copies of something in the library: search shows one.</summary>
+    /// <param name="body">Ids.</param>
+    /// <returns>The ids to leave out.</returns>
+    [HttpPost("Duplicates")]
+    public ActionResult Duplicates([FromBody] IdsBody body)
+    {
+        if (onDemand.Get().Count == 0 || body.Ids is null)
+        {
+            return Ok(new { Hide = Array.Empty<string>() });
+        }
+
+        var hide = body.Ids.Take(200)
+            .Where(id => Guid.TryParse(id, out var g) && onDemand.Twin(g) is { IsOnDemand: true })
+            .ToArray();
+        return Ok(new { Hide = hide });
+    }
+
+    /// <summary>A list of item ids.</summary>
+    /// <param name="Ids">The ids.</param>
+    public sealed record IdsBody(string[]? Ids);
+
     /// <summary>
     /// Before an item plays: if it's on demand and every stream the TV service allows is in use, the streams in use
     /// (some may be taken over), as for a live channel. 204 when it can play.

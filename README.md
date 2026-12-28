@@ -205,6 +205,10 @@ were mine, which were Claude's, and what Claude got wrong: [AI transparency](doc
 
 ## Recent changes
 
+### 0.20.27 / Stingray Server 0.30.1
+
+- On demand: Watch Now from Requests, and one title instead of two when you also have your own copy.
+
 ### 0.20.26 / Stingray Server 0.30.0
 
 - On-demand films and series from an IPTV service: a [set-up guide](docs/ON-DEMAND.md), kept out of new-arrivals

@@ -115,6 +115,31 @@ function airingWhen(iso as string, now as object) as string
     return `${day} ${hour}:${minutes} ${suffix}`
 end function
 
+function withoutOnDemandTwins(items as object) as object
+    ids = []
+    for each item in items
+        if inArray(["movie", "series"], LCase(item.type ?? "")) and isValidAndNotEmpty(item.id) then ids.push(item.id)
+    end for
+    if ids.count() = 0 then return items
+    req = APIRequest("/Stingray/OnDemand/Duplicates")
+    if not isValid(req) then return items
+    req.AddHeader("Content-Type", "application/json")
+    req.RetainBodyOnError(true)
+    reply = ParseJson(req.PostFromString(FormatJson({ Ids: ids })) ?? "")
+    hide = {}
+    if type(reply) = "roAssociativeArray"
+        for each id in reply.LookupCI("Hide") ?? []
+            hide[LCase(id.Replace("-", ""))] = true
+        end for
+    end if
+    if hide.count() = 0 then return items
+    kept = []
+    for each item in items
+        if not hide.DoesExist(LCase((item.id ?? "").Replace("-", ""))) then kept.push(item)
+    end for
+    return kept
+end function
+
 sub search()
     if m.top.query <> invalid and m.top.query <> ""
         results = searchMedia(m.top.query)
@@ -130,6 +155,11 @@ sub search()
             kept.Append(airings)
             results.Items = kept
             results.TotalRecordCount = kept.count()
+        end if
+        ' Stingray: a film or series also in the library shows once, as the library's own copy, not its on-demand copy
+        if inArray(m.global.stingrayFeatures ?? [], "ondemand") and type(results) = "roAssociativeArray" and type(results.Items) = "roArray"
+            results.Items = withoutOnDemandTwins(results.Items)
+            results.TotalRecordCount = results.Items.count()
         end if
         ' Stingray: with Seerr linked, titles not in the library yet, to request
         if inArray(m.global.stingrayFeatures ?? [], "seerr")

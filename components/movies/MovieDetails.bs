@@ -128,6 +128,24 @@ sub onMyListLoaded()
     m.top.isInMyList = isInMyListData[0]
 end sub
 
+sub onTwinChecked()
+    result = m.twinTask.result
+    if not isValid(result) or result.LookupCI("IsOnDemand") <> true or not isValidAndNotEmpty(result.LookupCI("TwinId")) then return
+    if isValid(m.top.findNode("own-copy-button")) then return
+    m.ownCopyId = result.LookupCI("TwinId")
+    button = CreateObject("roSGNode", "ButtonData")
+    button.id = "own-copy-button"
+    button.text = tr("Play Your Own Copy")
+    button.iconSide = "left"
+    button.fontSize = 35
+    button.padding = 35
+    button.icon = "pkg:/images/icons/36px/play.png"
+    button.height = 75
+    button.width = 520
+    m.buttonGrp.content.insertChild(button, 1)
+    calculateButtonThumbProperties()
+end sub
+
 sub removeTelevisionGoToButtons()
     goToSeriesButton = m.top.findNode("goToSeriesButton")
     if isValid(goToSeriesButton)
@@ -368,6 +386,16 @@ end sub
 sub itemContentChanged()
     ' Updates video metadata
     item = m.top.itemContent
+
+    ' Stingray: an on-demand film (from the TV service) that's also in your own library: offer your copy
+    if isValid(item) and inArray(m.global.stingrayFeatures ?? [], "ondemand") and isValidAndNotEmpty(item.id) and m.twinCheckedFor <> item.id
+        m.twinCheckedFor = item.id
+        m.twinTask = CreateObject("roSGNode", "StingrayGetTask")
+        m.twinTask.path = "/Stingray/OnDemand/Twin"
+        m.twinTask.params = { itemId: item.id }
+        m.twinTask.observeField("done", "onTwinChecked")
+        m.twinTask.control = "RUN"
+    end if
 
     if isvalid(m.extrasGrid)
         m.extrasGrid.seasonID = item.seasonID
@@ -1004,6 +1032,11 @@ function onKeyEvent(key as string, press as boolean) as boolean
         i = 0
         for each button in buttonList
             if button.focus
+                ' Stingray: the library's own copy of this on-demand film
+                if button.id = "own-copy-button"
+                    m.top.getScene().jumpTo = { selectionType: "openItem", itemId: m.ownCopyId, itemType: "Movie" }
+                    return true
+                end if
                 m.top.buttonSelected = button.id
                 if button.id = "options-button"
                     m.options.visible = true

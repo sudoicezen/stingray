@@ -14,7 +14,7 @@ namespace Jellyfin.Plugin.ImmichSync.Api;
 [ApiController]
 [Route("Stingray/Seerr")]
 [Authorize]
-public class SeerrController(SeerrClient seerr, SeerrNotices notices) : ControllerBase
+public class SeerrController(SeerrClient seerr, SeerrNotices notices, Live.OnDemandLibraries onDemand) : ControllerBase
 {
     private static readonly Dictionary<string, string> Lists = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -182,6 +182,8 @@ public class SeerrController(SeerrClient seerr, SeerrNotices notices) : Controll
             Runtime = runtime,
             Seasons = seasons,
             CanRequest = allowed && open,
+            // The TV service has it on demand: watch it now instead of (or before) requesting it
+            OnDemandId = onDemand.Get().Count > 0 ? onDemand.ByTmdb(tmdbId.ToString(CultureInfo.InvariantCulture), type == "tv").OnDemand?.Id.ToString("N") : null,
             Message = user is null ? "You aren't in Seerr yet." : allowed ? string.Empty : "Seerr doesn't let you request these."
         });
     }

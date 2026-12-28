@@ -90,6 +90,8 @@ sub showActions()
     m.buttons = []
     title = m.details.LookupCI("Title") ?? {}
     if isValidAndNotEmpty(title.LookupCI("JellyfinId")) then m.buttons.push({ id: "open", text: tr("Open in Library") })
+    ' Your TV service has it on demand (Stingray Server): watch it now, or still request your own copy
+    if not isValidAndNotEmpty(title.LookupCI("JellyfinId")) and isValidAndNotEmpty(m.details.LookupCI("OnDemandId")) then m.buttons.push({ id: "ondemand", text: tr("Watch Now (On Demand)") })
     if m.top.requestId > 0 and m.top.canManage
         m.buttons.push({ id: "approve", text: tr("Approve Request") })
         m.buttons.push({ id: "decline", text: tr("Decline Request") })
@@ -193,6 +195,8 @@ sub onAction()
     if button.id = "open"
         title = m.details.LookupCI("Title")
         m.top.getScene().jumpTo = { selectionType: "openItem", itemId: title.LookupCI("JellyfinId"), itemType: m.top.mediaType = "tv" ? "Series" : "Movie" }
+    else if button.id = "ondemand"
+        m.top.getScene().jumpTo = { selectionType: "openItem", itemId: m.details.LookupCI("OnDemandId"), itemType: m.top.mediaType = "tv" ? "Series" : "Movie" }
     else if button.id = "request"
         send("request", "")
     else if button.id = "all"

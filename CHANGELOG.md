@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.20.27 / Stingray Server 0.30.1
+
+- New: in Requests, a title your TV service has on demand gets **Watch Now (On Demand)**, beside Request.
+- New: a film or series both in your own library and on demand **shows once in search** (your copy), and the
+  on-demand film's page offers **Play Your Own Copy**. Matched by TMDb id. Needs Stingray Server 0.30.1.
+
 ## 0.20.26 / Stingray Server 0.30.0
 
 - New: **on-demand films and series** from an IPTV service. [docs/ON-DEMAND.md](docs/ON-DEMAND.md) sets them up as
