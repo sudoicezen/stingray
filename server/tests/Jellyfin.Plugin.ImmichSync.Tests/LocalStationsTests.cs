@@ -42,6 +42,10 @@ public class LocalStationsTests
     public void NewChannelsAreNamedLikeTheLineup()
     {
         Assert.Equal("FOX 7 (KTBC)", LocalStations.ChannelName(LocalStations.Find("KTBC")!));
+        var multicast = new LocalStation("WPXI", "PITTSBURGH, PA", "PA", 40.4, -80.0, "NBC, ME-TV", "11.1", "DT", "Pittsburgh");
+        Assert.Equal("NBC", LocalStations.Network(multicast));
+        Assert.Equal("NBC 11 (WPXI)", LocalStations.ChannelName(multicast));
+        Assert.DoesNotContain(",", LocalStations.ChannelName(multicast with { Network = string.Empty }), StringComparison.Ordinal);
     }
 
     [Fact]

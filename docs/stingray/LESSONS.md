@@ -406,3 +406,11 @@ refresh then needs a few minutes' head start.
 EPGShare01's `epg_ripper_US_LOCALS1.xml.gz` (about 58 MB, daily, about 5 days) covered 1,843 of the 1,908
 full-power and Class A US stations tested, named by call sign (KNVA-DT, KTFO-CD). Schedules Direct allows four
 line-ups per account, so it can't cover a country.
+
+## Dispatcharr's guide read can outlast a fixed wait; commas break M3U names (2026-12-28)
+
+- After `set-epg`, Dispatcharr reads the programmes in the background. With a large source (a provider guide that
+  also carries the US Locals entries) this took over 3 minutes, so a Jellyfin refresh at 3 minutes found none.
+  Stingray now refreshes at 4 and 15 minutes.
+- The FCC network field can list sub-channel networks ("NBC, ME-TV"). In an M3U `#EXTINF` line Jellyfin takes the
+  name after the last comma, so "NBC, ME-TV, 11 (WPXI)" became "(WPXI)". Keep channel names comma-free.

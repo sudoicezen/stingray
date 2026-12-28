@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.20.43 / Stingray Server 0.34.1
+
+- Fixed (Stingray Server): new local channels sometimes showed no programmes until the next daily guide update,
+  because Dispatcharr took longer than 3 minutes to read a large guide. Jellyfin's guide is now refreshed 4 and
+  15 minutes after channels are added.
+- Fixed (Stingray Server): a station that also carries other networks on its sub-channels (for example "NBC,
+  ME-TV") got a name with commas, which Jellyfin cut short. Channels are now named for their main network
+  ("NBC 11 (WPXI)"), and that network is used when choosing a city's main stations.
+
 ## 0.20.42 / Stingray Server 0.34.0
 
 - New: **Add my teams' home stations** in My Teams (when the server adds local stations): the main stations of

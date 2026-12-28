@@ -415,7 +415,8 @@ public sealed partial class LocalChannels(
     }
 
     // Jellyfin's guide refresh, a few minutes on: Dispatcharr reads the new channels' programmes in the background
-    // first (a refresh straight away found none). Several changes close together make one refresh.
+    // first (a refresh straight away found none, and with a large guide 3 minutes wasn't always enough), so it
+    // refreshes at 4 minutes and again at 15. Several changes close together share the same refreshes.
     private void RefreshGuide()
     {
         if (Interlocked.Exchange(ref _refreshQueued, 1) == 1)
@@ -427,14 +428,18 @@ public sealed partial class LocalChannels(
         {
             try
             {
-                await Task.Delay(TimeSpan.FromMinutes(3)).ConfigureAwait(false);
-                Interlocked.Exchange(ref _refreshQueued, 0);
-                var refresh = tasks.ScheduledTasks.FirstOrDefault(t => string.Equals(t.ScheduledTask.Key, "RefreshGuide", StringComparison.OrdinalIgnoreCase));
-                if (refresh is not null)
+                foreach (var wait in new[] { TimeSpan.FromMinutes(4), TimeSpan.FromMinutes(11) })
                 {
-                    logger.LogInformation("Stingray: refreshing the guide for the local stations");
-                    await tasks.Execute(refresh, new TaskOptions()).ConfigureAwait(false);
+                    await Task.Delay(wait).ConfigureAwait(false);
+                    var refresh = tasks.ScheduledTasks.FirstOrDefault(t => string.Equals(t.ScheduledTask.Key, "RefreshGuide", StringComparison.OrdinalIgnoreCase));
+                    if (refresh is not null && refresh.State == TaskState.Idle)
+                    {
+                        logger.LogInformation("Stingray: refreshing the guide for the local stations");
+                        await tasks.Execute(refresh, new TaskOptions()).ConfigureAwait(false);
+                    }
                 }
+
+                Interlocked.Exchange(ref _refreshQueued, 0);
             }
             catch (Exception ex)
             {

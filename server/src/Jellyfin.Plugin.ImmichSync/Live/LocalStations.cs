@@ -102,7 +102,7 @@ public static partial class LocalStations
         var number = station.Virtual.Split('.')[0].Trim();
         return network.Length > 0
             ? $"{network}{(number.Length > 0 ? " " + number : string.Empty)} ({station.Call})"
-            : $"{station.Call} {station.City}";
+            : $"{station.Call} {station.City.Replace(",", string.Empty, StringComparison.Ordinal)}";
     }
 
     /// <summary>The station's network as shown (empty for independent stations).</summary>
@@ -110,7 +110,9 @@ public static partial class LocalStations
     /// <returns>The network.</returns>
     public static string Network(LocalStation station)
     {
-        var n = station.Network.Trim();
+        // The FCC lists a station's sub-channels too ("NBC, ME-TV"): keep the main network. A comma would also
+        // break the channel list Jellyfin reads (it takes the name after the last comma).
+        var n = station.Network.Split([',', '/', ';'], 2)[0].Trim();
         return n.Length == 0 || n is "IND" or "INDEPENDENT" or "NONE" or "N/A" ? string.Empty : n;
     }
 
