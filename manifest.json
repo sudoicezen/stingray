@@ -3,6 +3,14 @@
     "guid": "7c0c6a1e-52a4-4d0b-9a43-6f3b0d6f5c1d",
     "versions": [
       {
+        "version": "0.34.2.0",
+        "changelog": "- Fixed (Stingray Server): new local channels still showed no programmes after the guide refresh. Jellyfin keeps\n  each downloaded guide file for an hour and re-reads that copy, so the refresh missed channels added since.\n  Stingray now clears that copy before it asks Jellyfin to refresh, so the guide is downloaded afresh.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/sudoicezen/stingray/releases/download/v0.20.44/StingrayServer.zip",
+        "checksum": "179bef30bcd99f9d2a209703a06cca0d",
+        "timestamp": "2026-12-28T15:09:55Z"
+      },
+      {
         "version": "0.34.1.0",
         "changelog": "- Fixed (Stingray Server): new local channels sometimes showed no programmes until the next daily guide update,\n  because Dispatcharr took longer than 3 minutes to read a large guide. Jellyfin's guide is now refreshed 4 and\n  15 minutes after channels are added.\n- Fixed (Stingray Server): a station that also carries other networks on its sub-channels (for example \"NBC,\n  ME-TV\") got a name with commas, which Jellyfin cut short. Channels are now named for their main network\n  (\"NBC 11 (WPXI)\"), and that network is used when choosing a city's main stations.",
         "targetAbi": "12.0.0.0",
