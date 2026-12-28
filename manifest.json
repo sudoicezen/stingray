@@ -3,6 +3,14 @@
     "guid": "7c0c6a1e-52a4-4d0b-9a43-6f3b0d6f5c1d",
     "versions": [
       {
+        "version": "0.37.0.0",
+        "changelog": "- New (Stingray Server): **Stingray Web**, companion pages at `<your server>/Stingray/Companion/`. Sign in with your\n  Jellyfin account (or Quick Connect) for Home (Watching Now with Join and Watch Together, your teams' games, coming\n  recordings, reminders), the **Guide** with the same toggle filters as the TV, programme actions (**Play on my TV**,\n  watch in the browser, record, record series, remind me), channel favourite and hide, **Game Day**, **Teams &\n  locals**, **Recordings** (scheduled, series, recorded, space), **Requests** and **Settings** that follow you to\n  your TVs. Linked from the plugin settings page and the Get Stingray page.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/sudoicezen/stingray/releases/download/v0.20.50/StingrayServer.zip",
+        "checksum": "a6a4fe4037df6b6cf11dabea1606e85f",
+        "timestamp": "2026-12-28T23:03:14Z"
+      },
+      {
         "version": "0.36.0.0",
         "changelog": "- New (optional, off by default): **On Demand to your library** (plugin page > Requests). An **Add to library**\n  button on On Demand films and episodes downloads the file from your TV service and has Radarr or Sonarr import it;\n  **Fill Seerr requests from On Demand** does the same for approved requests still waiting after a set time (24\n  hours by default). Radarr and Sonarr are found through Seerr; downloads take turns, start only while the TV service\n  has connections to spare and pause when people need them. Needs a drop folder both Jellyfin and Radarr/Sonarr can\n  see (**Test** checks it).",
         "targetAbi": "12.0.0.0",
