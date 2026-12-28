@@ -3,6 +3,14 @@
     "guid": "7c0c6a1e-52a4-4d0b-9a43-6f3b0d6f5c1d",
     "versions": [
       {
+        "version": "0.31.1.0",
+        "changelog": "- Security (Stingray Server): **video and audio streams need a Jellyfin sign-in.** Jellyfin answers its stream\n  addresses (/Videos/{id}/stream, its HLS playlists and segments, /Audio/{id}/stream) without one, and an item's id\n  is an MD5 of its type and file path, so anyone who could reach the server and guess a path (media managers name\n  files predictably) could watch that title, on-demand titles included. Stingray Server now checks those requests\n  for a valid sign-in (a user's token or an API key, however it's sent); the server itself and addresses on an\n  exceptions list (for DLNA players and the like) are let through. On by default; plugin page > TVs > Stream sign-in.\n  The Doctor warns when it's off.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/sudoicezen/stingray/releases/download/v0.20.35/StingrayServer.zip",
+        "checksum": "8e9391e4b13bb55201a835604ffc960b",
+        "timestamp": "2026-12-28T04:55:46Z"
+      },
+      {
         "version": "0.31.0.0",
         "changelog": "- New: **Watching Now**. A Home row shows what other people in the house are watching, with how far in. OK on one:\n  **Join** starts the same title at the same point on your TV, each watching on their own (nothing changes on the\n  other TV; a live channel is joined as a shared channel), or **Ask to watch together**: their TV asks them, and only\n  if they accept does it open a Watch Together group at that point, which yours joins, in step from then on.\n  People only see titles their own account may see; each person can hide themselves (Settings > Profile & Notices >\n  Let Others See What I'm Watching, on by default); the administrator can turn it off on the plugin page.",
         "targetAbi": "12.0.0.0",
