@@ -102,6 +102,13 @@ public sealed class StreamGuardMiddleware(RequestDelegate next, ILogger<StreamGu
             return;
         }
 
+        // Older apps send the key as api_key, or in X-Emby-Token / X-MediaBrowser-Token, which Jellyfin 12 no longer
+        // reads; hand it over in the current form, so a valid key passes however it's sent (and is still checked)
+        if (!context.Request.Headers.ContainsKey("Authorization") && LegacyToken(context.Request) is { } legacy)
+        {
+            context.Request.Headers.Authorization = $"MediaBrowser Token=\"{legacy}\"";
+        }
+
         var signedIn = false;
         try
         {
@@ -126,5 +133,25 @@ public sealed class StreamGuardMiddleware(RequestDelegate next, ILogger<StreamGu
         }
 
         context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+    }
+
+    private static string? LegacyToken(HttpRequest request)
+    {
+        foreach (var name in new[] { "X-Emby-Token", "X-MediaBrowser-Token" })
+        {
+            if (request.Headers.TryGetValue(name, out var value) && !string.IsNullOrWhiteSpace(value))
+            {
+                return Clean(value.ToString());
+            }
+        }
+
+        return request.Query.TryGetValue("api_key", out var key) && !string.IsNullOrWhiteSpace(key) ? Clean(key.ToString()) : null;
+    }
+
+    // A token is letters and digits; anything else can't be one (and mustn't reach the header)
+    private static string? Clean(string token)
+    {
+        var t = token.Trim();
+        return t.Length is > 0 and <= 128 && t.All(char.IsLetterOrDigit) ? t : null;
     }
 }

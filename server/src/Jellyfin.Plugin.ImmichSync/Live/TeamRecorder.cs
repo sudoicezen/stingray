@@ -25,7 +25,8 @@ public sealed class TeamRecorder(ReminderService reminders, ILibraryManager libr
     /// <param name="Id">Its id.</param>
     /// <param name="Name">Its name.</param>
     /// <param name="Start">When it starts.</param>
-    public sealed record Game(string Id, string Name, DateTime Start);
+    /// <param name="Team">The person's team playing.</param>
+    public sealed record Game(string Id, string Name, DateTime Start, string Team = "");
 
     /// <summary>The games to schedule: one per name and start time, leaving out any already scheduled.</summary>
     /// <param name="games">Matching games.</param>
@@ -47,8 +48,14 @@ public sealed class TeamRecorder(ReminderService reminders, ILibraryManager libr
         return result;
     }
 
-    // The same game on two channels: same name (the part before any "|" or "(") and the same start
-    private static string Key(Game g) => g.Name.Split('|', '(')[0].Trim().ToLowerInvariant() + "@" + g.Start.ToString("yyyyMMddHHmm", System.Globalization.CultureInfo.InvariantCulture);
+    // The same game on several channels and under several names ("Giants at Lions", "Giants vs. Lions (ESP)"): the
+    // same team starting within the same half hour
+    private static string Key(Game g)
+    {
+        var slot = new DateTime(g.Start.Ticks - (g.Start.Ticks % TimeSpan.FromMinutes(30).Ticks), DateTimeKind.Utc);
+        var who = string.IsNullOrEmpty(g.Team) ? g.Name.Split('|', '(')[0].Trim() : g.Team;
+        return who.ToLowerInvariant() + "@" + slot.ToString("yyyyMMddHHmm", System.Globalization.CultureInfo.InvariantCulture);
+    }
 
     /// <inheritdoc />
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -96,8 +103,9 @@ public sealed class TeamRecorder(ReminderService reminders, ILibraryManager libr
                         Limit = 5000
                     })
                     .OfType<LiveTvProgram>()
-                    .Where(p => Teams.Match(teams, p.Name, p.EpisodeTitle) is not null)
-                    .Select(p => new Game(p.Id.ToString("N"), p.Name ?? string.Empty, p.StartDate));
+                    .Select(p => (Program: p, Team: Teams.Match(teams, p.Name, p.EpisodeTitle)))
+                    .Where(x => x.Team is not null)
+                    .Select(x => new Game(x.Program.Id.ToString("N"), x.Program.Name ?? string.Empty, x.Program.StartDate, x.Team!));
                 foreach (var game in ToSchedule(games, scheduled))
                 {
                     try

@@ -205,6 +205,10 @@ were mine, which were Claude's, and what Claude got wrong: [AI transparency](doc
 
 ## Recent changes
 
+### 0.20.37 / Stingray Server 0.32.1
+
+- Fixes to the stream sign-in check (older key forms) and to My Teams (event guide blocks, shared nicknames).
+
 ### 0.20.36 / Stingray Server 0.32.0
 
 - My Teams: your teams' games first in Game Day, a My teams guide filter, a notice before each game, and recording

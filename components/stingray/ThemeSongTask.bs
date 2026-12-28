@@ -14,5 +14,5 @@ sub find()
     end if
     songId = items[0].Id
     ' The server sends it as MP3 (converting if needed), which every Roku plays
-    m.top.song = { id: songId, url: buildURL(`/Audio/${songId}/stream.mp3`, { api_key: m.global.session.user.authToken }) }
+    m.top.song = { id: songId, url: buildURL(`/Audio/${songId}/stream.mp3`, { ApiKey: m.global.session.user.authToken }) }
 end sub

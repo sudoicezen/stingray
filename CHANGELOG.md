@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.20.37 / Stingray Server 0.32.1
+
+- Fixed (Stingray Server): the stream sign-in check refused a valid key sent the older ways (`api_key` in the
+  address, `X-Emby-Token`), which Jellyfin 12 itself no longer reads; such keys are now checked like current ones.
+  Stingray's theme songs and slideshow music used that older form and would have stopped; they now send `ApiKey`.
+- Fixed (Stingray Server): My Teams counted the guide blocks around an event ("Coming up: ...", "Ended: ...") as
+  games, which could time the notice wrongly or record the wrong block; a nickname two teams share (Giants: New
+  York and San Francisco) now needs the full name or a clue to the league (NFL, Football, MLB, Baseball...); and a
+  game listed under several names is recorded once (same team, same half hour).
+
 ## 0.20.36 / Stingray Server 0.32.0
 
 - New: **My Teams** (Settings > Live TV > Channels > My Teams, with Stingray Server). Pick teams from those playing

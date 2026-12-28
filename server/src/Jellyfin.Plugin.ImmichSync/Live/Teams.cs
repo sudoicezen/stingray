@@ -100,12 +100,64 @@ public static partial class Teams
         return known is null ? [team.Trim()] : [known.Name, known.Nickname];
     }
 
-    /// <summary>The first of the teams found in a programme's name (whole words, any case), or null.</summary>
+    /// <summary>The first of the teams found in a programme's name (whole words, any case), or null. Guide blocks around an
+    /// event ("Coming up: ...", "Ended: ...") aren't the game, and a nickname two teams share needs the full name or a
+    /// clue to the sport.</summary>
     /// <param name="teams">The person's teams.</param>
     /// <param name="texts">The programme's name and episode title.</param>
     /// <returns>The team, or null.</returns>
-    public static string? Match(IEnumerable<string> teams, params string?[] texts) =>
-        teams.FirstOrDefault(team => Aliases(team).Any(alias => alias.Length > 1 && ReminderService.Matches(alias, texts)));
+    public static string? Match(IEnumerable<string> teams, params string?[] texts)
+    {
+        if (texts.Length > 0 && texts[0] is { } name && IsAroundEvent(name))
+        {
+            return null;
+        }
+
+        return teams.FirstOrDefault(team => Matches(team, texts));
+    }
+
+    /// <summary>Whether a programme is a guide block before or after an event (Stingray Events' "Coming up:" and "Ended:").</summary>
+    /// <param name="name">The programme's name.</param>
+    /// <returns>Whether it is.</returns>
+    public static bool IsAroundEvent(string name) =>
+        name.StartsWith("Coming up:", StringComparison.OrdinalIgnoreCase) || name.StartsWith("Ended:", StringComparison.OrdinalIgnoreCase);
+
+    private static bool Matches(string team, string?[] texts)
+    {
+        var known = Known.FirstOrDefault(t => string.Equals(t.Name, team.Trim(), StringComparison.OrdinalIgnoreCase));
+        if (known is null)
+        {
+            return team.Trim().Length > 1 && ReminderService.Matches(team, texts);
+        }
+
+        if (ReminderService.Matches(known.Name, texts))
+        {
+            return true;
+        }
+
+        if (!ReminderService.Matches(known.Nickname, texts))
+        {
+            return false;
+        }
+
+        // Giants, Rangers, Cardinals, Panthers, Kings, Jets...: only with a clue to which league
+        var sharing = Known.Count(t => string.Equals(t.Nickname, known.Nickname, StringComparison.OrdinalIgnoreCase));
+        return sharing == 1 || LeagueOf(texts) is not { } league || league == known.League;
+    }
+
+    // The league a name points to, if any: "NFL", "Football", "MNF"..., null when there's no clue (or "Football" in a
+    // soccer name, which can't be told apart, counts as the NFL only alongside a US clue)
+    private static string? LeagueOf(string?[] texts)
+    {
+        var all = string.Join(' ', texts.Where(t => t is not null));
+        if (Clue(all, "NFL", "MNF", "SNF", "TNF", "Football")) return "NFL";
+        if (Clue(all, "NBA", "Basketball")) return "NBA";
+        if (Clue(all, "NHL", "Hockey")) return "NHL";
+        if (Clue(all, "MLB", "Baseball")) return "MLB";
+        return null;
+    }
+
+    private static bool Clue(string text, params string[] words) => words.Any(w => ReminderService.Matches(w, text));
 
     /// <summary>Team names found in sports event names (the built-in teams whose name or nickname is in them).</summary>
     /// <param name="names">Event names.</param>
@@ -115,9 +167,14 @@ public static partial class Teams
         var counts = new Dictionary<Team, int>();
         foreach (var name in names.Where(n => !string.IsNullOrWhiteSpace(n)))
         {
+            if (IsAroundEvent(name!))
+            {
+                continue;
+            }
+
             foreach (var team in Known)
             {
-                if (ReminderService.Matches(team.Name, name) || (VersusLike().IsMatch(name!) && ReminderService.Matches(team.Nickname, name)))
+                if (ReminderService.Matches(team.Name, name) || (VersusLike().IsMatch(name!) && Matches(team.Name, [name])))
                 {
                     counts[team] = counts.GetValueOrDefault(team) + 1;
                 }
