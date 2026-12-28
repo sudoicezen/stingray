@@ -243,6 +243,10 @@ If your server's administrator allows it (plugin page > Local channels, needs Di
 streams but your channels don't have yet are added for you: "Adding..." shows on the screen, and they appear in the
 guide a few minutes later.
 
+Everyone's added stations share one line-up, so your guide leaves out other areas' local stations: you see your own
+area's, your teams' home stations and any you've made favourites. **Show Other Areas' Local Channels** (just below
+My Local Channels) shows them all.
+
 ### My Teams (with Stingray Server)
 
 **Settings > Live TV > Channels > My Teams**: OK adds a team, from those playing on your channels in the next few

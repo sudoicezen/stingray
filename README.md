@@ -205,6 +205,11 @@ were mine, which were Claude's, and what Claude got wrong: [AI transparency](doc
 
 ## Recent changes
 
+### 0.20.46 / Stingray Server 0.35.0
+
+- Guide changes reach Jellyfin within the hour; unused local stations can be removed; your guide shows your own
+  area's local stations.
+
 ### 0.20.45
 
 - Picture in picture's menu no longer covers the small picture.

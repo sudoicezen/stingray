@@ -70,6 +70,12 @@ public class PluginConfiguration : BasePluginConfiguration
     /// <summary>Gets or sets a value indicating whether My Local Channels adds an area's stations to Dispatcharr (in the Locals line-up) when someone enters their ZIP code.</summary>
     public bool LocalsAddToDispatcharr { get; set; }
 
+    /// <summary>Gets or sets a value indicating whether local stations nobody needs any more (no one's ZIP code or teams' home area covers them, nobody's favourite, nothing recorded on them) are removed from Dispatcharr by themselves, once a day. Off: only when the administrator presses Remove on the plugin page.</summary>
+    public bool LocalsRemoveUnused { get; set; }
+
+    /// <summary>Gets or sets a value indicating whether Jellyfin's guide is refreshed when Dispatcharr's guide sources change (at most once an hour), so new event names and channels show within the hour.</summary>
+    public bool GuideFollowDispatcharr { get; set; } = true;
+
     /// <summary>Gets or sets the Dispatcharr line-up (channel profile and group) local stations are added to.</summary>
     public string LocalsLineup { get; set; } = "Locals";
 

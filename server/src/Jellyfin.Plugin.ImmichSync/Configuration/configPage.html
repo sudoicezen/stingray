@@ -132,10 +132,16 @@
       </div>
       <div class="inputContainer">
         <input id="DispatcharrApiKey" type="password" is="emby-input" label="Dispatcharr API key" autocomplete="off" />
-        <div class="fieldDescription">A Dispatcharr administrator's key (in Dispatcharr: Users, the user's API &amp; XC tab). Stingray only reads, except when it adds local stations (below) if you allow it.</div>
+        <div class="fieldDescription">A Dispatcharr administrator's key (in Dispatcharr: Users, the user's API &amp; XC tab). Stingray only reads, except when it adds or removes local stations (below) if you allow it.</div>
       </div>
       <div><button is="emby-button" type="button" id="DispatcharrTest" class="raised"><span>Test the Dispatcharr link</span></button></div>
       <div id="DispatcharrResult" class="fieldDescription" style="margin:0.5em 0 1.5em;font-size:1.1em;"></div>
+      <div class="checkboxContainer checkboxContainer-withDescription">
+        <label><input id="GuideFollowDispatcharr" type="checkbox" is="emby-checkbox" /><span>Refresh Jellyfin's guide when Dispatcharr's guide changes</span></label>
+        <div class="fieldDescription checkboxFieldDescription">Jellyfin refreshes its guide on a schedule (every 24 hours unless you changed it), so new channels and event names (for example from Stingray Events) can take hours to show. With this on, Stingray Server checks Dispatcharr every few minutes and refreshes Jellyfin's guide when any guide source has changed, at most once an hour.</div>
+      </div>
+      <div><button is="emby-button" type="button" id="GuideRefreshNow" class="raised"><span>Refresh guide now</span></button></div>
+      <div id="GuideResult" class="fieldDescription" style="margin:0.5em 0 1.5em;">Like Jellyfin's own Refresh Guide task, but it downloads every guide afresh: Jellyfin otherwise re-reads the copy it downloaded in the last hour, missing anything newer.</div>
       <h2>Local channels</h2>
       <p>On the TVs, Settings &gt; Live TV &gt; Channels &gt; <b>My Local Channels</b> lets each person enter their US ZIP code and see their local stations (those an antenna would get there, from the FCC's public licence list): which your channels carry, one press to make them favourites, and a <b>Local</b> filter in the guide.</p>
       <div class="checkboxContainer checkboxContainer-withDescription">
@@ -155,6 +161,15 @@
       <div><button is="emby-button" type="button" id="LocalsLook" class="raised"><span>Look</span></button>
         <button is="emby-button" type="button" id="LocalsAdd" class="raised"><span>Add the missing ones now</span></button></div>
       <div id="LocalsResult" class="fieldDescription" style="margin:0.5em 0 1.5em;font-size:1.05em;white-space:pre-line;"></div>
+      <h3>Stations nobody needs</h3>
+      <p>A station stays needed while someone's ZIP code or teams' home area covers it, someone has it as a favourite, or something is set to record on it. When people move, change their teams or turn home stations off, the rest can go. On the TVs, each person's guide already leaves out other areas' local stations (they can choose to see them in Settings).</p>
+      <div class="checkboxContainer checkboxContainer-withDescription">
+        <label><input id="LocalsRemoveUnused" type="checkbox" is="emby-checkbox" /><span>Remove stations nobody needs by themselves, once a day</span></label>
+        <div class="fieldDescription checkboxFieldDescription">Off: they're only removed when you press Remove below. Removing deletes the channel from Dispatcharr's local line-up; it comes back if someone's area needs it again.</div>
+      </div>
+      <div><button is="emby-button" type="button" id="LocalsUnusedLook" class="raised"><span>List them</span></button>
+        <button is="emby-button" type="button" id="LocalsUnusedRemove" class="raised"><span>Remove them now</span></button></div>
+      <div id="LocalsUnusedResult" class="fieldDescription" style="margin:0.5em 0 1.5em;font-size:1.05em;white-space:pre-line;"></div>
       <h2>Web app look</h2>
       <p>Give Jellyfin's web app the Stingray look, in the same theme as the TVs. This adds one marked line at the top of Jellyfin's Custom CSS (Dashboard &gt; Branding) and takes it out again when turned off; the rest of your Custom CSS is left alone. Reload the web page to see a change.</p>
       <div class="checkboxContainer checkboxContainer-withDescription">
@@ -406,6 +421,27 @@
       }
       field('LocalsLook').addEventListener('click', function () { lookLocals(false); });
       field('LocalsAdd').addEventListener('click', function () { lookLocals(true); });
+      function showUnused(r) {
+        var list = (r.Stations || []).map(function (s) { return s.Number + '  ' + s.Name; });
+        field('LocalsUnusedResult').textContent = (list.length ? list.length + ' station(s) nobody needs:\n' + list.join('\n') : 'Every local station is still needed.') + (r.LastResult ? '\n\nLast removal: ' + r.LastResult : '');
+      }
+      field('LocalsUnusedLook').addEventListener('click', function () {
+        field('LocalsUnusedResult').textContent = 'Looking...';
+        ApiClient.getJSON(ApiClient.getUrl('Stingray/Locals/Unused')).then(showUnused, function () { field('LocalsUnusedResult').textContent = 'Couldn\'t look: Stingray Server may need updating.'; });
+      });
+      field('LocalsUnusedRemove').addEventListener('click', function () {
+        if (!window.confirm('Remove every local station nobody needs from Dispatcharr?')) { return; }
+        field('LocalsUnusedResult').textContent = 'Removing...';
+        ApiClient.ajax({ type: 'POST', url: ApiClient.getUrl('Stingray/Locals/Unused'), data: JSON.stringify({}), contentType: 'application/json', dataType: 'json' })
+          .then(function (r) { field('LocalsUnusedResult').textContent = 'Removed ' + r.Removed + ' station(s). Jellyfin\'s guide is refreshed in a few minutes.'; },
+                function () { field('LocalsUnusedResult').textContent = 'Couldn\'t remove them; see Jellyfin\'s log.'; });
+      });
+      field('GuideRefreshNow').addEventListener('click', function () {
+        field('GuideResult').textContent = 'Starting...';
+        ApiClient.ajax({ type: 'POST', url: ApiClient.getUrl('Stingray/Guide/Refresh'), dataType: 'json' })
+          .then(function (r) { field('GuideResult').textContent = r.Started ? 'Refreshing Jellyfin\'s guide now, with a fresh download (it takes a few minutes; see Dashboard > Scheduled Tasks).' : 'A guide refresh is already running.'; },
+                function () { field('GuideResult').textContent = 'Couldn\'t start it: Stingray Server may need updating.'; });
+      });
 
       function checkLinks(config) {
         var box = field('ImmichLinkStatus');
@@ -461,6 +497,8 @@
           field('DispatcharrUrl').value = config.DispatcharrUrl || '';
           field('DispatcharrApiKey').value = config.DispatcharrApiKey || '';
           field('LocalsAddToDispatcharr').checked = config.LocalsAddToDispatcharr === true;
+          field('LocalsRemoveUnused').checked = config.LocalsRemoveUnused === true;
+          field('GuideFollowDispatcharr').checked = config.GuideFollowDispatcharr !== false;
           field('LocalsLineup').value = config.LocalsLineup || 'Locals';
           field('LocalsStartNumber').value = config.LocalsStartNumber || 5000;
           field('SeerrUrl').value = config.SeerrUrl || '';
@@ -776,6 +814,8 @@
           config.DispatcharrUrl = field('DispatcharrUrl').value.trim();
           config.DispatcharrApiKey = field('DispatcharrApiKey').value.trim();
           config.LocalsAddToDispatcharr = field('LocalsAddToDispatcharr').checked;
+          config.LocalsRemoveUnused = field('LocalsRemoveUnused').checked;
+          config.GuideFollowDispatcharr = field('GuideFollowDispatcharr').checked;
           config.LocalsLineup = field('LocalsLineup').value.trim() || 'Locals';
           config.LocalsStartNumber = parseInt(field('LocalsStartNumber').value, 10) || 5000;
           config.SeerrUrl = field('SeerrUrl').value.trim();

@@ -37,11 +37,10 @@ public sealed partial class LocalChannels(
     ITunerHostManager tunerHosts,
     IListingsManager listings,
     MediaBrowser.Common.Configuration.IConfigurationManager configuration,
-    ITaskManager tasks,
+    GuideRefresher guide,
     ILogger<LocalChannels> logger)
 {
     private readonly SemaphoreSlim _adding = new(1, 1);
-    private int _refreshQueued;
     private readonly ConcurrentDictionary<string, string> _status = new(StringComparer.Ordinal);
 
     private static Configuration.PluginConfiguration Config => Plugin.Instance?.Configuration ?? new Configuration.PluginConfiguration();
@@ -207,7 +206,7 @@ public sealed partial class LocalChannels(
 
             if (created.Count > 0 || guides > 0)
             {
-                RefreshGuide();
+                guide.RequestSoon();
             }
 
             return (created.Count, without);
@@ -237,7 +236,7 @@ public sealed partial class LocalChannels(
             var changed = await AssignGuidesAsync(groupId, ct).ConfigureAwait(false);
             if (changed > 0)
             {
-                RefreshGuide();
+                guide.RequestSoon();
             }
 
             return changed;
@@ -414,69 +413,6 @@ public sealed partial class LocalChannels(
         return url[..at] + "/output/m3u/" + Uri.EscapeDataString(lineup) + (query > at ? url[query..] : string.Empty);
     }
 
-    // Jellyfin keeps each XMLTV guide it downloads for an hour and re-reads that copy on every refresh in between
-    // (XmlTvListingsProvider._maxCacheAge), so a refresh soon after adding channels would miss them. Deleting the
-    // copies (they're only a cache, named for the guide provider's id) makes the refresh download the guide afresh.
-    private void ForgetDownloadedGuides()
-    {
-        try
-        {
-            var folder = System.IO.Path.Join(configuration.CommonApplicationPaths.CachePath, "xmltv");
-            foreach (var provider in configuration.GetConfiguration<LiveTvOptions>("livetv").ListingProviders ?? [])
-            {
-                if (!string.Equals(provider.Type, "xmltv", StringComparison.OrdinalIgnoreCase) || string.IsNullOrEmpty(provider.Id))
-                {
-                    continue;
-                }
-
-                var copy = System.IO.Path.Join(folder, provider.Id + ".xml");
-                if (System.IO.File.Exists(copy))
-                {
-                    System.IO.File.Delete(copy);
-                }
-            }
-        }
-        catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException)
-        {
-            logger.LogWarning(ex, "Stingray: couldn't clear Jellyfin's downloaded guide; the refresh may use an older copy");
-        }
-    }
-
-    // Jellyfin's guide refresh, a few minutes on: Dispatcharr reads the new channels' programmes in the background
-    // first (a refresh straight away found none, and with a large guide 3 minutes wasn't always enough), so it
-    // refreshes at 4 minutes and again at 15. Several changes close together share the same refreshes.
-    private void RefreshGuide()
-    {
-        if (Interlocked.Exchange(ref _refreshQueued, 1) == 1)
-        {
-            return;
-        }
-
-        _ = Task.Run(async () =>
-        {
-            try
-            {
-                foreach (var wait in new[] { TimeSpan.FromMinutes(4), TimeSpan.FromMinutes(11) })
-                {
-                    await Task.Delay(wait).ConfigureAwait(false);
-                    var refresh = tasks.ScheduledTasks.FirstOrDefault(t => string.Equals(t.ScheduledTask.Key, "RefreshGuide", StringComparison.OrdinalIgnoreCase));
-                    if (refresh is not null && refresh.State == TaskState.Idle)
-                    {
-                        ForgetDownloadedGuides();
-                        logger.LogInformation("Stingray: refreshing the guide for the local stations");
-                        await tasks.Execute(refresh, new TaskOptions()).ConfigureAwait(false);
-                    }
-                }
-
-                Interlocked.Exchange(ref _refreshQueued, 0);
-            }
-            catch (Exception ex)
-            {
-                Interlocked.Exchange(ref _refreshQueued, 0);
-                logger.LogWarning(ex, "Stingray: couldn't refresh the guide for the local stations");
-            }
-        });
-    }
 
     private static double Number(string? number) => double.TryParse(number, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var n) ? n : double.MaxValue;
 

@@ -1844,6 +1844,13 @@
             "type": "mylocals"
           },
           {
+            "title": "Show Other Areas' Local Channels",
+            "description": "When your server adds local stations for several areas (each person's ZIP code and teams), your guide shows only your area's, your teams' and your favourites. Turn this on to see every area's.",
+            "settingName": "stingray.showAllLocals",
+            "type": "bool",
+            "default": "false"
+          },
+          {
             "title": "My Teams",
             "description": "Your teams: their games first in Game Day, a My teams filter in the guide, a notice 10 minutes before each game, and optionally a recording of every game. Needs Stingray Server.",
             "type": "myteams"

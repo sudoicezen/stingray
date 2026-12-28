@@ -64,6 +64,7 @@ public partial class StingrayController(LiveMultiviewService live, StreamTakeove
 
         // My Local Channels: stations near a ZIP code, favourites, Local filter
         features.Add("locals");
+        features.Add("locals-hidden");
 
         // Who else is watching what, to join them
         if (config?.WatchingNowEnabled != false)

@@ -228,6 +228,16 @@ Channels on the TV) are added to a Locals line-up in Dispatcharr, with a Jellyfi
 time. Each gets its guide entry by call sign from any active guide source in Dispatcharr, and Jellyfin's guide is
 refreshed a few minutes later.
 
+Stations stay while someone needs them: their ZIP code or teams' home area covers them, they're someone's
+favourite, or something is set to record on them. **Stations nobody needs** lists the rest, with **Remove them
+now**; tick **Remove stations nobody needs by themselves, once a day** to have it done for you. Each person's guide
+on the TVs leaves out other areas' local stations unless they choose to see them.
+
+Under **Dispatcharr (optional)**, **Refresh Jellyfin's guide when Dispatcharr's guide changes** (on by default)
+refreshes Jellyfin's guide within the hour when any Dispatcharr guide source changes, so event names and new
+channels don't wait for Jellyfin's daily refresh. **Refresh guide now** refreshes it at once. Unlike Jellyfin's own
+Refresh Guide task, it first clears the guide copy Jellyfin keeps for an hour.
+
 For guide data, a guide source that covers the whole country helps: Schedules Direct allows only four line-ups per
 account. EPGShare01's free **US Locals** file covered almost every full-power and Class A station in our tests. In
 Dispatcharr: **EPG > Add source**, type XMLTV, URL

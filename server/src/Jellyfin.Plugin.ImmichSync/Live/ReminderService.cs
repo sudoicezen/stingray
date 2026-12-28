@@ -159,6 +159,19 @@ public sealed class ReminderService
         }
     }
 
+    /// <summary>Everyone's local area: their ZIP code, and their teams when they have their teams' home stations added.</summary>
+    /// <returns>Each person's ZIP code (maybe empty) and teams (maybe none).</returns>
+    public List<(Guid User, string Zip, List<string> Teams)> LocalAreas()
+    {
+        lock (_lock)
+        {
+            return _people.Where(p => Guid.TryParse(p.Key, out _))
+                .Select(p => (Guid.Parse(p.Key), p.Value.Zip ?? string.Empty, p.Value.TeamStations ? p.Value.Teams.ToList() : new List<string>()))
+                .Where(a => a.Item2.Length > 0 || a.Item3.Count > 0)
+                .ToList();
+        }
+    }
+
     /// <summary>Everyone with teams whose games they record.</summary>
     public List<(Guid User, List<string> Teams)> TeamRecorders()
     {

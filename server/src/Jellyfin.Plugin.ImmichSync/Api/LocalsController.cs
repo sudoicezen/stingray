@@ -18,7 +18,7 @@ namespace Jellyfin.Plugin.ImmichSync.Api;
 [ApiController]
 [Route("Stingray/Locals")]
 [Authorize]
-public class LocalsController(ReminderService reminders, LocalChannels locals, IUserManager users, IUserDataManager userData) : ControllerBase
+public class LocalsController(ReminderService reminders, LocalChannels locals, LocalUpkeep upkeep, IUserManager users, IUserDataManager userData) : ControllerBase
 {
     /// <summary>What a person saves.</summary>
     /// <param name="Zip">Their ZIP code (five digits), or empty to forget it.</param>
@@ -98,6 +98,41 @@ public class LocalsController(ReminderService reminders, LocalChannels locals, I
         var zip = reminders.For(UserId).Zip;
         return Ok(zip.Length == 0 ? [] : locals.Match(zip, user).Where(m => m.Channel is not null).Select(m => m.Channel!.Id.ToString("N")).ToList());
     }
+
+    /// <summary>What to remove.</summary>
+    /// <param name="Ids">Dispatcharr channel ids, or none for every unused station.</param>
+    public sealed record RemoveBody(int[]? Ids);
+
+    /// <summary>Other areas' local channels, which Stingray leaves out of this person's guide unless they choose to see them.</summary>
+    /// <returns>Channel ids (no dashes).</returns>
+    [HttpGet("Hidden")]
+    public ActionResult Hidden() => Ok(upkeep.HiddenFor(UserId));
+
+    /// <summary>Local stations nobody needs any more (administrator).</summary>
+    /// <param name="ct">Cancellation.</param>
+    /// <returns>Stations, AutoRemove, LastResult.</returns>
+    [HttpGet("Unused")]
+    [Authorize(Policy = "RequiresElevation")]
+    public async System.Threading.Tasks.Task<ActionResult> Unused(CancellationToken ct)
+    {
+        try
+        {
+            return Ok(new { Stations = await upkeep.UnusedAsync(ct).ConfigureAwait(false), AutoRemove = Plugin.Instance?.Configuration.LocalsRemoveUnused == true, upkeep.LastResult });
+        }
+        catch (Exception ex) when (ex is System.Net.Http.HttpRequestException or System.Threading.Tasks.TaskCanceledException)
+        {
+            return Ok(new { Stations = Array.Empty<UnusedStation>(), AutoRemove = false, LastResult = "Couldn't ask Dispatcharr: " + ex.Message });
+        }
+    }
+
+    /// <summary>Removes unused local stations from Dispatcharr now (administrator).</summary>
+    /// <param name="body">Which, or all.</param>
+    /// <param name="ct">Cancellation.</param>
+    /// <returns>Removed.</returns>
+    [HttpPost("Unused")]
+    [Authorize(Policy = "RequiresElevation")]
+    public async System.Threading.Tasks.Task<ActionResult> RemoveUnused([FromBody] RemoveBody? body, CancellationToken ct) =>
+        Ok(new { Removed = await upkeep.RemoveUnusedAsync(body?.Ids is { Length: > 0 } ids ? ids : null, ct).ConfigureAwait(false) });
 
     /// <summary>An area's local stations for the administrator: which are in the line-up, which are missing.</summary>
     /// <param name="zip">The ZIP code.</param>

@@ -107,5 +107,24 @@ end function
 function stingrayHiddenForViewing() as object
     hidden = stingrayHiddenSet()
     hidden.Append(stingrayAdultSet())
+    hidden.Append(stingrayOtherLocalsSet())
     return hidden
+end function
+
+' Task thread: other areas' local stations (Stingray Server adds each person's area to one shared line-up), left out
+' unless the person chooses to see them. Asked once every 10 minutes per task.
+function stingrayOtherLocalsSet() as object
+    out = {}
+    if not inArray(m.global.stingrayFeatures ?? [], "locals-hidden") then return out
+    if chainLookupReturn(m.global, "session.user.settings.`stingray.showAllLocals`", false) = true then return out
+    now = CreateObject("roDateTime").AsSeconds()
+    if isValid(m.stingrayLocalsCache) and now - m.stingrayLocalsCache.at < 600 then return m.stingrayLocalsCache.ids
+    reply = getJson(APIRequest("/Stingray/Locals/Hidden"))
+    if type(reply) = "roArray"
+        for each id in reply
+            if isString(id) then out[LCase(id.Replace("-", ""))] = true
+        end for
+    end if
+    m.stingrayLocalsCache = { at: now, ids: out }
+    return out
 end function
