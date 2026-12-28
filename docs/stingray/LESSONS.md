@@ -337,3 +337,9 @@ nobody watches, then calls ISystemManager.Restart(). Updates should go through i
   HttpClient digest retry ("Error while copying content to a stream"). Sign in first with a small GET, then upload.
 - It wants quoted form field names (`name="mysubmit"`), which .NET's MultipartFormDataContent leaves out.
 - Stingray's releases are marked pre-release, so GitHub's `releases/latest` is 404: list the releases instead.
+
+## A Task node already has a "state" field (0.20.25)
+
+Every Task node has a built-in, read-only `state` (init, run, stop, done). An interface field named `state` is
+silently ignored: setting `m.top.state` in the task does nothing, and the screen reads the task's own run state.
+0.20.23's update check reported its result there, so the update was never offered. Use another name (`outcome`).

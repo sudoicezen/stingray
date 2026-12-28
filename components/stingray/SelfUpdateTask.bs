@@ -20,18 +20,18 @@ sub check()
     if type(info) = "roAssociativeArray" then latest = info.LookupCI("Version") ?? ""
     m.top.latest = latest
     if latest = ""
-        m.top.state = "none"
+        m.top.outcome = "none"
     else if stingrayVersionNewer(latest, m.global.app.version)
-        m.top.state = "available"
+        m.top.outcome = "available"
     else
-        m.top.state = "uptodate"
+        m.top.outcome = "uptodate"
     end if
 end sub
 
 sub install()
     zipPath = "tmp:/stingray-update.zip"
     bodyPath = "tmp:/stingray-update.body"
-    m.top.state = "downloading"
+    m.top.outcome = "downloading"
     req = APIRequest("/Stingray/App/Package")
     if not isValid(req)
         fail("Not connected to a server.")
@@ -59,7 +59,7 @@ sub install()
     zip = invalid
 
     ' On success the TV replaces this app at once (and this task with it)
-    m.top.state = "installing"
+    m.top.outcome = "installing"
     port = CreateObject("roMessagePort")
     post = CreateObject("roUrlTransfer")
     post.SetMessagePort(port)
@@ -81,13 +81,13 @@ sub install()
     status = msg.GetResponseCode()
     body = msg.GetString() ?? ""
     if status = 401
-        m.top.state = "wrongpassword"
+        m.top.outcome = "wrongpassword"
         m.top.message = tr("The developer password isn't right.")
     else if Instr(1, body, "Identical to previous version") > 0
-        m.top.state = "identical"
+        m.top.outcome = "identical"
         m.top.message = tr("This TV already has that version.")
     else if Instr(1, body, "Install Success") > 0
-        m.top.state = "installed"
+        m.top.outcome = "installed"
     else
         re = CreateObject("roRegex", "<font color=" + q + "red" + q + ">([^<]*)", "i")
         found = re.Match(body)
@@ -98,6 +98,6 @@ sub install()
 end sub
 
 sub fail(text as string)
-    m.top.state = "failed"
+    m.top.outcome = "failed"
     m.top.message = text
 end sub

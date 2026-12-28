@@ -679,13 +679,13 @@ sub onSettingsSynced()
 end sub
 
 sub onUpdateChecked()
-    if m.updateTask.state <> "available" then return
+    if m.updateTask.outcome <> "available" then return
     reg = CreateObject("roRegistrySection", "StingrayDevice")
     if reg.Exists("offeredVersion") and reg.Read("offeredVersion") = m.updateTask.latest then return
     ' Not over something else (setup, a video, a dialog)
     if m.top.getScene().backgroundVideoActive = true or isValid(m.top.getScene().dialog) then return
     active = m.global.sceneManager.callFunc("getActiveScene")
-    if not isValid(active) or not active.isSubType("Home") then return
+    if not isValid(active) or active.subtype() <> "Home" then return
     screen = CreateObject("roSGNode", "UpdateScreen")
     screen.offer = true
     m.global.sceneManager.callFunc("pushScene", screen)

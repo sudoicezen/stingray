@@ -40,7 +40,7 @@ end sub
 sub onChecked()
     m.latest = m.task.latest ?? ""
     here = m.global.app.version
-    state = m.task.state
+    state = m.task.outcome
     if state = "available"
         m.status.text = Substitute(tr("Stingray {0} is ready on your server. This TV has {1}."), m.latest, here)
         buttons = [{ id: "update", title: Substitute(tr("Update to {0} now"), m.latest) }, { id: "back", title: tr("Not now") }]
@@ -110,18 +110,18 @@ sub startInstall()
     m.install = CreateObject("roSGNode", "SelfUpdateTask")
     m.install.action = "install"
     m.install.password = stingrayDevPassword()
-    m.install.observeField("state", "onInstallState")
+    m.install.observeField("outcome", "onInstallState")
     m.install.observeField("done", "onInstalled")
     m.install.control = "RUN"
 end sub
 
 sub onInstallState()
-    if m.install.state = "installing" then m.status.text = Substitute(tr("Installing Stingray {0}. Stingray will restart in a moment."), m.latest)
+    if m.install.outcome = "installing" then m.status.text = Substitute(tr("Installing Stingray {0}. Stingray will restart in a moment."), m.latest)
 end sub
 
 sub onInstalled()
     m.busy = false
-    state = m.install.state
+    state = m.install.outcome
     if state = "wrongpassword"
         stingraySetDevPassword("")
         askPassword(tr("Developer password isn't right"), tr("Type this TV's developer password (rokudev) again."))

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.20.25
+
+- Fixed: Stingray updating itself from the server never offered the new version, and Settings > Profile & Notices >
+  Update Stingray never got past checking (0.20.23 and 0.20.24 kept the result in a field every Roku task already
+  has). Put 0.20.25 on those TVs once, from the plugin page or an install script; from then on they update
+  themselves.
+
 ## 0.20.24 / Stingray Server 0.29.3
 
 - New: **one-line installers**. With the Roku in developer mode, on a computer on the same network:

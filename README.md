@@ -203,6 +203,10 @@ were mine, which were Claude's, and what Claude got wrong: [AI transparency](doc
 
 ## Recent changes
 
+### 0.20.25
+
+- Stingray updating itself from the server now works (0.20.23 and 0.20.24 never offered the update).
+
 ### 0.20.24 / Stingray Server 0.29.3
 
 - One-line installers for Mac, Linux and Windows, and a Get Stingray page each server owner can send people.

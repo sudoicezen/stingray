@@ -7,7 +7,7 @@
     <field id="action" type="string" />
     <field id="password" type="string" />
     <field id="latest" type="string" />
-    <field id="state" type="string" />
+    <field id="outcome" type="string" />
     <field id="message" type="string" />
     <field id="done" type="boolean" alwaysNotify="true" />
   </interface>
