@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.20.41 / Stingray Server 0.33.3
+
+- Fixed (Stingray Server): after someone enters their ZIP code, the new local channels now get their programmes
+  in the guide by themselves. Stingray sets each channel's guide through Dispatcharr's own "set guide" call, which
+  makes Dispatcharr read that channel's programmes at once (a plain edit didn't), and refreshes Jellyfin's guide
+  three minutes later, once Dispatcharr has them (straight away, it found none).
+- Docs: a free guide source covering nearly every US local station (EPGShare01's US Locals) in Live TV setup.
+
 ## 0.20.40 / Stingray Server 0.33.2
 
 - New: **Picture in picture** button in a live channel's playback controls: pick a second channel and it plays

@@ -205,6 +205,10 @@ were mine, which were Claude's, and what Claude got wrong: [AI transparency](doc
 
 ## Recent changes
 
+### 0.20.41 / Stingray Server 0.33.3
+
+- New local channels get their guide programmes by themselves.
+
 ### 0.20.40 / Stingray Server 0.33.2
 
 - Picture in picture from any live channel; Multiview layouts (corners, one big with others small); a filter

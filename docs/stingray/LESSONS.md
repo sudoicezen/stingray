@@ -393,3 +393,16 @@ connection and wrote the upload into it: "Error while copying content to a strea
 `/api/epg/epgdata/` ignores `epg_source` and returns all entries (70k, about 1 s). Fuzzy `match-epg` is unreliable
 for locals (network feeds, Pacific feeds); Schedules Direct names entries by call sign (KNVA, KNVA-DT, KTFO-CA), so
 exact call-sign lookup is right. Schedules Direct only has stations in the account's chosen line-ups.
+
+## Dispatcharr reads a channel's programmes only through set-epg (0.20.41)
+
+Dispatcharr's `refresh_epg_programs` signal fires only when a channel is saved with `update_fields` naming
+`epg_data`. `POST /api/channels/channels/{id}/set-epg/` does that (and handles Schedules Direct); a plain PATCH of
+`epg_data_id` doesn't, so the channel shows no programmes until the source's next full refresh. Jellyfin's guide
+refresh then needs a few minutes' head start.
+
+## A guide source for US locals
+
+EPGShare01's `epg_ripper_US_LOCALS1.xml.gz` (about 58 MB, daily, about 5 days) covered 1,843 of the 1,908
+full-power and Class A US stations tested, named by call sign (KNVA-DT, KTFO-CD). Schedules Direct allows four
+line-ups per account, so it can't cover a country.

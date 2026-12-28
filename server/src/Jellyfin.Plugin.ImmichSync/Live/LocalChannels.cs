@@ -41,6 +41,7 @@ public sealed partial class LocalChannels(
     ILogger<LocalChannels> logger)
 {
     private readonly SemaphoreSlim _adding = new(1, 1);
+    private int _refreshQueued;
     private readonly ConcurrentDictionary<string, string> _status = new(StringComparer.Ordinal);
 
     private static Configuration.PluginConfiguration Config => Plugin.Instance?.Configuration ?? new Configuration.PluginConfiguration();
@@ -295,7 +296,8 @@ public sealed partial class LocalChannels(
 
             if (best != current)
             {
-                using var _ = await dispatcharr.SendJsonAsync(HttpMethod.Patch, $"/api/channels/channels/{channelId}/", new { epg_data_id = best }, ct).ConfigureAwait(false);
+                // Dispatcharr's set-epg (not a plain edit) also reads the channel's programmes from the source at once
+                using var _ = await dispatcharr.SendJsonAsync(HttpMethod.Post, $"/api/channels/channels/{channelId}/set-epg/", new { epg_data_id = best }, ct).ConfigureAwait(false);
                 logger.LogInformation("Stingray: local station {Call} now takes its guide from the entry named for it", call);
                 changed++;
             }
@@ -405,13 +407,34 @@ public sealed partial class LocalChannels(
         return url[..at] + "/output/m3u/" + Uri.EscapeDataString(lineup) + (query > at ? url[query..] : string.Empty);
     }
 
+    // Jellyfin's guide refresh, a few minutes on: Dispatcharr reads the new channels' programmes in the background
+    // first (a refresh straight away found none). Several changes close together make one refresh.
     private void RefreshGuide()
     {
-        var refresh = tasks.ScheduledTasks.FirstOrDefault(t => string.Equals(t.ScheduledTask.Key, "RefreshGuide", StringComparison.OrdinalIgnoreCase));
-        if (refresh is not null)
+        if (Interlocked.Exchange(ref _refreshQueued, 1) == 1)
         {
-            tasks.Execute(refresh, new TaskOptions());
+            return;
         }
+
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                await Task.Delay(TimeSpan.FromMinutes(3)).ConfigureAwait(false);
+                Interlocked.Exchange(ref _refreshQueued, 0);
+                var refresh = tasks.ScheduledTasks.FirstOrDefault(t => string.Equals(t.ScheduledTask.Key, "RefreshGuide", StringComparison.OrdinalIgnoreCase));
+                if (refresh is not null)
+                {
+                    tasks.Execute(refresh, new TaskOptions());
+                    logger.LogInformation("Stingray: refreshing the guide for the local stations");
+                }
+            }
+            catch (Exception ex)
+            {
+                Interlocked.Exchange(ref _refreshQueued, 0);
+                logger.LogWarning(ex, "Stingray: couldn't refresh the guide for the local stations");
+            }
+        });
     }
 
     private static double Number(string? number) => double.TryParse(number, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var n) ? n : double.MaxValue;

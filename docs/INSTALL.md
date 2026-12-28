@@ -219,6 +219,21 @@ an outside viewer's stream at once** when every stream is in use (off by default
 an administrator's). "At home" is Jellyfin's LAN networks (Dashboard > Networking); behind a reverse proxy, add the
 proxy to Jellyfin's Known proxies so Jellyfin sees where people really are.
 
+
+#### Local channels (US)
+
+**Dashboard > Plugins > Stingray Server > Local channels**: tick **Add missing local stations to Dispatcharr when
+someone enters their ZIP code**, and each person's local stations (Settings > Live TV > Channels > My Local
+Channels on the TV) are added to a Locals line-up in Dispatcharr, with a Jellyfin tuner for it created the first
+time. Each gets its guide entry by call sign from any active guide source in Dispatcharr, and Jellyfin's guide is
+refreshed a few minutes later.
+
+For guide data, a guide source that covers the whole country helps: Schedules Direct allows only four line-ups per
+account. EPGShare01's free **US Locals** file covered almost every full-power and Class A station in our tests. In
+Dispatcharr: **EPG > Add source**, type XMLTV, URL
+`https://epgshare01.online/epgshare01/epg_ripper_US_LOCALS1.xml.gz`, refresh every 24 hours. It's a third-party
+service; check its terms and availability yourself.
+
 ### Recording
 
 Multiview records into **Jellyfin's own recording folder** (Dashboard > Live TV > DVR > Recording path).
