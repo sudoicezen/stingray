@@ -205,6 +205,10 @@ were mine, which were Claude's, and what Claude got wrong: [AI transparency](doc
 
 ## Recent changes
 
+### 0.20.45
+
+- Picture in picture's menu no longer covers the small picture.
+
 ### 0.20.44 / Stingray Server 0.34.2
 
 - New local channels' programmes now appear after the next guide refresh.

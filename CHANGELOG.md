@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.20.45
+
+- Fixed: in picture in picture with the small picture in a bottom corner, the menu covered it. The menu now goes
+  along the top of the screen then.
+
 ## 0.20.44 / Stingray Server 0.34.2
 
 - Fixed (Stingray Server): new local channels still showed no programmes after the guide refresh. Jellyfin keeps

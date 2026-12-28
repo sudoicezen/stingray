@@ -297,11 +297,20 @@ sub showControls()
     group.observeField("buttonSelected", "onControlSelected")
     soundNote = iifText(m.selected = m.audio, "   •   " + tr("sound on"), "")
     m.top.findNode("controlsTitle").text = selected.title + soundNote
+    placeControls()
     m.top.findNode("controls").visible = true
     m.banner.visible = false
     showFrame(false)
     group.focusButton = 0 ' each menu starts on its first option
     group.setFocus(true)
+end sub
+
+' The menu sits along the bottom, except in picture in picture with the small picture in a bottom corner, where it
+' would cover it: then it goes along the top
+sub placeControls()
+    y = 900
+    if m.layout = "pip" or m.layout = "pip-bl" then y = 0
+    m.top.findNode("controls").translation = [0, y]
 end sub
 
 sub hideControls()
@@ -837,6 +846,7 @@ sub showFullMenu()
     group.unobserveField("buttonSelected")
     group.observeField("buttonSelected", "onFullMenuChoice")
     m.top.findNode("controlsTitle").text = channel.title
+    m.top.findNode("controls").translation = [0, 900]
     m.top.findNode("controls").visible = true
     m.banner.visible = false
     group.focusButton = 0 ' each menu starts on its first option
