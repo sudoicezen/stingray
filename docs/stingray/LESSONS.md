@@ -417,3 +417,9 @@ line-ups per account, so it can't cover a country.
 - The real cause, found later the same day: Jellyfin's XMLTV provider re-reads its downloaded copy
   (cache/xmltv/<provider id>.xml) for an hour (`_maxCacheAge`), so any refresh within the hour misses new
   channels. Stingray deletes that copy before refreshing. Admins refreshing by hand can hit the same thing.
+
+## The repo ignores every .svg file
+
+`.gitignore` starts with `*.svg`, so a new SVG (such as Stingray Web's icon) is silently left out of a commit and the
+server build fails in CI with "Could not find file ... .svg" for the embedded resource. Add new SVGs with
+`git add -f`, and check `git ls-files` for every embedded resource before tagging.
