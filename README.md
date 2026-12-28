@@ -205,6 +205,11 @@ were mine, which were Claude's, and what Claude got wrong: [AI transparency](doc
 
 ## Recent changes
 
+### 0.20.40 / Stingray Server 0.33.2
+
+- Picture in picture from any live channel; Multiview layouts (corners, one big with others small); a filter
+  when picking channels; a guide crash fixed.
+
 ### 0.20.39 / Stingray Server 0.33.1
 
 - Local stations get the right guide; installing on a TV from the plugin page works first time.

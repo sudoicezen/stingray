@@ -63,7 +63,7 @@ public sealed class PresetService
                 return null;
             }
 
-            var preset = new MultiviewPreset(Guid.NewGuid().ToString("N")[..12], clean, channels, layout is "pip" or "quad" ? layout : "sbs", Math.Clamp(audio, 0, channels.Count - 1));
+            var preset = new MultiviewPreset(Guid.NewGuid().ToString("N")[..12], clean, channels, MultiviewLayouts.Name(MultiviewLayouts.Parse(layout)), Math.Clamp(audio, 0, channels.Count - 1));
             list.Add(preset);
             Save();
             return preset;

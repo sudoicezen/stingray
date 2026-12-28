@@ -577,13 +577,14 @@ sub onOSDAction()
         return
     end if
 
-    if inArray(["stingrayguide", "stingraylast", "stingraysleep", "stingrayrecord", "stingraymultiview"], action)
+    if inArray(["stingrayguide", "stingraylast", "stingraysleep", "stingrayrecord", "stingraymultiview", "stingraypip"], action)
         handleHideAction(false)
         if action = "stingrayguide" then showGuideOverlay()
         if action = "stingraylast" then goToLastChannel()
         if action = "stingraysleep" then cycleSleepTimer()
         if action = "stingrayrecord" then recordCurrentProgram()
         if action = "stingraymultiview" then showGuideOverlay(true)
+        if action = "stingraypip" then showGuideOverlay(true, "pip")
         return
     end if
 
@@ -3444,14 +3445,26 @@ function isLiveTvPlaying() as boolean
     return inArray([ItemType.TVCHANNEL, ItemType.PROGRAM], LCase(chainLookupReturn(currentItem, "type", "")))
 end function
 
-sub showGuideOverlay(pickForMultiview = false as boolean)
+sub showGuideOverlay(pickForMultiview = false as boolean, pickLayout = "sbs" as string)
     if isValid(m.guideOverlay) then return
     if m.osd.visible then handleHideAction(false)
 
-    ' From the Multiview button, OK picks the channel to watch together with this one
+    ' From the Multiview or picture-in-picture button, OK picks the channel to watch together with this one, and
+    ' Play opens the filters (the last one is remembered)
     m.guidePickForMultiview = pickForMultiview
+    m.guidePickLayout = pickLayout
     m.guideOverlay = createObject("roSGNode", "Schedule")
-    if pickForMultiview then m.guideOverlay.overlayHint = tr("OK: watch this channel together with the current one (Multiview)     Back: cancel")
+    if pickForMultiview
+        m.guideOverlay.pickMode = true
+        if pickLayout = "pip"
+            m.guideOverlay.overlayHint = tr("OK: show this channel small in a corner     Play: filter     Back: cancel")
+        else
+            m.guideOverlay.overlayHint = tr("OK: watch this channel together with the current one (Multiview)     Play: filter     Back: cancel")
+        end if
+        savedFilter = get_user_setting("stingray.pickFilter")
+        if isValidAndNotEmpty(savedFilter) and savedFilter <> "All" then m.guideOverlay.filter = savedFilter
+        m.guideOverlay.observeField("filter", "onPickFilter")
+    end if
     m.guideOverlay.overlayMode = true
     currentItem = m.global.queueManager.callFunc("getCurrentItem")
     channelId = chainLookupReturn(currentItem, "json.ChannelId", "")
@@ -3469,10 +3482,15 @@ sub hideGuideOverlay()
     m.guideOverlay.unobserveField("watchChannel")
     m.guideOverlay.unobserveField("closeRequested")
     m.guideOverlay.unobserveField("multiviewChannel")
+    m.guideOverlay.unobserveField("filter")
     m.guideOverlay.callFunc("dispose")
     m.top.removeChild(m.guideOverlay)
     m.guideOverlay = invalid
     m.top.setFocus(true)
+end sub
+
+sub onPickFilter()
+    if isValid(m.guideOverlay) then set_user_setting("stingray.pickFilter", m.guideOverlay.filter ?? "All")
 end sub
 
 sub onGuideChannelSelected()
@@ -3480,7 +3498,7 @@ sub onGuideChannelSelected()
     channel = m.guideOverlay.watchChannel.clone(false)
     hideGuideOverlay()
     if m.guidePickForMultiview = true
-        startMultiviewWith(channel)
+        startMultiviewWith(channel, m.guidePickLayout ?? "sbs")
         return
     end if
 
@@ -3515,7 +3533,7 @@ sub onMultiviewRequested()
     startMultiviewWith(second)
 end sub
 
-sub startMultiviewWith(second as object)
+sub startMultiviewWith(second as object, layout = "sbs" as string)
 
     currentItem = m.global.queueManager.callFunc("getCurrentItem")
     main = CreateObject("roSGNode", "ContentNode")
@@ -3533,6 +3551,8 @@ sub startMultiviewWith(second as object)
     m.global.sceneManager.callFunc("popScene")
 
     screen = CreateObject("roSGNode", "MultiviewScreen")
+    ' Picture in picture: the channel playing stays big with the sound, the one picked goes small in a corner
+    screen.startLayout = layout
     screen.mainChannel = main
     screen.secondChannel = second
     m.global.sceneManager.callFunc("pushScene", screen)
@@ -3583,7 +3603,10 @@ sub configureStingrayButtons()
     if isLiveTvPlaying()
         buttons.push({ id: "stingrayGuide", icon: "stingray-guide.png" })
         buttons.push({ id: "stingrayLast", icon: "stingray-last.png" })
-        if not returnToMultiview then buttons.push({ id: "stingrayMultiview", icon: "stingray-multiview.png" })
+        if not returnToMultiview
+            buttons.push({ id: "stingrayMultiview", icon: "stingray-multiview.png" })
+            buttons.push({ id: "stingrayPip", icon: "stingray-pip.png" })
+        end if
         buttons.push({ id: "stingrayRecord", icon: "stingray-record.png" })
         ' Start Over needs the channel kept on the server (shared channels)
         if m.sharedChannel = true then buttons.push({ id: "stingrayStartOver", icon: "stingray-startover.png" })
@@ -3647,7 +3670,7 @@ sub onOptionButtonFocused()
     names = {
         showVideoInfoPopup: tr("Playback info"), showVideoOverviewPopup: tr("About"), showCastCrewPopup: tr("Cast & crew"),
         chapterList: tr("Chapters"), showSubtitleMenu: tr("Subtitles"), showAudioMenu: tr("Audio"),
-        stingrayBackToMultiview: tr("Back to Multiview"), stingrayGuide: tr("Guide"), stingrayLast: tr("Last channel"), stingrayMultiview: tr("Multiview: watch another channel too"),
+        stingrayBackToMultiview: tr("Back to Multiview"), stingrayGuide: tr("Guide"), stingrayLast: tr("Last channel"), stingrayMultiview: tr("Multiview: watch another channel too"), stingrayPip: tr("Picture in picture: another channel small in a corner"),
         stingrayRecord: tr("Record this programme"), stingrayStartOver: m.startedOver = true ? tr("Back to live") : tr("Start over: watch this programme from its beginning"), stingraySleep: tr("Sleep timer"), stingrayHandoff: tr("Send to another TV"), stingrayBadChannel: tr("Bad picture? Try another feed"), stingrayNightMode: nightModeOn() ? tr("Night mode is on: press for full sound") : tr("Night mode: even out loud and quiet parts"), favoriteChannel: tr("Favourite channel"),
         stingrayClose: tr("Close the controls (or press Back)")
     }

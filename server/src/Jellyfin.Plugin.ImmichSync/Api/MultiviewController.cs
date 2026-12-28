@@ -43,7 +43,7 @@ public class MultiviewController(MultiviewService multiview) : ControllerBase
             };
             var session = await multiview.StartAsync(
                 channels,
-                layout switch { "pip" => MultiviewLayout.PictureInPicture, "quad" => MultiviewLayout.Quad, _ => MultiviewLayout.SideBySide },
+                MultiviewLayouts.Parse(layout),
                 audioFrom,
                 HttpContext.RequestAborted).ConfigureAwait(false);
             return Ok(new { session.Id, Url = $"/ImmichSync/Multiview/{session.Id:N}/{Sign(session.Id)}/main.m3u8" });

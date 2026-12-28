@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.20.40 / Stingray Server 0.33.2
+
+- New: **Picture in picture** button in a live channel's playback controls: pick a second channel and it plays
+  small in a corner while yours stays full screen with the sound. Its menu (OK) has **Swap** (the small one
+  becomes big, and the sound follows) and **Move picture** (the next corner; needs Stingray Server 0.33.2).
+- New: Multiview's menu always has **Layout**: two channels side by side or picture in picture; three or four as
+  a grid or **one big, others small** (Stingray Server 0.33.2), with **Make big** on a small one.
+- Better: picking a channel for Multiview, Picture in picture, Change or Add now says what OK does, and **Play
+  opens the filter** (Favourites, Local, Sports, My teams, Films, News, Kids, channel groups). The filter is
+  remembered for the next pick. Before, Play in that guide added a channel instead, and Change could add one.
+- Fixed: changing the guide's filter while a programme's details were still loading could crash the app.
+
 ## 0.20.39 / Stingray Server 0.33.1
 
 - Fixed (Stingray Server): local stations' guides. Dispatcharr's fuzzy guide matching left some without a guide

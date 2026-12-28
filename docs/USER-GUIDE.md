@@ -278,6 +278,12 @@ whole word. For this profile, on every TV.
 ### Multiview (two to four channels)
 
 Start it with the **Multiview** button in the playback controls of a live channel (or Play in the guide).
+The **Picture in picture** button next to it starts it with the channel you're watching full screen and the one
+you pick small in a corner, sound from the big one.
+
+When you pick a channel (Multiview, Picture in picture, Change, Add a channel), the guide says what OK does and
+**Play opens the filter**: Favourites, Local, Sports, My teams, Films, News, Kids and your channel groups. The
+filter you choose is remembered for the next pick.
 Needs the Stingray Server plugin on the server; without it, Stingray explains and lets you watch the chosen
 channels one at a time.
 
@@ -288,10 +294,13 @@ channels one at a time.
 | Watch full screen | Play just this channel. The server keeps the others going: **Back** returns to the grid at the same point, without re-tuning. In full screen, Play pauses, Left/Right skip 10 seconds, Rewind/Fast Forward 30, and OK has Back to Multiview, Record and Exit. (With the older Immich Sync plugin, the others stop and the channel's playback controls have **Back to Multiview**.) |
 | Record / Stop recording | Record this channel from the start of its buffer, into Jellyfin's recording folder (see [INSTALL.md](INSTALL.md#recording)). |
 | Change channel | Pick a different channel for this spot in the guide. The new channel gets the sound. |
+| Swap | Picture in picture: the small channel becomes the big one (the sound follows the big picture). |
+| Move picture | Picture in picture: move the small picture to the next corner. |
+| Make big | One big, others small: this channel becomes the big one. |
 | Sound from this | Take the sound from this channel. |
 | Remove | Remove this channel (with three or four). |
 | Add a channel | Pick another channel in the guide (up to four). The new channel gets the sound. |
-| Side by side / Picture in picture | With two channels, switch the layout. Three or four are shown as a grid. |
+| Layout | Two channels: side by side or picture in picture. Three or four: a grid, or one big with the others small in a column. |
 | Exit | Back to the menus. |
 
 In the grid, **Play** pauses and resumes too: the server keeps a buffer (30 minutes by default), so you can

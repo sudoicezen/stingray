@@ -487,7 +487,17 @@ sub onProgramDetailsLoaded()
     if not isStringEqual(m.state, TaskControl.RUN) then return
 
     if m.LoadProgramDetailsTask.programDetails = invalid then return
-    channel = m.scheduleGrid.content.GetChild(m.LoadProgramDetailsTask.programDetails.channelIndex)
+    details = m.LoadProgramDetailsTask.programDetails
+    channel = invalid
+    if isValid(m.scheduleGrid.content) then channel = m.scheduleGrid.content.GetChild(details.channelIndex)
+    ' Stingray: the channel list was reloaded (a filter change) while these details loaded: they belong to a channel
+    ' that's gone or moved, so drop them (it used to crash the guide)
+    current = invalid
+    if isValid(channel) then current = channel.GetChild(details.programIndex)
+    if not isValid(current) or not isStringEqual(current.Id, details.Id)
+        m.LoadProgramDetailsTask.programDetails = invalid
+        return
+    end if
 
     ' If TV Show does not have its own image, use the channel logo
     if m.LoadProgramDetailsTask.programDetails.PosterUrl = invalid or m.LoadProgramDetailsTask.programDetails.PosterUrl = ""
@@ -681,7 +691,9 @@ function onKeyEvent(key as string, press as boolean) as boolean
     ' (* is taken by Roku's own options panel while a video is on screen). Picking a channel for Multiview
     ' (the overlay's hint says so) keeps Play as Multiview.
     if isStringEqual(key, KeyCode.PLAY) and m.top.overlayMode
-        if isValidAndNotEmpty(m.top.overlayHint)
+        if m.top.pickMode
+            showOverlayMenu(true)
+        else if isValidAndNotEmpty(m.top.overlayHint)
             if isValid(m.top.focusedChannel) then m.top.multiviewChannel = m.top.focusedChannel
         else
             showOverlayMenu()
@@ -905,13 +917,13 @@ sub onOverlayGroups()
     end for
 end sub
 
-sub showOverlayMenu()
+sub showOverlayMenu(filtersOnly = false as boolean)
     m.overlayChoices = []
     buttons = []
     channel = m.top.focusedChannel
     ' Not the channel already playing
     playing = LCase((m.top.focusChannelId ?? "").Replace("-", ""))
-    if isValid(channel) and LCase((channel.id ?? "").Replace("-", "")) <> playing
+    if not filtersOnly and isValid(channel) and LCase((channel.id ?? "").Replace("-", "")) <> playing
         m.overlayChoices.push("multiview")
         buttons.push(Substitute(tr("Watch {0} too (Multiview)"), channel.title ?? tr("this channel")))
     end if
@@ -939,6 +951,7 @@ sub showOverlayMenu()
     buttons.push(tr("Back"))
     dialog = CreateObject("roSGNode", "StandardMessageDialog")
     dialog.title = tr("Guide")
+    if filtersOnly then dialog.title = tr("Show which channels?")
     dialog.buttons = buttons
     dialog.observeField("buttonSelected", "onOverlayMenuChoice")
     m.overlayMenu = dialog

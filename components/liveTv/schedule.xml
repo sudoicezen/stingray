@@ -32,6 +32,8 @@
     <field id="multiviewChannel" type="node" alwaysNotify="true" />
     <!-- Stingray: the hint line under the overlay guide -->
     <field id="overlayHint" type="string" onChange="onOverlayHintChanged" />
+    <!-- Stingray: picking a channel (Multiview, picture in picture): OK picks, Play opens only the filters -->
+    <field id="pickMode" type="boolean" value="false" />
     <field id="focusedChannel" type="node" alwaysNotify="false" />
     <field id="filter" type="string" value="" onChange="onFilterSet" />
     <field id="searchTerm" type="string" value="" onChange="onSearchTermSet" />

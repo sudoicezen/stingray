@@ -18,7 +18,66 @@ public enum MultiviewLayout
     PictureInPicture,
 
     /// <summary>Four pictures in a 2x2 grid (three channels leave the last quarter black).</summary>
-    Quad
+    Quad,
+
+    /// <summary>Picture in picture with the small picture bottom left.</summary>
+    PipBottomLeft,
+
+    /// <summary>Picture in picture with the small picture top right.</summary>
+    PipTopRight,
+
+    /// <summary>Picture in picture with the small picture top left.</summary>
+    PipTopLeft,
+
+    /// <summary>The first channel big on the left, the others (two or three) small in a column on the right.</summary>
+    Focus
+}
+
+/// <summary>Layout names as the apps send them.</summary>
+public static class MultiviewLayouts
+{
+    /// <summary>A layout from its name: sbs, pip (bottom right), pip-bl, pip-tr, pip-tl, quad, focus.</summary>
+    /// <param name="name">The name.</param>
+    /// <returns>The layout (side by side when unknown).</returns>
+    public static MultiviewLayout Parse(string? name) => (name ?? string.Empty).Trim().ToLowerInvariant() switch
+    {
+        "pip" or "pip-br" => MultiviewLayout.PictureInPicture,
+        "pip-bl" => MultiviewLayout.PipBottomLeft,
+        "pip-tr" => MultiviewLayout.PipTopRight,
+        "pip-tl" => MultiviewLayout.PipTopLeft,
+        "quad" => MultiviewLayout.Quad,
+        "focus" => MultiviewLayout.Focus,
+        _ => MultiviewLayout.SideBySide
+    };
+
+    /// <summary>The name of a layout.</summary>
+    /// <param name="layout">The layout.</param>
+    /// <returns>Its name.</returns>
+    public static string Name(MultiviewLayout layout) => layout switch
+    {
+        MultiviewLayout.PictureInPicture => "pip",
+        MultiviewLayout.PipBottomLeft => "pip-bl",
+        MultiviewLayout.PipTopRight => "pip-tr",
+        MultiviewLayout.PipTopLeft => "pip-tl",
+        MultiviewLayout.Quad => "quad",
+        MultiviewLayout.Focus => "focus",
+        _ => "sbs"
+    };
+
+    /// <summary>Whether a layout is one of the picture-in-picture ones.</summary>
+    /// <param name="layout">The layout.</param>
+    /// <returns>Whether it is.</returns>
+    public static bool IsPip(MultiviewLayout layout) =>
+        layout is MultiviewLayout.PictureInPicture or MultiviewLayout.PipBottomLeft or MultiviewLayout.PipTopRight or MultiviewLayout.PipTopLeft;
+
+    /// <summary>The layout that fits a number of channels: two take side by side or picture in picture, three or four the grid or Focus.</summary>
+    /// <param name="layout">The layout asked for.</param>
+    /// <param name="count">How many channels.</param>
+    /// <returns>The layout to use.</returns>
+    public static MultiviewLayout Fit(MultiviewLayout layout, int count) =>
+        count > 2
+            ? (layout == MultiviewLayout.Focus ? MultiviewLayout.Focus : MultiviewLayout.Quad)
+            : (layout is MultiviewLayout.Quad or MultiviewLayout.Focus ? MultiviewLayout.SideBySide : layout);
 }
 
 public sealed record MultiviewSession(Guid Id, string Folder, Process Ffmpeg)
@@ -74,7 +133,7 @@ public sealed class MultiviewService : IDisposable
 
         if (channels.Count > 2)
         {
-            layout = MultiviewLayout.Quad;
+            layout = MultiviewLayouts.Fit(layout, channels.Count);
         }
 
         var urls = new List<string>();
@@ -159,9 +218,26 @@ public sealed class MultiviewService : IDisposable
         {
             filter = Tile(0, 960, 540, "a") + Tile(1, 960, 540, "b") + "[a][b]hstack=inputs=2,pad=1920:1080:0:270[v]";
         }
+        else if (layout == MultiviewLayout.Focus)
+        {
+            // The first channel 1440x810 on the left, the others 480x270 stacked on the right, centred on black
+            filter = string.Concat(Enumerable.Range(0, urls.Count).Select(i => i == 0 ? Tile(0, 1440, 810, "t0") : Tile(i, 480, 270, $"t{i}")));
+            filter += "color=c=black:s=1920x1080:r=30[c0];[c0][t0]overlay=0:135:shortest=1[o0];";
+            for (var i = 1; i < urls.Count; i++)
+            {
+                filter += $"[o{i - 1}][t{i}]overlay=1440:{135 + ((i - 1) * 270)}:shortest=1[{(i == urls.Count - 1 ? "v" : "o" + i)}]" + (i == urls.Count - 1 ? string.Empty : ";");
+            }
+        }
         else
         {
-            filter = Tile(0, 1920, 1080, "bg") + Tile(1, 640, 360, "pip") + "[bg][pip]overlay=main_w-overlay_w-48:main_h-overlay_h-48[v]";
+            var at = layout switch
+            {
+                MultiviewLayout.PipBottomLeft => "48:main_h-overlay_h-48",
+                MultiviewLayout.PipTopRight => "main_w-overlay_w-48:48",
+                MultiviewLayout.PipTopLeft => "48:48",
+                _ => "main_w-overlay_w-48:main_h-overlay_h-48"
+            };
+            filter = Tile(0, 1920, 1080, "bg") + Tile(1, 640, 360, "pip") + $"[bg][pip]overlay={at}[v]";
         }
 
         var arguments = new List<string> { "-hide_banner", "-loglevel", "warning" };

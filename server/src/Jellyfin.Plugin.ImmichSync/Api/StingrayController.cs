@@ -408,7 +408,7 @@ public partial class StingrayController(LiveMultiviewService live, StreamTakeove
             var session = await live.StartOrUpdateAsync(
                 id,
                 list,
-                layout switch { "pip" => MultiviewLayout.PictureInPicture, "quad" => MultiviewLayout.Quad, _ => MultiviewLayout.SideBySide },
+                MultiviewLayouts.Parse(layout),
                 audio,
                 HttpContext.RequestAborted,
                 Requester()).ConfigureAwait(false);

@@ -123,10 +123,7 @@ public sealed class LiveMultiviewService : IDisposable
         try
         {
             session.LastRequest = DateTimeOffset.UtcNow;
-            if (channels.Count > 2)
-            {
-                layout = MultiviewLayout.Quad;
-            }
+            layout = MultiviewLayouts.Fit(layout, channels.Count);
 
             // Channels no longer shown are let go (they stay open in the pool for a while)
             foreach (var gone in session.Channels.Where(c => !channels.Contains(c)).ToList())
@@ -172,10 +169,7 @@ public sealed class LiveMultiviewService : IDisposable
                 }
 
                 session.Warning = reasons.Replace(" didn't start.", " didn't start, so it was left out.", StringComparison.Ordinal);
-                if (session.Channels.Count == 2 && layout == MultiviewLayout.Quad)
-                {
-                    layout = MultiviewLayout.SideBySide;
-                }
+                layout = MultiviewLayouts.Fit(layout, session.Channels.Count);
             }
 
             session.Audio = session.Channels.IndexOf(audioChannel);
