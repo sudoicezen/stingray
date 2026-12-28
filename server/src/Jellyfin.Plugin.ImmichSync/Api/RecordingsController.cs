@@ -14,7 +14,7 @@ namespace Jellyfin.Plugin.ImmichSync.Api;
 [ApiController]
 [Route("Stingray/Recordings")]
 [Authorize]
-public class RecordingsController(IConfigurationManager configuration, DispatcharrClient dispatcharr, MediaBrowser.Controller.IServerApplicationHost host, Updates.UpdateService updates, EpisodeGuard guard, EpisodeLookup lookup, SafeRestart safeRestart) : ControllerBase
+public class RecordingsController(IConfigurationManager configuration, DispatcharrClient dispatcharr, MediaBrowser.Controller.IServerApplicationHost host, Updates.UpdateService updates, EpisodeGuard guard, EpisodeLookup lookup, SafeRestart safeRestart, EpisodeArrivals arrivals) : ControllerBase
 {
     /// <summary>Recordings holding under 80% of what that show's airings run in the guide.</summary>
     /// <returns>Item ids with the minutes recorded and expected.</returns>
@@ -93,6 +93,15 @@ public class RecordingsController(IConfigurationManager configuration, Dispatcha
             else
             {
                 notices.Add(new { Key = "restart", Kind = "restart", Text = "Jellyfin will restart soon to finish an update. Playback may stop for a minute." });
+            }
+        }
+
+        // New episodes of the shows this person watches (told once, on the first of their TVs that asks)
+        if (config?.EpisodeNoticesEnabled != false && Guid.TryParse(User.FindFirst("Jellyfin-UserId")?.Value, out var userId))
+        {
+            foreach (var news in arrivals.TakeFor(userId))
+            {
+                notices.Add(new { Key = "ep-" + Guid.NewGuid().ToString("N"), Kind = "episode", Heading = "New episode", Hint = "In your library now", Text = EpisodeArrivals.Text(news) });
             }
         }
 

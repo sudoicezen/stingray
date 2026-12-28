@@ -105,7 +105,7 @@ Setting it up on the server (local stations, groups, recording): [LIVE-TV-SETUP.
 | | **Last channel** - back to the channel you watched before |
 | | **Multiview** - pick a channel in the guide to watch together with this one |
 | | **Record** - record the programme on now (needs DVR set up in Jellyfin) |
-| | **Sleep timer** - each press: 30, 60, 90, 120 minutes, then off. Playback stops when it runs out |
+| | **Sleep timer** - each press: 30, 60, 90, 120 minutes, then off. A minute before it runs out it says so (press it again for 30 more); then playback stops |
 | Back | Send the channel behind the menus. |
 
 A banner shows the channel number, name, programme and when it ends whenever the channel changes.
@@ -341,6 +341,10 @@ and what you watched lately. Home has a **Recently Watched** row (Settings > Hom
 A card in the corner says when the Jellyfin server can't be reached (and when it's back). With Stingray Server it
 also says when the recordings folder is nearly full, the TV service isn't answering, or Jellyfin is about to restart
 for an update. Settings > Profile & Notices > Server Notices turns them off.
+
+**New episodes** (with Stingray Server): when an episode of a show you've been watching arrives (downloaded,
+recorded or on demand), a notice says so, once, on the first of your TVs to hear: "New episode of Friends: S10E9 The
+Last One", or "3 new episodes of ...". The administrator can turn these off on the plugin page.
 
 ## Apps
 

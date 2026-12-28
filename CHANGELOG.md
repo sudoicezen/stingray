@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.20.29 / Stingray Server 0.30.3
+
+- New: **new-episode notices**. When an episode of a show you've been watching arrives (downloaded, recorded or on
+  demand), your TV says so once: "New episode of Friends: S10E9 The Last One", or "3 new episodes of ...". On by
+  default; plugin page > Server notices on the TVs.
+- New: the sleep timer **warns a minute before** it stops playback; pressing Sleep then adds 30 minutes. Its message
+  on films now names the Sleep button (Rewind is the sleep key only on channels).
+- New (Stingray Server): the Get Stingray page explains **signing in with Quick Connect** (a code typed on a
+  phone), when the server has Quick Connect on.
+
 ## 0.20.28 / Stingray Server 0.30.2
 
 - New (Stingray Server): **the household first**, for servers shared with people elsewhere (plugin page, Live TV >

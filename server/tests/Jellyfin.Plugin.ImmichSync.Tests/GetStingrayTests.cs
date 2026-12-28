@@ -57,4 +57,11 @@ public class GetStingrayTests
         Assert.Contains("no copy of Stingray", html);
         Assert.DoesNotContain("href=\"/d\"", html);
     }
+
+    [Fact]
+    public void QuickConnectIsExplainedWhenItsOn()
+    {
+        Assert.Contains("Quick Connect", GetPage.Html("Mine", "https://tv.example.com", "0.20.29", "https://github.com/x/y", "https://raw.example/x", "/d", quickConnect: true));
+        Assert.DoesNotContain("Quick Connect", GetPage.Html("Mine", "https://tv.example.com", "0.20.29", "https://github.com/x/y", "https://raw.example/x", "/d", quickConnect: false));
+    }
 }

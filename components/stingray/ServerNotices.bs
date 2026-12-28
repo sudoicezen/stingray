@@ -48,7 +48,10 @@ sub onChecked()
         key = notice.LookupCI("Key") ?? ""
         if key <> "" and not m.shown.DoesExist(key)
             m.shown[key] = true
-            card.callFunc("addNotice", { heading: tr("Server"), text: notice.LookupCI("Text") ?? "", hint: tr("From Stingray Server") })
+            ' New episodes come with their own heading; the rest are about the server
+            heading = notice.LookupCI("Heading") ?? tr("Server")
+            hint = notice.LookupCI("Hint") ?? tr("From Stingray Server")
+            card.callFunc("addNotice", { heading: tr(heading), text: notice.LookupCI("Text") ?? "", hint: tr(hint) })
         end if
     end for
 end sub

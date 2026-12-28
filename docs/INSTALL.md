@@ -211,6 +211,13 @@ let viewers take over a stream; never take over a stream an administrator is wat
 apps' streams (stopped through Dispatcharr, which needs an administrator's key; never a stream an
 administrator is watching in Jellyfin, whatever the setting above); ask before taking over. Recordings and
 Multiviews are never taken over. Stingray Server logs every takeover ("CNN was taken over by ...").
+On-demand films playing through Dispatcharr count as streams and are offered too.
+
+**The household first**, for a server shared with people elsewhere: **streams kept for the household** (people
+outside the home network can't start a channel or on-demand film that would use them), and **someone at home takes
+an outside viewer's stream at once** when every stream is in use (off by default; the outside viewer is told; never
+an administrator's). "At home" is Jellyfin's LAN networks (Dashboard > Networking); behind a reverse proxy, add the
+proxy to Jellyfin's Known proxies so Jellyfin sees where people really are.
 
 ### Recording
 

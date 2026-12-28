@@ -198,6 +198,9 @@ public class PluginConfiguration : BasePluginConfiguration
 
     /// <summary>Gets or sets a value indicating whether TVs show notices about the server (recordings space, TV service, restarts).</summary>
     public bool ServerNoticesEnabled { get; set; } = true;
+
+    /// <summary>Gets or sets a value indicating whether TVs are told about new episodes of the shows each person watches.</summary>
+    public bool EpisodeNoticesEnabled { get; set; } = true;
 }
 
 /// <summary>The tags one tuner's channels get.</summary>

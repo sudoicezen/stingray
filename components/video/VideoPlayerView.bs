@@ -3071,7 +3071,11 @@ sub cycleSleepTimer()
     else
         now = CreateObject("roDateTime").AsSeconds()
         m.global.stingraySleepAt = now + nextMinutes * 60
-        showBannerMessage(`${tr("Sleep in")} ${nextMinutes} min   •   ${tr("Rewind again to change")}`)
+        m.sleepWarned = false
+        ' Rewind is the sleep key only on channels with remote shortcuts; the Sleep button works everywhere
+        again = tr("Sleep button again to change")
+        if isLiveTvPlaying() then again = tr("Rewind or the Sleep button again to change")
+        showBannerMessage(`${tr("Sleep in")} ${nextMinutes} min   •   ${again}`)
     end if
 end sub
 
@@ -3086,7 +3090,15 @@ end function
 ' Checked by a timer in every player: stops playback when the sleep timer runs out
 sub checkSleepTimer()
     sleepAt = chainLookupReturn(m.global, "stingraySleepAt", 0)
-    if sleepAt = 0 or CreateObject("roDateTime").AsSeconds() < sleepAt then return
+    if sleepAt = 0 then return
+    left = sleepAt - CreateObject("roDateTime").AsSeconds()
+    ' A minute's warning, once, so someone still watching can add time
+    if left > 0 and left <= 60 and m.sleepWarned <> true and not m.top.isBackground
+        m.sleepWarned = true
+        showBannerMessage(tr("Stopping in a minute (sleep timer)   •   the Sleep button adds 30 minutes"))
+    end if
+    if left > 0 then return
+    m.sleepWarned = false
     m.global.stingraySleepAt = 0
     if m.top.isBackground
         m.global.sceneManager.callFunc("stopBackgroundVideo")

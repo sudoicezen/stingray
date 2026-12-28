@@ -20,7 +20,7 @@ namespace Jellyfin.Plugin.ImmichSync.Api;
 [ApiController]
 [Route("Stingray/Get")]
 [AllowAnonymous]
-public class GetStingrayController(UpdateService updates, IServerApplicationHost host) : ControllerBase
+public class GetStingrayController(UpdateService updates, IServerApplicationHost host, MediaBrowser.Controller.QuickConnect.IQuickConnect quickConnect) : ControllerBase
 {
     private const string Repo = "https://github.com/sudoicezen/stingray";
     private const string Raw = "https://raw.githubusercontent.com/sudoicezen/stingray/stingray";
@@ -54,7 +54,7 @@ public class GetStingrayController(UpdateService updates, IServerApplicationHost
         var address = PublicAddress();
         var name = string.IsNullOrWhiteSpace(host.FriendlyName) ? "this Jellyfin server" : host.FriendlyName;
         var version = updates.NewestApp()?.ToString(3);
-        return Content(GetPage.Html(name, address, version, Repo, Raw, $"{Request.PathBase}/Stingray/Get/stingray.zip"), "text/html; charset=utf-8");
+        return Content(GetPage.Html(name, address, version, Repo, Raw, $"{Request.PathBase}/Stingray/Get/stingray.zip", quickConnect.IsEnabled), "text/html; charset=utf-8");
     }
 
     /// <summary>Stingray, opening on this server the first time.</summary>
@@ -108,8 +108,9 @@ public static class GetPage
     /// <param name="repo">The repository.</param>
     /// <param name="raw">Where the install scripts are.</param>
     /// <param name="downloadHref">The download's path on this server.</param>
+    /// <param name="quickConnect">Whether the server has Quick Connect on (sign in with a code from a phone).</param>
     /// <returns>HTML.</returns>
-    public static string Html(string serverName, string address, string? version, string repo, string raw, string downloadHref)
+    public static string Html(string serverName, string address, string? version, string repo, string raw, string downloadHref, bool quickConnect = false)
     {
         static string E(string s) => WebUtility.HtmlEncode(s);
         var server = E(serverName);
@@ -119,6 +120,9 @@ public static class GetPage
         var download = version is null
             ? "<p class=\"warn\">This server has no copy of Stingray to hand out yet. Try again later, or get it from <a href=\"" + E(repo) + "/releases/latest\">GitHub</a>.</p>"
             : "<p><a class=\"button\" href=\"" + E(downloadHref) + "\" download>Download Stingray " + E(version) + "</a></p>";
+        var signIn = quickConnect
+            ? "<h2>4. Sign in without typing</h2><div class=\"box\"><ol><li>On the TV, Stingray shows " + server + "'s sign-in: choose <b>Quick Connect</b>. It shows a six-character code.</li><li>On your phone or computer, open <a href=\"" + addr + "\">" + addr + "</a>, sign in, then your profile picture &gt; <b>Quick Connect</b>, and type the code.</li><li>The TV signs in. No password typed with the remote.</li></ol></div>"
+            : "<h2>4. Sign in</h2><p>Stingray opens on " + server + "'s sign-in: pick your name and type your password.</p>";
         return $$"""
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -155,6 +159,8 @@ pre{background:#1d242b;border-radius:8px;padding:.8rem;overflow-x:auto;white-spa
 <li>Sign in as <code>rokudev</code> with the password you chose.</li>
 <li>Press <b>Upload</b>, pick the <code>stingray.zip</code> you downloaded, and press <b>Install</b>. Stingray opens on the TV.</li>
 </ol></div>
+
+{{signIn}}
 
 <h2>Or with one command</h2>
 <p class="muted">On a computer on the same network as the Roku. The script finds your Roku, asks for the developer password (it doesn't keep it), and installs this server's Stingray. <a href="{{E(repo)}}/blob/stingray/tools">Read the scripts first</a> if you like.</p>
