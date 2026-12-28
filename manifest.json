@@ -3,6 +3,14 @@
     "guid": "7c0c6a1e-52a4-4d0b-9a43-6f3b0d6f5c1d",
     "versions": [
       {
+        "version": "0.35.0.0",
+        "changelog": "- New (Stingray Server): **Refresh Jellyfin's guide when Dispatcharr's guide changes** (on by default, under\n  Dispatcharr): new event names and channels now show within the hour, not at Jellyfin's next daily refresh.\n  **Refresh guide now** on the plugin page refreshes at once, with a fresh download of every guide.\n- New (Stingray Server): **Stations nobody needs**: local stations no one's ZIP code or teams' home area covers,\n  nobody's favourite and with nothing set to record, listed on the plugin page with **Remove them now**, or removed\n  by themselves once a day if you allow it.\n- New: your guide leaves out other areas' local stations (when your server adds stations for several areas), keeping\n  your own area's, your teams' and your favourites. **Show Other Areas' Local Channels** in Settings > Live TV >\n  Channels shows them all.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/sudoicezen/stingray/releases/download/v0.20.46/StingrayServer.zip",
+        "checksum": "610424691ad4b3070bc8ffc0e87f50ed",
+        "timestamp": "2026-12-28T16:57:06Z"
+      },
+      {
         "version": "0.34.2.0",
         "changelog": "- Fixed (Stingray Server): new local channels still showed no programmes after the guide refresh. Jellyfin keeps\n  each downloaded guide file for an hour and re-reads that copy, so the refresh missed channels added since.\n  Stingray now clears that copy before it asks Jellyfin to refresh, so the guide is downloaded afresh.",
         "targetAbi": "12.0.0.0",
