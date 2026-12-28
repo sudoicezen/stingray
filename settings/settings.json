@@ -2057,6 +2057,11 @@
         "settingName": "load.rokuospopup",
         "type": "bool",
         "default": "true"
+      },
+      {
+        "title": "Update Stingray",
+        "description": "Update Stingray on this TV from your Jellyfin server (needs Stingray Server). Uses this TV's developer password, asked once.",
+        "type": "selfupdate"
       }
     ],
     "description": "PIN, sign-in, and the notices Stingray shows."

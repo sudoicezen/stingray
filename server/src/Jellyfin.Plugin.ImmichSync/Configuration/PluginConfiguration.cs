@@ -124,6 +124,12 @@ public class PluginConfiguration : BasePluginConfiguration
     /// </summary>
     public bool RestartWhenSafe { get; set; }
 
+    /// <summary>
+    /// Gets or sets a value indicating whether Stingray on the TVs may update itself from this server (it downloads
+    /// the newest Stingray the server has and installs it with the TV's developer password). On by default.
+    /// </summary>
+    public bool TvSelfUpdate { get; set; } = true;
+
     /// <summary>Gets or sets a value indicating whether Comskip .edl files beside videos become advert markers.</summary>
     public bool ComskipMarkers { get; set; } = true;
 

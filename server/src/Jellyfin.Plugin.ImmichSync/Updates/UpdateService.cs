@@ -131,6 +131,29 @@ public sealed class UpdateService(IApplicationPaths paths, IHttpClientFactory ht
     /// <returns>The zip's bytes and version, or null.</returns>
     public async Task<(byte[] Zip, Version Version, string From)?> AppZipAsync(CancellationToken cancellationToken)
     {
+        // TVs updating themselves all ask for the same zip: keep the last one GitHub gave
+        if (_cached is { } c && (Latest is null || c.Version >= Latest.App) && (Dropped() is not { } d || c.Version >= d.Version))
+        {
+            return c;
+        }
+
+        var result = await FetchAppZipAsync(cancellationToken).ConfigureAwait(false);
+        if (result is { From: "GitHub" })
+        {
+            _cached = result;
+        }
+
+        return result;
+    }
+
+    private (byte[] Zip, Version Version, string From)? _cached;
+
+    /// <summary>The newest Stingray the server can hand out (GitHub's, or a dropped one), or null.</summary>
+    /// <returns>The version.</returns>
+    public Version? NewestApp() => new[] { Latest?.App, Dropped()?.Version }.Where(v => v is not null).Max();
+
+    private async Task<(byte[] Zip, Version Version, string From)?> FetchAppZipAsync(CancellationToken cancellationToken)
+    {
         var dropped = Dropped();
         var latest = Latest ?? await CheckAsync(cancellationToken).ConfigureAwait(false);
         if (dropped is not null && (latest?.AppZipUrl is null || dropped.Version >= latest.App))

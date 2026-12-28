@@ -643,6 +643,14 @@ sub onServerFeatures()
     if not m.global.hasField("stingrayDownMix") then m.global.addFields({ stingrayDownMix: "" })
     m.global.stingrayDownMix = m.featuresTask.downMix ?? ""
     if changed then buildMenu()
+    ' A newer Stingray on the server: offer it once per version (Settings > Profile & Notices > Update Stingray any time)
+    if inArray(features, "self-update") and m.updateChecked <> true
+        m.updateChecked = true
+        m.updateTask = CreateObject("roSGNode", "SelfUpdateTask")
+        m.updateTask.action = "check"
+        m.updateTask.observeField("done", "onUpdateChecked")
+        m.updateTask.control = "RUN"
+    end if
     ' A crash in the last session goes to Stingray Server's log, once
     if inArray(features, "crash-reports") and m.crashChecked <> true
         m.crashChecked = true
@@ -668,6 +676,19 @@ sub onSettingsSynced()
     applyLayout()
     applyLookOptions()
     buildMenu()
+end sub
+
+sub onUpdateChecked()
+    if m.updateTask.state <> "available" then return
+    reg = CreateObject("roRegistrySection", "StingrayDevice")
+    if reg.Exists("offeredVersion") and reg.Read("offeredVersion") = m.updateTask.latest then return
+    ' Not over something else (setup, a video, a dialog)
+    if m.top.getScene().backgroundVideoActive = true or isValid(m.top.getScene().dialog) then return
+    active = m.global.sceneManager.callFunc("getActiveScene")
+    if not isValid(active) or not active.isSubType("Home") then return
+    screen = CreateObject("roSGNode", "UpdateScreen")
+    screen.offer = true
+    m.global.sceneManager.callFunc("pushScene", screen)
 end sub
 
 sub onTunedInTimer()

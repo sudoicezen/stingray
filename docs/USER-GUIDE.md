@@ -436,7 +436,7 @@ Six sections, each a short list; the rarely needed ones are kept inside them (**
 | Libraries | Poster shape, titles and columns in library grids, filters, TV show lists, and what details pages show. |
 | Playback | **Next Episode Countdown**, Are You Still Watching, **Playback Controls Stay Up**, **Media Segment Actions** (skip intros and the like), Cinema Mode, **Night Mode**, **Lower Quality When Buffering**, subtitles, and **Advanced** (direct play, transcoding, bitrate, resolution, codecs: leave these unless a video won't play). |
 | Live TV | See [Live TV settings](#live-tv-settings). |
-| Profile & Notices | **Profile PIN** (a 4-digit PIN asked when switching to your profile; kept on this Roku only), **Ask Who's Watching**, Remember Me, Confirm Exit, **Request Notices**, **Server Notices** and the What's New pop-up. |
+| Profile & Notices | **Update Stingray** (from your Jellyfin server, with Stingray Server: the TV's developer password is asked once and kept on this TV; Stingray also offers a new version when it starts), **Profile PIN** (a 4-digit PIN asked when switching to your profile; kept on this Roku only), **Ask Who's Watching**, Remember Me, Confirm Exit, **Request Notices**, **Server Notices** and the What's New pop-up. |
 
 **Switch User** in the menu goes back to the user list. A profile with a PIN asks for it.
 

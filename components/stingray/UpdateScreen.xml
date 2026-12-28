@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Stingray: Update Stingray from the Jellyfin server (Settings > Profile & Notices > Update Stingray, or offered at
+     start when the server has a newer one). Uses this TV's developer password, asked once and kept on this TV. -->
+<component name="UpdateScreen" extends="JFScreen">
+  <interface>
+    <field id="offer" type="boolean" />
+  </interface>
+  <children>
+    <Rectangle id="background" width="1920" height="1080" color="0x000000FF" />
+    <Label id="heading" text="Update Stingray" translation="[160, 120]" font="font:LargeBoldSystemFont" />
+    <Label id="status" translation="[160, 210]" width="1600" wrap="true" font="font:MediumSystemFont" />
+    <LabelList
+      id="buttons"
+      translation="[160, 360]"
+      itemSize="[820, 64]"
+      itemSpacing="[0, 6]"
+      numRows="5"
+      font="font:MediumSystemFont"
+      focusedFont="font:MediumBoldSystemFont"
+      vertFocusAnimationStyle="floatingFocus"
+      focusBitmapUri="pkg:/images/white.9.png" />
+    <Label id="note" translation="[160, 760]" width="1600" wrap="true" font="font:SmallSystemFont"
+      text="Stingray downloads the new version from your Jellyfin server and installs it with this TV's developer password (the one set when developer mode was turned on). The password is kept on this TV only. Stingray restarts on the new version." />
+  </children>
+</component>

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Stingray: updates Stingray from the Jellyfin server it's connected to. "check" asks Stingray Server for the newest
+     version; "install" downloads it and hands it to this TV's own developer installer (http://127.0.0.1/plugin_install),
+     which replaces the app and restarts it. -->
+<component name="SelfUpdateTask" extends="Task">
+  <interface>
+    <field id="action" type="string" />
+    <field id="password" type="string" />
+    <field id="latest" type="string" />
+    <field id="state" type="string" />
+    <field id="message" type="string" />
+    <field id="done" type="boolean" alwaysNotify="true" />
+  </interface>
+</component>

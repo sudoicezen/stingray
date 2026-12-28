@@ -1,0 +1,103 @@
+import "pkg:/source/api/baserequest.bs"
+import "pkg:/source/utils/misc.bs"
+
+sub init()
+    m.top.functionName = "work"
+end sub
+
+sub work()
+    if m.top.action = "install"
+        install()
+    else
+        check()
+    end if
+    m.top.done = true
+end sub
+
+sub check()
+    info = getJson(APIRequest("/Stingray/App/Latest"))
+    latest = ""
+    if type(info) = "roAssociativeArray" then latest = info.LookupCI("Version") ?? ""
+    m.top.latest = latest
+    if latest = ""
+        m.top.state = "none"
+    else if stingrayVersionNewer(latest, m.global.app.version)
+        m.top.state = "available"
+    else
+        m.top.state = "uptodate"
+    end if
+end sub
+
+sub install()
+    zipPath = "tmp:/stingray-update.zip"
+    bodyPath = "tmp:/stingray-update.body"
+    m.top.state = "downloading"
+    req = APIRequest("/Stingray/App/Package")
+    if not isValid(req)
+        fail("Not connected to a server.")
+        return
+    end if
+    code = req.GetToFile(zipPath)
+    zip = CreateObject("roByteArray")
+    zip.ReadFile(zipPath)
+    if code <> 200 or zip.Count() < 10000
+        fail(Substitute(tr("The server couldn't hand out Stingray (HTTP {0})."), code.toStr()))
+        return
+    end if
+
+    ' The developer installer takes the same form a browser sends: mysubmit=Install and the zip as "archive"
+    boundary = "----stingrayupdate" + CreateObject("roDeviceInfo").GetRandomUUID().Replace("-", "")
+    crlf = Chr(13) + Chr(10)
+    q = Chr(34)
+    head = CreateObject("roByteArray")
+    head.FromAsciiString("--" + boundary + crlf + "Content-Disposition: form-data; name=" + q + "mysubmit" + q + crlf + crlf + "Install" + crlf + "--" + boundary + crlf + "Content-Disposition: form-data; name=" + q + "archive" + q + "; filename=" + q + "stingray.zip" + q + crlf + "Content-Type: application/zip" + crlf + crlf)
+    tail = CreateObject("roByteArray")
+    tail.FromAsciiString(crlf + "--" + boundary + "--" + crlf)
+    head.WriteFile(bodyPath)
+    zip.AppendFile(bodyPath)
+    tail.AppendFile(bodyPath)
+    zip = invalid
+
+    ' On success the TV replaces this app at once (and this task with it)
+    m.top.state = "installing"
+    port = CreateObject("roMessagePort")
+    post = CreateObject("roUrlTransfer")
+    post.SetMessagePort(port)
+    post.SetUrl("http://127.0.0.1/plugin_install")
+    post.SetUserAndPassword("rokudev", m.top.password)
+    post.AddHeader("Content-Type", "multipart/form-data; boundary=" + boundary)
+    post.RetainBodyOnError(true)
+    if not post.AsyncPostFromFile(bodyPath)
+        fail(tr("This TV's installer didn't answer."))
+        return
+    end if
+    msg = wait(180000, port)
+    DeleteFile(bodyPath)
+    DeleteFile(zipPath)
+    if type(msg) <> "roUrlEvent"
+        fail(tr("This TV's installer didn't answer."))
+        return
+    end if
+    status = msg.GetResponseCode()
+    body = msg.GetString() ?? ""
+    if status = 401
+        m.top.state = "wrongpassword"
+        m.top.message = tr("The developer password isn't right.")
+    else if Instr(1, body, "Identical to previous version") > 0
+        m.top.state = "identical"
+        m.top.message = tr("This TV already has that version.")
+    else if Instr(1, body, "Install Success") > 0
+        m.top.state = "installed"
+    else
+        re = CreateObject("roRegex", "<font color=" + q + "red" + q + ">([^<]*)", "i")
+        found = re.Match(body)
+        reason = msg.GetFailureReason() ?? ""
+        if found.count() > 1 then reason = found[1]
+        fail(Substitute(tr("The TV didn't install it ({0} {1})."), status.toStr(), reason))
+    end if
+end sub
+
+sub fail(text as string)
+    m.top.state = "failed"
+    m.top.message = text
+end sub

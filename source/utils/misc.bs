@@ -804,3 +804,35 @@ function stingrayVideoBehind() as boolean
     return scene <> invalid and scene.backgroundVideoActive = true
 end function
 
+
+' Stingray: whether version a (like "0.20.23") is newer than b
+function stingrayVersionNewer(a as string, b as string) as boolean
+    x = a.Split(".")
+    y = b.Split(".")
+    for i = 0 to 2
+        p = 0
+        r = 0
+        if i < x.count() then p = Val(x[i])
+        if i < y.count() then r = Val(y[i])
+        if p > r then return true
+        if p < r then return false
+    end for
+    return false
+end function
+
+' Stingray: this TV's developer password, for updating Stingray from the server (kept on this TV only)
+function stingrayDevPassword() as string
+    reg = CreateObject("roRegistrySection", "StingrayDevice")
+    if reg.Exists("devPassword") then return reg.Read("devPassword")
+    return ""
+end function
+
+sub stingraySetDevPassword(password as string)
+    reg = CreateObject("roRegistrySection", "StingrayDevice")
+    if password = ""
+        reg.Delete("devPassword")
+    else
+        reg.Write("devPassword", password)
+    end if
+    reg.Flush()
+end sub

@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.20.23 / Stingray Server 0.29.2
+
+- New: **Stingray updates itself from your Jellyfin server**, so TVs the server can't reach (family and friends
+  elsewhere) stay current too. When the server has a newer Stingray, Stingray offers it when it starts (once per
+  version); **Settings > Profile & Notices > Update Stingray** checks any time. The TV downloads the app from Jellyfin
+  and installs it with its own developer password, asked once and kept on that TV. Needs Stingray Server 0.29.2.
+- Changed (Stingray Server): the plugin page's TVs tab has one **TVs and Stingray updates** section: what's out and
+  how many TVs at home need it, TVs at home (Update ticked TVs, overnight updates), TVs elsewhere (updating
+  themselves, on by default), where new versions come from, and Add a TV (**Find TVs**, with a range or one address
+  under More ways). Restarting Jellyfin is on the TVs tab and Series recordings on the Live TV tab; before, they
+  showed on every tab.
+
 ## 0.20.22 / Stingray Server 0.29.1
 
 - New (Stingray Server): **a Live TV set-up checklist** at the top of the plugin page's Live TV section. It ticks

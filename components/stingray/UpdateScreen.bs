@@ -1,0 +1,147 @@
+import "pkg:/source/enums/KeyCode.bs"
+import "pkg:/source/utils/config.bs"
+import "pkg:/source/utils/misc.bs"
+import "pkg:/source/utils/stingrayTheme.bs"
+
+sub init()
+    m.top.optionsAvailable = false
+    m.top.overhangVisible = false
+    m.list = m.top.findNode("buttons")
+    m.status = m.top.findNode("status")
+    t = stingrayTheme()
+    m.top.findNode("background").color = stingrayColor(t.background)
+    m.top.findNode("heading").color = stingrayColor(t.accent)
+    m.status.color = stingrayColor(t.text)
+    m.top.findNode("note").color = stingrayColor(t.subText)
+    m.list.focusBitmapBlendColor = stingrayColor(t.accent)
+    m.list.color = stingrayColor(t.subText)
+    m.list.focusedColor = stingrayColor(t.text)
+    m.list.observeField("itemSelected", "onButton")
+    m.latest = ""
+    m.busy = false
+    m.status.text = tr("Asking your server for the newest Stingray...")
+    setButtons([])
+    m.task = CreateObject("roSGNode", "SelfUpdateTask")
+    m.task.action = "check"
+    m.task.observeField("done", "onChecked")
+    m.task.control = "RUN"
+end sub
+
+sub setButtons(buttons as object)
+    m.buttons = buttons
+    content = CreateObject("roSGNode", "ContentNode")
+    for each b in buttons
+        content.createChild("ContentNode").title = b.title
+    end for
+    m.list.content = content
+    if buttons.count() > 0 then m.list.jumpToItem = 0
+end sub
+
+sub onChecked()
+    m.latest = m.task.latest ?? ""
+    here = m.global.app.version
+    state = m.task.state
+    if state = "available"
+        m.status.text = Substitute(tr("Stingray {0} is ready on your server. This TV has {1}."), m.latest, here)
+        buttons = [{ id: "update", title: Substitute(tr("Update to {0} now"), m.latest) }, { id: "back", title: tr("Not now") }]
+        ' Offered at start: don't offer this version again by itself
+        if m.top.offer = true
+            reg = CreateObject("roRegistrySection", "StingrayDevice")
+            reg.Write("offeredVersion", m.latest)
+            reg.Flush()
+        end if
+    else if state = "uptodate"
+        m.status.text = Substitute(tr("This TV has the newest Stingray your server has ({0})."), here)
+        buttons = [{ id: "back", title: tr("Back") }]
+    else
+        m.status.text = Substitute(tr("Your server can't hand out Stingray updates: it needs Stingray Server, able to reach GitHub (or with stingray.zip in its app folder), with TV updates allowed. This TV has {0}."), here)
+        buttons = [{ id: "back", title: tr("Back") }]
+    end if
+    if stingrayDevPassword() <> "" then buttons.push({ id: "forget", title: tr("Forget this TV's developer password") })
+    setButtons(buttons)
+    m.list.setFocus(true)
+end sub
+
+sub onButton()
+    if m.busy then return
+    b = m.buttons[m.list.itemSelected]
+    if not isValid(b) then return
+    if b.id = "back"
+        m.global.sceneManager.callFunc("popScene")
+    else if b.id = "forget"
+        stingraySetDevPassword("")
+        onChecked()
+    else if b.id = "update"
+        if stingrayDevPassword() = ""
+            askPassword(tr("This TV's developer password"), tr("The password set when developer mode was turned on (the rokudev password). Asked once; kept on this TV."))
+        else
+            startInstall()
+        end if
+    end if
+end sub
+
+sub askPassword(title as string, text as string)
+    dialog = CreateObject("roSGNode", "StandardKeyboardDialog")
+    dialog.title = title
+    dialog.message = [text]
+    dialog.buttons = [tr("Update"), tr("Cancel")]
+    if dialog.hasField("textEditBox") and isValid(dialog.textEditBox) then dialog.textEditBox.secureMode = true
+    dialog.palette = stingrayDialogPalette()
+    dialog.observeField("buttonSelected", "onPassword")
+    m.passwordDialog = dialog
+    m.top.getScene().dialog = dialog
+end sub
+
+sub onPassword()
+    dialog = m.passwordDialog
+    text = dialog.text
+    dialog.close = true
+    if dialog.buttonSelected <> 0 or text = "" then return
+    stingraySetDevPassword(text)
+    startInstall()
+end sub
+
+sub startInstall()
+    m.busy = true
+    ' Whatever plays behind the menus stops: the app is about to be replaced
+    m.global.sceneManager.callFunc("stopBackgroundVideo")
+    m.status.text = Substitute(tr("Downloading Stingray {0} from your server..."), m.latest)
+    setButtons([])
+    m.install = CreateObject("roSGNode", "SelfUpdateTask")
+    m.install.action = "install"
+    m.install.password = stingrayDevPassword()
+    m.install.observeField("state", "onInstallState")
+    m.install.observeField("done", "onInstalled")
+    m.install.control = "RUN"
+end sub
+
+sub onInstallState()
+    if m.install.state = "installing" then m.status.text = Substitute(tr("Installing Stingray {0}. Stingray will restart in a moment."), m.latest)
+end sub
+
+sub onInstalled()
+    m.busy = false
+    state = m.install.state
+    if state = "wrongpassword"
+        stingraySetDevPassword("")
+        askPassword(tr("Developer password isn't right"), tr("Type this TV's developer password (rokudev) again."))
+        onChecked()
+        return
+    end if
+    m.status.text = m.install.message ?? ""
+    setButtons([{ id: "update", title: tr("Try again") }, { id: "back", title: tr("Back") }])
+    m.list.setFocus(true)
+end sub
+
+sub OnScreenShown()
+    m.list.setFocus(true)
+end sub
+
+function onKeyEvent(key as string, press as boolean) as boolean
+    if not press then return false
+    if key = KeyCode.BACK and not m.busy
+        m.global.sceneManager.callFunc("popScene")
+        return true
+    end if
+    return key = KeyCode.BACK
+end function

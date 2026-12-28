@@ -33,6 +33,7 @@ Where it writes: [FILES.md](FILES.md).
 |---|---|---|
 | Your Rokus, on your network (Roku's local control port, 8060) | Which apps and inputs a Roku has, opening one, whether it's on, its version; Stingray as the home screen; the Doctor | Only Rokus you tick on the TVs tab (or that have Stingray signed in), and only on your local network |
 | Your Rokus' installer page (port 80, developer mode) | Installing or updating Stingray | Only when you press Install, or overnight if you turn automatic updates on |
+| Stingray on a TV, asking for the app | The newest Stingray package (signed-in users), for TVs updating themselves | When a TV checks for or installs an update; off with one tick (TVs elsewhere) |
 | Immich | Album share links you add | When a TV opens Photos |
 | Seerr | Requests, as the person using the TV | When someone uses Requests |
 | Dispatcharr | Stream limits, which channels are playing, switching a channel to its backup feed | When Live TV is used, if you set it up |
@@ -59,6 +60,9 @@ It isn't your Roku account password, and it can't do anything but install or rem
 - If you tick "Remember it", it's encrypted (AES-GCM) in one file, with the key in another file, both readable only by
   Jellyfin, and kept out of the plugin's settings (which the settings page rewrites) and out of backups.
 - "Forget the password" deletes both files.
+- A TV updating itself (Settings > Profile & Notices > Update Stingray) asks for its own developer password once and
+  keeps it in that Roku's storage. It's used only to reach that TV's installer at `127.0.0.1`, never sent to the
+  server. "Forget this TV's developer password" on that screen removes it.
 
 ### Who can use what
 

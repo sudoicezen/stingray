@@ -59,6 +59,12 @@ public partial class StingrayController(LiveMultiviewService live, StreamTakeove
         features.Add("recording-info");
         features.Add("server-notices");
 
+        // Stingray on the TV can update itself from this server
+        if (config?.TvSelfUpdate != false)
+        {
+            features.Add("self-update");
+        }
+
         if (config?.HandoffEnabled != false)
         {
             features.Add("handoff");

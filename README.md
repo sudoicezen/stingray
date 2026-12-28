@@ -196,6 +196,10 @@ were mine, which were Claude's, and what Claude got wrong: [AI transparency](doc
 
 ## Recent changes
 
+### 0.20.23 / Stingray Server 0.29.2
+
+- Stingray updates itself from your Jellyfin server, for TVs anywhere; the plugin page's TVs tab is one tidy section.
+
 ### 0.20.22 / Stingray Server 0.29.1
 
 - A Live TV set-up checklist on the plugin page that ticks itself off as you go.

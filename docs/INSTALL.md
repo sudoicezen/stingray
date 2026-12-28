@@ -106,35 +106,34 @@ on ..." and in the doctor check for a week.
 **Restore from a backup** puts them back, for example on a new server (restart Jellyfin afterwards). The Roku
 developer password isn't in it; the Seerr and Dispatcharr keys are.
 
-### Rokus and updates (TVs tab)
+### TVs and updates (TVs tab)
 
-The TVs tab reads top to bottom:
+**TVs and Stingray updates** reads top to bottom:
 
-1. **Your Rokus**: every Roku Stingray Server knows (those that have used Stingray, and those you added), with
-   the Stingray each has. Tick the ones to update and press **Install Stingray on ticked Rokus**: the server
-   uploads the newest app to each, as the Roku's developer page would. Each must be in developer mode. Type the
-   developer password (the one chosen when developer mode was turned on; not your Roku account password), or tick
-   **Save the password on this server** to keep it: it's stored encrypted (AES-GCM) in its own file, with the key
-   in another, both readable only by Jellyfin's user, and only after an install with it worked. **Forget the saved
-   password** deletes both.
-2. **Find more Rokus**, for new or replacement TVs:
-   - **Scan the whole network** looks through the networks of the Rokus already known, then the **LAN networks**
-     set in **Dashboard > Networking** (each up to a /16, such as `192.168.0.0/16`). It runs in the background
-     with a progress count, lists every Roku found, and each new one gets an **Add** button. A /16 is 65,000
-     addresses and takes several minutes. To include another network, add it to Jellyfin's LAN networks.
-   - **Scan a range** (such as `192.168.50.0/24` or `192.168.50.10-200`, up to 1024 addresses) or **add one
-     address**.
-   - The server asks each address whether it's a Roku (port 8060), so this works across networks and VLANs the
-     server can reach, where Roku's own discovery (multicast) can't, for example from Jellyfin in Docker. Each
-     Roku's **Control by mobile apps** must be **Permissive** (Settings > System > Advanced system settings).
-3. **Stingray updates**: Stingray Server asks GitHub once a day for the newest release (it can be turned off),
-   and administrators' TVs show a notice when their Stingray or the plugin is behind. A server that shouldn't
-   reach GitHub can use a folder instead: drop `stingray.zip` into the folder shown
+1. **What's out**: the newest Stingray (from GitHub, or a `stingray.zip` you dropped in the folder shown), the
+   plugin's version and whether a newer one is out (Dashboard > Scheduled Tasks > Update Plugins), and how many TVs
+   at home need the new app. **Check GitHub now** asks at once.
+2. **TVs at home**: every Roku Stingray Server knows (those that have used Stingray, and those you added), with the
+   Stingray each has; those behind are ticked. **Update ticked TVs** uploads the newest app to each, as the Roku's
+   developer page would. Each must be in developer mode. Type the developer password (the one chosen when
+   developer mode was turned on; not your Roku account password), or tick **Save the password on this server**: it's
+   stored encrypted (AES-GCM) in its own file, with the key in another, both readable only by Jellyfin's user, and
+   only after an install with it worked. **Forget the saved password** deletes both. **Update these TVs by
+   themselves, at night** (off by default) does it in a three-hour window from the hour you choose (server time),
+   only on TVs that already have Stingray and aren't playing or paused, each at most once a night.
+3. **TVs elsewhere**: TVs the server can't reach (family and friends on other networks) update themselves. When
+   the server has a newer Stingray, Stingray offers it when it starts (once per version); **Settings > Profile &
+   Notices > Update Stingray** does it any time. The TV downloads the app from Jellyfin and hands it to its own
+   developer installer, with its developer password, asked once and kept on that TV only. On by default; one tick
+   turns it off.
+4. **Where new versions come from**: GitHub once a day (can be turned off), or the drop folder
    (`plugins/configurations/Stingray/app`); the newest zip there is used when it's at least as new as GitHub's.
-   **Install a newer Stingray on the Rokus by itself, at night** (off by default) does it in a three-hour window
-   from the hour you choose (server time; the page shows the server's clock, which in Docker is often UTC), only on
-   Rokus that already have Stingray and aren't playing or paused, each at most once a night, with the saved
-   password. The result shows under each Roku and in Jellyfin's log.
+5. **Add a TV**: **Find TVs** looks through the networks of the Rokus already known, then the **LAN networks** set in
+   **Dashboard > Networking** (each up to a /16), in the background, and each new Roku gets an **Add** button.
+   **More ways** scans a range (such as `192.168.50.0/24` or `192.168.50.10-200`, up to 1024 addresses) or adds one
+   address. The server asks each address whether it's a Roku (port 8060), so this works across networks and VLANs
+   it can reach. Each Roku's **Control by mobile apps** must be **Permissive** (Settings > System > Advanced system
+   settings).
 
 ### Encoding
 
