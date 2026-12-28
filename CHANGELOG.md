@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.20.26 / Stingray Server 0.30.0
+
+- New: **on-demand films and series** from an IPTV service. [docs/ON-DEMAND.md](docs/ON-DEMAND.md) sets them up as
+  ordinary Jellyfin libraries (Dispatcharr's VOD and the Xtream Library plugin), and with Stingray Server:
+  - **On Demand in New Arrivals** (Settings > Home, off by default) keeps those libraries out of Home's
+    new-arrivals rows, in every Jellyfin app; they're still in the menu.
+  - Before an on-demand title plays, **a free stream is checked**: when every stream the service allows is in use,
+    Stingray says so and offers to take one over, as for live channels.
+  - Films playing through Dispatcharr **count as streams**, and can be taken over (never an administrator's).
+  - **The Doctor** warns when an on-demand library makes trickplay previews or chapter images, or Intro Skipper may
+    analyse it: each streams every title from the service.
+
 ## 0.20.25
 
 - Fixed: Stingray updating itself from the server never offered the new version, and Settings > Profile & Notices >

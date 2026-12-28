@@ -475,6 +475,13 @@
         "default": "true"
       },
       {
+        "title": "On Demand in New Arrivals",
+        "description": "Show newly added films and series from your TV service's on-demand libraries in Home's new-arrivals rows. Off keeps them out (a first sync adds thousands at once); they're still in the menu. Needs Stingray Server; applies in every Jellyfin app.",
+        "settingName": "stingray.onDemandInLatest",
+        "type": "bool",
+        "default": "false"
+      },
+      {
         "title": "Home Rows",
         "description": "Customize the home screen sections",
         "children": [

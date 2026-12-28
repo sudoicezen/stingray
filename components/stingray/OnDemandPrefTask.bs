@@ -1,0 +1,30 @@
+import "pkg:/source/api/baserequest.bs"
+import "pkg:/source/utils/misc.bs"
+import "pkg:/source/utils/session.bs"
+
+sub init()
+    m.top.functionName = "work"
+end sub
+
+sub work()
+    m.top.changed = false
+    info = getJson(APIRequest("/Stingray/OnDemand"))
+    if type(info) = "roAssociativeArray" and (info.LookupCI("Libraries") ?? []).count() > 0 and info.LookupCI("Hidden") <> m.top.hide
+        req = APIRequest("/Stingray/OnDemand/Latest", { hide: m.top.hide })
+        if isValid(req)
+            req.SetRequest("POST")
+            code = req.PostFromString("")
+            if code >= 200 and code < 300
+                ' The session keeps the person's Jellyfin configuration from sign-in: refresh it, for Home's rows
+                user = getJson(APIRequest("/Users/" + m.global.session.user.id))
+                if type(user) = "roAssociativeArray" and type(user.LookupCI("Configuration")) = "roAssociativeArray"
+                    config = m.global.session.user.Configuration ?? {}
+                    config.AddReplace("LatestItemsExcludes", user.Configuration.LookupCI("LatestItemsExcludes") ?? [])
+                    session.user.Update("Configuration", config)
+                end if
+                m.top.changed = true
+            end if
+        end if
+    end if
+    m.top.done = true
+end sub

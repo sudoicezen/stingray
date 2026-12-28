@@ -432,7 +432,7 @@ Six sections, each a short list; the rarely needed ones are kept inside them (**
 | Section | What's in it |
 |---|---|
 | Look | **Theme** (thirteen built in, Custom, and any you download), **Custom Theme Colour**, **Get More Themes** (community themes with a preview), **Home Layout** (Estuary, Estuary Right, Embuary, Arctic, Aeon Nox or Bingie; every layout has the spotlight), **Menu Size**, **Background Artwork**, the clock, **Screensaver** and its delay, **Theme Music**, **Slideshow Music**, and Colours (advanced). |
-| Home | **Customise Menu** (OK shows or hides an entry; Play picks it up, Up / Down moves it, Play or OK puts it down), **Recently Watched**, **Because You Watched**, **On This Day**, Home Rows, the Favorites row and Next Up. |
+| Home | **Customise Menu** (OK shows or hides an entry; Play picks it up, Up / Down moves it, Play or OK puts it down), **Recently Watched**, **Because You Watched**, **On This Day**, **On Demand in New Arrivals** (with Stingray Server: films and series from your TV service in the new-arrivals rows, off by default; see [ON-DEMAND.md](ON-DEMAND.md)), Home Rows, the Favorites row and Next Up. |
 | Libraries | Poster shape, titles and columns in library grids, filters, TV show lists, and what details pages show. |
 | Playback | **Next Episode Countdown**, Are You Still Watching, **Playback Controls Stay Up**, **Media Segment Actions** (skip intros and the like), Cinema Mode, **Night Mode**, **Lower Quality When Buffering**, subtitles, and **Advanced** (direct play, transcoding, bitrate, resolution, codecs: leave these unless a video won't play). |
 | Live TV | See [Live TV settings](#live-tv-settings). |

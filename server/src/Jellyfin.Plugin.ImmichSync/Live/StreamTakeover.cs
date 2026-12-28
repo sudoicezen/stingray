@@ -26,6 +26,7 @@ public sealed class StreamTakeover(
     MultiviewService multiview,
     ISessionManager sessions,
     IUserManager users,
+    ILibraryManager libraryManager,
     ILogger<StreamTakeover> logger)
 {
     private static Configuration.PluginConfiguration Config => Plugin.Instance!.Configuration;
@@ -100,6 +101,27 @@ public sealed class StreamTakeover(
 
                 list.Add(new StreamInUse("dsp:" + id, name, who, reason is null, reason));
             }
+
+            // On-demand films and episodes playing through Dispatcharr
+            var vodViewers = OnDemandViewers();
+            foreach (var vod in status.Vod)
+            {
+                var viewer = vodViewers.FirstOrDefault(v => string.Equals(v.Title, vod.Name, StringComparison.OrdinalIgnoreCase)
+                    || vod.Name.EndsWith(v.Title, StringComparison.OrdinalIgnoreCase));
+                var who = viewer.Who is { } w ? $"{w.DeviceName} ({w.UserName})" : "on demand";
+                string? reason = null;
+                if (viewer.Who is { IsAdmin: true })
+                {
+                    // Never an administrator's, as with other apps' streams
+                    reason = "an administrator is watching";
+                }
+                else if (viewer.Who is null && !Config.TakeoverOtherApps)
+                {
+                    reason = "another app's stream";
+                }
+
+                list.Add(new StreamInUse("vod:" + vod.ClientId, vod.Name + " (on demand)", who, reason is null, reason));
+            }
         }
 
         return list;
@@ -130,6 +152,13 @@ public sealed class StreamTakeover(
         if (target.StartsWith("pool:", StringComparison.Ordinal) && Guid.TryParseExact(target[5..], "N", out var channelId) && pool.Get(channelId) is { } channel)
         {
             pool.TakeOver(channel, message);
+        }
+        else if (target.StartsWith("vod:", StringComparison.Ordinal))
+        {
+            if (!await dispatcharr.StopVodAsync(target[4..], cancellationToken).ConfigureAwait(false))
+            {
+                return "Dispatcharr did not stop that film (the Jellyfin log has the details).";
+            }
         }
         else if (target.StartsWith("dsp:", StringComparison.Ordinal))
         {
@@ -166,6 +195,30 @@ public sealed class StreamTakeover(
     }
 
     // Who in Jellyfin's own apps is watching which Dispatcharr channel
+    // Who is watching on-demand films and episodes (.strm items) in Jellyfin now, with the title Dispatcharr shows
+    private List<(string Title, Viewer? Who)> OnDemandViewers()
+    {
+        var result = new List<(string Title, Viewer? Who)>();
+        foreach (var session in sessions.Sessions)
+        {
+            if (session.NowPlayingItem is not { } item || item.Type is Jellyfin.Data.Enums.BaseItemKind.TvChannel)
+            {
+                continue;
+            }
+
+            var path = libraryManager.GetItemById(item.Id)?.Path;
+            if (path is null || !path.EndsWith(".strm", StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
+            var title = string.IsNullOrEmpty(item.SeriesName) ? item.Name ?? string.Empty : $"{item.SeriesName} - {item.Name}";
+            result.Add((title, ViewerOf(session.UserId, session.UserName, session.DeviceName)));
+        }
+
+        return result;
+    }
+
     private async Task<Dictionary<string, List<Viewer>>> JellyfinViewersAsync(CancellationToken cancellationToken)
     {
         var result = new Dictionary<string, List<Viewer>>(StringComparer.OrdinalIgnoreCase);

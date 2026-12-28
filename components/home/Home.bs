@@ -643,6 +643,14 @@ sub onServerFeatures()
     if not m.global.hasField("stingrayDownMix") then m.global.addFields({ stingrayDownMix: "" })
     m.global.stingrayDownMix = m.featuresTask.downMix ?? ""
     if changed then buildMenu()
+    ' On-demand libraries in or out of the new-arrivals rows, as Settings > Home says
+    if inArray(features, "ondemand") and m.onDemandPrefRunning <> true
+        m.onDemandPrefRunning = true
+        m.onDemandPref = CreateObject("roSGNode", "OnDemandPrefTask")
+        m.onDemandPref.hide = not toBoolean(chainLookupReturn(m.global.session, "user.settings.`stingray.onDemandInLatest`", false))
+        m.onDemandPref.observeField("done", "onOnDemandPref")
+        m.onDemandPref.control = "RUN"
+    end if
     ' A newer Stingray on the server: offer it once per version (Settings > Profile & Notices > Update Stingray any time)
     if inArray(features, "self-update") and m.updateChecked <> true
         m.updateChecked = true
@@ -676,6 +684,11 @@ sub onSettingsSynced()
     applyLayout()
     applyLookOptions()
     buildMenu()
+end sub
+
+sub onOnDemandPref()
+    m.onDemandPrefRunning = false
+    if m.onDemandPref.changed = true then loadLibraries()
 end sub
 
 sub onUpdateChecked()

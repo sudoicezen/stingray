@@ -124,6 +124,8 @@ through Dispatcharr's Plugins > Import: [dispatcharr/README.md](dispatcharr/READ
 3. **Sign in.** Pick your server, then sign in or use Quick Connect.
 4. **Live TV (optional).** [LIVE-TV-SETUP.md](docs/LIVE-TV-SETUP.md): from an IPTV subscription to local stations
    first, everything else after, groups each person can hide, and recordings that keep each episode once.
+5. **On demand (optional).** [ON-DEMAND.md](docs/ON-DEMAND.md): your IPTV service's films and series as
+   Jellyfin libraries.
 
 Building it yourself instead: `tools/build.sh` (Docker) makes `out/stingray.zip`; `ROKU=<ip> tools/deploy.sh`
 installs it. The plugin: `server/build.sh`. Details in [DEVGUIDE.md](docs/DEVGUIDE.md).
@@ -202,6 +204,11 @@ Stingray was written by Claude, an AI, while I set the direction and tested it o
 were mine, which were Claude's, and what Claude got wrong: [AI transparency](docs/AI-TRANSPARENCY.md).
 
 ## Recent changes
+
+### 0.20.26 / Stingray Server 0.30.0
+
+- On-demand films and series from an IPTV service: a [set-up guide](docs/ON-DEMAND.md), kept out of new-arrivals
+  rows, a free-stream check before playing, and Doctor checks.
 
 ### 0.20.25
 

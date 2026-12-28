@@ -32,7 +32,9 @@ public class DoctorController(
     MediaBrowser.Controller.Library.ILibraryManager library,
     MediaBrowser.Controller.MediaSegments.IMediaSegmentManager segments,
     MediaBrowser.Controller.LiveTv.ILiveTvManager liveTv,
-    MediaBrowser.Common.Configuration.IConfigurationManager configurationManager) : ControllerBase
+    MediaBrowser.Common.Configuration.IConfigurationManager configurationManager,
+    Live.OnDemandLibraries onDemandLibraries,
+    MediaBrowser.Common.Plugins.IPluginManager pluginManager) : ControllerBase
 {
     /// <summary>What a TV sends after a crash (its log already scrubbed of addresses and tokens).</summary>
     public sealed record CrashBody(string? ExitCode, string? When, string? AppVersion, string? Model, string? Firmware, string? Log);
@@ -93,6 +95,17 @@ public class DoctorController(
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             findings.Add(new Finding("warning", "The doctor couldn't look at Live TV.", ex.Message));
+        }
+
+        try
+        {
+            var onDemand = onDemandLibraries.Get();
+            var introSkipper = pluginManager.Plugins.Any(p => p.Name.Contains("Intro Skipper", StringComparison.OrdinalIgnoreCase) || p.Name.Contains("IntroSkipper", StringComparison.OrdinalIgnoreCase));
+            findings.AddRange(DoctorRules.OnDemand(onDemand.Select(l => (l.Name, l.Options?.EnableTrickplayImageExtraction == true || l.Options?.ExtractTrickplayImagesDuringLibraryScan == true, l.Options?.EnableChapterImageExtraction == true || l.Options?.ExtractChapterImagesDuringLibraryScan == true)), introSkipper));
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            findings.Add(new Finding("warning", "The doctor couldn't look at the on-demand libraries.", ex.Message));
         }
 
         findings.AddRange(DoctorRules.Events(Health.Since(TimeSpan.FromDays(1))));

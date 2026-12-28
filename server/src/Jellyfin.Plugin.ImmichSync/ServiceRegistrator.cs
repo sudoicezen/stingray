@@ -38,6 +38,7 @@ public class ServiceRegistrator : IPluginServiceRegistrator
         serviceCollection.AddHostedService<Web.WebThemeBranding>();
         serviceCollection.AddSingleton<MediaBrowser.Controller.MediaSegments.IMediaSegmentProvider, Segments.ComskipSegmentProvider>();
         serviceCollection.AddSingleton<ChannelTagger>();
+        serviceCollection.AddSingleton<OnDemandLibraries>();
         serviceCollection.AddSingleton<SafeRestart>();
         serviceCollection.AddHostedService(provider => provider.GetRequiredService<SafeRestart>());
         serviceCollection.AddSingleton<EpisodeGuard>();

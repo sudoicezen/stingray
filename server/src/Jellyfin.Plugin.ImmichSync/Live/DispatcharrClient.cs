@@ -14,8 +14,16 @@ public sealed record DispatcharrStatus(int? Limit, int InUse, IReadOnlySet<strin
     /// <summary>Gets the names of the channels playing now, by Dispatcharr channel id.</summary>
     public IReadOnlyDictionary<string, string> Names { get; init; } = new Dictionary<string, string>();
 
+    /// <summary>Gets the on-demand films and episodes playing through Dispatcharr now (each uses a stream).</summary>
+    public IReadOnlyList<VodSession> Vod { get; init; } = [];
+
     public int? Free => Limit is { } limit ? Math.Max(0, limit - InUse) : null;
 }
+
+/// <summary>An on-demand film or episode playing through Dispatcharr.</summary>
+/// <param name="ClientId">Dispatcharr's id for the connection (to stop it).</param>
+/// <param name="Name">What's playing.</param>
+public sealed record VodSession(string ClientId, string Name);
 
 /// <summary>
 /// Optional link to Dispatcharr (an IPTV stream manager). With it, Stingray Server knows when the TV service is out
@@ -118,7 +126,21 @@ public sealed partial class DispatcharrClient(IHttpClientFactory httpClientFacto
         {
             using var accounts = await GetJsonAsync("/api/m3u/accounts/", cancellationToken).ConfigureAwait(false);
             using var stats = await GetJsonAsync("/proxy/stats/", cancellationToken).ConfigureAwait(false);
-            _cached = Parse(accounts.RootElement, stats.RootElement);
+            // On-demand films use streams too (Dispatcharr with VOD; older ones don't have this)
+            JsonDocument? vod = null;
+            try
+            {
+                vod = await GetJsonAsync("/proxy/vod/stats/", cancellationToken).ConfigureAwait(false);
+            }
+            catch (Exception ex) when (ex is HttpRequestException or JsonException)
+            {
+            }
+
+            using (vod)
+            {
+                _cached = Parse(accounts.RootElement, stats.RootElement, vod?.RootElement);
+            }
+
             _cachedAt = DateTimeOffset.UtcNow;
             return _cached;
         }
@@ -153,6 +175,29 @@ public sealed partial class DispatcharrClient(IHttpClientFactory httpClientFacto
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or InvalidOperationException or UriFormatException)
         {
             logger.LogWarning("Dispatcharr: stopping channel {Channel} failed: {Message}", dispatcharrChannelId, ex.Message);
+            return false;
+        }
+    }
+
+    /// <summary>Stops an on-demand film or episode playing through Dispatcharr (a takeover). Needs an administrator's key.</summary>
+    /// <returns>Whether Dispatcharr accepted.</returns>
+    public async Task<bool> StopVodAsync(string clientId, CancellationToken cancellationToken)
+    {
+        try
+        {
+            using var client = httpClientFactory.CreateClient();
+            client.Timeout = TimeSpan.FromSeconds(10);
+            using var request = new HttpRequestMessage(HttpMethod.Post, $"{BaseUrl}/proxy/vod/stop_client/");
+            request.Headers.Add("X-API-Key", ApiKey);
+            request.Content = new StringContent(JsonSerializer.Serialize(new { client_id = clientId }), System.Text.Encoding.UTF8, "application/json");
+            using var response = await client.SendAsync(request, cancellationToken).ConfigureAwait(false);
+            logger.LogInformation("Dispatcharr: stopping on-demand stream {Client} answered {Code}", clientId, (int)response.StatusCode);
+            _cached = null;
+            return response.IsSuccessStatusCode;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or InvalidOperationException or UriFormatException)
+        {
+            logger.LogWarning("Dispatcharr: stopping on-demand stream {Client} failed: {Message}", clientId, ex.Message);
             return false;
         }
     }
@@ -213,7 +258,7 @@ public sealed partial class DispatcharrClient(IHttpClientFactory httpClientFacto
         url is not null && DispatcharrChannel().Match(url) is { Success: true } match ? match.Groups[1].Value.ToLowerInvariant() : null;
 
     /// <summary>Works out the limit and use from Dispatcharr's answers (public for tests).</summary>
-    public static DispatcharrStatus Parse(JsonElement accounts, JsonElement stats)
+    public static DispatcharrStatus Parse(JsonElement accounts, JsonElement stats, JsonElement? vodStats = null)
     {
         // A list, or a page of results
         if (accounts.ValueKind == JsonValueKind.Object && accounts.TryGetProperty("results", out var results))
@@ -268,7 +313,22 @@ public sealed partial class DispatcharrClient(IHttpClientFactory httpClientFacto
             }
         }
 
-        return new DispatcharrStatus(limit, inUse, live) { Names = names };
+        var vod = new List<VodSession>();
+        if (vodStats is { ValueKind: JsonValueKind.Object } v && v.TryGetProperty("vod_connections", out var connections) && connections.ValueKind == JsonValueKind.Array)
+        {
+            foreach (var c in connections.EnumerateArray())
+            {
+                var clientId = Text(c, "client_id") ?? Text(c, "session_id");
+                if (clientId is null)
+                {
+                    continue;
+                }
+
+                vod.Add(new VodSession(clientId, Text(c, "content_name") ?? "A film"));
+            }
+        }
+
+        return new DispatcharrStatus(limit, inUse + vod.Count, live) { Names = names, Vod = vod };
     }
 
     private async Task<JsonDocument> GetJsonAsync(string path, CancellationToken cancellationToken)
@@ -290,6 +350,9 @@ public sealed partial class DispatcharrClient(IHttpClientFactory httpClientFacto
             return await JsonDocument.ParseAsync(stream, cancellationToken: cancellationToken).ConfigureAwait(false);
         }
     }
+
+    private static string? Text(JsonElement element, string name) =>
+        element.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String && value.GetString() is { Length: > 0 } text ? text : null;
 
     private static bool Flag(JsonElement element, string name, bool fallback) =>
         element.TryGetProperty(name, out var value) ? value.ValueKind != JsonValueKind.False : fallback;

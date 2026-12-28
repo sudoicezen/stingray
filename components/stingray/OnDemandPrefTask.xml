@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Stingray: keeps the on-demand libraries (films and series from the TV service) out of this person's new-arrivals
+     rows, or puts them back, as Settings > Home > On Demand in New Arrivals says. Stingray Server knows which they
+     are and changes the person's Jellyfin setting, so every Jellyfin app follows. -->
+<component name="OnDemandPrefTask" extends="Task">
+  <interface>
+    <field id="hide" type="boolean" />
+    <field id="changed" type="boolean" />
+    <field id="done" type="boolean" alwaysNotify="true" />
+  </interface>
+</component>

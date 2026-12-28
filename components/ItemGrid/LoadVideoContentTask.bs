@@ -89,6 +89,12 @@ sub LoadItems_AddVideoContent(video as object, mediaSourceId as dynamic, audio_s
 
     videotype = LCase(meta.type)
 
+    ' Stingray: an on-demand title plays from the TV service; when all its streams are in use, say so (and offer to
+    ' take one over) before trying
+    if inArray(m.global.stingrayFeatures ?? [], "ondemand") and not inArray(["tvchannel", "program", "recording"], videotype)
+        if onDemandFull(video) then return
+    end if
+
     ' The guide's queued channel is authoritative even if a later metadata
     ' response uses a different item type or omits its channel fields.
     queuedItem = m.global.queueManager.callFunc("getCurrentItem")
@@ -766,6 +772,25 @@ end function
 
 ' Plays the channel from Stingray Server's shared pool: joined at once if open on any Stingray TV, tuned otherwise.
 ' Returns false to play it the usual way (no Stingray Server, sharing off on the server or on this TV).
+' True when the title is on demand and every stream is in use: the reason and the streams go on the video
+function onDemandFull(video as object) as boolean
+    req = APIRequest("/Stingray/OnDemand/Check", { itemId: video.id })
+    if not isValid(req) then return false
+    req.RetainBodyOnError(true)
+    port = CreateObject("roMessagePort")
+    req.SetMessagePort(port)
+    if not req.AsyncGetToString() then return false
+    msg = wait(15000, port)
+    if type(msg) <> "roUrlEvent" or msg.GetResponseCode() <> 409 then return false
+    body = ParseJson(msg.GetString()) ?? {}
+    if not isValidAndNotEmpty(body.LookupCI("Error")) then return false
+    video.stingrayError = body.LookupCI("Error")
+    video.stingrayStreams = body.LookupCI("Streams") ?? []
+    video.stingrayConfirm = body.LookupCI("Confirm") <> false
+    video.content = invalid
+    return true
+end function
+
 function playSharedChannel(video as object) as boolean
     if not m.global.hasField("stingrayLiveShared") then return false
     if m.global.stingrayLiveShared = "no" then return false

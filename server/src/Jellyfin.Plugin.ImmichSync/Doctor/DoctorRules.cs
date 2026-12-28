@@ -125,6 +125,41 @@ public static class DoctorRules
         return steps;
     }
 
+    /// <summary>
+    /// On-demand libraries (.strm files that stream from the TV service): anything that reads every video in them,
+    /// such as trickplay previews or chapter images, streams each title from the provider in the background.
+    /// </summary>
+    /// <param name="libraries">Each on-demand library: name, trickplay on, chapter images on.</param>
+    /// <param name="introSkipper">Whether the Intro Skipper plugin is installed.</param>
+    /// <returns>Findings.</returns>
+    public static IEnumerable<Finding> OnDemand(IEnumerable<(string Name, bool Trickplay, bool Chapters)> libraries, bool introSkipper)
+    {
+        var list = libraries.ToList();
+        foreach (var (name, trickplay, chapters) in list)
+        {
+            var what = new List<string>();
+            if (trickplay)
+            {
+                what.Add("trickplay previews");
+            }
+
+            if (chapters)
+            {
+                what.Add("chapter images");
+            }
+
+            if (what.Count > 0)
+            {
+                yield return new Finding("warning", $"The on-demand library {name} makes {string.Join(" and ", what)}, streaming every title from your TV service to do it.", $"Dashboard > Libraries > {name} > Manage library: untick {string.Join(" and ", what)} (they use your TV service's streams and can get an account flagged).");
+            }
+        }
+
+        if (list.Count > 0 && introSkipper)
+        {
+            yield return new Finding("warning", "Intro Skipper may analyse the on-demand libraries, streaming every episode from your TV service.", "Dashboard > Plugins > Intro Skipper: leave the on-demand libraries out of its libraries to analyse.");
+        }
+    }
+
     public static IEnumerable<Finding> LiveTv(LiveTvLook tv)
     {
         const string Guide = " (docs/LIVE-TV-SETUP.md in Stingray's repository walks through it)";
