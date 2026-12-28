@@ -3,6 +3,14 @@
     "guid": "7c0c6a1e-52a4-4d0b-9a43-6f3b0d6f5c1d",
     "versions": [
       {
+        "version": "0.33.1.0",
+        "changelog": "- Fixed (Stingray Server): local stations' guides. Dispatcharr's fuzzy guide matching left some without a guide\n  and gave others a network feed (\"Univision Network HD\") or another time zone (\"UniM\u00e1s HD (Pacific)\"). Stingray\n  now gives each Locals channel the guide entry named exactly for its call sign (KNVA, then KNVA-DT, -TV, -CA...),\n  corrects earlier guesses, and asks Dispatcharr only for stations with no such entry. \"Add the missing ones now\" on\n  the plugin page also corrects the guides when there's nothing to add.\n- Fixed (Stingray Server): installing Stingray on a TV from the plugin page could fail with \"Error while copying\n  content to a stream\" and work on a second try. The Roku closes the connection after asking for its password; the\n  upload now goes on a fresh connection and waits for the Roku's go-ahead.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/sudoicezen/stingray/releases/download/v0.20.39/StingrayServer.zip",
+        "checksum": "e55c5aeb6b8f754e5d62c516fe6316ff",
+        "timestamp": "2026-12-28T12:20:39Z"
+      },
+      {
         "version": "0.33.0.0",
         "changelog": "- New: **My Local Channels** (Settings > Live TV > Channels > My Local Channels, with Stingray Server). Enter a US\n  ZIP code to see your local stations (those an antenna would get there: full power within 60 miles, Class A 40,\n  low power 25, from the FCC's public licence list), with \u2713 and the channel number for those your channels carry.\n  One press puts them in your favourites (Jellyfin's own, so every app sees them), and the guide's filter gains\n  **Local**.\n- New (Stingray Server, optional): **Add missing local stations to Dispatcharr** (plugin page > Local channels).\n  When someone enters their ZIP code, each local station your TV service streams becomes one Dispatcharr channel\n  (every copy of it behind, best first; guide matched by Dispatcharr) in a line-up of its own (\"Locals\", numbered\n  from 5000). The first time, Stingray adds that line-up to Jellyfin as a tuner, copied from your existing\n  Dispatcharr tuner and tagged Local, and refreshes the guide. Only the areas your people live in are added. The\n  plugin page can look up any ZIP code and add an area by hand.",
         "targetAbi": "12.0.0.0",
