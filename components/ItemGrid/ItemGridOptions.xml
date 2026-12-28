@@ -38,6 +38,19 @@
             numRows="7"
             focusFootprintBitmapUri=""
             drawFocusFeedback="false" />
+
+          <!-- Stingray: the filter as on/off toggles (options.filterToggles), in place of filterMenu -->
+          <CheckList
+            id="filterToggles"
+            itemSize="[600, 70]"
+            checkOnSelect="false"
+            itemspacing="[0,10]"
+            vertFocusAnimationStyle="floatingFocus"
+            opacity="0"
+            visible="false"
+            numRows="7"
+            focusFootprintBitmapUri=""
+            drawFocusFeedback="false" />
         </Group>
       </LayoutGroup>
 

@@ -1,3 +1,4 @@
+import "pkg:/source/utils/stingrayHidden.bs"
 import "pkg:/source/enums/KeyCode.bs"
 import "pkg:/source/utils/config.bs"
 import "pkg:/source/utils/misc.bs"
@@ -170,7 +171,7 @@ sub showGuide(replaceIndex = -1 as integer)
         m.guide.overlayHint = tr("OK: add this channel     Play: filter     Back: cancel")
     end if
     m.guide.overlayMode = true
-    savedFilter = get_user_setting("stingray.pickFilter")
+    savedFilter = stingrayFilterForSaving(get_user_setting("stingray.pickFilter"))
     if isValidAndNotEmpty(savedFilter) and savedFilter <> "All" then m.guide.filter = savedFilter
     m.guide.observeField("filter", "onPickFilter")
     m.guide.focusChannelId = m.top.channels[0].id
@@ -195,7 +196,7 @@ sub hideGuide()
 end sub
 
 sub onPickFilter()
-    if isValid(m.guide) then set_user_setting("stingray.pickFilter", m.guide.filter ?? "All")
+    if isValid(m.guide) then set_user_setting("stingray.pickFilter", stingrayFilterForSaving(m.guide.filter ?? "All"))
 end sub
 
 sub onGuideChannel(msg)

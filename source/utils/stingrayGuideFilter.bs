@@ -1,6 +1,7 @@
 import "pkg:/source/api/baserequest.bs"
 import "pkg:/source/api/sdk.bs"
 import "pkg:/source/utils/misc.bs"
+import "pkg:/source/utils/stingrayHidden.bs"
 
 ' Stingray: the guide's Sports / Films / News / Kids filters. Jellyfin filters channels only by favourite, so these
 ' ask for programmes of that kind on now or in the next few hours, and keep the channels showing them.
@@ -62,6 +63,51 @@ function stingrayCategoryChannelIds(filter as dynamic) as string
             end if
         end for
     end if
+    if ids.count() = 0 then return "00000000000000000000000000000000"
+    return ids.join(",")
+end function
+
+' Task thread: the channels a filter's toggles let in, as a set of ids (lower case, no dashes): any channel matching
+' at least one toggle. invalid when no toggle limits the list (All, or only "No adult channels").
+function stingrayFilterChannelSet(filter as dynamic) as dynamic
+    wanted = invalid
+    for each toggle in stingrayFilterToggles(filter)
+        t = LCase(toggle)
+        ids = invalid
+        if t = "favorites"
+            ids = {}
+            data = getJson(APIRequest("/Items", { userId: m.global.session.user.id, includeItemTypes: "TvChannel", recursive: true, isFavorite: true, enableImages: false, enableUserData: false, enableTotalRecordCount: false, limit: 5000 }))
+            for each item in chainLookupReturn(data, "Items", []) ?? []
+                id = item.LookupCI("Id")
+                if isString(id) then ids[LCase(id.Replace("-", ""))] = true
+            end for
+        else if Left(t, 4) = "tag:"
+            ids = stingrayTagSet([Mid(toggle, 5)])
+        else if t = "adult:only"
+            ids = stingrayTagSet(["Adult"])
+        else if stingrayCategoryFlag(t) <> "" or t = "local" or t = "myteams"
+            ids = {}
+            for each id in stingrayCategoryChannelIds(t).Split(",")
+                if id <> "" then ids[LCase(id.Replace("-", ""))] = true
+            end for
+        end if
+        if isValid(ids)
+            if not isValid(wanted) then wanted = {}
+            wanted.Append(ids)
+        end if
+    end for
+    return wanted
+end function
+
+' The same as a comma-separated id list for Jellyfin's ids parameter; "" when nothing limits the list, and an id
+' no channel has when the toggles match nothing (so the list comes back empty, not unfiltered)
+function stingrayFilterChannelIds(filter as dynamic) as string
+    wanted = stingrayFilterChannelSet(filter)
+    if not isValid(wanted) then return ""
+    ids = []
+    for each id in wanted
+        ids.push(id)
+    end for
     if ids.count() = 0 then return "00000000000000000000000000000000"
     return ids.join(",")
 end function

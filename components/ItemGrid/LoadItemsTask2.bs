@@ -219,6 +219,8 @@ sub loadItems()
     filter = LCase(m.top.filter)
     if filter = "all"
         ' do nothing
+    else if m.top.ItemType = "TvChannel"
+        ' Stingray: channels' filters are toggles, handled below
     else if filter = "favorites"
         params.append({ Filters: "IsFavorite" })
         params.append({ isFavorite: true })
@@ -228,10 +230,6 @@ sub loadItems()
         params.append({ Filters: "IsPlayed" })
     else if filter = "resumable"
         params.append({ Filters: "IsResumable" })
-    else if stingrayCategoryFlag(filter) <> "" or filter = "local" or filter = "myteams"
-        ' Stingray: channels showing sports, films, news or kids' programmes now or soon; the person's local stations;
-        ' channels with their teams' games
-        params.ids = stingrayCategoryChannelIds(filter)
     else if filter = "features"
         if isChainValid(m.top.filterOptions, "Features")
             featureFilterList = m.top.filterOptions.Features
@@ -266,8 +264,12 @@ sub loadItems()
     ' unless shown, other areas' locals), and understands the guide's group and adult filters. Left out by the
     ' server, so paging and counts stay right.
     if m.top.ItemType = "TvChannel"
-        if Left(m.top.filter ?? "", 4) = "tag:" then params.Tags = Mid(m.top.filter, 5)
-        if filter = "adult:only" then params.Tags = "Adult"
+        ' The guide's toggles, combined (any of them); see stingrayFilterChannelSet
+        params.Delete("isFavorite")
+        params.Delete("Filters")
+        params.Delete("ids")
+        ids = stingrayFilterChannelIds(m.top.filter)
+        if ids <> "" then params.ids = ids
         hidden = stingrayHiddenForFilter(m.top.filter)
         if hidden.count() > 0
             ids = []

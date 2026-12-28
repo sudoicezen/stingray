@@ -48,6 +48,14 @@ sub init()
     m.menus.push(sortMenu)
     m.menus.push(m.filterMenu)
 
+    m.filterToggles = m.top.findNode("filterToggles")
+    m.filterToggles.focusBitmapBlendColor = chainLookupReturn(m.global.session, "user.settings.colorCursor", ColorPalette.HIGHLIGHT)
+    m.filterToggles.focusFootprintBlendColor = ColorPalette.LIGHTHIGHLIGHT
+    m.filterToggles.focusedColor = ColorPalette.WHITE
+    m.toggleMode = false
+    ' The list keeps OK to itself, so its choice comes through itemSelected
+    m.filterToggles.observeField("itemSelected", "onFilterToggleSelected")
+
     m.filterOptions = m.top.findNode("filterOptions")
     m.filterOptions.focusBitmapBlendColor = chainLookupReturn(m.global.session, "user.settings.colorCursor", ColorPalette.HIGHLIGHT)
     m.filterOptions.focusFootprintBlendColor = ColorPalette.LIGHTHIGHLIGHT
@@ -175,6 +183,12 @@ sub optionsSet()
 
     ' Filter Tab (the names start afresh: the options can be set again, for example when Stingray's channel groups arrive)
     m.filterNames = []
+    ' Stingray: filters as on/off toggles (Live TV): a CheckList in place of the pick-one list
+    if isValid(m.top.options.filter) and m.top.options.filterToggles = true
+        setUpFilterToggles()
+        return
+    end if
+    useFilterToggles(false)
     if isValid(m.top.options.filter)
         filterContent = CreateObject("roSGNode", "ContentNode")
         index = 0
@@ -210,6 +224,95 @@ sub optionsSet()
         m.menus[2].content = filterContent
         m.menus[2].checkedItem = 0
     end if
+end sub
+
+' Stingray: shows the toggle list or the pick-one list as the Filter tab
+sub useFilterToggles(on as boolean)
+    if m.toggleMode = on then return
+    active = m.filterMenu
+    other = m.filterToggles
+    if on
+        active = m.filterToggles
+        other = m.filterMenu
+    end if
+    active.opacity = other.opacity
+    other.opacity = 0
+    other.visible = false
+    active.visible = true
+    m.menus[2] = active
+    m.toggleMode = on
+end sub
+
+' Stingray: the Filter tab as toggles. Each option's "selected" says whether it's on; the first option is All.
+sub setUpFilterToggles()
+    useFilterToggles(true)
+    content = CreateObject("roSGNode", "ContentNode")
+    states = []
+    anyOn = false
+    for each filterItem in m.top.options.filter
+        entry = content.CreateChild("ContentNode")
+        entry.title = filterItem.Title
+        m.filterNames.push(filterItem.Name)
+        on = isValid(filterItem.selected) and filterItem.selected = true and LCase(filterItem.Name) <> "all"
+        if on then anyOn = true
+        states.push(on)
+    end for
+    ' All is on when nothing else is
+    for i = 0 to m.filterNames.count() - 1
+        if LCase(m.filterNames[i]) = "all" then states[i] = not anyOn
+    end for
+    m.filterToggles.content = content
+    m.filterToggles.checkedState = states
+end sub
+
+sub onFilterToggleSelected()
+    if m.toggleMode then pressFilterToggle(m.filterToggles.itemSelected)
+end sub
+
+' Stingray: OK on a toggle. All turns the others off; any other toggle turns All off, and All comes back on when
+' nothing is left. The two adult toggles can't both be on. The filter is the names that are on, joined with "|".
+sub pressFilterToggle(index as integer)
+    if index < 0 or index >= m.filterNames.count() then return
+    states = []
+    for each s in m.filterToggles.checkedState
+        states.push(s = true)
+    end for
+    while states.count() < m.filterNames.count()
+        states.push(false)
+    end while
+    name = LCase(m.filterNames[index])
+    if name = "all"
+        for i = 0 to states.count() - 1
+            states[i] = false
+        end for
+        states[index] = true
+    else
+        states[index] = not states[index]
+        if states[index] and (name = "adult:only" or name = "adult:none")
+            otherName = "adult:none"
+            if name = "adult:none" then otherName = "adult:only"
+            for i = 0 to states.count() - 1
+                if LCase(m.filterNames[i]) = otherName then states[i] = false
+            end for
+        end if
+    end if
+    on = []
+    allIndex = -1
+    for i = 0 to states.count() - 1
+        if LCase(m.filterNames[i]) = "all"
+            allIndex = i
+        else if states[i]
+            on.push(m.filterNames[i])
+        end if
+    end for
+    if allIndex >= 0 then states[allIndex] = on.count() = 0
+    m.filterToggles.checkedState = states
+    if on.count() = 0
+        m.top.filter = "All"
+    else
+        m.top.filter = on.join("|")
+    end if
+    m.top.filterOptions = {}
 end sub
 
 ' Switch menu shown when button focus changes
@@ -306,6 +409,7 @@ function onKeyEvent(key as string, press as boolean) as boolean
         if not m.menus[m.selectedItem].isInFocusChain() then return false
 
         ' Handle Filter screen
+        if m.selectedItem = MenuType.FILTER and m.toggleMode then return true
         if m.selectedItem = MenuType.FILTER
             if not isFilterMenuDataValid() then return false
             ' If filter has no options, select it
@@ -323,6 +427,7 @@ function onKeyEvent(key as string, press as boolean) as boolean
     end if
 
     if key = KeyCode.DOWN
+        if m.toggleMode and m.selectedItem = MenuType.FILTER then return false
         if not isFilterMenuDataValid() then return false
 
         if m.menus[m.selectedItem].isInFocusChain()
@@ -391,6 +496,8 @@ function onKeyEvent(key as string, press as boolean) as boolean
             end if
 
             ' Handle Filter screen
+            ' (the toggle list handles OK itself: see onFilterToggleSelected)
+            if m.selectedItem = MenuType.FILTER and m.toggleMode then return true
             if m.selectedItem = MenuType.FILTER
                 if not isFilterMenuDataValid() then return false
                 ' If filter has no options, select it

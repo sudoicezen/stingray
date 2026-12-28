@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.20.49
+
+- Changed: the guide's filters (Options > Filter, and Play in the guide over the picture) are **on/off toggles**.
+  Tick any mix and a channel shows if it matches any ticked filter; All clears them. The ticks are remembered (the
+  adult ones excepted). The channel list follows them too. "Adult channels only" is now **Adult channels** (tick it
+  alone for only them).
+- Fixed: an adult filter chosen in the guide over the picture could be remembered for the next pick without asking
+  for the profile's PIN again.
+
 ## 0.20.48
 
 - New: the guide's filter has **Adult channels only**, for accounts allowed to see them: shows just the adult

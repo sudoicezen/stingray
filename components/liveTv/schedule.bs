@@ -945,42 +945,83 @@ sub showOverlayMenu(filtersOnly = false as boolean)
     end for
     ' Adult channels in or out, when this account can see any
     if m.overlayHasAdult = true
-        filters.push({ name: "adult:only", title: tr("Adult channels only") })
+        filters.push({ name: "adult:only", title: tr("Adult channels") })
         if chainLookupReturn(m.global, "session.user.settings.`stingray.showAdult`", false) = true then filters.push({ name: "adult:none", title: tr("No adult channels") })
     end if
-    current = m.top.filter ?? "All"
-    if current = "" then current = "All"
+    ' The filters are toggles: ✓ marks the ones on (All when none is); OK turns one on or off at once
+    m.overlayFilterStart = m.overlayChoices.count()
     for each f in filters
-        m.overlayChoices.push(f.name)
-        buttons.push(tr("Show") + ": " + f.title + (isStringEqual(f.name, current) ? "   (" + tr("now") + ")" : ""))
+        m.overlayChoices.push("toggle:" + f.name)
+        on = stingrayFilterHas(m.top.filter, f.name)
+        if f.name = "All" then on = stingrayFilterToggles(m.top.filter).count() = 0
+        mark = "      "
+        if on then mark = "✓  "
+        buttons.push(mark + f.title)
     end for
     m.overlayChoices.push("back")
-    buttons.push(tr("Back"))
+    buttons.push(tr("Done"))
+    m.overlayFiltersOnly = filtersOnly
     dialog = CreateObject("roSGNode", "StandardMessageDialog")
     dialog.title = tr("Guide")
     if filtersOnly then dialog.title = tr("Show which channels?")
+    dialog.message = [tr("Turn on any mix: a channel shows if it matches one of them.")]
     dialog.buttons = buttons
+    ' Back on the toggle just pressed, when the menu opens again after one
+    if isValid(m.overlayRefocus) and dialog.hasField("buttonFocused") then dialog.buttonFocused = m.overlayRefocus
+    m.overlayRefocus = invalid
     dialog.observeField("buttonSelected", "onOverlayMenuChoice")
     m.overlayMenu = dialog
     m.top.getScene().dialog = dialog
 end sub
 
 sub onOverlayMenuChoice()
-    choice = m.overlayChoices[m.overlayMenu.buttonSelected]
+    index = m.overlayMenu.buttonSelected
+    choice = m.overlayChoices[index]
     m.overlayMenu.close = true
     if choice = "multiview"
         if isValid(m.top.focusedChannel) then m.top.multiviewChannel = m.top.focusedChannel
-    else if choice = "adult:only" and not isStringEqual(m.top.filter, "adult:only") and m.adultPinOk <> true and stingrayAdultNeedsPin()
-        ' The profile's PIN first (once per guide), when it has one
-        dialog = stingrayAdultPinDialog()
-        dialog.observeField("buttonSelected", "onOverlayAdultPin")
-        m.overlayAdultPin = dialog
-        m.top.getScene().dialog = dialog
+    else if Left(choice ?? "", 7) = "toggle:"
+        name = Mid(choice, 8)
+        if name = "adult:only" and not stingrayFilterHas(m.top.filter, "adult:only") and m.adultPinOk <> true and stingrayAdultNeedsPin()
+            ' The profile's PIN first (once per guide), when it has one
+            m.overlayPinIndex = index
+            dialog = stingrayAdultPinDialog()
+            dialog.observeField("buttonSelected", "onOverlayAdultPin")
+            m.overlayAdultPin = dialog
+            m.top.getScene().dialog = dialog
+            return
+        end if
+        toggleOverlayFilter(name)
+        m.overlayRefocus = index
+        showOverlayMenu(m.overlayFiltersOnly = true)
         return
-    else if choice <> "back"
-        m.top.filter = choice
     end if
     m.scheduleGrid.setFocus(true)
+end sub
+
+' Stingray: turns one of the guide's filter toggles on or off (All turns them all off; the adult two exclude
+' each other) and applies it at once
+sub toggleOverlayFilter(name as string)
+    toggles = stingrayFilterToggles(m.top.filter)
+    if LCase(name) = "all"
+        toggles = []
+    else if stingrayFilterHas(m.top.filter, name)
+        keep = []
+        for each t in toggles
+            if LCase(t) <> LCase(name) then keep.push(t)
+        end for
+        toggles = keep
+    else
+        if LCase(name) = "adult:only" or LCase(name) = "adult:none"
+            keep = []
+            for each t in toggles
+                if LCase(t) <> "adult:only" and LCase(t) <> "adult:none" then keep.push(t)
+            end for
+            toggles = keep
+        end if
+        toggles.push(name)
+    end if
+    m.top.filter = stingrayFilterJoin(toggles)
 end sub
 
 sub onOverlayAdultPin()
@@ -990,7 +1031,8 @@ sub onOverlayAdultPin()
     m.overlayAdultPin = invalid
     if ok
         m.adultPinOk = true
-        m.top.filter = "adult:only"
+        toggleOverlayFilter("adult:only")
     end if
-    m.scheduleGrid.setFocus(true)
+    m.overlayRefocus = m.overlayPinIndex
+    showOverlayMenu(m.overlayFiltersOnly = true)
 end sub

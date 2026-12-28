@@ -110,15 +110,17 @@ Setting it up on the server (local stations, groups, recording): [LIVE-TV-SETUP.
 
 A banner shows the channel number, name, programme and when it ends whenever the channel changes.
 
-**Guide filters:** in the TV guide or the channel list, press **Options (\*)** > **Filter**. Besides All and
-Favorites there are **Sports**, **Films**, **News** and **Kids**: only the channels showing that kind of programme
-now or in the next 3 hours, going by the guide's own tags. If nothing matches, the guide says so. Below those come
-your server's **channel groups** (for example *Texas locals* or *Spanish*): only that group's channels. The
-channel list (View > Channels) follows the same filters and leaves out the same hidden channels as the guide.
+**Guide filters:** in the TV guide or the channel list, press **Options (\*)** > **Filter**. The filters are
+on/off toggles: tick any mix, and a channel shows if it matches **any** ticked one (for example Favorites + Sports
++ Group: NFL is your favourites plus every channel with sports on plus the NFL channels). **All** clears the ticks.
+Besides Favorites and Local there are **Sports**, **Films**, **News** and **Kids**: channels showing that kind of
+programme now or in the next 3 hours, going by the guide's own tags. Below those come your server's **channel
+groups** (for example *Texas locals* or *Spanish*). The ticks are remembered for next time. The channel list (View >
+Channels) follows the same filters and leaves out the same hidden channels as the guide.
 
 In the guide over the picture (**Up** while watching a channel), **Play** opens a small menu: watch the highlighted
-channel too (Multiview), or show only one kind of channel (All, Favorites, Sports, Films, News, Kids, or one of your
-channel groups).
+channel too (Multiview), or tick the same filters on and off (✓ marks the ones on; each takes effect at once; Done
+closes the menu).
 
 While a channel keeps playing behind the guide (you watched one and pressed Back), Roku keeps **\*** for its own
 Options panel, and no app can have it then. Press **Play/Pause** instead: the guide's options open, and the hint at
@@ -139,10 +141,10 @@ every row. **Settings > Live TV > Channels > Show Adult Channels** shows them; i
 asks for it. Accounts the server blocks from the tag (Jellyfin's Parental Control) never see them, whatever the
 setting says.
 
-The guide's filter (Options > Filter, or Play in the guide over the picture) has **Adult channels only**, for
-accounts allowed to see them: just the adult channels, without changing the setting. If the profile has a PIN, it's
-asked for first (once per visit to the guide). With Show Adult Channels on, **No adult channels** leaves them out
-for a while. Neither is remembered: the guide opens on your usual filter next time.
+The guide's filters (Options > Filter, or Play in the guide over the picture) have **Adult channels**, for
+accounts allowed to see them: adds the adult channels (tick it alone to see only them) without changing the
+setting. If the profile has a PIN, it's asked for first (once per visit to the guide). With Show Adult Channels on,
+**No adult channels** leaves them out for a while. Neither is remembered: the guide opens without them next time.
 
 **What's on next:** the channel banner shows the programme after this one and when it starts.
 
@@ -297,8 +299,8 @@ The **Picture in picture** button next to it starts it with the channel you're w
 you pick small in a corner, sound from the big one.
 
 When you pick a channel (Multiview, Picture in picture, Change, Add a channel), the guide says what OK does and
-**Play opens the filter**: Favourites, Local, Sports, My teams, Films, News, Kids and your channel groups. The
-filter you choose is remembered for the next pick.
+**Play opens the filters**: Favourites, Local, Sports, My teams, Films, News, Kids and your channel groups, as
+toggles to combine. The ones you tick are remembered for the next pick.
 Needs the Stingray Server plugin on the server; without it, Stingray explains and lets you watch the chosen
 channels one at a time.
 

@@ -205,6 +205,10 @@ were mine, which were Claude's, and what Claude got wrong: [AI transparency](doc
 
 ## Recent changes
 
+### 0.20.49
+
+- Guide filters are on/off toggles you can combine.
+
 ### 0.20.48
 
 - Guide filter for adult channels (in or out, with the profile's PIN); the Channels view now hides what the guide

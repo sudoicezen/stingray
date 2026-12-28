@@ -1,3 +1,4 @@
+import "pkg:/source/utils/stingrayHidden.bs"
 import "pkg:/source/api/Image.bs"
 import "pkg:/source/enums/ColorPalette.bs"
 import "pkg:/source/enums/ImageType.bs"
@@ -3461,7 +3462,7 @@ sub showGuideOverlay(pickForMultiview = false as boolean, pickLayout = "sbs" as 
         else
             m.guideOverlay.overlayHint = tr("OK: watch this channel together with the current one (Multiview)     Play: filter     Back: cancel")
         end if
-        savedFilter = get_user_setting("stingray.pickFilter")
+        savedFilter = stingrayFilterForSaving(get_user_setting("stingray.pickFilter"))
         if isValidAndNotEmpty(savedFilter) and savedFilter <> "All" then m.guideOverlay.filter = savedFilter
         m.guideOverlay.observeField("filter", "onPickFilter")
     end if
@@ -3490,7 +3491,7 @@ sub hideGuideOverlay()
 end sub
 
 sub onPickFilter()
-    if isValid(m.guideOverlay) then set_user_setting("stingray.pickFilter", m.guideOverlay.filter ?? "All")
+    if isValid(m.guideOverlay) then set_user_setting("stingray.pickFilter", stingrayFilterForSaving(m.guideOverlay.filter ?? "All"))
 end sub
 
 sub onGuideChannelSelected()

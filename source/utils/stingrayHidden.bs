@@ -131,24 +131,62 @@ function stingrayHiddenForViewing() as object
     return hidden
 end function
 
-' Stingray: the guide's two adult filters. "adult:only" shows just the adult channels (the guide asks for the
-' profile's PIN first, if it has one and Show Adult Channels is off); "adult:none" leaves them out even when
-' Show Adult Channels is on. Neither is remembered as the guide's filter.
+' Stingray: the guide's filters are toggles. The filter is the names of the toggles that are on, joined with "|"
+' (for example "Favorites|Sports|tag:NFL"); "All" or "" means none. A channel shows when it matches ANY toggle
+' that's on. Two are about adult channels: "adult:only" adds the adult channels (the guide asks for the profile's
+' PIN first, if it has one and Show Adult Channels is off); "adult:none" leaves them out even when Show Adult
+' Channels is on. Neither is remembered: see stingrayFilterForSaving.
+
+const STINGRAY_FILTER_SEPARATOR = "|"
+
+' The toggles that are on, in order, without "All"
+function stingrayFilterToggles(filter as dynamic) as object
+    out = []
+    if not isString(filter) then return out
+    for each part in filter.Split(STINGRAY_FILTER_SEPARATOR)
+        part = part.Trim()
+        if part <> "" and LCase(part) <> "all" then out.push(part)
+    end for
+    return out
+end function
+
+function stingrayFilterHas(filter as dynamic, name as string) as boolean
+    for each part in stingrayFilterToggles(filter)
+        if LCase(part) = LCase(name) then return true
+    end for
+    return false
+end function
+
+' The filter for a list of toggles ("All" when none)
+function stingrayFilterJoin(toggles as object) as string
+    if toggles.count() = 0 then return "All"
+    return toggles.join(STINGRAY_FILTER_SEPARATOR)
+end function
+
+' Whether this filter has an adult toggle on
 function stingrayIsAdultFilter(filter as dynamic) as boolean
-    return isString(filter) and (LCase(filter) = "adult:only" or LCase(filter) = "adult:none")
+    return stingrayFilterHas(filter, "adult:only") or stingrayFilterHas(filter, "adult:none")
+end function
+
+' The filter as it may be remembered: without the adult toggles (one would otherwise skip the PIN next time)
+function stingrayFilterForSaving(filter as dynamic) as string
+    keep = []
+    for each part in stingrayFilterToggles(filter)
+        if LCase(part) <> "adult:only" and LCase(part) <> "adult:none" then keep.push(part)
+    end for
+    return stingrayFilterJoin(keep)
 end function
 
 ' Task thread: what to leave out of a channel list shown with this filter
 function stingrayHiddenForFilter(filter as dynamic) as object
-    f = LCase(filter ?? "")
-    if f = "adult:only"
+    if stingrayFilterHas(filter, "adult:only")
         hidden = stingrayHiddenSet()
         hidden.Append(stingrayTagSet(stingrayHiddenTags()))
         hidden.Append(stingrayOtherLocalsSet())
         return hidden
     end if
     hidden = stingrayHiddenForViewing()
-    if f = "adult:none" then hidden.Append(stingrayTagSet(["Adult"]))
+    if stingrayFilterHas(filter, "adult:none") then hidden.Append(stingrayTagSet(["Adult"]))
     return hidden
 end function
 

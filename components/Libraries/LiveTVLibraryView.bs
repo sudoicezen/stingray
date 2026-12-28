@@ -89,7 +89,7 @@ sub updateChannelFavorite(change as object)
         m.tvGuide.callFunc("updateChannelFavorite", change)
     end if
 
-    if isStringEqual(m.filter, "Favorites")
+    if stingrayFilterHas(m.filter, "Favorites")
         m.loadItemsTask.control = TaskControl.STOP
         m.loadedRows = 0
         m.loadedItems = 0
@@ -160,8 +160,8 @@ sub loadInitialItems()
     m.filter = m.global.session.user.settings["display.livetv.filter"]
 
     if not isValidAndNotEmpty(m.filter) then m.filter = "All"
-    ' The adult filters are never remembered (one would otherwise skip the PIN next time)
-    if stingrayIsAdultFilter(m.filter) then m.filter = "All"
+    ' The adult toggles are never remembered (one would otherwise skip the PIN next time)
+    m.filter = stingrayFilterForSaving(m.filter)
 
     m.loadItemsTask.itemId = m.top.parentItem.Id
 
@@ -217,13 +217,20 @@ sub setSelectedOptions(options)
         end if
     end for
 
-    ' Set selected filter
-    for each o in options.filter
-        if o.Name = m.filter
-            o.Selected = true
-            m.options.filter = o.Name
-        end if
-    end for
+    ' Set selected filter (Stingray: Live TV's filters are toggles, so any number can be on)
+    if options.filterToggles = true
+        for each o in options.filter
+            o.Selected = stingrayFilterHas(m.filter, o.Name)
+        end for
+        m.options.filter = m.filter
+    else
+        for each o in options.filter
+            if o.Name = m.filter
+                o.Selected = true
+                m.options.filter = o.Name
+            end if
+        end for
+    end if
 
     m.options.options = options
 end sub
@@ -258,12 +265,14 @@ sub setLiveTvOptions(options)
     end for
     ' Stingray: adult channels in or out, when this account can see any (Jellyfin may block the Adult tag for it)
     if m.hasAdult = true
-        options.filter.push({ "Title": tr("Adult channels only"), "Name": "adult:only" })
+        options.filter.push({ "Title": tr("Adult channels"), "Name": "adult:only" })
         if chainLookupReturn(m.global, "session.user.settings.`stingray.showAdult`", false) = true then options.filter.push({ "Title": tr("No adult channels"), "Name": "adult:none" })
     end if
     options.favorite = [
         { "Title": tr("Favorite"), "Name": "Favorite" }
     ]
+    ' Stingray: the filters are on/off toggles; a channel shows when it matches any that's on
+    options.filterToggles = true
 end sub
 
 ' Return parent collection type
@@ -309,13 +318,11 @@ sub SetUpOptions()
         end if
     end for
 
-    ' Set selected filter option
+    ' Set selected filter option (Stingray: toggles, any number on)
     for each o in options.filter
-        if o.Name = m.filter
-            o.Selected = true
-            m.options.filter = o.Name
-        end if
+        o.Selected = stingrayFilterHas(m.filter, o.Name) or (LCase(o.Name) = "all" and stingrayFilterToggles(m.filter).count() = 0)
     end for
+    m.options.filter = m.filter
 
     m.options.options = options
 end sub
@@ -458,7 +465,7 @@ sub optionsClosed()
     reload = false
 
     ' Stingray: "Adult channels only" asks for the profile's PIN first (once per visit), when it has one
-    if isStringEqual(m.options.filter, "adult:only") and not isStringEqual(m.filter, "adult:only") and m.adultPinOk <> true and stingrayAdultNeedsPin()
+    if stingrayFilterHas(m.options.filter, "adult:only") and not stingrayFilterHas(m.filter, "adult:only") and m.adultPinOk <> true and stingrayAdultNeedsPin()
         dialog = stingrayAdultPinDialog()
         dialog.observeField("buttonSelected", "onAdultFilterPin")
         m.adultPinDialog = dialog
@@ -499,8 +506,8 @@ sub optionsClosed()
     if not isStringEqual(m.options.filter, m.filter)
         m.filter = m.options.filter
         reload = true
-        'Store filter setting (not the adult ones: see stingrayIsAdultFilter)
-        if not stingrayIsAdultFilter(m.options.filter) then set_user_setting("display.livetv.filter", m.options.filter)
+        'Store filter setting (without the adult toggles: see stingrayFilterForSaving)
+        set_user_setting("display.livetv.filter", stingrayFilterForSaving(m.options.filter))
     end if
 
     if reload
@@ -711,7 +718,9 @@ sub onAdultFilterPin()
     if ok
         m.adultPinOk = true
     else
+        ' The toggles go back to how they were
         m.options.filter = m.filter
+        SetUpOptions()
     end if
     optionsClosed()
 end sub

@@ -54,15 +54,9 @@ sub loadChannels()
     end if
 
 
-    if m.top.filter = "Favorites"
-        params.append({ isFavorite: true })
-    end if
-    ' Stingray: Sports / Films / News / Kids
-    categoryIds = stingrayCategoryChannelIds(m.top.filter)
-    if categoryIds <> "" then params.ids = categoryIds
-    ' Stingray: a channel group (tag), from the Filter list
-    if Left(m.top.filter ?? "", 4) = "tag:" then params.tags = Mid(m.top.filter, 5)
-    if LCase(m.top.filter ?? "") = "adult:only" then params.tags = "Adult"
+    ' Stingray: the filter's toggles (Favorites, Local, Sports, groups, adult...): a channel shows when it matches any
+    ' of them. Worked out here rather than by the server, which can't combine them that way.
+    wanted = stingrayFilterChannelSet(m.top.filter)
 
     data = api.items.Get(params)
 
@@ -82,6 +76,7 @@ sub loadChannels()
     hidden = stingrayHiddenForFilter(m.top.filter)
     for each item in data.Items
         if stingrayIsHidden(hidden, item.LookupCI("Id")) then continue for
+        if isValid(wanted) and not stingrayIsHidden(wanted, item.LookupCI("Id")) then continue for
         channel = createObject("roSGNode", "ChannelData")
         channel.titleFormat = titleFormat
         channel.deferPoster = true
