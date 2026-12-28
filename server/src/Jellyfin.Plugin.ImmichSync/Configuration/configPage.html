@@ -140,7 +140,7 @@
       <p>On the TVs, Settings &gt; Live TV &gt; Channels &gt; <b>My Local Channels</b> lets each person enter their US ZIP code and see their local stations (those an antenna would get there, from the FCC's public licence list): which your channels carry, one press to make them favourites, and a <b>Local</b> filter in the guide.</p>
       <div class="checkboxContainer checkboxContainer-withDescription">
         <label><input id="LocalsAddToDispatcharr" type="checkbox" is="emby-checkbox" /><span>Add missing local stations to Dispatcharr when someone enters their ZIP code</span></label>
-        <div class="fieldDescription checkboxFieldDescription">Needs the Dispatcharr link above. Each station your TV service streams becomes one channel (every copy of it behind, best first) in a line-up of its own; the first time, Stingray also adds that line-up to Jellyfin as a tuner (copied from your existing Dispatcharr tuner, tagged Local). Only stations someone's area needs are added, never the whole country.</div>
+        <div class="fieldDescription checkboxFieldDescription">Needs the Dispatcharr link above. Each station your TV service streams becomes one channel (every copy of it behind, best first) in a line-up of its own; the first time, Stingray also adds that line-up to Jellyfin as a tuner (copied from your existing Dispatcharr tuner, tagged Local). Only stations someone's area needs are added, never the whole country. With this on, My Teams on the TVs also offers <b>Add my teams' home stations</b>: the main stations of each team's home city, and any there showing the team's games.</div>
       </div>
       <div class="inputContainer">
         <input id="LocalsLineup" type="text" is="emby-input" label="Line-up for local stations (Dispatcharr channel profile and group)" />
@@ -716,7 +716,7 @@
       (function () {
         var tabs = [
           ['TVs', ['TVs and Stingray updates', 'Stream sign-in', 'Restarting Jellyfin', 'Backup', 'Stingray as the home screen', 'Phone remote', 'Server notices on the TVs', 'Watching now', 'Hand-off', 'Audio and subtitles per show']],
-          ['Live TV', ['Live TV', 'Series recordings', 'Multiview', 'Dispatcharr (optional)']],
+          ['Live TV', ['Live TV', 'Series recordings', 'Multiview', 'Dispatcharr (optional)', 'Local channels']],
           ['Photos', ['Immich albums', 'Photo library (optional)']],
           ['Requests', ['Seerr (optional)']],
           ['Web', ['Web app look']]

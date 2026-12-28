@@ -18,6 +18,8 @@ sub init()
     m.list.observeField("itemSelected", "onSelected")
     m.mine = []
     m.record = false
+    m.stations = false
+    m.canAddStations = false
     m.playing = []
     m.known = []
     m.rows = []
@@ -39,6 +41,8 @@ sub onLoaded()
     end if
     m.mine = result.LookupCI("Mine") ?? []
     m.record = result.LookupCI("Record") = true
+    m.stations = result.LookupCI("Stations") = true
+    m.canAddStations = result.LookupCI("CanAddStations") = true
     m.playing = result.LookupCI("Playing") ?? []
     m.known = result.LookupCI("Known") ?? []
     show(0)
@@ -69,6 +73,10 @@ sub show(focus as integer)
     end for
     recordText = tr("Record every game of my teams") + ":  " + iif(m.record, tr("On"), tr("Off"))
     addRow(recordText, { kind: "record" })
+    ' The teams' home stations, added to the channels (when the server's administrator allows adding stations)
+    if m.canAddStations
+        addRow(tr("Add my teams' home stations") + ":  " + iif(m.stations, tr("On"), tr("Off")), { kind: "stations" })
+    end if
     addRow(tr("Type a team..."), { kind: "type" })
     added = false
     for each team in m.playing
@@ -119,6 +127,11 @@ sub onSelected()
         m.record = not m.record
         save()
         show(index)
+    else if row.kind = "stations"
+        m.stations = not m.stations
+        save()
+        show(index)
+        if m.stations then m.status.text = tr("Their home stations will be in your channels in a few minutes.")
     else if row.kind = "type"
         askName()
     end if
@@ -147,7 +160,7 @@ end sub
 sub save()
     task = CreateObject("roSGNode", "StingrayPostTask")
     task.path = "/Stingray/Teams"
-    task.body = FormatJson({ Teams: m.mine, Record: m.record })
+    task.body = FormatJson({ Teams: m.mine, Record: m.record, Stations: m.stations })
     task.control = "RUN"
     m.saveTask = task
 end sub

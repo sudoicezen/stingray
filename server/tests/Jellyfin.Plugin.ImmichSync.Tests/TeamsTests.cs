@@ -80,4 +80,50 @@ public class TeamsTests
         };
         Assert.Equal(["a", "c"], TeamRecorder.ToSchedule(games, new HashSet<string>()).Select(g => g.Id));
     }
+
+    [Fact]
+    public void TeamsHaveHomeAreas()
+    {
+        Assert.Equal("15222", TeamStations.HomeZip("Pittsburgh Steelers"));
+        Assert.Equal("27601", TeamStations.HomeZip("Carolina Hurricanes"));
+        Assert.Equal("28202", TeamStations.HomeZip("Carolina Panthers"));
+        Assert.Equal("10001", TeamStations.HomeZip("New York Jets"));
+        Assert.Null(TeamStations.HomeZip("Toronto Maple Leafs"));
+        Assert.Null(TeamStations.HomeZip("Arsenal"));
+    }
+
+    [Fact]
+    public void GamesAreFoundInAGuide()
+    {
+        const string xml = """
+            <tv>
+              <channel id="a"><display-name>WPGH-DT</display-name><display-name>FOX</display-name></channel>
+              <channel id="b"><display-name>KTBC</display-name></channel>
+              <channel id="c"><display-name>Some Cable Channel</display-name></channel>
+              <programme start="20270103180000 +0000" channel="a"><title>NFL Football</title><sub-title>Baltimore Ravens at Pittsburgh Steelers</sub-title><desc>Week 18.</desc></programme>
+              <programme start="20270103180000 +0000" channel="b"><title>NFL Football</title><sub-title>Dallas Cowboys at New York Giants</sub-title></programme>
+              <programme start="20270103180000 +0000" channel="c"><title>Steelers Classic</title><sub-title>Pittsburgh Steelers</sub-title></programme>
+              <programme start="20270120180000 +0000" channel="a"><title>NFL Football</title><sub-title>Pittsburgh Steelers playoff</sub-title></programme>
+            </tv>
+            """;
+        using var stream = new System.IO.MemoryStream(System.Text.Encoding.UTF8.GetBytes(xml));
+        var games = TeamStations.ReadGames(stream, ["Pittsburgh Steelers"], new System.DateTime(2027, 1, 1, 0, 0, 0, System.DateTimeKind.Utc), new System.DateTime(2027, 1, 7, 0, 0, 0, System.DateTimeKind.Utc));
+        Assert.Equal(["WPGH"], games.Select(g => g.Call));
+    }
+
+    [Fact]
+    public void XmltvTimesAreRead()
+    {
+        Assert.Equal(new System.DateTime(2027, 1, 3, 23, 0, 0, System.DateTimeKind.Utc), TeamStations.ParseXmltvTime("20270103180000 -0500"));
+        Assert.Null(TeamStations.ParseXmltvTime("garbage"));
+    }
+
+    [Fact]
+    public void OnlyGamesCount()
+    {
+        Assert.True(TeamStations.IsGame("Pittsburgh Steelers", "Live: NFL Football | The Pittsburgh Steelers host the Carolina Panthers"));
+        Assert.False(TeamStations.IsGame("Carolina Panthers", "Panthers 360 | Inside the Panthers"));
+        Assert.False(TeamStations.IsGame("Dallas Cowboys", "Ride in the Whirlwind | Cowboys Wes and Vern"));
+        Assert.False(TeamStations.IsGame("New Orleans Saints", "WWL Louisiana Sports Special: Saints vs. Carolina Panthers Show | Football preview"));
+    }
 }

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.20.42 / Stingray Server 0.34.0
+
+- New: **Add my teams' home stations** in My Teams (when the server adds local stations): the main stations of
+  each of your teams' home cities, and any station there showing their games in the coming days, are added to the
+  channels with their guide. Their games then show in Game Day and the guide's My teams filter.
+- Fixed (Stingray Server): the plugin page's Local channels section showed under every tab; it's now under Live TV.
+
 ## 0.20.41 / Stingray Server 0.33.3
 
 - Fixed (Stingray Server): after someone enters their ZIP code, the new local channels now get their programmes

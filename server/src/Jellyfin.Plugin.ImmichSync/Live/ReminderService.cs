@@ -28,6 +28,9 @@ public sealed class PersonAlerts
     /// <summary>Gets or sets a value indicating whether every game of the person's teams is recorded.</summary>
     public bool RecordTeams { get; set; }
 
+    /// <summary>Gets or sets a value indicating whether the person's teams' home stations are added (My Teams).</summary>
+    public bool TeamStations { get; set; }
+
     /// <summary>Gets or sets the person's ZIP code, for My Local Channels.</summary>
     public string Zip { get; set; } = string.Empty;
 
@@ -114,11 +117,16 @@ public sealed class ReminderService
     }
 
     /// <summary>Saves the person's teams (up to 30) and whether their games are recorded.</summary>
-    public void SetTeams(Guid user, IEnumerable<string> teams, bool? record = null)
+    public void SetTeams(Guid user, IEnumerable<string> teams, bool? record = null, bool? stations = null)
     {
         lock (_lock)
         {
             var person = For(user);
+            if (stations is { } s)
+            {
+                person.TeamStations = s;
+            }
+
             person.Teams = teams.Select(t => t.Trim()).Where(t => t.Length >= 2).Distinct(StringComparer.OrdinalIgnoreCase).Take(30).ToList();
             if (record is { } r)
             {
@@ -138,6 +146,16 @@ public sealed class ReminderService
         {
             For(user).Zip = zip;
             Save();
+        }
+    }
+
+    /// <summary>The teams of everyone who has their teams' home stations added.</summary>
+    /// <returns>Each person's teams.</returns>
+    public List<List<string>> TeamStationFollowers()
+    {
+        lock (_lock)
+        {
+            return _people.Values.Where(p => p.TeamStations && p.Teams.Count > 0).Select(p => p.Teams.ToList()).ToList();
         }
     }
 

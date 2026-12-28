@@ -205,6 +205,10 @@ were mine, which were Claude's, and what Claude got wrong: [AI transparency](doc
 
 ## Recent changes
 
+### 0.20.42 / Stingray Server 0.34.0
+
+- My Teams can add your teams' home stations to your channels.
+
 ### 0.20.41 / Stingray Server 0.33.3
 
 - New local channels get their guide programmes by themselves.

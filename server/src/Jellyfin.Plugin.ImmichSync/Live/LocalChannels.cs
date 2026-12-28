@@ -87,6 +87,13 @@ public sealed partial class LocalChannels(
             .ToList();
     }
 
+    /// <summary>The call signs of every station in the channel list (any tuner).</summary>
+    /// <returns>Call signs.</returns>
+    public HashSet<string> CallSignsInLineup() =>
+        library.GetItemList(new InternalItemsQuery { IncludeItemTypes = [BaseItemKind.LiveTvChannel] })
+            .SelectMany(c => LocalStations.CallSigns(c.Name))
+            .ToHashSet(StringComparer.Ordinal);
+
     /// <summary>Adds an area's missing stations to Dispatcharr in the background; <see cref="Status"/> tells how it went.</summary>
     /// <param name="zip">The ZIP code.</param>
     /// <param name="missing">Stations not in the line-up.</param>

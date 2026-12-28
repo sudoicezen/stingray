@@ -256,6 +256,11 @@ yours removes it. Then:
 - **Record every game of my teams** (on the same screen) schedules every game in the next day and a half, whichever
   channel it's on; a game on two feeds is recorded once.
 
+**Add my teams' home stations** (on the same screen, when the server adds local stations) puts the main stations of
+each of your teams' home cities in your channels (CBS, FOX, NBC and ABC there), plus any station there whose guide
+shows one of the team's games in the next few days. They join the Locals channels with their guide, and the team's
+games then show in Game Day and the My teams filter. Checked twice a day.
+
 Built-in teams match by full name or nickname ("Dallas Cowboys", "Cowboys"); a typed team matches as typed, as a
 whole word. For this profile, on every TV.
 

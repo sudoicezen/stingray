@@ -20,12 +20,13 @@ namespace Jellyfin.Plugin.ImmichSync.Api;
 [ApiController]
 [Route("Stingray/Teams")]
 [Authorize]
-public class TeamsController(ReminderService reminders, ILibraryManager library, IUserManager users) : ControllerBase
+public class TeamsController(ReminderService reminders, ILibraryManager library, IUserManager users, LocalChannels locals, TeamStations teamStations) : ControllerBase
 {
     /// <summary>What a person saves.</summary>
     /// <param name="Teams">Their teams.</param>
     /// <param name="Record">Whether every game is recorded.</param>
-    public sealed record TeamsBody(List<string>? Teams, bool? Record);
+    /// <param name="Stations">Whether the teams' home stations are added.</param>
+    public sealed record TeamsBody(List<string>? Teams, bool? Record, bool? Stations = null);
 
     private Guid UserId => Guid.TryParse(User.FindFirstValue("Jellyfin-UserId"), out var id) ? id : Guid.Empty;
 
@@ -55,6 +56,8 @@ public class TeamsController(ReminderService reminders, ILibraryManager library,
         {
             Mine = reminders.Teams(UserId),
             Record = reminders.For(UserId).RecordTeams,
+            Stations = reminders.For(UserId).TeamStations,
+            CanAddStations = locals.CanAdd,
             Playing = playing,
             Known = Teams.Known.OrderBy(t => t.League).ThenBy(t => t.Name).Select(t => new { t.Name, t.League })
         });
@@ -71,7 +74,12 @@ public class TeamsController(ReminderService reminders, ILibraryManager library,
             return Unauthorized();
         }
 
-        reminders.SetTeams(UserId, body.Teams ?? reminders.Teams(UserId).ToList(), body.Record);
+        reminders.SetTeams(UserId, body.Teams ?? reminders.Teams(UserId).ToList(), body.Record, body.Stations);
+        if (reminders.For(UserId).TeamStations)
+        {
+            teamStations.Soon();
+        }
+
         return NoContent();
     }
 
