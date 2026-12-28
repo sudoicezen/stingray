@@ -3,6 +3,14 @@
     "guid": "7c0c6a1e-52a4-4d0b-9a43-6f3b0d6f5c1d",
     "versions": [
       {
+        "version": "0.30.3.0",
+        "changelog": "- New: **new-episode notices**. When an episode of a show you've been watching arrives (downloaded, recorded or on\n  demand), your TV says so once: \"New episode of Friends: S10E9 The Last One\", or \"3 new episodes of ...\". On by\n  default; plugin page > Server notices on the TVs.\n- New: the sleep timer **warns a minute before** it stops playback; pressing Sleep then adds 30 minutes. Its message\n  on films now names the Sleep button (Rewind is the sleep key only on channels).\n- New (Stingray Server): the Get Stingray page explains **signing in with Quick Connect** (a code typed on a\n  phone), when the server has Quick Connect on.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/sudoicezen/stingray/releases/download/v0.20.29/StingrayServer.zip",
+        "checksum": "5f8c3972f57413ff63da0d434fcb3f1e",
+        "timestamp": "2026-12-28T01:39:50Z"
+      },
+      {
         "version": "0.30.2.0",
         "changelog": "- New (Stingray Server): **the household first**, for servers shared with people elsewhere (plugin page, Live TV >\n  When every stream is in use). **Streams kept for the household**: people outside the home network can't start a\n  channel or on-demand film that would use them. **Someone at home takes an outside viewer's stream at once** when\n  every stream is in use (off by default; the outside viewer is told; never an administrator's). Outside viewers'\n  streams are marked in the takeover list, and faster surfing never opens a channel ahead into the household's\n  streams. \"At home\" is Jellyfin's LAN networks.",
         "targetAbi": "12.0.0.0",
