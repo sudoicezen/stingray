@@ -825,20 +825,22 @@
         el('h3', { text: '1. Turn on developer mode' }),
         steps([
           ['On the Roku remote press ', kbd('Home'), ' 3 times, ', kbd('Up'), ' 2 times, then ', kbd('Right'), ' ', kbd('Left'), ' ', kbd('Right'), ' ', kbd('Left'), ' ', kbd('Right'), '.'],
-          ['Choose ', el('b', { text: 'Enable installer and restart' }), ', agree, and ', el('b', { text: 'choose a password' }), '. Write it down: you need it in step 3 and for updates.'],
+          ['Choose ', el('b', { text: 'Enable installer and restart' }), ', agree, and ', el('b', { text: 'choose a password' }), '. Write it down: you need it to install Stingray and for updates.'],
           ['Note the address the screen shows, such as ', el('code', { text: 'http://192.168.1.50' }), '. (Later: Roku ', el('b', { text: 'Settings > Network > About' }), '.)']
         ]),
-        el('h3', { text: '2. Download Stingray' }),
+        el('h3', { text: '2. Install it from here' }),
+        g.Version ? installForm(g) : null,
+        el('h3', { text: 'Or download it and upload it yourself' }),
         g.Version ? el('p', null, el('a', { class: 'button', href: g.Download, download: 'stingray.zip', text: 'Download Stingray ' + g.Version }))
           : el('p', { class: 'msg' }, 'This server has no copy of Stingray to hand out yet. Try again later, or get it from ', el('a', { href: g.Repo + '/releases/latest', target: '_blank', rel: 'noopener', text: 'GitHub' }), '.'),
         el('p', { class: 'sub', text: 'On a computer or phone on the same Wi-Fi as the Roku.' }),
-        el('h3', { text: '3. Put it on the Roku' }),
+        el('h3', { text: 'Uploading it yourself' }),
         steps([
           'In a browser on that computer or phone, open the Roku’s address from step 1.',
           ['Sign in as ', el('code', { text: 'rokudev' }), ' with the password you chose.'],
           ['Press ', el('b', { text: 'Upload' }), ', pick the ', el('code', { text: 'stingray.zip' }), ' you downloaded, and press ', el('b', { text: 'Install' }), '. Stingray opens on the TV.']
         ]),
-        el('h3', { text: g.QuickConnect ? '4. Sign in without typing' : '4. Sign in' }),
+        el('h3', { text: g.QuickConnect ? '3. Sign in without typing' : '3. Sign in' }),
         g.QuickConnect ? steps([
           ['On the TV, choose ', el('b', { text: 'Quick Connect' }), ' on ' + g.ServerName + '’s sign-in. It shows a six-character code.'],
           ['On your phone or computer, open ', el('a', { href: g.Address, target: '_blank', rel: 'noopener', text: g.Address }), ', sign in, then your profile picture > ', el('b', { text: 'Quick Connect' }), ', and type the code.'],
@@ -853,6 +855,42 @@
         el('p', { class: 'sub' }, 'To send someone here: ', el('code', { text: g.Address + '/Stingray/Get' }), ' (they sign in, then land on this page).')));
     });
   };
+
+  // Sends Stingray to a Roku on the same network as this browser: the page fetches this server's Stingray (it opens
+  // on this server), puts it in a form and posts it to the Roku's own Development Application Installer in a new tab.
+  // The Roku asks for its login there (rokudev and the developer password); nothing about it passes through here.
+  function installForm(g) {
+    var key = 'stingray.web.roku';
+    var ip = el('input', { inputmode: 'decimal', placeholder: '192.168.1.50', value: store.getItem(key) || '', style: 'width:180px', 'aria-label': 'Your Roku’s address' });
+    var status = el('p', { class: 'sub' });
+    var file = el('input', { type: 'file', name: 'archive', hidden: true });
+    var form = el('form', { method: 'post', enctype: 'multipart/form-data', target: '_blank', hidden: true },
+      el('input', { type: 'hidden', name: 'mysubmit', value: 'Install' }), file);
+    var button = el('button', { class: 'primary', onclick: function () {
+      var addr = ip.value.trim().replace(/^https?:\/\//i, '').replace(/\/.*$/, '');
+      if (!/^(\d{1,3}\.){3}\d{1,3}(:\d+)?$/.test(addr)) { status.textContent = 'Type the address the Roku shows in developer mode, such as 192.168.1.50.'; return; }
+      if (typeof DataTransfer === 'undefined') { status.textContent = 'This browser can’t send files this way. Use the download below instead.'; return; }
+      store.setItem(key, addr);
+      // A new tab opened now, in the click, isn't blocked as a pop-up; the form fills it once the app is here
+      var tab = 'roku-' + Date.now();
+      var w = window.open('about:blank', tab);
+      button.disabled = true; status.textContent = 'Getting Stingray ' + g.Version + ' from this server…';
+      fetch(g.Download).then(function (r) { if (!r.ok) throw new Error('The server said ' + r.status + '.'); return r.blob(); }).then(function (blob) {
+        var dt = new DataTransfer();
+        dt.items.add(new File([blob], 'stingray.zip', { type: 'application/zip' }));
+        file.files = dt.files;
+        form.action = 'http://' + addr + '/plugin_install';
+        form.target = w ? tab : '_blank';
+        form.submit();
+        status.textContent = 'Sent to the Roku. In the new tab, sign in as rokudev with your Roku’s developer password; it says “Install Success” and Stingray opens on the TV.';
+      }).catch(function (e) { if (w) w.close(); status.textContent = 'Couldn’t get the app: ' + e.message; })
+        .then(function () { button.disabled = false; });
+    } }, 'Install on my Roku');
+    return el('div', { class: 'card' },
+      el('p', null, 'On a phone or computer on the ', el('b', { text: 'same Wi-Fi as the Roku' }), ', type the address the Roku showed in step 1 and press Install.'),
+      el('div', { class: 'row' }, ip, button), status, form,
+      el('p', { class: 'sub', style: 'font-size:13px', text: 'Your browser may warn that the Roku’s page isn’t secure (Rokus only speak plain http): choose to continue. It may also ask to allow this page to reach devices on your network: allow it. If nothing works, use the download below.' }));
+  }
 
   // ---- Go --------------------------------------------------------------------------------------------------
 

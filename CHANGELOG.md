@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.20.53 / Stingray Server 0.37.3
+
+- New: **Install on my Roku** in Stingray Web's Get the TV app tab. On a phone or computer on the same Wi-Fi as the
+  Roku (in developer mode), type the Roku's address and press it: the page fetches this server's Stingray and hands
+  it to the Roku's own installer, which asks for its developer login in a new tab. No download or upload by hand;
+  those steps and the one-command installers are still there.
+
 ## 0.20.52 / Stingray Server 0.37.2
 
 - Fixed: just after the server restarted, Stingray Web's Get the TV app tab could say the server had no copy of

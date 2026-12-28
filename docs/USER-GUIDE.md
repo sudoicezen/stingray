@@ -512,8 +512,12 @@ On a computer, tablet or phone, open your server's address followed by **/Stingr
 - **Requests**: search and request films and shows (when your server has Seerr).
 - **Settings**: Watching Now sharing, other areas' local channels, channel groups and hidden channels. They follow
   you to your TVs.
-- **Get the TV app**: how to put Stingray on a Roku, with a download that opens on your server (when your server's
-  owner offers it). Send people `<your server>/Stingray/Get`: they sign in and land here.
+- **Get the TV app**: how to put Stingray on a Roku (when your server's owner offers it). After turning on developer
+  mode, the easy way is **Install on my Roku**: on a phone or computer on the same Wi-Fi as the Roku, type the
+  address the Roku shows and press it; the Roku asks for its developer login (`rokudev` and the password chosen) in
+  a new tab and installs. The browser may warn that the Roku's page isn't secure (Rokus only speak plain http):
+  continue. The download-and-upload steps and the one-command installers are still there. Send people
+  `<your server>/Stingray/Get`: they sign in and land here.
 
 **Play on my TV** sends to a TV signed in as you that has had Stingray open in the last ten minutes. Watching in the
 browser opens Jellyfin's own web player. Adult channels show only if you've turned them on on your TV, where the PIN

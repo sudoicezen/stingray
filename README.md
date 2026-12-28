@@ -205,6 +205,10 @@ were mine, which were Claude's, and what Claude got wrong: [AI transparency](doc
 
 ## Recent changes
 
+### 0.20.53 / Stingray Server 0.37.3
+
+- Install on my Roku: put Stingray on a Roku from a phone or computer on the same Wi-Fi, no file handling.
+
 ### 0.20.52 / Stingray Server 0.37.2
 
 - Get the TV app no longer says there's nothing to hand out just after a server restart.
