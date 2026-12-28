@@ -3,6 +3,14 @@
     "guid": "7c0c6a1e-52a4-4d0b-9a43-6f3b0d6f5c1d",
     "versions": [
       {
+        "version": "0.30.2.0",
+        "changelog": "- New (Stingray Server): **the household first**, for servers shared with people elsewhere (plugin page, Live TV >\n  When every stream is in use). **Streams kept for the household**: people outside the home network can't start a\n  channel or on-demand film that would use them. **Someone at home takes an outside viewer's stream at once** when\n  every stream is in use (off by default; the outside viewer is told; never an administrator's). Outside viewers'\n  streams are marked in the takeover list, and faster surfing never opens a channel ahead into the household's\n  streams. \"At home\" is Jellyfin's LAN networks.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/sudoicezen/stingray/releases/download/v0.20.28/StingrayServer.zip",
+        "checksum": "f478b3e4cd78d28d1650300fcbdafb99",
+        "timestamp": "2026-12-28T01:36:08Z"
+      },
+      {
         "version": "0.30.1.0",
         "changelog": "- New: in Requests, a title your TV service has on demand gets **Watch Now (On Demand)**, beside Request.\n- New: a film or series both in your own library and on demand **shows once in search** (your copy), and the\n  on-demand film's page offers **Play Your Own Copy**. Matched by TMDb id. Needs Stingray Server 0.30.1.",
         "targetAbi": "12.0.0.0",
