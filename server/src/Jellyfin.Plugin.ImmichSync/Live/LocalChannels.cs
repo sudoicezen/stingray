@@ -425,8 +425,8 @@ public sealed partial class LocalChannels(
                 var refresh = tasks.ScheduledTasks.FirstOrDefault(t => string.Equals(t.ScheduledTask.Key, "RefreshGuide", StringComparison.OrdinalIgnoreCase));
                 if (refresh is not null)
                 {
-                    tasks.Execute(refresh, new TaskOptions());
                     logger.LogInformation("Stingray: refreshing the guide for the local stations");
+                    await tasks.Execute(refresh, new TaskOptions()).ConfigureAwait(false);
                 }
             }
             catch (Exception ex)
