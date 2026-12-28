@@ -414,3 +414,6 @@ line-ups per account, so it can't cover a country.
   Stingray now refreshes at 4 and 15 minutes.
 - The FCC network field can list sub-channel networks ("NBC, ME-TV"). In an M3U `#EXTINF` line Jellyfin takes the
   name after the last comma, so "NBC, ME-TV, 11 (WPXI)" became "(WPXI)". Keep channel names comma-free.
+- The real cause, found later the same day: Jellyfin's XMLTV provider re-reads its downloaded copy
+  (cache/xmltv/<provider id>.xml) for an hour (`_maxCacheAge`), so any refresh within the hour misses new
+  channels. Stingray deletes that copy before refreshing. Admins refreshing by hand can hit the same thing.

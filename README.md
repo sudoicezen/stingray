@@ -205,6 +205,10 @@ were mine, which were Claude's, and what Claude got wrong: [AI transparency](doc
 
 ## Recent changes
 
+### 0.20.44 / Stingray Server 0.34.2
+
+- New local channels' programmes now appear after the next guide refresh.
+
 ### 0.20.43 / Stingray Server 0.34.1
 
 - New local channels get their programmes sooner, and multi-network stations are named properly.

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.20.44 / Stingray Server 0.34.2
+
+- Fixed (Stingray Server): new local channels still showed no programmes after the guide refresh. Jellyfin keeps
+  each downloaded guide file for an hour and re-reads that copy, so the refresh missed channels added since.
+  Stingray now clears that copy before it asks Jellyfin to refresh, so the guide is downloaded afresh.
+
 ## 0.20.43 / Stingray Server 0.34.1
 
 - Fixed (Stingray Server): new local channels sometimes showed no programmes until the next daily guide update,
