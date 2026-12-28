@@ -328,3 +328,12 @@ Restarting Jellyfin while it records ends that recording's file; after the resta
 into a new file, so one airing becomes several pieces (Harry Potter on 25 December: six pieces from three plugin
 updates). Stingray Server's Restart when it's safe waits until nothing records, nothing starts within 10 minutes and
 nobody watches, then calls ISystemManager.Restart(). Updates should go through it, not the dashboard's Restart.
+
+## Installing on a Roku from code (0.20.23, 0.20.24)
+
+- A sideloaded app can install onto its own Roku: POST the zip to `http://127.0.0.1/plugin_install` with digest
+  authentication (user rokudev). The TV replaces the app at once, so the request never returns on success.
+- The installer refuses an unsigned upload while the body is still being sent, which breaks .NET's
+  HttpClient digest retry ("Error while copying content to a stream"). Sign in first with a small GET, then upload.
+- It wants quoted form field names (`name="mysubmit"`), which .NET's MultipartFormDataContent leaves out.
+- Stingray's releases are marked pre-release, so GitHub's `releases/latest` is 404: list the releases instead.

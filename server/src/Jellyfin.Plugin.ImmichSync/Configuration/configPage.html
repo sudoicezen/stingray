@@ -179,6 +179,16 @@
         <div class="fieldDescription">The server's clock says <b id="ServerTime">?</b> now. In Docker it's often UTC unless the container has a TZ setting.</div>
       </div>
 
+      <h3>Get Stingray page</h3>
+      <div class="checkboxContainer checkboxContainer-withDescription">
+        <label><input id="GetPageEnabled" type="checkbox" is="emby-checkbox" /><span>Offer the Get Stingray page</span></label>
+        <div class="fieldDescription">One link to send people: what Stingray is, how to put it on a Roku (developer mode, then upload, or one command), and a download that opens on this server, so they only type their Jellyfin sign-in. Anyone with the link can open it. The link: <a id="GetPageLink" target="_blank" rel="noopener"></a></div>
+      </div>
+      <div class="inputContainer">
+        <input id="PublicServerUrl" type="text" is="emby-input" label="Address people elsewhere reach this server at (optional)" />
+        <div class="fieldDescription">For example your proxy's address, such as https://jellyfin.example.com. The page and its download use it; empty means the address the page was opened at.</div>
+      </div>
+
       <h3>TVs elsewhere</h3>
       <div class="checkboxContainer checkboxContainer-withDescription">
         <label><input id="TvSelfUpdate" type="checkbox" is="emby-checkbox" /><span>Let Stingray on any TV update itself from this server</span></label>
@@ -401,6 +411,11 @@
           field('EpisodeGuardEnabled').checked = config.EpisodeGuardEnabled !== false;
           field('RestartWhenSafe').checked = config.RestartWhenSafe === true;
           field('TvSelfUpdate').checked = config.TvSelfUpdate !== false;
+          field('GetPageEnabled').checked = config.GetPageEnabled !== false;
+          field('PublicServerUrl').value = config.PublicServerUrl || '';
+          var getBase = (config.PublicServerUrl || '').replace(/\/+$/, '') || ApiClient.serverAddress();
+          field('GetPageLink').href = getBase + '/Stingray/Get';
+          field('GetPageLink').textContent = getBase + '/Stingray/Get';
           field('RemindersEnabled').checked = config.RemindersEnabled !== false;
           field('AlertsEnabled').checked = config.AlertsEnabled !== false;
           field('ReminderLeadMinutes').value = config.ReminderLeadMinutes == null ? 2 : config.ReminderLeadMinutes;
@@ -703,6 +718,8 @@
           config.EpisodeGuardEnabled = field('EpisodeGuardEnabled').checked;
           config.RestartWhenSafe = field('RestartWhenSafe').checked;
           config.TvSelfUpdate = field('TvSelfUpdate').checked;
+          config.GetPageEnabled = field('GetPageEnabled').checked;
+          config.PublicServerUrl = field('PublicServerUrl').value.trim();
           config.ChannelTags = Array.prototype.map.call(page.querySelectorAll('.tunerTags'), function (box) { return { TunerId: box.getAttribute('data-tuner'), Tags: box.value.trim() }; }).filter(function (r) { return r.Tags; });
           // The older Adult list is now part of the tags
           config.AdultTunerIds = [];

@@ -111,9 +111,16 @@ through Dispatcharr's Plugins > Import: [dispatcharr/README.md](dispatcharr/READ
 1. **The plugin (optional, recommended).** In Jellyfin: Dashboard > Plugins > Repositories > add
    `https://raw.githubusercontent.com/sudoicezen/stingray/stingray/manifest.json`, then install **Stingray Server**
    from the Catalog and restart Jellyfin. It updates like any other plugin.
-2. **The app.** Put the Roku in developer mode and upload `stingray.zip` from the
-   [Releases page](https://github.com/sudoicezen/stingray/releases) with a web browser:
-   [INSTALL.md](docs/INSTALL.md), step by step. With the plugin, its TVs tab can install it on your Rokus for you.
+2. **The app.** Put the Roku in developer mode (on its remote: Home 3 times, Up 2, Right, Left, Right, Left, Right;
+   choose *Enable installer and restart* and a password), then on a computer on the same network run one line:
+   - Mac or Linux: `curl -fsSL https://raw.githubusercontent.com/sudoicezen/stingray/stingray/tools/install.sh | bash`
+   - Windows (PowerShell): `irm https://raw.githubusercontent.com/sudoicezen/stingray/stingray/tools/install.ps1 | iex`
+
+   It finds your Roku, asks for the developer password (not saved) and installs the newest release. Rather read a
+   script before running it? Open [install.sh](tools/install.sh) or [install.ps1](tools/install.ps1) first. Or
+   upload `stingray.zip` from the [Releases page](https://github.com/sudoicezen/stingray/releases) with a browser:
+   [INSTALL.md](docs/INSTALL.md). With the plugin, its TVs tab installs it on your home Rokus, and each server has a
+   **Get Stingray page** to send people elsewhere (below).
 3. **Sign in.** Pick your server, then sign in or use Quick Connect.
 4. **Live TV (optional).** [LIVE-TV-SETUP.md](docs/LIVE-TV-SETUP.md): from an IPTV subscription to local stations
    first, everything else after, groups each person can hide, and recordings that keep each episode once.
@@ -195,6 +202,10 @@ Stingray was written by Claude, an AI, while I set the direction and tested it o
 were mine, which were Claude's, and what Claude got wrong: [AI transparency](docs/AI-TRANSPARENCY.md).
 
 ## Recent changes
+
+### 0.20.24 / Stingray Server 0.29.3
+
+- One-line installers for Mac, Linux and Windows, and a Get Stingray page each server owner can send people.
 
 ### 0.20.23 / Stingray Server 0.29.2
 

@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.20.24 / Stingray Server 0.29.3
+
+- New: **one-line installers**. With the Roku in developer mode, on a computer on the same network:
+  `curl -fsSL https://raw.githubusercontent.com/sudoicezen/stingray/stingray/tools/install.sh | bash` (Mac, Linux)
+  or `irm https://raw.githubusercontent.com/sudoicezen/stingray/stingray/tools/install.ps1 | iex` (Windows
+  PowerShell). They find the Rokus on the computer's network, ask for the developer password (not saved), and install
+  the newest release; `--roku` / `-Roku` gives an address, `--from` / `-From` gets Stingray from a server with
+  Stingray Server.
+- New (Stingray Server): **the Get Stingray page**, `/Stingray/Get` on the server's address: one link a server
+  owner sends people, with what Stingray is, the steps, and a download that opens on that server (the address set
+  on the plugin page for people elsewhere, such as a proxy's, or the one the page was opened at). On by default;
+  TVs tab > Get Stingray page.
+- New: a Stingray downloaded from a Get Stingray page (or installed with `--from`) starts on that server the first
+  time, so there's nothing to type but the sign-in.
+
 ## 0.20.23 / Stingray Server 0.29.2
 
 - New: **Stingray updates itself from your Jellyfin server**, so TVs the server can't reach (family and friends

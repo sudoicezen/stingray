@@ -1,4 +1,25 @@
-# Installing Stingray by hand
+# Installing Stingray
+
+**Quickest:** turn on developer mode (step 1 below), then on a computer on the same network as the Roku run one line:
+
+- Mac or Linux: `curl -fsSL https://raw.githubusercontent.com/sudoicezen/stingray/stingray/tools/install.sh | bash`
+- Windows (PowerShell): `irm https://raw.githubusercontent.com/sudoicezen/stingray/stingray/tools/install.ps1 | iex`
+
+The script looks for Rokus on the computer's network (a /24) and lets you pick one, asks for the developer password
+(it isn't saved), downloads the newest Stingray release from GitHub and installs it. If your Roku is on another
+network or VLAN, give its address: `... | bash -s -- --roku 192.168.1.50`, or in PowerShell
+`& ([scriptblock]::Create((irm https://raw.githubusercontent.com/sudoicezen/stingray/stingray/tools/install.ps1))) -Roku 192.168.1.50`.
+`--from https://your-jellyfin` (`-From` in PowerShell) gets Stingray from a server with Stingray Server instead, and
+Stingray then opens on that server. Read the scripts first if you like: [install.sh](../tools/install.sh),
+[install.ps1](../tools/install.ps1). (The PowerShell one is tested in PowerShell 7; reports from Windows PowerShell
+5.1 are welcome.)
+
+**From a server's Get Stingray page:** with Stingray Server, a server owner can send one link,
+`https://their-jellyfin/Stingray/Get`. The page explains the steps, and its download opens on that server, so
+there's nothing to type but your Jellyfin sign-in. (Plugin page, TVs tab > Get Stingray page: on by default; set the
+address people elsewhere use, such as a proxy's, there.)
+
+## By hand, with a web browser
 
 You can install Stingray without the scripts, with only a web browser. You need:
 
@@ -121,14 +142,18 @@ developer password isn't in it; the Seerr and Dispatcharr keys are.
    only after an install with it worked. **Forget the saved password** deletes both. **Update these TVs by
    themselves, at night** (off by default) does it in a three-hour window from the hour you choose (server time),
    only on TVs that already have Stingray and aren't playing or paused, each at most once a night.
-3. **TVs elsewhere**: TVs the server can't reach (family and friends on other networks) update themselves. When
+3. **Get Stingray page**: one link to send people (`/Stingray/Get` on your server's address): what Stingray is, how to
+   put it on a Roku (developer mode, then upload, or one command), and a download that opens on your server. Set
+   **the address people elsewhere reach this server at** (your proxy's, for example) so the page and download use
+   it. Anyone with the link can open it; one tick turns it off.
+4. **TVs elsewhere**: TVs the server can't reach (family and friends on other networks) update themselves. When
    the server has a newer Stingray, Stingray offers it when it starts (once per version); **Settings > Profile &
    Notices > Update Stingray** does it any time. The TV downloads the app from Jellyfin and hands it to its own
    developer installer, with its developer password, asked once and kept on that TV only. On by default; one tick
    turns it off.
-4. **Where new versions come from**: GitHub once a day (can be turned off), or the drop folder
+5. **Where new versions come from**: GitHub once a day (can be turned off), or the drop folder
    (`plugins/configurations/Stingray/app`); the newest zip there is used when it's at least as new as GitHub's.
-5. **Add a TV**: **Find TVs** looks through the networks of the Rokus already known, then the **LAN networks** set in
+6. **Add a TV**: **Find TVs** looks through the networks of the Rokus already known, then the **LAN networks** set in
    **Dashboard > Networking** (each up to a /16), in the background, and each new Roku gets an **Add** button.
    **More ways** scans a range (such as `192.168.50.0/24` or `192.168.50.10-200`, up to 1024 addresses) or adds one
    address. The server asks each address whether it's a Roku (port 8060), so this works across networks and VLANs

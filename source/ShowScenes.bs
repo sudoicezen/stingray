@@ -9,6 +9,16 @@ function LoginFlow()
     start_login:
 
     serverUrl = get_setting("server")
+    ' Stingray: a copy downloaded from a server's Get Stingray page (or installed with --from) names that server:
+    ' start on it the first time, so there's nothing to type. Used once; after that the usual server choice applies.
+    if not isValid(serverUrl) and get_setting("stingray.presetServerUsed") <> "true"
+        preset = ParseJson(ReadAsciiFile("pkg:/stingray-server.json"))
+        if type(preset) = "roAssociativeArray" and isValidAndNotEmpty(preset.LookupCI("url"))
+            set_setting("stingray.presetServerUsed", "true")
+            serverUrl = preset.LookupCI("url")
+            set_setting("server", serverUrl)
+        end if
+    end if
     if isValid(serverUrl)
         startOver = not session.server.UpdateURL(serverUrl)
     else

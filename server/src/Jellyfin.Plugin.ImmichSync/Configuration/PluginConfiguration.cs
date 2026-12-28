@@ -130,6 +130,18 @@ public class PluginConfiguration : BasePluginConfiguration
     /// </summary>
     public bool TvSelfUpdate { get; set; } = true;
 
+    /// <summary>
+    /// Gets or sets a value indicating whether the Get Stingray page (/Stingray/Get) is offered: what Stingray is, how
+    /// to install it on a Roku, and a download that opens on this server. Anyone with the link can open it.
+    /// </summary>
+    public bool GetPageEnabled { get; set; } = true;
+
+    /// <summary>
+    /// Gets or sets the address TVs elsewhere use to reach this server (for example the proxy's https address), for
+    /// the Get Stingray page and its download; empty means the address the page was opened at.
+    /// </summary>
+    public string PublicServerUrl { get; set; } = string.Empty;
+
     /// <summary>Gets or sets a value indicating whether Comskip .edl files beside videos become advert markers.</summary>
     public bool ComskipMarkers { get; set; } = true;
 
