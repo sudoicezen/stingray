@@ -3,6 +3,14 @@
     "guid": "7c0c6a1e-52a4-4d0b-9a43-6f3b0d6f5c1d",
     "versions": [
       {
+        "version": "0.32.1.0",
+        "changelog": "- Fixed (Stingray Server): the stream sign-in check refused a valid key sent the older ways (`api_key` in the\n  address, `X-Emby-Token`), which Jellyfin 12 itself no longer reads; such keys are now checked like current ones.\n  Stingray's theme songs and slideshow music used that older form and would have stopped; they now send `ApiKey`.\n- Fixed (Stingray Server): My Teams counted the guide blocks around an event (\"Coming up: ...\", \"Ended: ...\") as\n  games, which could time the notice wrongly or record the wrong block; a nickname two teams share (Giants: New\n  York and San Francisco) now needs the full name or a clue to the league (NFL, Football, MLB, Baseball...); and a\n  game listed under several names is recorded once (same team, same half hour).",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/sudoicezen/stingray/releases/download/v0.20.37/StingrayServer.zip",
+        "checksum": "b3162028230abbe1a3db585f85d8d2f3",
+        "timestamp": "2026-12-28T05:12:56Z"
+      },
+      {
         "version": "0.32.0.0",
         "changelog": "- New: **My Teams** (Settings > Live TV > Channels > My Teams, with Stingray Server). Pick teams from those playing\n  on your channels soon, from the NFL, NBA, NHL and MLB lists, or type any (Arsenal, Real Madrid...). Their games\n  come first in Game Day (marked \u2605 My team), the guide's filter has **My teams** (channels with their games in the\n  next 24 hours), a notice comes **10 minutes before each game** whatever you're watching, and **Record every game\n  of my teams** schedules each game whichever channel it turns up on (event channels change number from game to\n  game), once even when the game is on two feeds. Built-in teams match by full name or nickname (\"Dallas Cowboys\",\n  \"Cowboys\"); per profile, on every TV.",
         "targetAbi": "12.0.0.0",
