@@ -50,4 +50,13 @@ public class OnDemandTests
         Assert.Contains("Intro Skipper", findings[1].Title);
         Assert.Empty(DoctorRules.OnDemand([], introSkipper: true));
     }
+
+    [Fact]
+    public void ADeadFirstVersionFallsBackToOneThatAnswers()
+    {
+        Assert.Equal(new OnDemandHealth.Verdict(true, null), OnDemandHealth.Decide([("a", true), ("b", false)]));
+        Assert.Equal(new OnDemandHealth.Verdict(true, "b"), OnDemandHealth.Decide([("a", false), ("b", true)]));
+        Assert.Equal(new OnDemandHealth.Verdict(false, null), OnDemandHealth.Decide([("a", false), ("b", false)]));
+        Assert.Equal(new OnDemandHealth.Verdict(true, null), OnDemandHealth.Decide([]));
+    }
 }

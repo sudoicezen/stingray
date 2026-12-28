@@ -65,6 +65,9 @@ Stingray Server's Doctor warns if trickplay or chapter images are left on for an
   page, beside Request (for your own copy).
 - **One title, not two**: a film you have in your own library and on demand shows once in search (your copy), and
   the on-demand copy's page offers **Play Your Own Copy**. Matched by TMDb id.
+- **A check before it plays**: each version is asked for its first bytes; a dead one is skipped for one that answers,
+  and a title none of whose versions answer says so at once (and stays out of search for a week). Services often
+  list titles they no longer serve, especially titles they list twice.
 - **The household first** (plugin page, Live TV > When every stream is in use): streams kept for people at home, and
   someone at home taking an outside viewer's stream when all are in use. Covers films as well as channels.
 - **The Doctor** checks the on-demand libraries (above).

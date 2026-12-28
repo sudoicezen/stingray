@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.20.32 / Stingray Server 0.30.4
+
+- New: **an on-demand title is checked before it plays.** TV services often list titles they no longer serve, and
+  the TV would spin for minutes. Stingray Server now asks each version for its first bytes (about a second): if the
+  first doesn't answer and another does, that one plays; if none does, the TV says at once that the title isn't
+  available from your TV service, and search leaves it out for a week before it's tried again. The free-stream
+  check comes first, so a full service doesn't make titles look unavailable.
+
 ## 0.20.31
 
 - Fixed: **on-demand films and episodes** (.strm files from a TV service) didn't start: Stingray played their address

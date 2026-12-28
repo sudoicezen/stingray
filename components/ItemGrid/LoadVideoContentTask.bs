@@ -93,6 +93,8 @@ sub LoadItems_AddVideoContent(video as object, mediaSourceId as dynamic, audio_s
     ' take one over) before trying
     if inArray(m.global.stingrayFeatures ?? [], "ondemand") and not inArray(["tvchannel", "program", "recording"], videotype)
         if onDemandFull(video) then return
+        ' The version Jellyfin would play first doesn't answer, another does: play that one
+        if isValidAndNotEmpty(video.stingrayMediaSourceId) and not isValidAndNotEmpty(mediaSourceId) then mediaSourceId = video.stingrayMediaSourceId
     end if
 
     ' The guide's queued channel is authoritative even if a later metadata
@@ -795,7 +797,8 @@ end function
 
 ' Plays the channel from Stingray Server's shared pool: joined at once if open on any Stingray TV, tuned otherwise.
 ' Returns false to play it the usual way (no Stingray Server, sharing off on the server or on this TV).
-' True when the title is on demand and every stream is in use: the reason and the streams go on the video
+' True when the title can't play now: every stream in use (409, with the streams to offer a takeover), or the TV
+' service doesn't serve any of its versions (410). A 200 names another version to play (video.stingrayMediaSourceId).
 function onDemandFull(video as object) as boolean
     req = APIRequest("/Stingray/OnDemand/Check", { itemId: video.id })
     if not isValid(req) then return false
@@ -803,9 +806,16 @@ function onDemandFull(video as object) as boolean
     port = CreateObject("roMessagePort")
     req.SetMessagePort(port)
     if not req.AsyncGetToString() then return false
-    msg = wait(15000, port)
-    if type(msg) <> "roUrlEvent" or msg.GetResponseCode() <> 409 then return false
+    ' Each version may take a few seconds to answer
+    msg = wait(40000, port)
+    if type(msg) <> "roUrlEvent" then return false
+    code = msg.GetResponseCode()
     body = ParseJson(msg.GetString()) ?? {}
+    if code = 200
+        video.stingrayMediaSourceId = body.LookupCI("MediaSourceId") ?? ""
+        return false
+    end if
+    if code <> 409 and code <> 410 then return false
     if not isValidAndNotEmpty(body.LookupCI("Error")) then return false
     video.stingrayError = body.LookupCI("Error")
     video.stingrayStreams = body.LookupCI("Streams") ?? []

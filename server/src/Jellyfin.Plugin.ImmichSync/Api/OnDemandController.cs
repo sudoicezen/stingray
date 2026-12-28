@@ -16,7 +16,7 @@ namespace Jellyfin.Plugin.ImmichSync.Api;
 [ApiController]
 [Route("Stingray/OnDemand")]
 [Authorize]
-public class OnDemandController(OnDemandLibraries onDemand, IUserManager userManager, DispatcharrClient dispatcharr, StreamTakeover takeover) : ControllerBase
+public class OnDemandController(OnDemandLibraries onDemand, IUserManager userManager, DispatcharrClient dispatcharr, StreamTakeover takeover, OnDemandHealth health) : ControllerBase
 {
     private Guid UserId => Guid.TryParse(User.FindFirstValue("Jellyfin-UserId"), out var id) ? id : Guid.Empty;
 
@@ -77,15 +77,29 @@ public class OnDemandController(OnDemandLibraries onDemand, IUserManager userMan
     [HttpPost("Duplicates")]
     public ActionResult Duplicates([FromBody] IdsBody body)
     {
-        if (onDemand.Get().Count == 0 || body.Ids is null)
+        if (body.Ids is null || onDemand.Get().Count == 0)
         {
             return Ok(new { Hide = Array.Empty<string>() });
         }
 
+        // Also titles found unavailable this week
         var hide = body.Ids.Take(200)
-            .Where(id => Guid.TryParse(id, out var g) && onDemand.Twin(g) is { IsOnDemand: true })
+            .Where(id => Guid.TryParse(id, out var g) && (health.KnownUnavailable(g) || onDemand.Twin(g) is { IsOnDemand: true }))
             .ToArray();
         return Ok(new { Hide = hide });
+    }
+
+    // Asks the title's versions for their first bytes: 204 to play as usual, 200 with another version to play, 410 when
+    // the TV service serves none of them
+    private async Task<ActionResult> PlayableAsync(Guid itemId)
+    {
+        var verdict = await health.CheckAsync(itemId, HttpContext.RequestAborted).ConfigureAwait(false);
+        if (!verdict.Playable)
+        {
+            return StatusCode(410, new { Error = "This title isn't available from your TV service right now (it lists it, but doesn't serve it). It's left out of search for a week, then tried again." });
+        }
+
+        return verdict.MediaSourceId is null ? NoContent() : Ok(new { MediaSourceId = verdict.MediaSourceId });
     }
 
     /// <summary>A list of item ids.</summary>
@@ -101,16 +115,17 @@ public class OnDemandController(OnDemandLibraries onDemand, IUserManager userMan
     [HttpGet("Check")]
     public async Task<ActionResult> Check([FromQuery] Guid itemId)
     {
-        if (!onDemand.IsOnDemand(itemId) || !dispatcharr.IsConfigured)
+        if (!onDemand.IsOnDemand(itemId))
         {
             return NoContent();
         }
 
-        var status = await dispatcharr.GetStatusAsync(HttpContext.RequestAborted, fresh: true).ConfigureAwait(false);
+        // Every stream in use first: then every title would look unavailable
+        var status = dispatcharr.IsConfigured ? await dispatcharr.GetStatusAsync(HttpContext.RequestAborted, fresh: true).ConfigureAwait(false) : null;
         var atHome = takeover.IsHome(HttpContext.Connection.RemoteIpAddress?.ToString());
         if (status is null || StreamPriority.CanStart(status.Free, atHome, StreamPriority.Reserved))
         {
-            return NoContent();
+            return await PlayableAsync(itemId).ConfigureAwait(false);
         }
 
         var streams = StreamTakeover.Enabled ? await takeover.ListAsync(HttpContext.RequestAborted).ConfigureAwait(false) : [];
@@ -122,7 +137,7 @@ public class OnDemandController(OnDemandLibraries onDemand, IUserManager userMan
             if (await takeover.TakeOverAsync(take.Id, who, HttpContext.RequestAborted).ConfigureAwait(false) is null)
             {
                 await Task.Delay(TimeSpan.FromSeconds(3), HttpContext.RequestAborted).ConfigureAwait(false);
-                return NoContent();
+                return await PlayableAsync(itemId).ConfigureAwait(false);
             }
         }
 
