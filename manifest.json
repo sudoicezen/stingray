@@ -3,6 +3,14 @@
     "guid": "7c0c6a1e-52a4-4d0b-9a43-6f3b0d6f5c1d",
     "versions": [
       {
+        "version": "0.37.2.0",
+        "changelog": "- Fixed: just after the server restarted, Stingray Web's Get the TV app tab could say the server had no copy of\n  Stingray to hand out, until something else asked GitHub for the newest version. The tab now asks itself.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/sudoicezen/stingray/releases/download/v0.20.52/StingrayServer.zip",
+        "checksum": "755bed6f53a4d0331d5c39b7080aee08",
+        "timestamp": "2026-12-28T23:35:08Z"
+      },
+      {
         "version": "0.37.1.0",
         "changelog": "- Changed: **Stingray Web** is now at the shorter `<your server>/Stingray/`. The first address,\n  `/Stingray/Companion/`, takes you there.\n- Changed: the Get Stingray page is now Stingray Web's **Get the TV app** tab, behind sign-in. The link to send\n  people stays `<your server>/Stingray/Get`: they sign in and land on the tab. The download stays open, so the\n  one-command installer keeps working.",
         "targetAbi": "12.0.0.0",
