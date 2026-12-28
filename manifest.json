@@ -3,6 +3,14 @@
     "guid": "7c0c6a1e-52a4-4d0b-9a43-6f3b0d6f5c1d",
     "versions": [
       {
+        "version": "0.30.4.0",
+        "changelog": "- New: **an on-demand title is checked before it plays.** TV services often list titles they no longer serve, and\n  the TV would spin for minutes. Stingray Server now asks each version for its first bytes (about a second): if the\n  first doesn't answer and another does, that one plays; if none does, the TV says at once that the title isn't\n  available from your TV service, and search leaves it out for a week before it's tried again. The free-stream\n  check comes first, so a full service doesn't make titles look unavailable.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/sudoicezen/stingray/releases/download/v0.20.32/StingrayServer.zip",
+        "checksum": "6356b696f0a1ac7fa90a3d9c85badace",
+        "timestamp": "2026-12-28T03:43:42Z"
+      },
+      {
         "version": "0.30.3.0",
         "changelog": "- New: **new-episode notices**. When an episode of a show you've been watching arrives (downloaded, recorded or on\n  demand), your TV says so once: \"New episode of Friends: S10E9 The Last One\", or \"3 new episodes of ...\". On by\n  default; plugin page > Server notices on the TVs.\n- New: the sleep timer **warns a minute before** it stops playback; pressing Sleep then adds 30 minutes. Its message\n  on films now names the Sleep button (Rewind is the sleep key only on channels).\n- New (Stingray Server): the Get Stingray page explains **signing in with Quick Connect** (a code typed on a\n  phone), when the server has Quick Connect on.",
         "targetAbi": "12.0.0.0",
