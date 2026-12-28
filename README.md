@@ -205,6 +205,10 @@ were mine, which were Claude's, and what Claude got wrong: [AI transparency](doc
 
 ## Recent changes
 
+### 0.20.52 / Stingray Server 0.37.2
+
+- Get the TV app no longer says there's nothing to hand out just after a server restart.
+
 ### 0.20.51 / Stingray Server 0.37.1
 
 - Stingray Web is at `<your server>/Stingray/`, and the Get Stingray page is its Get the TV app tab (behind

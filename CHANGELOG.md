@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.20.52 / Stingray Server 0.37.2
+
+- Fixed: just after the server restarted, Stingray Web's Get the TV app tab could say the server had no copy of
+  Stingray to hand out, until something else asked GitHub for the newest version. The tab now asks itself.
+
 ## 0.20.51 / Stingray Server 0.37.1
 
 - Changed: **Stingray Web** is now at the shorter `<your server>/Stingray/`. The first address,

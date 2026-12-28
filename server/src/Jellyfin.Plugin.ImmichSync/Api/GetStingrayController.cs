@@ -51,13 +51,15 @@ public class GetStingrayController(UpdateService updates, IServerApplicationHost
     /// out, the install commands and whether Quick Connect is on.</summary>
     /// <returns>The details, or Enabled false.</returns>
     [HttpGet("Info")]
-    public ActionResult Info()
+    public async Task<ActionResult> Info()
     {
         if (!Enabled)
         {
             return Ok(new { Enabled = false });
         }
 
+        // Just after a restart the server hasn't asked GitHub yet
+        await updates.FreshLatestAsync(HttpContext.RequestAborted).ConfigureAwait(false);
         var address = PublicAddress();
         return Ok(new
         {

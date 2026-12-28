@@ -126,6 +126,20 @@ public sealed class UpdateService(IApplicationPaths paths, IHttpClientFactory ht
         }
     }
 
+    /// <summary>The newest release, asking GitHub first when the server doesn't know it yet (just after a restart) or
+    /// last asked more than 12 hours ago.</summary>
+    /// <param name="cancellationToken">Cancels it.</param>
+    /// <returns>The newest release, or null when GitHub couldn't be asked.</returns>
+    public async Task<LatestRelease?> FreshLatestAsync(CancellationToken cancellationToken)
+    {
+        if (Latest is { } l && DateTimeOffset.UtcNow - l.CheckedAt < TimeSpan.FromHours(12))
+        {
+            return l;
+        }
+
+        return await CheckAsync(cancellationToken).ConfigureAwait(false) ?? Latest;
+    }
+
     /// <summary>The app zip to install: a dropped one when it's at least as new as GitHub's, else GitHub's.</summary>
     /// <param name="cancellationToken">Cancels it.</param>
     /// <returns>The zip's bytes and version, or null.</returns>
