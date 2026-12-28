@@ -82,6 +82,33 @@ public class PluginConfiguration : BasePluginConfiguration
     /// <summary>Gets or sets the first channel number for added local stations.</summary>
     public int LocalsStartNumber { get; set; } = 5000;
 
+    /// <summary>Gets or sets a value indicating whether On Demand films and episodes can be added to the library (downloaded, then imported by Radarr/Sonarr). Off by default.</summary>
+    public bool LibraryAddEnabled { get; set; }
+
+    /// <summary>Gets or sets a value indicating whether Seerr requests still unfilled after <see cref="LibraryAddWaitHours"/> are filled from the TV service's on-demand catalogue. Off by default.</summary>
+    public bool LibraryAddFromRequests { get; set; }
+
+    /// <summary>Gets or sets how long a request waits for the usual sources before the on-demand catalogue fills it.</summary>
+    public int LibraryAddWaitHours { get; set; } = 24;
+
+    /// <summary>Gets or sets the drop folder as Jellyfin sees it (downloads go here before Radarr/Sonarr import them).</summary>
+    public string LibraryAddFolder { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets the same drop folder as Radarr and Sonarr see it.</summary>
+    public string LibraryAddFolderArr { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets Radarr's address, when not taken from Seerr.</summary>
+    public string RadarrUrl { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets Radarr's API key, when not taken from Seerr.</summary>
+    public string RadarrApiKey { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets Sonarr's address, when not taken from Seerr.</summary>
+    public string SonarrUrl { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets Sonarr's API key, when not taken from Seerr.</summary>
+    public string SonarrApiKey { get; set; } = string.Empty;
+
     /// <summary>Gets or sets Seerr's address (optional), e.g. http://host:5055 or a container name.</summary>
     public string SeerrUrl { get; set; } = string.Empty;
 

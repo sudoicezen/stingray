@@ -362,6 +362,35 @@
         <input id="SeerrNoticeSeconds" type="number" min="30" max="3600" is="emby-input" label="How often TVs check (seconds)" />
         <div class="fieldDescription">At least 30. Each person can also turn notices off on their TV (Settings &gt; Stingray &gt; Request Notices).</div>
       </div>
+      <h2>On Demand to your library (optional)</h2>
+      <p>Your TV service's on-demand films and episodes can become part of your own library: Stingray Server downloads the file (one at a time, only while your TV service has connections to spare, pausing when people need them), adds the title to Radarr or Sonarr if it's missing, and tells them to import it. They rename and file it like any download, and can replace it later with a better copy. Off unless you switch it on. Check your TV service's terms: some don't allow downloading.</p>
+      <div class="checkboxContainer checkboxContainer-withDescription">
+        <label><input id="LibraryAddEnabled" type="checkbox" is="emby-checkbox" /><span>Let people add On Demand titles to the library</span></label>
+        <div class="fieldDescription checkboxFieldDescription">An <b>Add to library</b> button on On Demand films and episodes on the TVs, for administrators and people Seerr lets request films (for films) or series (for episodes). Needs the two folders below.</div>
+      </div>
+      <div class="checkboxContainer checkboxContainer-withDescription">
+        <label><input id="LibraryAddFromRequests" type="checkbox" is="emby-checkbox" /><span>Fill Seerr requests from On Demand when the usual sources haven't</span></label>
+        <div class="fieldDescription checkboxFieldDescription">Approved requests still waiting after the time below are looked for in your On Demand libraries (by TMDB id) and, for films, in Dispatcharr's on-demand catalogue (by exact title and year); a match is added as above.</div>
+      </div>
+      <div class="inputContainer">
+        <input id="LibraryAddWaitHours" type="number" min="0" max="720" is="emby-input" label="Hours a request waits for the usual sources first" />
+      </div>
+      <div class="inputContainer">
+        <input id="LibraryAddFolder" type="text" is="emby-input" label="Drop folder, as Jellyfin sees it" />
+        <div class="fieldDescription">Downloads go here before Radarr or Sonarr import them. It must be the same folder Radarr and Sonarr can see: with Docker, map one host folder into all three containers (for example host <code>/data/stingray</code> as <code>/stingray</code> in Jellyfin, and inside the folder Radarr and Sonarr already see).</div>
+      </div>
+      <div class="inputContainer">
+        <input id="LibraryAddFolderArr" type="text" is="emby-input" label="The same folder, as Radarr and Sonarr see it" />
+      </div>
+      <p>Radarr and Sonarr are found through Seerr (its default servers, quality profile and folder). Without Seerr, fill these in:</p>
+      <div class="inputContainer"><input id="RadarrUrl" type="text" is="emby-input" label="Radarr address (optional)" /></div>
+      <div class="inputContainer"><input id="RadarrApiKey" type="password" is="emby-input" label="Radarr API key (optional)" autocomplete="off" /></div>
+      <div class="inputContainer"><input id="SonarrUrl" type="text" is="emby-input" label="Sonarr address (optional)" /></div>
+      <div class="inputContainer"><input id="SonarrApiKey" type="password" is="emby-input" label="Sonarr API key (optional)" autocomplete="off" /></div>
+      <div><button is="emby-button" type="button" id="LibraryAddTest" class="raised"><span>Test (save first)</span></button>
+        <button is="emby-button" type="button" id="LibraryAddRefresh" class="raised"><span>Show the list</span></button></div>
+      <div id="LibraryAddResult" class="fieldDescription" style="margin:0.5em 0 1.5em;font-size:1.05em;white-space:pre-line;"></div>
+      <div id="LibraryAddQueue" style="margin-bottom:1.5em;"></div>
       <button is="emby-button" type="submit" class="raised button-submit block"><span>Save and sync</span></button>
     </form>
     <h2>Photo library (optional)</h2>
@@ -436,6 +465,35 @@
           .then(function (r) { field('LocalsUnusedResult').textContent = 'Removed ' + r.Removed + ' station(s). Jellyfin\'s guide is refreshed in a few minutes.'; },
                 function () { field('LocalsUnusedResult').textContent = 'Couldn\'t remove them; see Jellyfin\'s log.'; });
       });
+      // On Demand to your library: setup check, and the list with Cancel
+      field('LibraryAddTest').addEventListener('click', function () {
+        field('LibraryAddResult').textContent = 'Checking...';
+        ApiClient.ajax({ type: 'POST', url: ApiClient.getUrl('Stingray/LibraryAdd/Test'), dataType: 'json' })
+          .then(function (r) { field('LibraryAddResult').textContent = r.Result; }, function () { field('LibraryAddResult').textContent = 'Couldn\'t check: Stingray Server may need updating.'; });
+      });
+      function showLibraryAdd() {
+        ApiClient.getJSON(ApiClient.getUrl('Stingray/LibraryAdd/Queue')).then(function (jobs) {
+          var box = field('LibraryAddQueue');
+          box.textContent = '';
+          if (!jobs.length) { box.textContent = 'Nothing asked for yet.'; return; }
+          jobs.forEach(function (j) {
+            var row = document.createElement('div');
+            row.style.margin = '0.3em 0';
+            var pct = j.Total > 0 && j.State === 'downloading' ? ' ' + Math.floor(100 * j.Bytes / j.Total) + '%' : '';
+            row.textContent = j.Name + ' (' + j.AskedBy + '): ' + j.State + pct + '. ' + j.Message + ' ';
+            if (['done', 'failed', 'cancelled'].indexOf(j.State) < 0) {
+              var b = document.createElement('button');
+              b.type = 'button'; b.textContent = 'Cancel';
+              b.addEventListener('click', function () {
+                ApiClient.ajax({ type: 'POST', url: ApiClient.getUrl('Stingray/LibraryAdd/Cancel', { id: j.Id }), dataType: 'json' }).then(showLibraryAdd);
+              });
+              row.appendChild(b);
+            }
+            box.appendChild(row);
+          });
+        }, function () { field('LibraryAddQueue').textContent = 'Couldn\'t read the list: Stingray Server may need updating.'; });
+      }
+      field('LibraryAddRefresh').addEventListener('click', showLibraryAdd);
       field('GuideRefreshNow').addEventListener('click', function () {
         field('GuideResult').textContent = 'Starting...';
         ApiClient.ajax({ type: 'POST', url: ApiClient.getUrl('Stingray/Guide/Refresh'), dataType: 'json' })
@@ -502,6 +560,15 @@
           field('LocalsLineup').value = config.LocalsLineup || 'Locals';
           field('LocalsStartNumber').value = config.LocalsStartNumber || 5000;
           field('SeerrUrl').value = config.SeerrUrl || '';
+          field('LibraryAddEnabled').checked = config.LibraryAddEnabled === true;
+          field('LibraryAddFromRequests').checked = config.LibraryAddFromRequests === true;
+          field('LibraryAddWaitHours').value = config.LibraryAddWaitHours === undefined ? 24 : config.LibraryAddWaitHours;
+          field('LibraryAddFolder').value = config.LibraryAddFolder || '';
+          field('LibraryAddFolderArr').value = config.LibraryAddFolderArr || '';
+          field('RadarrUrl').value = config.RadarrUrl || '';
+          field('RadarrApiKey').value = config.RadarrApiKey || '';
+          field('SonarrUrl').value = config.SonarrUrl || '';
+          field('SonarrApiKey').value = config.SonarrApiKey || '';
           field('SeerrApiKey').value = config.SeerrApiKey || '';
           field('SeerrNotifyReady').checked = config.SeerrNotifyReady !== false;
           field('RemoteEnabled').checked = config.RemoteEnabled !== false;
@@ -756,7 +823,7 @@
           ['TVs', ['TVs and Stingray updates', 'Stream sign-in', 'Restarting Jellyfin', 'Backup', 'Stingray as the home screen', 'Phone remote', 'Server notices on the TVs', 'Watching now', 'Hand-off', 'Audio and subtitles per show']],
           ['Live TV', ['Live TV', 'Series recordings', 'Multiview', 'Dispatcharr (optional)', 'Local channels']],
           ['Photos', ['Immich albums', 'Photo library (optional)']],
-          ['Requests', ['Seerr (optional)']],
+          ['Requests', ['Seerr (optional)', 'On Demand to your library (optional)']],
           ['Web', ['Web app look']]
         ];
         var owner = {};
@@ -819,6 +886,15 @@
           config.LocalsLineup = field('LocalsLineup').value.trim() || 'Locals';
           config.LocalsStartNumber = parseInt(field('LocalsStartNumber').value, 10) || 5000;
           config.SeerrUrl = field('SeerrUrl').value.trim();
+          config.LibraryAddEnabled = field('LibraryAddEnabled').checked;
+          config.LibraryAddFromRequests = field('LibraryAddFromRequests').checked;
+          config.LibraryAddWaitHours = Math.max(0, parseInt(field('LibraryAddWaitHours').value, 10) || 0);
+          config.LibraryAddFolder = field('LibraryAddFolder').value.trim();
+          config.LibraryAddFolderArr = field('LibraryAddFolderArr').value.trim();
+          config.RadarrUrl = field('RadarrUrl').value.trim();
+          config.RadarrApiKey = field('RadarrApiKey').value.trim();
+          config.SonarrUrl = field('SonarrUrl').value.trim();
+          config.SonarrApiKey = field('SonarrApiKey').value.trim();
           config.SeerrApiKey = field('SeerrApiKey').value.trim();
           config.SeerrNotifyReady = field('SeerrNotifyReady').checked;
           config.RemoteEnabled = field('RemoteEnabled').checked;

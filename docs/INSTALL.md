@@ -346,6 +346,26 @@ told people is kept in `plugins/configurations/Stingray/seerr-seen.json`.
 The key stays on the server; TVs never see it. Seerr's permissions and request limits apply to each person as
 usual.
 
+### On Demand to your library (optional, Radarr/Sonarr)
+
+**Dashboard > Plugins > Stingray Server > Requests > On Demand to your library**, off by default. With it on, an
+**Add to library** button on On Demand films and episodes downloads the file and has Radarr or Sonarr import it;
+**Fill Seerr requests from On Demand** does the same for approved requests still waiting after a set time (24 hours by
+default): matched in your On Demand libraries by TMDB id, and for films in Dispatcharr's on-demand catalogue by exact
+title and year.
+
+- **Radarr and Sonarr** are found through Seerr (its default non-4K servers, quality profile and root folder). Without
+  Seerr, fill in their addresses and keys.
+- **A drop folder** that Jellyfin can write to and Radarr and Sonarr can see. With Docker, map one host folder into
+  all three containers: for example add `- /data/entertainment/stingray:/stingray` to Jellyfin's volumes, where
+  Radarr and Sonarr already see `/data/entertainment` as `/mnt/entertainment`; then the boxes are `/stingray` and
+  `/mnt/entertainment/stingray`. **Test** writes a file there and checks Radarr and Sonarr see it.
+- One download at a time, started only while your TV service has at least two connections free (one stays for people
+  watching), paused when none are left, resumed later.
+- Files are named with their quality (from the picture height) so Radarr and Sonarr accept them; they can replace
+  them later with a better copy.
+- Check your TV service's terms: some don't allow downloading.
+
 ## Watch Together
 
 Watch Together (Jellyfin SyncPlay) needs Stingray signed in to the server's plain **http** address, such as

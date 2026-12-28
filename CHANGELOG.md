@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.20.47 / Stingray Server 0.36.0
+
+- New (optional, off by default): **On Demand to your library** (plugin page > Requests). An **Add to library**
+  button on On Demand films and episodes downloads the file from your TV service and has Radarr or Sonarr import it;
+  **Fill Seerr requests from On Demand** does the same for approved requests still waiting after a set time (24
+  hours by default). Radarr and Sonarr are found through Seerr; downloads take turns, start only while the TV service
+  has connections to spare and pause when people need them. Needs a drop folder both Jellyfin and Radarr/Sonarr can
+  see (**Test** checks it).
+
 ## 0.20.46 / Stingray Server 0.35.0
 
 - New (Stingray Server): **Refresh Jellyfin's guide when Dispatcharr's guide changes** (on by default, under

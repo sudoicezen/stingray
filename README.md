@@ -205,6 +205,11 @@ were mine, which were Claude's, and what Claude got wrong: [AI transparency](doc
 
 ## Recent changes
 
+### 0.20.47 / Stingray Server 0.36.0
+
+- Optional: add On Demand films and episodes to your own library through Radarr and Sonarr, by hand or for waiting
+  requests.
+
 ### 0.20.46 / Stingray Server 0.35.0
 
 - Guide changes reach Jellyfin within the hour; unused local stations can be removed; your guide shows your own

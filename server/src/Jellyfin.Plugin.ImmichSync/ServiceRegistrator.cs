@@ -53,6 +53,9 @@ public class ServiceRegistrator : IPluginServiceRegistrator
         serviceCollection.AddHostedService(provider => provider.GetRequiredService<EpisodeGuard>());
         serviceCollection.AddHostedService(provider => provider.GetRequiredService<ChannelTagger>());
         serviceCollection.AddSingleton<ChannelPool>();
+        serviceCollection.AddSingleton<LibraryAdd.ArrClient>();
+        serviceCollection.AddSingleton<LibraryAdd.ProviderDownloads>();
+        serviceCollection.AddHostedService(provider => provider.GetRequiredService<LibraryAdd.ProviderDownloads>());
         serviceCollection.AddSingleton<GuideRefresher>();
         serviceCollection.AddHostedService(provider => provider.GetRequiredService<GuideRefresher>());
         serviceCollection.AddSingleton<LocalChannels>();

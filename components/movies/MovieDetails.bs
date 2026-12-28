@@ -146,6 +146,51 @@ sub onTwinChecked()
     calculateButtonThumbProperties()
 end sub
 
+' The Add to library button: shown when this person can add the title, or while it's on its way
+sub onLibraryChecked()
+    result = m.libraryTask.result ?? {}
+    state = result.LookupCI("State") ?? ""
+    m.libraryCanAdd = result.LookupCI("CanAdd") = true
+    if not m.libraryCanAdd and (state = "" or state = "done" or state = "failed" or state = "cancelled") then return
+    button = m.top.findNode("library-add-button")
+    if not isValid(button)
+        button = CreateObject("roSGNode", "ButtonData")
+        button.id = "library-add-button"
+        button.iconSide = "left"
+        button.fontSize = 35
+        button.padding = 35
+        button.icon = "pkg:/images/icons/36px/plus.png"
+        button.height = 75
+        button.width = 520
+        position = 2
+        if m.buttonGrp.content.getChildCount() < position then position = m.buttonGrp.content.getChildCount()
+        m.buttonGrp.content.insertChild(button, position)
+        calculateButtonThumbProperties()
+    end if
+    setLibraryButtonText(state)
+end sub
+
+sub setLibraryButtonText(state as string)
+    button = m.top.findNode("library-add-button")
+    if not isValid(button) then return
+    text = tr("Add to library")
+    if state = "queued" or state = "waiting" then text = tr("Adding to library...")
+    if state = "downloading" then text = tr("Downloading to library...")
+    if state = "importing" then text = tr("Going into the library...")
+    button.text = text
+    button.AUDIO_GUIDE_SUFFIX = text
+end sub
+
+sub onLibraryAdded()
+    if m.libraryAddTask.ok
+        state = (m.libraryAddTask.result ?? {}).LookupCI("State") ?? "queued"
+        setLibraryButtonText(state)
+    else
+        m.libraryCanAdd = true
+        setLibraryButtonText("")
+    end if
+end sub
+
 sub removeTelevisionGoToButtons()
     goToSeriesButton = m.top.findNode("goToSeriesButton")
     if isValid(goToSeriesButton)
@@ -395,6 +440,17 @@ sub itemContentChanged()
         m.twinTask.params = { itemId: item.id }
         m.twinTask.observeField("done", "onTwinChecked")
         m.twinTask.control = "RUN"
+    end if
+
+    ' Stingray: an On Demand film or episode can be added to the library, when the server allows it
+    if isValid(item) and inArray(m.global.stingrayFeatures ?? [], "library-add") and isValidAndNotEmpty(item.id) and m.libraryCheckedFor <> item.id
+        m.libraryCheckedFor = item.id
+        m.libraryItemId = item.id
+        m.libraryTask = CreateObject("roSGNode", "StingrayGetTask")
+        m.libraryTask.path = "/Stingray/LibraryAdd/Item"
+        m.libraryTask.params = { itemId: item.id }
+        m.libraryTask.observeField("done", "onLibraryChecked")
+        m.libraryTask.control = "RUN"
     end if
 
     if isvalid(m.extrasGrid)
@@ -1035,6 +1091,18 @@ function onKeyEvent(key as string, press as boolean) as boolean
                 ' Stingray: the library's own copy of this on-demand film
                 if button.id = "own-copy-button"
                     m.top.getScene().jumpTo = { selectionType: "openItem", itemId: m.ownCopyId, itemType: "Movie" }
+                    return true
+                end if
+                ' Stingray: add this On Demand title to the library (once; the button then says how it's going)
+                if button.id = "library-add-button"
+                    if m.libraryCanAdd = true
+                        m.libraryCanAdd = false
+                        setLibraryButtonText("queued")
+                        m.libraryAddTask = CreateObject("roSGNode", "StingrayPostTask")
+                        m.libraryAddTask.path = "/Stingray/LibraryAdd/Item?itemId=" + m.libraryItemId
+                        m.libraryAddTask.observeField("done", "onLibraryAdded")
+                        m.libraryAddTask.control = "RUN"
+                    end if
                     return true
                 end if
                 m.top.buttonSelected = button.id

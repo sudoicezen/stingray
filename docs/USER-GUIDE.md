@@ -462,6 +462,15 @@ above the rows says how long is left.
 If Requests says you're not in Seerr, ask whoever runs the server to import you (Seerr: Users > Import
 Jellyfin Users).
 
+### Add On Demand titles to the library (when your server allows it)
+
+On an On Demand film or episode, **Add to library** downloads it from your TV service into your server's own
+library (through Radarr or Sonarr, as if it had been requested). The button then shows how it's going: adding,
+downloading, going into the library. Once it's there, the film shows in your Movies or Shows like anything else.
+It's offered to administrators and to people Seerr lets request films (for films) or series (for episodes), and not
+when your library already has its own copy. Downloads take turns and wait while people need the TV service's
+connections, so it can take a while.
+
 ## What should I watch?
 
 OK on **Pick something** picks again. OK on a filter changes it: movies, shows or both; genre; length;
