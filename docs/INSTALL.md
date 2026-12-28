@@ -286,6 +286,13 @@ the web page. Stingray Server adds one marked line at the top of Jellyfin's Cust
 `@import url("/Stingray/Web/theme.css?v=...")`, and removes it when turned off. Anything else in your Custom CSS
 stays as it is.
 
+### Stingray Web
+
+The plugin serves companion web pages at `<your server>/Stingray/Companion/` for everyone on the server. Each person
+signs in with their own Jellyfin account (or Quick Connect), and sees only what their account may see. There is
+nothing to set up; the plugin settings page shows the link (next to the Get Stingray page), and the Get Stingray page mentions it.
+If people reach Jellyfin through a proxy, the same path works there.
+
 ### The Stingray dashboard page
 
 Stingray Server adds **Stingray** to Jellyfin's dashboard menu: every app signed in during the last 10 minutes

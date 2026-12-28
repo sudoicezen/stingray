@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="same-origin">
+  <title>Stingray</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="app.css">
+</head>
+<body>
+  <div id="signin" class="signin" hidden>
+    <div class="card signin-card">
+      <h1><img src="icon.svg" alt="" class="logo"> Stingray</h1>
+      <p class="sub">Sign in with your Jellyfin account.</p>
+      <form id="signin-form" autocomplete="on">
+        <label>User name <input id="signin-user" name="username" autocomplete="username" required></label>
+        <label>Password <input id="signin-pass" name="password" type="password" autocomplete="current-password"></label>
+        <button type="submit" class="primary">Sign in</button>
+      </form>
+      <div id="qc-area" hidden>
+        <p class="or">or</p>
+        <button id="qc-start" type="button">Use Quick Connect</button>
+        <p id="qc-code" class="qc-code" hidden></p>
+      </div>
+      <p id="signin-msg" class="msg" role="alert"></p>
+    </div>
+  </div>
+
+  <div id="app" hidden>
+    <header class="top">
+      <a class="brand" href="#/home"><img src="icon.svg" alt="" class="logo"> Stingray</a>
+      <nav id="nav">
+        <a href="#/home" data-view="home">Home</a>
+        <a href="#/guide" data-view="guide">Guide</a>
+        <a href="#/gameday" data-view="gameday">Game Day</a>
+        <a href="#/recordings" data-view="recordings">Recordings</a>
+        <a href="#/requests" data-view="requests" id="nav-requests" hidden>Requests</a>
+        <a href="#/teams" data-view="teams">Teams &amp; locals</a>
+        <a href="#/settings" data-view="settings">Settings</a>
+      </nav>
+      <div class="who"><span id="who-name"></span> <button id="signout" type="button" class="link">Sign out</button></div>
+    </header>
+    <main id="main" tabindex="-1"></main>
+  </div>
+
+  <div id="drawer" class="drawer" hidden>
+    <div class="drawer-panel" role="dialog" aria-modal="true" aria-labelledby="drawer-title">
+      <button type="button" class="close" id="drawer-close" aria-label="Close">×</button>
+      <div id="drawer-body"></div>
+    </div>
+  </div>
+  <div id="toast" class="toast" role="status" hidden></div>
+  <script src="app.js"></script>
+</body>
+</html>

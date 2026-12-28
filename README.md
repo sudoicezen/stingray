@@ -205,6 +205,10 @@ were mine, which were Claude's, and what Claude got wrong: [AI transparency](doc
 
 ## Recent changes
 
+### 0.20.50 / Stingray Server 0.37.0
+
+- Stingray Web: the guide, Game Day, teams, recordings, requests and settings in a browser, with Play on my TV.
+
 ### 0.20.49
 
 - Guide filters are on/off toggles you can combine.

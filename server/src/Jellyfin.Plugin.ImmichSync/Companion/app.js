@@ -1,0 +1,810 @@
+/* Stingray Web: the companion pages. Plain JavaScript, no build step. Everything comes from the Jellyfin and
+   Stingray Server APIs on this same server, with the person's own Jellyfin sign-in (kept in this browser). */
+(function () {
+  'use strict';
+
+  // ---- Basics ----------------------------------------------------------------------------------------------
+
+  var BASE = location.pathname.replace(/\/Stingray\/Companion.*$/i, '');
+  var CLIENT = 'Stingray Web';
+  var VERSION = '1';
+  var store = window.localStorage;
+  var $ = function (sel, root) { return (root || document).querySelector(sel); };
+  var state = { token: null, user: null, info: null, settings: {}, views: {} };
+
+  function deviceId() {
+    var id = store.getItem('stingray.web.device');
+    if (!id) {
+      id = 'web-' + Math.random().toString(36).slice(2) + Date.now().toString(36);
+      store.setItem('stingray.web.device', id);
+    }
+    return id;
+  }
+
+  function deviceName() {
+    var ua = navigator.userAgent;
+    var b = /Edg\//.test(ua) ? 'Edge' : /Firefox\//.test(ua) ? 'Firefox' : /Chrome\//.test(ua) ? 'Chrome' : /Safari\//.test(ua) ? 'Safari' : 'Browser';
+    return 'Stingray Web (' + b + ')';
+  }
+
+  function authHeader() {
+    var q = function (s) { return String(s).replace(/"/g, ''); };
+    var h = 'MediaBrowser Client="' + CLIENT + '", Device="' + q(deviceName()) + '", DeviceId="' + q(deviceId()) + '", Version="' + VERSION + '"';
+    if (state.token) h += ', Token="' + q(state.token) + '"';
+    return h;
+  }
+
+  function api(method, path, body) {
+    var opts = { method: method, headers: { 'Authorization': authHeader() } };
+    if (body !== undefined) {
+      opts.headers['Content-Type'] = 'application/json';
+      opts.body = typeof body === 'string' ? body : JSON.stringify(body);
+    }
+    return fetch(BASE + path, opts).then(function (r) {
+      if (r.status === 401 && state.token) { signOut('Your sign-in has ended. Please sign in again.'); throw new Error('Signed out'); }
+      var type = r.headers.get('content-type') || '';
+      var read = type.indexOf('json') >= 0 ? r.json() : r.text();
+      return read.then(function (data) {
+        if (!r.ok) {
+          var msg = (data && (data.Message || data.message || data.title)) || ('The server said ' + r.status + '.');
+          var err = new Error(msg); err.status = r.status; throw err;
+        }
+        return data;
+      }, function () { if (!r.ok) throw new Error('The server said ' + r.status + '.'); return null; });
+    });
+  }
+  var get = function (p) { return api('GET', p); };
+  var post = function (p, b) { return api('POST', p, b === undefined ? '' : b); };
+  var del = function (p) { return api('DELETE', p); };
+
+  function qs(o) {
+    var parts = [];
+    Object.keys(o).forEach(function (k) { if (o[k] !== undefined && o[k] !== null && o[k] !== '') parts.push(encodeURIComponent(k) + '=' + encodeURIComponent(o[k])); });
+    return parts.length ? '?' + parts.join('&') : '';
+  }
+
+  // Builds elements without ever putting text in as HTML: el('div', {class: 'x'}, 'text', child, ...)
+  function el(tag, attrs) {
+    var node = document.createElement(tag);
+    if (attrs) Object.keys(attrs).forEach(function (k) {
+      var v = attrs[k];
+      if (v === undefined || v === null || v === false) return;
+      if (k === 'class') node.className = v;
+      else if (k === 'style') node.setAttribute('style', v);
+      else if (k.slice(0, 2) === 'on' && typeof v === 'function') node.addEventListener(k.slice(2), v);
+      else if (k === 'text') node.textContent = v;
+      else node.setAttribute(k, v === true ? '' : v);
+    });
+    for (var i = 2; i < arguments.length; i++) add(node, arguments[i]);
+    return node;
+  }
+  function add(node, c) {
+    if (c === undefined || c === null || c === false) return;
+    if (Array.isArray(c)) { c.forEach(function (x) { add(node, x); }); return; }
+    node.appendChild(typeof c === 'object' ? c : document.createTextNode(String(c)));
+  }
+  function clear(node) { while (node.firstChild) node.removeChild(node.firstChild); return node; }
+
+  var toastTimer;
+  function toast(text) {
+    var t = $('#toast'); t.textContent = text; t.hidden = false;
+    clearTimeout(toastTimer); toastTimer = setTimeout(function () { t.hidden = true; }, 3500);
+  }
+  function fail(e) { if (e && e.message !== 'Signed out') toast(e.message || String(e)); }
+
+  function nid(id) { return String(id || '').replace(/-/g, '').toLowerCase(); }
+  function has(feature) { return !!(state.info && (state.info.Features || []).indexOf(feature) >= 0); }
+
+  function time(d) { return new Date(d).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); }
+  function day(d) {
+    var x = new Date(d), t = new Date(); t.setHours(0, 0, 0, 0);
+    var diff = Math.round((new Date(x.getFullYear(), x.getMonth(), x.getDate()) - t) / 864e5);
+    if (diff === 0) return 'Today';
+    if (diff === 1) return 'Tomorrow';
+    return x.toLocaleDateString([], { weekday: 'long', month: 'short', day: 'numeric' });
+  }
+  function when(start, end) { return day(start) + ', ' + time(start) + (end ? '–' + time(end) : ''); }
+  function webLink(id) { return BASE + '/web/#/details?id=' + encodeURIComponent(id); }
+  function img(id, h) { return BASE + '/Items/' + encodeURIComponent(id) + '/Images/Primary?maxHeight=' + (h || 60) + '&quality=90'; }
+
+  // ---- Sign-in ---------------------------------------------------------------------------------------------
+
+  function loadSaved() {
+    try {
+      var s = JSON.parse(store.getItem('stingray.web.session') || 'null');
+      if (s && s.token && s.userId) { state.token = s.token; state.userId = s.userId; return true; }
+    } catch (e) { /* none */ }
+    return false;
+  }
+
+  function signedIn(auth) {
+    state.token = auth.AccessToken; state.userId = auth.User.Id;
+    store.setItem('stingray.web.session', JSON.stringify({ token: state.token, userId: state.userId }));
+    start();
+  }
+
+  function signOut(message) {
+    if (state.token) { fetch(BASE + '/Sessions/Logout', { method: 'POST', headers: { Authorization: authHeader() } }).catch(function () {}); }
+    store.removeItem('stingray.web.session');
+    state.token = null; state.user = null;
+    $('#app').hidden = true; $('#signin').hidden = false;
+    $('#signin-msg').textContent = message || '';
+    $('#signin-user').focus();
+  }
+
+  function showSignIn() {
+    $('#app').hidden = true; $('#signin').hidden = false;
+    fetch(BASE + '/QuickConnect/Enabled').then(function (r) { return r.json(); }).then(function (on) { $('#qc-area').hidden = !on; }).catch(function () {});
+    $('#signin-user').focus();
+  }
+
+  $('#signin-form').addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    $('#signin-msg').textContent = '';
+    post('/Users/AuthenticateByName', { Username: $('#signin-user').value, Pw: $('#signin-pass').value })
+      .then(signedIn, function (e) { $('#signin-msg').textContent = e.status === 401 ? 'That user name and password didn\u2019t work.' : e.message; });
+  });
+
+  var qcTimer;
+  $('#qc-start').addEventListener('click', function () {
+    post('/QuickConnect/Initiate').then(function (r) {
+      var code = $('#qc-code');
+      code.hidden = false; code.textContent = r.Code;
+      $('#signin-msg').textContent = 'On a device that\u2019s signed in, open Settings > Quick Connect and enter this code.';
+      clearInterval(qcTimer);
+      qcTimer = setInterval(function () {
+        get('/QuickConnect/Connect' + qs({ secret: r.Secret })).then(function (s) {
+          if (s && s.Authenticated) {
+            clearInterval(qcTimer);
+            post('/Users/AuthenticateWithQuickConnect', { Secret: r.Secret }).then(signedIn, fail);
+          }
+        }, function () { clearInterval(qcTimer); $('#signin-msg').textContent = 'That code has expired. Try again.'; });
+      }, 3000);
+    }, function (e) { $('#signin-msg').textContent = e.message; });
+  });
+
+  $('#signout').addEventListener('click', function () { signOut(); });
+
+  // ---- Start -----------------------------------------------------------------------------------------------
+
+  function start() {
+    $('#signin').hidden = true;
+    Promise.all([get('/Users/Me'), get('/Stingray/Info').catch(function () { return null; })]).then(function (r) {
+      state.user = r[0]; state.info = r[1];
+      $('#who-name').textContent = state.user.Name;
+      $('#app').hidden = false;
+      if (!state.info) {
+        clear($('#main')).appendChild(el('div', { class: 'card' }, el('h2', { text: 'Stingray Server isn\u2019t answering' }),
+          el('p', { class: 'sub', text: 'This page comes with the Stingray Server plugin. Ask your server\u2019s owner to check it\u2019s installed and up to date.' })));
+        return;
+      }
+      $('#nav-requests').hidden = !has('seerr');
+      return loadSettings().then(route);
+    }).catch(function (e) { if (e.message !== 'Signed out') signOut(e.message); });
+  }
+
+  function loadSettings() {
+    if (!has('userprefs')) { state.settings = {}; return Promise.resolve(); }
+    return get('/Stingray/UserPrefs/settings').then(function (s) { state.settings = s || {}; }, function () { state.settings = {}; });
+  }
+  function setting(key, fallback) { var v = state.settings[key]; return v === undefined || v === null ? fallback : v; }
+  function settingOn(key, fallback) { return String(setting(key, fallback ? 'true' : 'false')).toLowerCase() === 'true'; }
+  function saveSettings(changes) {
+    return get('/Stingray/UserPrefs/settings').then(function (s) {
+      s = s || {};
+      Object.keys(changes).forEach(function (k) { s[k] = changes[k]; });
+      return post('/Stingray/UserPrefs/settings', s).then(function () { state.settings = s; });
+    });
+  }
+
+  var VIEWS = {};
+  function route() {
+    var name = (location.hash.replace(/^#\/?/, '').split('?')[0]) || 'home';
+    if (!VIEWS[name]) name = 'home';
+    Array.prototype.forEach.call(document.querySelectorAll('#nav a'), function (a) { a.classList.toggle('active', a.getAttribute('data-view') === name); });
+    var main = clear($('#main'));
+    main.appendChild(el('p', { class: 'muted', text: 'Loading\u2026' }));
+    document.title = 'Stingray';
+    Promise.resolve(VIEWS[name](main)).catch(function (e) { clear(main); main.appendChild(el('p', { class: 'msg', text: e.message || String(e) })); });
+  }
+  window.addEventListener('hashchange', function () { if (state.token && state.user) { closeDrawer(); route(); } });
+
+  // ---- Drawer and shared actions ---------------------------------------------------------------------------
+
+  function openDrawer(content) {
+    var body = clear($('#drawer-body'));
+    add(body, content);
+    $('#drawer').hidden = false;
+    $('#drawer-close').focus();
+  }
+  function closeDrawer() { $('#drawer').hidden = true; }
+  $('#drawer-close').addEventListener('click', closeDrawer);
+  $('#drawer').addEventListener('click', function (ev) { if (ev.target.id === 'drawer') closeDrawer(); });
+  document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') closeDrawer(); });
+
+  // The person's own Stingray TVs (in use in the last 10 minutes), for "Play on my TV"
+  function myTvs() {
+    if (!has('handoff')) return Promise.resolve([]);
+    return get('/Stingray/Handoff/Targets').then(function (list) {
+      return (list || []).filter(function (t) { return t.UserName === state.user.Name; });
+    }, function () { return []; });
+  }
+
+  function playOnTv(itemId, ticks) {
+    return myTvs().then(function (tvs) {
+      if (!tvs.length) { toast('None of your TVs is using Stingray right now. Open Stingray on the TV first.'); return; }
+      var send = function (tv) {
+        return post('/Stingray/Handoff' + qs({ target: tv.DeviceId, itemId: itemId, ticks: Math.round(ticks || 0) }))
+          .then(function () { toast('Sent to ' + tv.DeviceName + '.'); closeDrawer(); }, fail);
+      };
+      if (tvs.length === 1) return send(tvs[0]);
+      openDrawer([el('h2', { id: 'drawer-title', text: 'Play on which TV?' }),
+        el('div', { class: 'actions' }, tvs.map(function (tv) {
+          return el('button', { onclick: function () { send(tv); } }, tv.DeviceName + (tv.Playing ? ' (playing ' + tv.Playing + ')' : ''));
+        }))]);
+    });
+  }
+
+  function watchButtons(itemId, ticks) {
+    return [
+      has('handoff') ? el('button', { class: 'primary', onclick: function () { playOnTv(itemId, ticks); } }, 'Play on my TV') : null,
+      el('button', { onclick: function () { window.open(webLink(itemId), '_blank', 'noopener'); } }, 'Watch in the browser')
+    ];
+  }
+
+  // ---- Live TV data ----------------------------------------------------------------------------------------
+
+  var live = { channels: null, at: 0, timers: null, reminders: null };
+
+  function hiddenStuff() {
+    var jobs = [
+      has('userprefs') ? get('/Stingray/UserPrefs/hiddenChannels').catch(function () { return []; }) : Promise.resolve([]),
+      has('locals-hidden') && !settingOn('stingray.showAllLocals', false) ? get('/Stingray/Locals/Hidden').catch(function () { return []; }) : Promise.resolve([])
+    ];
+    return Promise.all(jobs).then(function (r) {
+      var hidden = {};
+      (r[0] || []).concat(r[1] || []).forEach(function (id) { hidden[nid(id)] = true; });
+      var tags = [];
+      try { tags = JSON.parse(setting('stingray.hiddenTags', '[]')) || []; } catch (e) { tags = []; }
+      return { ids: hidden, tags: tags.map(function (t) { return String(t).toLowerCase(); }) };
+    });
+  }
+
+  function loadChannels(force) {
+    if (!force && live.channels && Date.now() - live.at < 120000) return Promise.resolve(live.channels);
+    return Promise.all([
+      get('/LiveTv/Channels' + qs({ userId: state.userId, enableUserData: true, enableImageTypes: 'Primary', imageTypeLimit: 1, fields: 'Tags', limit: 5000 })),
+      hiddenStuff()
+    ]).then(function (r) {
+      var showAdult = settingOn('stingray.showAdult', false);
+      var list = (r[0].Items || []).filter(function (c) {
+        if (r[1].ids[nid(c.Id)]) return false;
+        var tags = (c.Tags || []).map(function (t) { return String(t).toLowerCase(); });
+        if (!showAdult && tags.indexOf('adult') >= 0) return false;
+        for (var i = 0; i < tags.length; i++) if (r[1].tags.indexOf(tags[i]) >= 0) return false;
+        return true;
+      });
+      live.channels = list; live.at = Date.now();
+      return list;
+    });
+  }
+
+  function loadPrograms(channels, from, to) {
+    if (!channels.length) return Promise.resolve([]);
+    return post('/LiveTv/Programs', {
+      UserId: state.userId, ChannelIds: channels.map(function (c) { return c.Id; }),
+      MinEndDate: from.toISOString(), MaxStartDate: to.toISOString(),
+      EnableImages: false, EnableUserData: false, EnableTotalRecordCount: false, SortBy: ['StartDate'], Fields: ['Overview']
+    }).then(function (r) { return (r && r.Items) || []; });
+  }
+
+  function loadTimers() {
+    return get('/LiveTv/Timers').then(function (r) {
+      var byProgram = {};
+      ((r && r.Items) || []).forEach(function (t) { if (t.ProgramId && t.Status !== 'Cancelled') byProgram[nid(t.ProgramId)] = t; });
+      live.timers = byProgram; return byProgram;
+    }, function () { live.timers = {}; return {}; });
+  }
+
+  function loadReminders() {
+    if (!has('reminders')) { live.reminders = {}; return Promise.resolve({}); }
+    return get('/Stingray/Reminders').then(function (list) {
+      var m = {}; (list || []).forEach(function (x) { m[nid(x.ProgramId)] = x; }); live.reminders = m; return m;
+    }, function () { live.reminders = {}; return {}; });
+  }
+
+  function programDrawer(p, channel, refresh) {
+    var now = Date.now(), startMs = new Date(p.StartDate).getTime(), endMs = new Date(p.EndDate).getTime();
+    var onNow = startMs <= now && endMs > now;
+    var timer = live.timers && live.timers[nid(p.Id)];
+    var reminder = live.reminders && live.reminders[nid(p.Id)];
+    var sub = [p.EpisodeTitle, p.ParentIndexNumber && p.IndexNumber ? 'S' + p.ParentIndexNumber + ' E' + p.IndexNumber : null].filter(Boolean).join(' · ');
+    var actions = el('div', { class: 'actions' });
+    if (onNow) add(actions, watchButtons(channel.Id, 0));
+    if (timer) {
+      add(actions, el('button', { onclick: function () {
+        del('/LiveTv/Timers/' + encodeURIComponent(timer.Id)).then(function () { toast('Recording cancelled.'); return loadTimers(); }).then(refresh, fail);
+        closeDrawer();
+      } }, 'Cancel recording'));
+    } else if (endMs > now) {
+      add(actions, el('button', { onclick: function () {
+        get('/LiveTv/Timers/Defaults' + qs({ programId: p.Id })).then(function (d) { return post('/LiveTv/Timers', d); })
+          .then(function () { toast('It will be recorded.'); return loadTimers(); }).then(refresh, fail);
+        closeDrawer();
+      } }, 'Record'));
+      if (p.IsSeries) add(actions, el('button', { onclick: function () {
+        get('/LiveTv/Timers/Defaults' + qs({ programId: p.Id })).then(function (d) { return post('/LiveTv/SeriesTimers', d); })
+          .then(function () { toast('Every episode will be recorded.'); return loadTimers(); }).then(refresh, fail);
+        closeDrawer();
+      } }, 'Record series'));
+    }
+    if (has('reminders') && startMs > now) {
+      add(actions, reminder
+        ? el('button', { onclick: function () { del('/Stingray/Reminders' + qs({ programId: nid(p.Id) })).then(function () { toast('Reminder removed.'); return loadReminders(); }).then(refresh, fail); closeDrawer(); } }, 'Remove reminder')
+        : el('button', { onclick: function () { post('/Stingray/Reminders' + qs({ programId: nid(p.Id) })).then(function () { toast('Your TV will remind you when it starts.'); return loadReminders(); }).then(refresh, fail); closeDrawer(); } }, 'Remind me'));
+    }
+    openDrawer([
+      el('h2', { id: 'drawer-title', text: p.Name }),
+      sub ? el('p', { class: 'sub', text: sub }) : null,
+      el('p', { class: 'sub', text: when(p.StartDate, p.EndDate) + ' · ' + (channel.ChannelNumber ? channel.ChannelNumber + ' ' : '') + channel.Name }),
+      timer ? el('p', null, el('span', { class: 'badge', text: 'REC' }), ' Set to record') : null,
+      reminder ? el('p', { class: 'sub', text: 'You\u2019ll be reminded when it starts.' }) : null,
+      actions,
+      p.Overview ? el('p', { class: 'overview', text: p.Overview }) : null
+    ]);
+  }
+
+  function channelDrawer(c, refresh) {
+    var fav = c.UserData && c.UserData.IsFavorite;
+    openDrawer([
+      el('h2', { id: 'drawer-title', text: (c.ChannelNumber ? c.ChannelNumber + '  ' : '') + c.Name }),
+      el('div', { class: 'actions' },
+        watchButtons(c.Id, 0),
+        el('button', { onclick: function () {
+          (fav ? del : post)('/Users/' + state.userId + '/FavoriteItems/' + c.Id).then(function () {
+            c.UserData = c.UserData || {}; c.UserData.IsFavorite = !fav; toast(fav ? 'Removed from favourites.' : 'Added to favourites.'); refresh();
+          }, fail);
+          closeDrawer();
+        } }, fav ? 'Remove from favourites' : 'Add to favourites'),
+        has('userprefs') ? el('button', { onclick: function () {
+          get('/Stingray/UserPrefs/hiddenChannels').then(function (ids) {
+            ids = ids || []; if (ids.indexOf(nid(c.Id)) < 0) ids.push(nid(c.Id));
+            return post('/Stingray/UserPrefs/hiddenChannels', ids);
+          }).then(function () { toast('Hidden on every TV. Settings brings it back.'); return loadChannels(true); }).then(refresh, fail);
+          closeDrawer();
+        } }, 'Hide this channel') : null)
+    ]);
+  }
+
+  // ---- Home ------------------------------------------------------------------------------------------------
+
+  VIEWS.home = function (main) {
+    return Promise.all([
+      has('watching-now') ? get('/Stingray/WatchingNow').catch(function () { return []; }) : [],
+      has('teams') ? get('/Stingray/Teams/Games?hours=24').catch(function () { return []; }) : [],
+      get('/LiveTv/Timers').catch(function () { return { Items: [] }; }),
+      has('reminders') ? get('/Stingray/Reminders').catch(function () { return []; }) : [],
+      loadChannels()
+    ]).then(function (r) {
+      clear(main);
+      var channelsById = {}; r[4].forEach(function (c) { channelsById[nid(c.Id)] = c; });
+      main.appendChild(el('h2', { text: 'Hello, ' + state.user.Name }));
+
+      var watching = r[0] || [];
+      main.appendChild(el('section', null, el('h3', { text: 'Watching now' }),
+        watching.length ? el('div', { class: 'grid-cards' }, watching.map(function (w) {
+          var title = w.SeriesName ? w.SeriesName + (w.Season && w.Episode ? ' S' + w.Season + 'E' + w.Episode : '') + ' · ' + w.Name : w.Name;
+          var pct = w.RunTimeTicks ? Math.min(100, 100 * w.PositionTicks / w.RunTimeTicks) : 0;
+          return el('div', { class: 'item' },
+            el('div', { class: 'title', text: title }),
+            el('div', { class: 'meta', text: w.UserName + ' on ' + w.DeviceName + (w.Paused ? ' · paused' : '') + (w.Live ? ' · live' : '') }),
+            pct ? el('div', { class: 'bar' }, el('i', { style: 'width:' + pct.toFixed(1) + '%' })) : null,
+            el('div', { class: 'actions' },
+              has('handoff') ? el('button', { class: 'primary', onclick: function () { playOnTv(w.ItemId, w.Live ? 0 : w.PositionTicks); } }, w.Live ? 'Watch on my TV' : 'Join on my TV') : null,
+              w.CanTogether ? el('button', { onclick: function () { post('/Stingray/WatchingNow/Together' + qs({ sessionId: w.SessionId })).then(function () { toast('Asked. Their TV will offer Watch Together.'); }, fail); } }, 'Watch together') : null,
+              el('button', { onclick: function () { window.open(webLink(w.ItemId), '_blank', 'noopener'); } }, 'Open')));
+        })) : el('p', { class: 'empty', text: 'Nobody else is watching anything right now.' })));
+
+      var games = r[1] || [];
+      if (has('teams')) main.appendChild(el('section', null, el('h3', null, 'Your teams today ', el('a', { href: '#/gameday', text: 'Game Day \u203a' })),
+        games.length ? el('div', { class: 'grid-cards' }, games.slice(0, 6).map(function (g) { return gameCard(g, channelsById[nid(g.ChannelId)]); }))
+          : el('p', { class: 'empty' }, 'No games for your teams in the next 24 hours. ', el('a', { href: '#/teams', text: 'Choose your teams' }))));
+
+      var timers = ((r[2] && r[2].Items) || []).filter(function (t) { return t.Status !== 'Cancelled'; }).slice(0, 6);
+      main.appendChild(el('section', null, el('h3', null, 'Coming up to record ', el('a', { href: '#/recordings', text: 'Recordings \u203a' })),
+        timers.length ? el('div', { class: 'grid-cards' }, timers.map(function (t) {
+          return el('div', { class: 'item' }, el('div', { class: 'title', text: t.Name }),
+            el('div', { class: 'meta', text: when(t.StartDate, t.EndDate) + ' · ' + (t.ChannelName || '') }));
+        })) : el('p', { class: 'empty', text: 'Nothing is set to record.' })));
+
+      var rem = r[3] || [];
+      if (rem.length) main.appendChild(el('section', null, el('h3', { text: 'Your reminders' }),
+        el('div', { class: 'grid-cards' }, rem.map(function (x) {
+          return el('div', { class: 'item' }, el('div', { class: 'title', text: x.Name }), el('div', { class: 'meta', text: when(x.Start) + ' · ' + x.ChannelName }),
+            el('div', { class: 'actions' }, el('button', { onclick: function () { del('/Stingray/Reminders' + qs({ programId: x.ProgramId })).then(route, fail); } }, 'Remove')));
+        }))));
+    });
+  };
+
+  function gameCard(g, channel) {
+    var now = Date.now(), live_ = new Date(g.Start).getTime() <= now && new Date(g.End).getTime() > now;
+    return el('div', { class: 'item' },
+      el('div', { class: 'title' }, live_ ? el('span', { class: 'badge', text: 'LIVE' }) : null, live_ ? ' ' : null, g.Name),
+      el('div', { class: 'meta', text: when(g.Start, g.End) + (channel ? ' · ' + (channel.ChannelNumber ? channel.ChannelNumber + ' ' : '') + channel.Name : '') + (g.Team ? ' · ' + g.Team : '') }),
+      el('div', { class: 'actions' },
+        live_ && has('handoff') ? el('button', { class: 'primary', onclick: function () { playOnTv(g.ChannelId, 0); } }, 'Watch on my TV') : null,
+        live_ ? el('button', { onclick: function () { window.open(webLink(g.ChannelId), '_blank', 'noopener'); } }, 'Browser') : null,
+        !live_ && has('reminders') ? el('button', { onclick: function () { post('/Stingray/Reminders' + qs({ programId: g.ProgramId })).then(function () { toast('Your TV will remind you.'); }, fail); } }, 'Remind me') : null,
+        !live_ ? el('button', { onclick: function () {
+          get('/LiveTv/Timers/Defaults' + qs({ programId: g.ProgramId })).then(function (d) { return post('/LiveTv/Timers', d); }).then(function () { toast('It will be recorded.'); }, fail);
+        } }, 'Record') : null));
+  }
+
+  // ---- Guide -----------------------------------------------------------------------------------------------
+
+  var FILTERS = [
+    { name: 'Favorites', title: 'Favourites' }, { name: 'Local', title: 'Local' }, { name: 'Sports', title: 'Sports' },
+    { name: 'MyTeams', title: 'My teams' }, { name: 'Movies', title: 'Films' }, { name: 'News', title: 'News' }, { name: 'Kids', title: 'Kids' }
+  ];
+  var guide = { offset: 0, search: '', adult: null };
+  var isAdult = function (x) { return x === 'adult:only' || x === 'adult:none'; };
+
+  // The ticked filters: remembered in this browser, except the adult ones, which last only while the page is open
+  function guideToggles() {
+    var t = [];
+    try { t = JSON.parse(store.getItem('stingray.web.guide.' + state.userId) || '[]'); } catch (e) { t = []; }
+    t = (Array.isArray(t) ? t : []).filter(function (x) { return !isAdult(x); });
+    if (guide.adult && settingOn('stingray.showAdult', false)) t.push(guide.adult);
+    return t;
+  }
+  function saveGuideToggles(t) {
+    guide.adult = t.filter(isAdult)[0] || null;
+    store.setItem('stingray.web.guide.' + state.userId, JSON.stringify(t.filter(function (x) { return !isAdult(x); })));
+  }
+
+  VIEWS.guide = function (main) {
+    var toggles = guideToggles();
+    var hours = window.innerWidth < 760 ? 2 : 3;
+    var now = new Date();
+    var start = new Date(now); start.setMinutes(now.getMinutes() < 30 ? 0 : 30, 0, 0);
+    start = new Date(start.getTime() + guide.offset * 3600e3);
+    var end = new Date(start.getTime() + hours * 3600e3);
+    var extra = {};
+
+    var jobs = [loadChannels(), loadTimers(), loadReminders(),
+      toggles.indexOf('Local') >= 0 && has('locals') ? get('/Stingray/Locals/Channels').catch(function () { return []; }) : null,
+      toggles.indexOf('MyTeams') >= 0 && has('teams') ? get('/Stingray/Teams/Games?hours=24').catch(function () { return []; }) : null];
+    return Promise.all(jobs).then(function (r) {
+      var channels = r[0];
+      extra.local = {}; (r[3] || []).forEach(function (id) { extra.local[nid(id)] = true; });
+      extra.teams = {}; (r[4] || []).forEach(function (g) { extra.teams[nid(g.ChannelId)] = true; });
+      var catFrom = new Date(), catTo = new Date(Date.now() + 3 * 3600e3);
+      var needCats = toggles.some(function (t) { return ['Sports', 'Movies', 'News', 'Kids'].indexOf(t) >= 0; });
+      return Promise.all([loadPrograms(channels, start, end), needCats ? loadPrograms(channels, catFrom, catTo) : Promise.resolve([])]).then(function (pr) {
+        drawGuide(main, channels, pr[0], pr[1], start, end, toggles, extra);
+      });
+    });
+  };
+
+  function drawGuide(main, channels, programs, soon, start, end, toggles, extra) {
+    clear(main);
+    var showAdult = settingOn('stingray.showAdult', false);
+    var groups = {};
+    channels.forEach(function (c) { (c.Tags || []).forEach(function (t) { if (String(t).toLowerCase() !== 'adult') groups[t] = true; }); });
+
+    // Which channels each kind of toggle lets in
+    var kinds = { Sports: 'IsSports', Movies: 'IsMovie', News: 'IsNews', Kids: 'IsKids' };
+    var byKind = {}; Object.keys(kinds).forEach(function (k) { byKind[k] = {}; });
+    soon.forEach(function (p) { Object.keys(kinds).forEach(function (k) { if (p[kinds[k]]) byKind[k][nid(p.ChannelId)] = true; }); });
+    function matches(c) {
+      var inc = toggles.filter(function (t) { return t !== 'adult:none'; });
+      var tags = (c.Tags || []).map(function (t) { return String(t).toLowerCase(); });
+      if (toggles.indexOf('adult:none') >= 0 && tags.indexOf('adult') >= 0) return false;
+      if (!inc.length) return true;
+      var id = nid(c.Id);
+      return inc.some(function (t) {
+        if (t === 'Favorites') return c.UserData && c.UserData.IsFavorite;
+        if (t === 'Local') return extra.local[id];
+        if (t === 'MyTeams') return extra.teams[id];
+        if (kinds[t]) return byKind[t][id];
+        if (t === 'adult:only') return tags.indexOf('adult') >= 0;
+        if (t.slice(0, 4) === 'tag:') return tags.indexOf(t.slice(4).toLowerCase()) >= 0;
+        return false;
+      });
+    }
+    var q = guide.search.trim().toLowerCase();
+    var shown = channels.filter(function (c) {
+      if (!matches(c)) return false;
+      return !q || (c.Name || '').toLowerCase().indexOf(q) >= 0 || String(c.ChannelNumber || '') === q;
+    });
+
+    // Toolbar
+    var bar = el('div', { class: 'row' },
+      el('h2', { text: 'Guide', style: 'margin:0' }), el('span', { class: 'spacer' }),
+      el('input', { type: 'search', placeholder: 'Find a channel', value: guide.search, 'aria-label': 'Find a channel', oninput: function (ev) { guide.search = ev.target.value; drawGuide(main, channels, programs, soon, start, end, toggles, extra); var i = $('input[type=search]', main); i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }),
+      el('button', { onclick: function () { guide.offset -= 2; VIEWS.guide(main); } }, '\u2039 Earlier'),
+      el('button', { onclick: function () { guide.offset = 0; VIEWS.guide(main); } }, 'Now'),
+      el('button', { onclick: function () { guide.offset += 2; VIEWS.guide(main); } }, 'Later \u203a'));
+    main.appendChild(bar);
+
+    var tg = el('div', { class: 'toggles', role: 'group', 'aria-label': 'Show channels that match any of these' });
+    var toggleBtn = function (name, title) {
+      var on = name === 'All' ? toggles.length === 0 : toggles.indexOf(name) >= 0;
+      return el('button', { class: on ? 'on' : '', 'aria-pressed': on ? 'true' : 'false', onclick: function () {
+        var t = toggles.slice();
+        if (name === 'All') t = [];
+        else if (on) t = t.filter(function (x) { return x !== name; });
+        else {
+          if (name === 'adult:only' || name === 'adult:none') t = t.filter(function (x) { return x !== 'adult:only' && x !== 'adult:none'; });
+          t.push(name);
+        }
+        saveGuideToggles(t);
+        VIEWS.guide(main);
+      } }, (on ? '\u2713 ' : '') + title);
+    };
+    tg.appendChild(toggleBtn('All', 'All channels'));
+    FILTERS.forEach(function (f) {
+      if (f.name === 'Local' && !has('locals')) return;
+      if (f.name === 'MyTeams' && !has('teams')) return;
+      tg.appendChild(toggleBtn(f.name, f.title));
+    });
+    var groupNames = Object.keys(groups).sort();
+    if (groupNames.length) tg.appendChild(el('span', { class: 'lbl', text: 'Groups:' }));
+    groupNames.forEach(function (g) { tg.appendChild(toggleBtn('tag:' + g, g)); });
+    if (showAdult) { tg.appendChild(toggleBtn('adult:only', 'Adult channels')); tg.appendChild(toggleBtn('adult:none', 'No adult channels')); }
+    main.appendChild(tg);
+    main.appendChild(el('p', { class: 'muted', style: 'margin:-4px 0 10px;font-size:13px', text: shown.length + ' of ' + channels.length + ' channels' + (toggles.length ? ' · showing channels that match any ticked filter' : '') }));
+
+    // Grid
+    var span = end - start;
+    var pos = function (d) { return Math.max(0, Math.min(100, 100 * (new Date(d) - start) / span)); };
+    var head = el('div', { class: 'g-head' }, el('div', { style: 'padding:8px 10px;color:var(--sub);font-size:13px', text: day(start) }));
+    var times = el('div', { class: 'g-times' });
+    for (var t = start.getTime(); t < end.getTime(); t += 1800e3) times.appendChild(el('span', { style: 'left:' + pos(t) + '%', text: time(t) }));
+    head.appendChild(times);
+    var grid = el('div', { class: 'guide' }, head);
+    var byChannel = {};
+    programs.forEach(function (p) { (byChannel[nid(p.ChannelId)] = byChannel[nid(p.ChannelId)] || []).push(p); });
+    var nowMs = Date.now();
+    var refresh = function () { drawGuide(main, channels, programs, soon, start, end, toggles, extra); };
+    var rows = 0;
+    shown.forEach(function (c) {
+      var progs = el('div', { class: 'g-progs' });
+      var list = byChannel[nid(c.Id)] || [];
+      if (!list.length) progs.appendChild(el('div', { class: 'g-empty', text: 'No guide information' }));
+      list.forEach(function (p) {
+        var l = pos(p.StartDate), w = pos(p.EndDate) - l;
+        if (w <= 0) return;
+        var s = new Date(p.StartDate).getTime(), e = new Date(p.EndDate).getTime();
+        var cls = 'g-prog' + (s <= nowMs && e > nowMs ? ' now' : '') + (p.IsSports ? ' sport' : '') + (live.timers && live.timers[nid(p.Id)] ? ' rec' : '');
+        progs.appendChild(el('button', { class: cls, style: 'left:' + l + '%;width:calc(' + w + '% - 2px)', title: p.Name + ' · ' + time(p.StartDate) + '–' + time(p.EndDate),
+          onclick: function () { programDrawer(p, c, refresh); } },
+          el('span', { class: 't', text: p.Name }), el('span', { class: 's', text: p.EpisodeTitle || time(p.StartDate) })));
+      });
+      if (nowMs > start.getTime() && nowMs < end.getTime()) progs.appendChild(el('div', { class: 'g-nowline', style: 'left:' + pos(nowMs) + '%' }));
+      var fav = c.UserData && c.UserData.IsFavorite;
+      grid.appendChild(el('div', { class: 'g-row' },
+        el('button', { class: 'g-ch', title: c.Name, onclick: function () { channelDrawer(c, refresh); } },
+          c.ImageTags && c.ImageTags.Primary ? el('img', { src: img(c.Id, 60), alt: '', loading: 'lazy' }) : null,
+          el('span', { class: 'num', text: c.ChannelNumber || '' }),
+          el('span', { class: 'nm', text: c.Name }), fav ? el('span', { class: 'fav', text: '\u2605', 'aria-label': 'favourite' }) : null),
+        progs));
+      rows++;
+    });
+    if (!rows) grid.appendChild(el('p', { class: 'empty', style: 'padding:16px', text: 'No channels match. Tick other filters, or All channels.' }));
+    main.appendChild(grid);
+    return Promise.resolve();
+  }
+
+  // ---- Game Day --------------------------------------------------------------------------------------------
+
+  VIEWS.gameday = function (main) {
+    if (!has('teams')) { clear(main); main.appendChild(el('p', { class: 'empty', text: 'Game Day needs a newer Stingray Server.' })); return; }
+    return Promise.all([get('/Stingray/Teams/Games?hours=72'), loadChannels(), get('/Stingray/Teams')]).then(function (r) {
+      clear(main);
+      main.appendChild(el('h2', { text: 'Game Day' }));
+      var mine = (r[2] && r[2].Mine) || [];
+      main.appendChild(el('p', { class: 'sub' }, mine.length ? 'Games for ' + mine.join(', ') + ' in the next 3 days. ' : 'You haven\u2019t chosen any teams yet. ', el('a', { href: '#/teams', text: mine.length ? 'Change teams' : 'Choose your teams' })));
+      var byId = {}; r[1].forEach(function (c) { byId[nid(c.Id)] = c; });
+      var games = r[0] || [];
+      if (!games.length) { main.appendChild(el('p', { class: 'empty', text: 'No games found in the guide for your teams yet.' })); return; }
+      var lastDay = '', wrap = null;
+      games.forEach(function (g) {
+        var d = day(g.Start);
+        if (d !== lastDay) { lastDay = d; main.appendChild(el('h3', { text: d })); wrap = el('div', { class: 'grid-cards' }); main.appendChild(wrap); }
+        wrap.appendChild(gameCard(g, byId[nid(g.ChannelId)]));
+      });
+    });
+  };
+
+  // ---- Teams and local channels ----------------------------------------------------------------------------
+
+  VIEWS.teams = function (main) {
+    return Promise.all([has('teams') ? get('/Stingray/Teams') : null, has('locals') ? get('/Stingray/Locals') : null]).then(function (r) {
+      clear(main);
+      var t = r[0], loc = r[1];
+      if (t) {
+        var chosen = {}; (t.Mine || []).forEach(function (n) { chosen[n] = true; });
+        var leagues = {};
+        (t.Known || []).forEach(function (k) { (leagues[k.League] = leagues[k.League] || []).push(k.Name); });
+        var rec = el('input', { type: 'checkbox', checked: t.Record ? true : null });
+        var sta = t.CanAddStations ? el('input', { type: 'checkbox', checked: t.Stations ? true : null }) : null;
+        var box = el('div', { class: 'leagues' }, Object.keys(leagues).sort().map(function (lg) {
+          return el('div', { class: 'league card' }, el('h4', { text: lg }), leagues[lg].sort().map(function (n) {
+            return el('label', null, el('input', { type: 'checkbox', value: n, checked: chosen[n] ? true : null }), n);
+          }));
+        }));
+        main.appendChild(el('section', null, el('h2', { text: 'My teams' }),
+          el('p', { class: 'sub', text: 'Your teams come first in Game Day and the My teams filter, on every TV.' }),
+          el('label', { class: 'check' }, rec, el('span', null, 'Record my teams\u2019 games', el('small', { text: 'Every game found in the guide is set to record.' }))),
+          sta ? el('label', { class: 'check' }, sta, el('span', null, 'Add my teams\u2019 home stations', el('small', { text: 'Adds the local stations from each team\u2019s home area to your channels.' }))) : null,
+          box,
+          el('p', null, el('button', { class: 'primary', onclick: function () {
+            var teams = Array.prototype.map.call(box.querySelectorAll('input:checked'), function (i) { return i.value; });
+            var body = { Teams: teams, Record: rec.checked }; if (sta) body.Stations = sta.checked;
+            post('/Stingray/Teams', body).then(function () { toast('Saved.'); }, fail);
+          } }, 'Save my teams'))));
+      }
+      if (loc) {
+        var zip = el('input', { inputmode: 'numeric', maxlength: '5', value: loc.Zip || '', placeholder: 'ZIP code', style: 'width:120px', 'aria-label': 'ZIP code' });
+        var list = el('div');
+        var draw = function (data) {
+          clear(list);
+          var st = (data && data.Stations) || [];
+          if (!st.length) { list.appendChild(el('p', { class: 'empty', text: data && data.Zip ? 'No stations found near that ZIP code.' : 'Enter your ZIP code to see the stations near you.' })); return; }
+          list.appendChild(el('table', { class: 'list' }, el('tr', null, ['', 'Station', 'Network', 'Where', 'Channel'].map(function (h) { return el('th', { text: h }); })),
+            st.map(function (s) {
+              return el('tr', null, el('td', { text: s.InLineup ? '\u2713' : '\u2717' }), el('td', { text: s.Call + (s.Favorite ? ' \u2605' : '') }), el('td', { text: s.Network || '' }),
+                el('td', { text: (s.City || '') + (s.State ? ', ' + s.State : '') + (s.Miles !== undefined ? ' · ' + Math.round(s.Miles) + ' mi' : '') }),
+                el('td', { text: s.InLineup ? (s.ChannelNumber || '') + ' ' + (s.ChannelName || '') : 'not in your channels' }));
+            })));
+          list.appendChild(el('p', null, el('button', { onclick: function () { post('/Stingray/Locals/Favorites').then(function () { toast('Your local stations are in your favourites.'); return get('/Stingray/Locals'); }).then(draw, fail); } }, 'Add them to my favourites')));
+        };
+        main.appendChild(el('section', null, el('h2', { text: 'My local channels' }),
+          el('p', { class: 'sub', text: 'Your ZIP code finds your area\u2019s local stations.' + (loc.CanAdd ? ' Your server adds any it has that aren\u2019t in your channels yet (they can take a few minutes to appear).' : '') }),
+          el('div', { class: 'row' }, zip, el('button', { class: 'primary', onclick: function () {
+            post('/Stingray/Locals', { Zip: zip.value.trim() }).then(function (d) { toast('Saved.'); draw(d && d.Stations ? d : null); return get('/Stingray/Locals'); }).then(draw, fail);
+          } }, 'Save')),
+          list));
+        draw(loc);
+      }
+      if (!t && !loc) main.appendChild(el('p', { class: 'empty', text: 'Teams and local channels need a newer Stingray Server.' }));
+    });
+  };
+
+  // ---- Recordings ------------------------------------------------------------------------------------------
+
+  VIEWS.recordings = function (main) {
+    return Promise.all([
+      get('/LiveTv/Timers'), get('/LiveTv/SeriesTimers').catch(function () { return { Items: [] }; }),
+      get('/LiveTv/Recordings' + qs({ userId: state.userId, limit: 40, enableImages: false, fields: 'Overview' })).catch(function () { return { Items: [] }; }),
+      has('dvr-status') ? get('/Stingray/Recordings/Status').catch(function () { return null; }) : null
+    ]).then(function (r) {
+      clear(main);
+      main.appendChild(el('h2', { text: 'Recordings' }));
+      var st = r[3];
+      if (st && st.TotalBytes) {
+        var tb = function (b) { return (b / 1e12).toFixed(1) + ' TB'; };
+        main.appendChild(el('p', { class: st.LowSpace ? 'msg' : 'sub', text: tb(st.FreeBytes) + ' free of ' + tb(st.TotalBytes) + (st.StreamLimit ? ' · your TV service allows ' + st.StreamLimit + ' at once' : '') }));
+      }
+      var timers = ((r[0] && r[0].Items) || []).filter(function (x) { return x.Status !== 'Cancelled'; });
+      main.appendChild(el('section', null, el('h3', { text: 'Scheduled' }),
+        timers.length ? el('table', { class: 'list' }, timers.map(function (x) {
+          return el('tr', null, el('td', { text: x.Name + (x.EpisodeTitle ? ' · ' + x.EpisodeTitle : '') }), el('td', { class: 'muted', text: when(x.StartDate, x.EndDate) }),
+            el('td', { class: 'muted', text: x.ChannelName || '' }),
+            el('td', null, el('button', { onclick: function () { if (confirm('Cancel recording ' + x.Name + '?')) del('/LiveTv/Timers/' + encodeURIComponent(x.Id)).then(function () { toast('Cancelled.'); route(); }, fail); } }, 'Cancel')));
+        })) : el('p', { class: 'empty', text: 'Nothing scheduled.' })));
+      var series = (r[1] && r[1].Items) || [];
+      main.appendChild(el('section', null, el('h3', { text: 'Series' }),
+        series.length ? el('table', { class: 'list' }, series.map(function (x) {
+          return el('tr', null, el('td', { text: x.Name }), el('td', { class: 'muted', text: x.RecordAnyChannel ? 'any channel' : (x.ChannelName || '') }),
+            el('td', null, el('button', { onclick: function () { if (confirm('Stop recording every episode of ' + x.Name + '?')) del('/LiveTv/SeriesTimers/' + encodeURIComponent(x.Id)).then(function () { toast('Series recording stopped.'); route(); }, fail); } }, 'Stop')));
+        })) : el('p', { class: 'empty', text: 'No series set to record.' })));
+      var recs = (r[2] && r[2].Items) || [];
+      main.appendChild(el('section', null, el('h3', { text: 'Recorded' }),
+        recs.length ? el('div', { class: 'grid-cards' }, recs.map(function (x) {
+          return el('div', { class: 'item' }, el('div', { class: 'title', text: (x.SeriesName ? x.SeriesName + ' · ' : '') + x.Name }),
+            el('div', { class: 'meta', text: x.StartDate ? when(x.StartDate) : '' }), el('div', { class: 'actions' }, watchButtons(x.Id, 0)));
+        })) : el('p', { class: 'empty', text: 'No recordings yet.' })));
+    });
+  };
+
+  // ---- Requests (Seerr) ------------------------------------------------------------------------------------
+
+  VIEWS.requests = function (main) {
+    if (!has('seerr')) { clear(main); main.appendChild(el('p', { class: 'empty', text: 'Requests aren\u2019t set up on this server.' })); return; }
+    return Promise.all([get('/Stingray/Seerr/Me'), get('/Stingray/Seerr/Discover/trending').catch(function () { return []; }), get('/Stingray/Seerr/Requests').catch(function () { return []; })]).then(function (r) {
+      clear(main);
+      var me = r[0] || {};
+      main.appendChild(el('h2', { text: 'Requests' }));
+      if (!me.Linked) { main.appendChild(el('p', { class: 'msg', text: me.Message || 'Your account isn\u2019t linked to the request service yet. Ask your server\u2019s owner.' })); return; }
+      var results = el('div');
+      var search = el('input', { type: 'search', placeholder: 'Search films and shows', style: 'min-width:260px', 'aria-label': 'Search films and shows' });
+      var showTitles = function (list, heading) {
+        clear(results);
+        results.appendChild(el('h3', { text: heading }));
+        if (!list || !list.length) { results.appendChild(el('p', { class: 'empty', text: 'Nothing found.' })); return; }
+        results.appendChild(el('div', { class: 'posters' }, list.map(function (x) {
+          var can = x.Type === 'movie' ? me.CanRequestMovies : me.CanRequestShows;
+          var status = x.Status || x.Availability || '';
+          return el('div', { class: 'poster' }, x.Poster ? el('img', { src: x.Poster, alt: '', loading: 'lazy', referrerpolicy: 'no-referrer' }) : el('img', { alt: '' }),
+            el('div', { class: 'p-body' }, el('div', { class: 'title', text: x.Title }), el('div', { class: 'muted', style: 'font-size:12px', text: [x.Year, x.Type === 'tv' ? 'Show' : 'Film', status].filter(Boolean).join(' · ') }),
+              can && !status ? el('button', { onclick: function (ev) {
+                ev.target.disabled = true;
+                post('/Stingray/Seerr/Request' + qs({ type: x.Type, tmdbId: x.TmdbId })).then(function () { ev.target.textContent = 'Requested'; toast('Requested ' + x.Title + '.'); }, function (e) { ev.target.disabled = false; fail(e); });
+              } }, 'Request') : null));
+        })));
+      };
+      main.appendChild(el('form', { class: 'row', onsubmit: function (ev) {
+        ev.preventDefault();
+        if (!search.value.trim()) { showTitles(r[1], 'Trending'); return; }
+        get('/Stingray/Seerr/Search' + qs({ query: search.value.trim() })).then(function (list) { showTitles(list, 'Results for \u201c' + search.value.trim() + '\u201d'); }, fail);
+      } }, search, el('button', { type: 'submit', class: 'primary' }, 'Search')));
+      main.appendChild(results);
+      showTitles(r[1], 'Trending');
+      var reqs = r[2] || [];
+      main.appendChild(el('section', null, el('h3', { text: 'Your requests' }),
+        reqs.length ? el('table', { class: 'list' }, reqs.map(function (x) {
+          return el('tr', null, el('td', { text: x.Title + (x.Year ? ' (' + x.Year + ')' : '') }), el('td', { class: 'muted', text: x.Status + (x.Progress ? ' · ' + x.Progress : '') }), el('td', { class: 'muted', text: x.Added ? day(x.Added) : '' }));
+        })) : el('p', { class: 'empty', text: 'You haven\u2019t asked for anything yet.' })));
+    });
+  };
+
+  // ---- Settings --------------------------------------------------------------------------------------------
+
+  VIEWS.settings = function (main) {
+    return Promise.all([loadSettings(), has('userprefs') ? get('/Stingray/UserPrefs/hiddenChannels').catch(function () { return []; }) : [],
+      get('/LiveTv/Channels' + qs({ userId: state.userId, fields: 'Tags', limit: 5000, enableImages: false }))]).then(function (r) {
+      clear(main);
+      main.appendChild(el('h2', { text: 'Settings' }));
+      if (!has('userprefs')) { main.appendChild(el('p', { class: 'empty', text: 'Settings that follow you need a newer Stingray Server.' })); return; }
+      main.appendChild(el('p', { class: 'sub', text: 'These follow you to every TV running Stingray.' }));
+      var check = function (key, def, title, help) {
+        var box = el('input', { type: 'checkbox', checked: settingOn(key, def) ? true : null, onchange: function () {
+          var c = {}; c[key] = box.checked ? 'true' : 'false';
+          saveSettings(c).then(function () { live.channels = null; toast('Saved.'); }, fail);
+        } });
+        return el('label', { class: 'check' }, box, el('span', null, title, el('small', { text: help })));
+      };
+      main.appendChild(el('section', null,
+        has('watching-now') ? check('stingray.shareWatching', true, 'Let others see what I\u2019m watching', 'Shows what you\u2019re watching in Watching now for others on this server, so they can join.') : null,
+        has('locals-hidden') ? check('stingray.showAllLocals', false, 'Show other areas\u2019 local channels', 'Your server may carry stations for several areas; normally you see only yours.') : null,
+        el('p', { class: 'muted', text: 'Adult channels: ' + (settingOn('stingray.showAdult', false) ? 'shown' : 'hidden') + '. Change this on your TV (Settings > Live TV > Channels), where it asks for your profile\u2019s PIN.' })));
+
+      var tags = {}; ((r[2] && r[2].Items) || []).forEach(function (c) { (c.Tags || []).forEach(function (t) { if (String(t).toLowerCase() !== 'adult') tags[t] = true; }); });
+      var hiddenTags = []; try { hiddenTags = JSON.parse(setting('stingray.hiddenTags', '[]')) || []; } catch (e) { hiddenTags = []; }
+      var names = Object.keys(tags).sort();
+      if (names.length) main.appendChild(el('section', null, el('h3', { text: 'Channel groups' }), el('p', { class: 'sub', text: 'Untick a group to hide its channels from your guide, channel surfing and rows.' }),
+        el('div', { class: 'leagues' }, names.map(function (n) {
+          var box = el('input', { type: 'checkbox', checked: hiddenTags.indexOf(n) < 0 ? true : null, onchange: function () {
+            var h = hiddenTags.filter(function (x) { return x !== n; }); if (!box.checked) h.push(n); hiddenTags = h;
+            saveSettings({ 'stingray.hiddenTags': JSON.stringify(h) }).then(function () { live.channels = null; toast('Saved.'); }, fail);
+          } });
+          return el('label', { class: 'check', style: 'margin:4px 0' }, box, n);
+        }))));
+
+      var hidden = r[1] || [];
+      var byId = {}; ((r[2] && r[2].Items) || []).forEach(function (c) { byId[nid(c.Id)] = c; });
+      main.appendChild(el('section', null, el('h3', { text: 'Hidden channels' }),
+        hidden.length ? el('table', { class: 'list' }, hidden.map(function (id) {
+          var c = byId[nid(id)];
+          return el('tr', null, el('td', { text: c ? (c.ChannelNumber ? c.ChannelNumber + ' ' : '') + c.Name : 'A channel no longer on the server' }),
+            el('td', null, el('button', { onclick: function () {
+              post('/Stingray/UserPrefs/hiddenChannels', hidden.filter(function (x) { return nid(x) !== nid(id); })).then(function () { live.channels = null; toast('It\u2019s back.'); route(); }, fail);
+            } }, 'Show it again')));
+        })) : el('p', { class: 'empty', text: 'You haven\u2019t hidden any channels.' })));
+
+      if (state.user.Policy && state.user.Policy.IsAdministrator) {
+        main.appendChild(el('section', null, el('h3', { text: 'For the server\u2019s owner' }),
+          el('p', null, el('a', { href: BASE + '/web/#/configurationpage?name=' + encodeURIComponent('Stingray Server'), target: '_blank', rel: 'noopener', text: 'Stingray Server settings' }), ' · ',
+            el('a', { href: BASE + '/web/#/configurationpage?name=StingrayDashboard', target: '_blank', rel: 'noopener', text: 'Stingray dashboard' }), ' · ',
+            el('a', { href: BASE + '/Stingray/Get', target: '_blank', rel: 'noopener', text: 'Get Stingray page (for your users\u2019 Rokus)' }))));
+      }
+      main.appendChild(el('p', { class: 'muted', style: 'margin-top:30px;font-size:13px', text: 'Stingray Server ' + (state.info.Version || '') }));
+    });
+  };
+
+  // ---- Go --------------------------------------------------------------------------------------------------
+
+  if (loadSaved()) start(); else showSignIn();
+})();

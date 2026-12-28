@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.20.50 / Stingray Server 0.37.0
+
+- New (Stingray Server): **Stingray Web**, companion pages at `<your server>/Stingray/Companion/`. Sign in with your
+  Jellyfin account (or Quick Connect) for Home (Watching Now with Join and Watch Together, your teams' games, coming
+  recordings, reminders), the **Guide** with the same toggle filters as the TV, programme actions (**Play on my TV**,
+  watch in the browser, record, record series, remind me), channel favourite and hide, **Game Day**, **Teams &
+  locals**, **Recordings** (scheduled, series, recorded, space), **Requests** and **Settings** that follow you to
+  your TVs. Linked from the plugin settings page and the Get Stingray page.
+
 ## 0.20.49
 
 - Changed: the guide's filters (Options > Filter, and Play in the guide over the picture) are **on/off toggles**.

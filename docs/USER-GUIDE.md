@@ -496,6 +496,27 @@ Watch in sync with other Jellyfin apps (web, phones, other TVs).
 
 Watch Together needs Stingray connected to the server's plain `http://` address.
 
+## Stingray Web (with Stingray Server)
+
+On a computer, tablet or phone, open your server's address followed by **/Stingray/Companion/** (for example
+`https://jellyfin.example.com/Stingray/Companion/`) and sign in with your Jellyfin account, or with Quick Connect.
+
+- **Home**: what others are watching (join it on your TV, or ask to Watch Together), your teams' games today, what's
+  coming up to record and your reminders.
+- **Guide**: the same toggle filters as on the TV (Favourites, Local, Sports, My teams, Films, News, Kids and your
+  channel groups, combined), a channel search, and earlier/later. Click a programme to **Play on my TV**, watch in the
+  browser, record it or the series, or have your TV remind you. Click a channel to favourite or hide it.
+- **Game Day**: your teams' games for the next three days.
+- **Teams & locals**: choose your teams, turn on recording them or adding their home stations, and set your ZIP code.
+- **Recordings**: what's scheduled, series being recorded, and what's been recorded, with space left.
+- **Requests**: search and request films and shows (when your server has Seerr).
+- **Settings**: Watching Now sharing, other areas' local channels, channel groups and hidden channels. They follow
+  you to your TVs.
+
+**Play on my TV** sends to a TV signed in as you that has had Stingray open in the last ten minutes. Watching in the
+browser opens Jellyfin's own web player. Adult channels show only if you've turned them on on your TV, where the PIN
+is asked.
+
 ## Your settings on every TV
 
 With Stingray Server, your Stingray settings (layout, theme, clock, menu, Live TV and the rest)

@@ -223,6 +223,9 @@
         <div class="fieldDescription">The server's clock says <b id="ServerTime">?</b> now. In Docker it's often UTC unless the container has a TZ setting.</div>
       </div>
 
+      <h3>Stingray Web</h3>
+      <div class="fieldDescription">The companion web pages for everyone on this server, signed in with their Jellyfin account: the guide with Stingray's filters, Game Day, teams and local channels, recordings, requests and settings that follow them to their TVs, and "Play on my TV". The link: <a id="CompanionLink" target="_blank" rel="noopener"></a></div>
+
       <h3>Get Stingray page</h3>
       <div class="checkboxContainer checkboxContainer-withDescription">
         <label><input id="GetPageEnabled" type="checkbox" is="emby-checkbox" /><span>Offer the Get Stingray page</span></label>
@@ -597,6 +600,8 @@
           var getBase = (config.PublicServerUrl || '').replace(/\/+$/, '') || ApiClient.serverAddress();
           field('GetPageLink').href = getBase + '/Stingray/Get';
           field('GetPageLink').textContent = getBase + '/Stingray/Get';
+          field('CompanionLink').href = getBase + '/Stingray/Companion';
+          field('CompanionLink').textContent = getBase + '/Stingray/Companion';
           field('RemindersEnabled').checked = config.RemindersEnabled !== false;
           field('AlertsEnabled').checked = config.AlertsEnabled !== false;
           field('ReminderLeadMinutes').value = config.ReminderLeadMinutes == null ? 2 : config.ReminderLeadMinutes;

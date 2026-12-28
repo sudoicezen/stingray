@@ -169,6 +169,9 @@ pre{background:#1d242b;border-radius:8px;padding:.8rem;overflow-x:auto;white-spa
 
 <h2>Afterwards</h2>
 <p>Stingray offers new versions itself when it starts, and <b>Settings &gt; Profile &amp; Notices &gt; Update Stingray</b> checks any time. More about Stingray: <a href="{{E(repo)}}">{{E(repo)}}</a>.</p>
+
+<h2>On a computer or phone</h2>
+<p><a href="{{addr}}/Stingray/Companion">Stingray Web</a> has the guide, Game Day, your teams and local channels, recordings and requests, and sends what you pick to your TV. Sign in with the same Jellyfin account.</p>
 </main></body></html>
 """;
     }
