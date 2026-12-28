@@ -13,7 +13,8 @@ namespace Jellyfin.Plugin.ImmichSync.Live;
 /// <param name="Who">Who is watching, e.g. "Guest Room (clint)".</param>
 /// <param name="CanTakeOver">Whether this stream may be taken over.</param>
 /// <param name="Reason">Why not, if not.</param>
-public sealed record StreamInUse(string Id, string Channel, string Who, bool CanTakeOver, string? Reason);
+/// <param name="Outside">Whether everyone watching it is outside the home network.</param>
+public sealed record StreamInUse(string Id, string Channel, string Who, bool CanTakeOver, string? Reason, bool Outside = false);
 
 /// <summary>
 /// When every stream the TV service allows is in use, lets a viewer take one over (settings in the plugin page):
@@ -27,6 +28,7 @@ public sealed class StreamTakeover(
     ISessionManager sessions,
     IUserManager users,
     ILibraryManager libraryManager,
+    MediaBrowser.Common.Net.INetworkManager network,
     ILogger<StreamTakeover> logger)
 {
     private static Configuration.PluginConfiguration Config => Plugin.Instance!.Configuration;
@@ -73,7 +75,8 @@ public sealed class StreamTakeover(
                 who += " (Multiview)";
             }
 
-            list.Add(new StreamInUse("pool:" + channel.ChannelId.ToString("N"), channel.Name, who, reason is null, reason));
+            var outside = viewers.Count > 0 && viewers.All(v => !v.IsHome);
+            list.Add(new StreamInUse("pool:" + channel.ChannelId.ToString("N"), channel.Name, outside ? who + ", outside the home" : who, reason is null, reason, outside));
         }
 
         // Other apps' streams, as Dispatcharr sees them
@@ -99,7 +102,8 @@ public sealed class StreamTakeover(
                     reason = "an administrator is watching";
                 }
 
-                list.Add(new StreamInUse("dsp:" + id, name, who, reason is null, reason));
+                var outside = viewers is { Count: > 0 } && viewers.All(v => !v.IsHome);
+                list.Add(new StreamInUse("dsp:" + id, name, who, reason is null, reason, outside));
             }
 
             // On-demand films and episodes playing through Dispatcharr
@@ -120,7 +124,7 @@ public sealed class StreamTakeover(
                     reason = "another app's stream";
                 }
 
-                list.Add(new StreamInUse("vod:" + vod.ClientId, vod.Name + " (on demand)", who, reason is null, reason));
+                list.Add(new StreamInUse("vod:" + vod.ClientId, vod.Name + " (on demand)", who, reason is null, reason, viewer.Who is { IsHome: false }));
             }
         }
 
@@ -188,10 +192,33 @@ public sealed class StreamTakeover(
         return null;
     }
 
-    public Viewer ViewerOf(Guid userId, string? userName, string? deviceName)
+    public Viewer ViewerOf(Guid userId, string? userName, string? deviceName, string? remoteAddress = null)
     {
         var user = users.GetUserById(userId);
-        return new Viewer(userName ?? user?.Username ?? "someone", deviceName ?? "a TV", user?.HasPermission(PermissionKind.IsAdministrator) == true);
+        return new Viewer(userName ?? user?.Username ?? "someone", deviceName ?? "a TV", user?.HasPermission(PermissionKind.IsAdministrator) == true, IsHome(remoteAddress));
+    }
+
+    /// <summary>Whether an address is on the home network (Jellyfin's LAN networks). Unknown counts as home.</summary>
+    public bool IsHome(string? remoteAddress)
+    {
+        if (string.IsNullOrWhiteSpace(remoteAddress))
+        {
+            return true;
+        }
+
+        var text = remoteAddress.Trim();
+        // "1.2.3.4:5678" or "[::1]:5678"
+        if (!System.Net.IPAddress.TryParse(text, out var address) && !(System.Net.IPEndPoint.TryParse(text, out var endPoint) && (address = endPoint.Address) is not null))
+        {
+            return true;
+        }
+
+        if (address.IsIPv4MappedToIPv6)
+        {
+            address = address.MapToIPv4();
+        }
+
+        return network.IsInLocalNetwork(address);
     }
 
     // Who in Jellyfin's own apps is watching which Dispatcharr channel
@@ -213,7 +240,7 @@ public sealed class StreamTakeover(
             }
 
             var title = string.IsNullOrEmpty(item.SeriesName) ? item.Name ?? string.Empty : $"{item.SeriesName} - {item.Name}";
-            result.Add((title, ViewerOf(session.UserId, session.UserName, session.DeviceName)));
+            result.Add((title, ViewerOf(session.UserId, session.UserName, session.DeviceName, session.RemoteEndPoint)));
         }
 
         return result;
@@ -239,7 +266,7 @@ public sealed class StreamTakeover(
                         result[id] = list = [];
                     }
 
-                    list.Add(ViewerOf(session.UserId, session.UserName, session.DeviceName));
+                    list.Add(ViewerOf(session.UserId, session.UserName, session.DeviceName, session.RemoteEndPoint));
                 }
             }
             catch (ArgumentException)

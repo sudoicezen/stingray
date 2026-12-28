@@ -119,7 +119,25 @@ public partial class StingrayController(LiveMultiviewService live, StreamTakeove
             // Like a cable box: this TV's previous channel is let go first (it stays open for its keep-open time,
             // unless the stream is needed), so a TV never blocks itself when every stream is in use
             live.Pool.ReleaseAll(holder, except: channel);
-            var pooled = await live.Pool.AcquireAsync(channel, holder, keepOpen, expires: true, HttpContext.RequestAborted, Requester()).ConfigureAwait(false);
+            var who = Requester();
+            PooledChannel? pooled = null;
+            try
+            {
+                pooled = await live.Pool.AcquireAsync(channel, holder, keepOpen, expires: true, HttpContext.RequestAborted, who).ConfigureAwait(false);
+            }
+            catch (ChannelUnavailableException ex) when (ex.OutOfStreams && StreamPriority.HomeFirst && who.IsHome)
+            {
+                // Household first: someone at home takes an outside viewer's stream at once
+                var take = StreamPriority.OutsideToTake(await takeover.ListAsync(HttpContext.RequestAborted).ConfigureAwait(false), true, true);
+                if (take is null || await takeover.TakeOverAsync(take.Id, who, HttpContext.RequestAborted).ConfigureAwait(false) is not null)
+                {
+                    throw;
+                }
+
+                await Task.Delay(TimeSpan.FromSeconds(4), HttpContext.RequestAborted).ConfigureAwait(false);
+            }
+
+            pooled ??= await live.Pool.AcquireAsync(channel, holder, keepOpen, expires: true, HttpContext.RequestAborted, who).ConfigureAwait(false);
             live.Pool.Remember(device, channel);
             _ = live.Pool.PrewarmNextAsync(channel);
             // Start a few seconds behind live (the TV starts near the beginning of a long live playlist)
@@ -356,7 +374,8 @@ public partial class StingrayController(LiveMultiviewService live, StreamTakeove
     private Viewer Requester() => takeover.ViewerOf(
         Guid.TryParse(User.FindFirst("Jellyfin-UserId")?.Value, out var id) ? id : Guid.Empty,
         User.FindFirst(System.Security.Claims.ClaimTypes.Name)?.Value,
-        User.FindFirst("Jellyfin-Device")?.Value);
+        User.FindFirst("Jellyfin-Device")?.Value,
+        HttpContext.Connection.RemoteIpAddress?.ToString());
 
     private string Device() =>
         User.FindFirst("Jellyfin-DeviceId")?.Value ?? HttpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";

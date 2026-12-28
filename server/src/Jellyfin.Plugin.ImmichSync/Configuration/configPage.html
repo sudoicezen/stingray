@@ -114,6 +114,16 @@
       <div class="checkboxContainer">
         <label><input id="TakeoverConfirm" type="checkbox" is="emby-checkbox" /><span>Ask before taking a stream over</span></label>
       </div>
+      <h3>The household first</h3>
+      <p class="fieldDescription">For servers shared with people elsewhere. "At home" means Jellyfin's LAN networks (Dashboard &gt; Networking); behind a reverse proxy, Jellyfin must know the proxy (Known proxies) to see where people really are. Applies to live channels and on-demand films.</p>
+      <div class="inputContainer">
+        <input id="HomeReservedStreams" type="number" min="0" max="20" is="emby-input" label="Streams kept for the household (0: none)" />
+        <div class="fieldDescription">People outside the home can't start a channel or film that would use these. With 4 streams and 1 kept, outside viewers share 3.</div>
+      </div>
+      <div class="checkboxContainer checkboxContainer-withDescription">
+        <label><input id="HomeTakesOutsideStreams" type="checkbox" is="emby-checkbox" /><span>When every stream is in use, someone at home takes an outside viewer's stream at once</span></label>
+        <div class="fieldDescription">Instead of being offered a takeover. The outside viewer is told; never an administrator's stream.</div>
+      </div>
       <h2>Dispatcharr (optional)</h2>
       <p>If your channels come through <a href="https://github.com/Dispatcharr/Dispatcharr" target="_blank" rel="noopener">Dispatcharr</a>, Stingray Server can read how many streams your TV service allows and how many are in use. It then doesn't try channels that can't start, and closes channels nobody is watching when another TV (any app) needs a stream.</p>
       <div class="inputContainer">
@@ -386,6 +396,8 @@
           field('LiveKeep').value = config.LiveKeepOpenMinutes == null ? 5 : config.LiveKeepOpenMinutes;
           field('LiveMaxIdle').value = config.LiveMaxIdleChannels == null ? 4 : config.LiveMaxIdleChannels;
           field('TakeoverEnabled').checked = config.TakeoverEnabled !== false;
+          field('HomeReservedStreams').value = config.HomeReservedStreams || 0;
+          field('HomeTakesOutsideStreams').checked = config.HomeTakesOutsideStreams === true;
           field('TakeoverProtectAdmins').checked = config.TakeoverProtectAdmins !== false;
           field('TakeoverOtherApps').checked = config.TakeoverOtherApps !== false;
           field('TakeoverConfirm').checked = config.TakeoverConfirm !== false;
@@ -692,6 +704,8 @@
           var idle = parseInt(field('LiveMaxIdle').value, 10);
           config.LiveMaxIdleChannels = isNaN(idle) ? 4 : idle;
           config.TakeoverEnabled = field('TakeoverEnabled').checked;
+          config.HomeReservedStreams = Math.max(0, parseInt(field('HomeReservedStreams').value, 10) || 0);
+          config.HomeTakesOutsideStreams = field('HomeTakesOutsideStreams').checked;
           config.TakeoverProtectAdmins = field('TakeoverProtectAdmins').checked;
           config.TakeoverOtherApps = field('TakeoverOtherApps').checked;
           config.TakeoverConfirm = field('TakeoverConfirm').checked;

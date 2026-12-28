@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.20.28 / Stingray Server 0.30.2
+
+- New (Stingray Server): **the household first**, for servers shared with people elsewhere (plugin page, Live TV >
+  When every stream is in use). **Streams kept for the household**: people outside the home network can't start a
+  channel or on-demand film that would use them. **Someone at home takes an outside viewer's stream at once** when
+  every stream is in use (off by default; the outside viewer is told; never an administrator's). Outside viewers'
+  streams are marked in the takeover list, and faster surfing never opens a channel ahead into the household's
+  streams. "At home" is Jellyfin's LAN networks.
+
 ## 0.20.27 / Stingray Server 0.30.1
 
 - New: in Requests, a title your TV service has on demand gets **Watch Now (On Demand)**, beside Request.

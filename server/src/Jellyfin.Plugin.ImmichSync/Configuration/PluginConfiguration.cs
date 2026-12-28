@@ -52,6 +52,15 @@ public class PluginConfiguration : BasePluginConfiguration
     /// <summary>Gets or sets a value indicating whether Stingray asks before taking a stream over.</summary>
     public bool TakeoverConfirm { get; set; } = true;
 
+    /// <summary>Gets or sets how many of the TV service's streams are kept for viewers on the home network (0: none).</summary>
+    public int HomeReservedStreams { get; set; }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether, when every stream is in use, someone at home takes an outside viewer's
+    /// stream at once (they're told), instead of being offered a takeover.
+    /// </summary>
+    public bool HomeTakesOutsideStreams { get; set; }
+
     /// <summary>Gets or sets Dispatcharr's address (optional), e.g. http://host:9191.</summary>
     public string DispatcharrUrl { get; set; } = string.Empty;
 

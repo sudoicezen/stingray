@@ -20,7 +20,8 @@ public class ChannelUnavailableException(string message, bool outOfStreams = fal
 /// <param name="UserName">The Jellyfin user.</param>
 /// <param name="DeviceName">The TV's name.</param>
 /// <param name="IsAdmin">Whether the user is a Jellyfin administrator.</param>
-public sealed record Viewer(string UserName, string DeviceName, bool IsAdmin);
+/// <param name="IsHome">Whether they're on the home network (Jellyfin's LAN networks), not outside.</param>
+public sealed record Viewer(string UserName, string DeviceName, bool IsAdmin, bool IsHome = true);
 
 /// <summary>Someone using a pooled channel: a TV watching it, a Multiview showing it, or a recording.</summary>
 public sealed class ChannelHolder
@@ -178,7 +179,7 @@ public sealed class ChannelPool : IDisposable
                 channel = null;
             }
 
-            channel ??= await StartChannelAsync(channelId, cancellationToken).ConfigureAwait(false);
+            channel ??= await StartChannelAsync(channelId, cancellationToken, who).ConfigureAwait(false);
 
             channel.Holders[holder] = new ChannelHolder { KeepOpen = keepOpen, Expires = expires, Who = who };
             channel.CloseAt = null;
@@ -438,7 +439,7 @@ public sealed class ChannelPool : IDisposable
         return newest;
     }
 
-    private async Task<PooledChannel> StartChannelAsync(Guid channelId, CancellationToken cancellationToken)
+    private async Task<PooledChannel> StartChannelAsync(Guid channelId, CancellationToken cancellationToken, Viewer? who = null)
     {
         var url = await _multiview.GetStreamUrlAsync(channelId, cancellationToken).ConfigureAwait(false);
         var name = _libraryManager.GetItemById(channelId)?.Name ?? channelId.ToString("N");
@@ -449,14 +450,14 @@ public sealed class ChannelPool : IDisposable
             for (var i = 0; i < 3; i++)
             {
                 var free = await _dispatcharr.FreeStreamsAsync(url, cancellationToken).ConfigureAwait(false);
-                if (free is null or > 0)
+                if (StreamPriority.CanStart(free, who?.IsHome != false, StreamPriority.Reserved))
                 {
                     break;
                 }
 
                 if (!CloseOldestIdle("making room for " + name))
                 {
-                    throw new ChannelUnavailableException($"All of your TV service's streams are in use, so {name} can't start. Stop watching a channel on another TV and try again.", outOfStreams: true);
+                    throw new ChannelUnavailableException(StreamPriority.OutOfStreamsMessage(name, who?.IsHome != false, StreamPriority.Reserved), outOfStreams: true);
                 }
 
                 // Dispatcharr may keep the source open a few seconds after its last viewer leaves
@@ -840,8 +841,9 @@ public sealed class ChannelPool : IDisposable
                 return;
             }
 
+            // Only with a stream to spare beyond the one for this TV and those kept for the household
             var free = await _dispatcharr.FreeStreamsAsync(null, CancellationToken.None).ConfigureAwait(false);
-            if (free is not >= 2)
+            if (free is null || free < 2 + StreamPriority.Reserved)
             {
                 return;
             }

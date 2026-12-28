@@ -205,6 +205,10 @@ were mine, which were Claude's, and what Claude got wrong: [AI transparency](doc
 
 ## Recent changes
 
+### 0.20.28 / Stingray Server 0.30.2
+
+- The household first: streams kept for people at home, and home viewers can take an outside viewer's stream.
+
 ### 0.20.27 / Stingray Server 0.30.1
 
 - On demand: Watch Now from Requests, and one title instead of two when you also have your own copy.

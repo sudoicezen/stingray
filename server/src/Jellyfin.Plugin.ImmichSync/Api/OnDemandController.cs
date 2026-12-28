@@ -107,15 +107,30 @@ public class OnDemandController(OnDemandLibraries onDemand, IUserManager userMan
         }
 
         var status = await dispatcharr.GetStatusAsync(HttpContext.RequestAborted, fresh: true).ConfigureAwait(false);
-        if (status?.Free is not 0)
+        var atHome = takeover.IsHome(HttpContext.Connection.RemoteIpAddress?.ToString());
+        if (status is null || StreamPriority.CanStart(status.Free, atHome, StreamPriority.Reserved))
         {
             return NoContent();
         }
 
         var streams = StreamTakeover.Enabled ? await takeover.ListAsync(HttpContext.RequestAborted).ConfigureAwait(false) : [];
+
+        // Household first: someone at home takes an outside viewer's stream at once
+        if (StreamPriority.OutsideToTake(streams, atHome, StreamPriority.HomeFirst) is { } take)
+        {
+            var who = takeover.ViewerOf(UserId, User.FindFirstValue(ClaimTypes.Name), User.FindFirstValue("Jellyfin-Device"), HttpContext.Connection.RemoteIpAddress?.ToString());
+            if (await takeover.TakeOverAsync(take.Id, who, HttpContext.RequestAborted).ConfigureAwait(false) is null)
+            {
+                await Task.Delay(TimeSpan.FromSeconds(3), HttpContext.RequestAborted).ConfigureAwait(false);
+                return NoContent();
+            }
+        }
+
         return Conflict(new
         {
-            Error = $"All {status.Limit} of your TV service's streams are in use, and this plays from it.",
+            Error = atHome || StreamPriority.Reserved == 0
+                ? $"All {status.Limit} of your TV service's streams are in use, and this plays from it."
+                : StreamPriority.OutOfStreamsMessage("this", false, StreamPriority.Reserved),
             Confirm = Plugin.Instance?.Configuration.TakeoverConfirm != false,
             Streams = streams
         });
