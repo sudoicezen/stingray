@@ -3,6 +3,14 @@
     "guid": "7c0c6a1e-52a4-4d0b-9a43-6f3b0d6f5c1d",
     "versions": [
       {
+        "version": "0.34.1.0",
+        "changelog": "- Fixed (Stingray Server): new local channels sometimes showed no programmes until the next daily guide update,\n  because Dispatcharr took longer than 3 minutes to read a large guide. Jellyfin's guide is now refreshed 4 and\n  15 minutes after channels are added.\n- Fixed (Stingray Server): a station that also carries other networks on its sub-channels (for example \"NBC,\n  ME-TV\") got a name with commas, which Jellyfin cut short. Channels are now named for their main network\n  (\"NBC 11 (WPXI)\"), and that network is used when choosing a city's main stations.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/sudoicezen/stingray/releases/download/v0.20.43/StingrayServer.zip",
+        "checksum": "40548f5f6190c02a48b849f3e26c5444",
+        "timestamp": "2026-12-28T14:46:41Z"
+      },
+      {
         "version": "0.34.0.0",
         "changelog": "- New: **Add my teams' home stations** in My Teams (when the server adds local stations): the main stations of\n  each of your teams' home cities, and any station there showing their games in the coming days, are added to the\n  channels with their guide. Their games then show in Game Day and the guide's My teams filter.\n- Fixed (Stingray Server): the plugin page's Local channels section showed under every tab; it's now under Live TV.",
         "targetAbi": "12.0.0.0",
