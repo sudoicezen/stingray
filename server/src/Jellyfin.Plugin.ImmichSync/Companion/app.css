@@ -104,6 +104,14 @@ table.list { width: 100%; border-collapse: collapse; }
 table.list td, table.list th { padding: 7px 8px; border-bottom: 1px solid var(--line); text-align: left; font-size: 14px; }
 table.list th { color: var(--sub); font-weight: 600; }
 
+.get { max-width: 760px; }
+.get .lead { font-size: 16px; }
+.get ol { margin: 0; padding-left: 22px; } .get li { margin: 6px 0; }
+.get kbd, .get code { background: var(--panel2); border-radius: 4px; padding: 1px 6px; font-size: .92em; }
+.button { display: inline-block; background: var(--accent); color: #fff; font-weight: 600; padding: 10px 18px; border-radius: 8px; }
+.button:hover { text-decoration: none; filter: brightness(1.1); }
+.cmd { display: flex; gap: 8px; align-items: flex-start; }
+.cmd pre { flex: 1; margin: 0; background: var(--panel2); border-radius: 8px; padding: 10px; white-space: pre-wrap; word-break: break-all; font-size: 13px; }
 .posters { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px; }
 .poster { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; display: flex; flex-direction: column; }
 .poster img { width: 100%; aspect-ratio: 2/3; object-fit: cover; background: var(--panel2); }

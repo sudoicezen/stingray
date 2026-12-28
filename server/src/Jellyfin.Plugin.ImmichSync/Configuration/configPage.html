@@ -229,7 +229,7 @@
       <h3>Get Stingray page</h3>
       <div class="checkboxContainer checkboxContainer-withDescription">
         <label><input id="GetPageEnabled" type="checkbox" is="emby-checkbox" /><span>Offer the Get Stingray page</span></label>
-        <div class="fieldDescription">One link to send people: what Stingray is, how to put it on a Roku (developer mode, then upload, or one command), and a download that opens on this server, so they only type their Jellyfin sign-in. Anyone with the link can open it. The link: <a id="GetPageLink" target="_blank" rel="noopener"></a></div>
+        <div class="fieldDescription">One link to send people: they sign in to Stingray Web and land on its Get the TV app tab, which says how to put Stingray on a Roku (developer mode, then upload, or one command), with a download that opens on this server. Only the download is open without signing in (the one-command installer uses it). The link: <a id="GetPageLink" target="_blank" rel="noopener"></a></div>
       </div>
       <div class="inputContainer">
         <input id="PublicServerUrl" type="text" is="emby-input" label="Address people elsewhere reach this server at (optional)" />
@@ -600,8 +600,8 @@
           var getBase = (config.PublicServerUrl || '').replace(/\/+$/, '') || ApiClient.serverAddress();
           field('GetPageLink').href = getBase + '/Stingray/Get';
           field('GetPageLink').textContent = getBase + '/Stingray/Get';
-          field('CompanionLink').href = getBase + '/Stingray/Companion';
-          field('CompanionLink').textContent = getBase + '/Stingray/Companion';
+          field('CompanionLink').href = getBase + '/Stingray/';
+          field('CompanionLink').textContent = getBase + '/Stingray/';
           field('RemindersEnabled').checked = config.RemindersEnabled !== false;
           field('AlertsEnabled').checked = config.AlertsEnabled !== false;
           field('ReminderLeadMinutes').value = config.ReminderLeadMinutes == null ? 2 : config.ReminderLeadMinutes;

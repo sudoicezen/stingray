@@ -15,8 +15,9 @@ Stingray then opens on that server. Read the scripts first if you like: [install
 5.1 are welcome.)
 
 **From a server's Get Stingray page:** with Stingray Server, a server owner can send one link,
-`https://their-jellyfin/Stingray/Get`. The page explains the steps, and its download opens on that server, so
-there's nothing to type but your Jellyfin sign-in. (Plugin page, TVs tab > Get Stingray page: on by default; set the
+`https://their-jellyfin/Stingray/Get`. After signing in with your Jellyfin account, Stingray Web's **Get the TV
+app** tab explains the steps, and its download opens on that server, so there's nothing to type on the TV but your
+Jellyfin sign-in. (Plugin page, TVs tab > Get Stingray page: on by default; set the
 address people elsewhere use, such as a proxy's, there.)
 
 ## By hand, with a web browser
@@ -142,10 +143,11 @@ developer password isn't in it; the Seerr and Dispatcharr keys are.
    only after an install with it worked. **Forget the saved password** deletes both. **Update these TVs by
    themselves, at night** (off by default) does it in a three-hour window from the hour you choose (server time),
    only on TVs that already have Stingray and aren't playing or paused, each at most once a night.
-3. **Get Stingray page**: one link to send people (`/Stingray/Get` on your server's address): what Stingray is, how to
-   put it on a Roku (developer mode, then upload, or one command), and a download that opens on your server. Set
-   **the address people elsewhere reach this server at** (your proxy's, for example) so the page and download use
-   it. Anyone with the link can open it; one tick turns it off.
+3. **Get Stingray page**: one link to send people (`/Stingray/Get` on your server's address). They sign in to
+   Stingray Web and land on its **Get the TV app** tab: what Stingray is, how to put it on a Roku (developer mode,
+   then upload, or one command), and a download that opens on your server. Set **the address people elsewhere reach
+   this server at** (your proxy's, for example) so the tab and download use it. Only the download itself is open
+   without signing in (the one-command installer fetches it); one tick turns it all off.
 4. **TVs elsewhere**: TVs the server can't reach (family and friends on other networks) update themselves. When
    the server has a newer Stingray, Stingray offers it when it starts (once per version); **Settings > Profile &
    Notices > Update Stingray** does it any time. The TV downloads the app from Jellyfin and hands it to its own
@@ -288,9 +290,9 @@ stays as it is.
 
 ### Stingray Web
 
-The plugin serves companion web pages at `<your server>/Stingray/Companion/` for everyone on the server. Each person
+The plugin serves companion web pages at `<your server>/Stingray/` for everyone on the server. Each person
 signs in with their own Jellyfin account (or Quick Connect), and sees only what their account may see. There is
-nothing to set up; the plugin settings page shows the link (next to the Get Stingray page), and the Get Stingray page mentions it.
+nothing to set up; the plugin settings page shows the link. Its **Get the TV app** tab is the Get Stingray page.
 If people reach Jellyfin through a proxy, the same path works there.
 
 ### The Stingray dashboard page

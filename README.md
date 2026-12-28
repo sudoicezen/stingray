@@ -205,6 +205,11 @@ were mine, which were Claude's, and what Claude got wrong: [AI transparency](doc
 
 ## Recent changes
 
+### 0.20.51 / Stingray Server 0.37.1
+
+- Stingray Web is at `<your server>/Stingray/`, and the Get Stingray page is its Get the TV app tab (behind
+  sign-in).
+
 ### 0.20.50 / Stingray Server 0.37.0
 
 - Stingray Web: the guide, Game Day, teams, recordings, requests and settings in a browser, with Play on my TV.

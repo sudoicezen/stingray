@@ -5,7 +5,7 @@
 
   // ---- Basics ----------------------------------------------------------------------------------------------
 
-  var BASE = location.pathname.replace(/\/Stingray\/Companion.*$/i, '');
+  var BASE = location.pathname.replace(/\/Stingray(\/.*)?$/i, '');
   var CLIENT = 'Stingray Web';
   var VERSION = '1';
   var store = window.localStorage;
@@ -179,6 +179,7 @@
         return;
       }
       $('#nav-requests').hidden = !has('seerr');
+      get('/Stingray/Get/Info').then(function (g) { state.getInfo = g; $('#nav-get').hidden = !(g && g.Enabled); }, function () { $('#nav-get').hidden = true; });
       return loadSettings().then(route);
     }).catch(function (e) { if (e.message !== 'Signed out') signOut(e.message); });
   }
@@ -801,6 +802,55 @@
             el('a', { href: BASE + '/Stingray/Get', target: '_blank', rel: 'noopener', text: 'Get Stingray page (for your users\u2019 Rokus)' }))));
       }
       main.appendChild(el('p', { class: 'muted', style: 'margin-top:30px;font-size:13px', text: 'Stingray Server ' + (state.info.Version || '') }));
+    });
+  };
+
+  // ---- Get the TV app (how to put Stingray on a Roku) -------------------------------------------------------
+
+  VIEWS.get = function (main) {
+    return get('/Stingray/Get/Info').then(function (g) {
+      clear(main);
+      if (!g || !g.Enabled) { main.appendChild(el('p', { class: 'empty', text: 'Your server’s owner hasn’t switched this on.' })); return; }
+      var steps = function (items) { return el('div', { class: 'card' }, el('ol', null, items.map(function (x) { return el('li', null, x); }))); };
+      var kbd = function (t) { return el('kbd', { text: t }); };
+      var copy = function (text) {
+        return el('div', { class: 'cmd' }, el('pre', { text: text }), el('button', { onclick: function () {
+          (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(function () { toast('Copied.'); }, function () { toast('Select the text and copy it.'); });
+        } }, 'Copy'));
+      };
+      main.appendChild(el('div', { class: 'get' },
+        el('h2', { text: 'Stingray for Roku' }),
+        el('p', { class: 'lead' }, 'Watch ', el('b', { text: g.ServerName }), ' on a Roku with a living-room look, a channel guide, recordings and more. It opens on ', el('b', { text: g.Address }), ', so there’s nothing to type but your Jellyfin sign-in.'),
+        el('p', { class: 'sub', text: 'Stingray isn’t in Roku’s store: it goes on your Roku in developer mode, which takes about five minutes once. After that it updates itself from this server.' }),
+        el('h3', { text: '1. Turn on developer mode' }),
+        steps([
+          ['On the Roku remote press ', kbd('Home'), ' 3 times, ', kbd('Up'), ' 2 times, then ', kbd('Right'), ' ', kbd('Left'), ' ', kbd('Right'), ' ', kbd('Left'), ' ', kbd('Right'), '.'],
+          ['Choose ', el('b', { text: 'Enable installer and restart' }), ', agree, and ', el('b', { text: 'choose a password' }), '. Write it down: you need it in step 3 and for updates.'],
+          ['Note the address the screen shows, such as ', el('code', { text: 'http://192.168.1.50' }), '. (Later: Roku ', el('b', { text: 'Settings > Network > About' }), '.)']
+        ]),
+        el('h3', { text: '2. Download Stingray' }),
+        g.Version ? el('p', null, el('a', { class: 'button', href: g.Download, download: 'stingray.zip', text: 'Download Stingray ' + g.Version }))
+          : el('p', { class: 'msg' }, 'This server has no copy of Stingray to hand out yet. Try again later, or get it from ', el('a', { href: g.Repo + '/releases/latest', target: '_blank', rel: 'noopener', text: 'GitHub' }), '.'),
+        el('p', { class: 'sub', text: 'On a computer or phone on the same Wi-Fi as the Roku.' }),
+        el('h3', { text: '3. Put it on the Roku' }),
+        steps([
+          'In a browser on that computer or phone, open the Roku’s address from step 1.',
+          ['Sign in as ', el('code', { text: 'rokudev' }), ' with the password you chose.'],
+          ['Press ', el('b', { text: 'Upload' }), ', pick the ', el('code', { text: 'stingray.zip' }), ' you downloaded, and press ', el('b', { text: 'Install' }), '. Stingray opens on the TV.']
+        ]),
+        el('h3', { text: g.QuickConnect ? '4. Sign in without typing' : '4. Sign in' }),
+        g.QuickConnect ? steps([
+          ['On the TV, choose ', el('b', { text: 'Quick Connect' }), ' on ' + g.ServerName + '’s sign-in. It shows a six-character code.'],
+          ['On your phone or computer, open ', el('a', { href: g.Address, target: '_blank', rel: 'noopener', text: g.Address }), ', sign in, then your profile picture > ', el('b', { text: 'Quick Connect' }), ', and type the code.'],
+          'The TV signs in. No password typed with the remote.'
+        ]) : el('p', { text: 'Stingray opens on ' + g.ServerName + '’s sign-in: pick your name and type your password.' }),
+        el('h3', { text: 'Or with one command' }),
+        el('p', { class: 'sub' }, 'On a computer on the same network as the Roku. The script finds your Roku, asks for the developer password (it doesn’t keep it), and installs this server’s Stingray. ', el('a', { href: g.Scripts, target: '_blank', rel: 'noopener', text: 'Read the scripts first' }), ' if you like.'),
+        el('p', null, el('b', { text: 'Mac or Linux' }), ' (Terminal):'), copy(g.Sh),
+        el('p', null, el('b', { text: 'Windows' }), ' (PowerShell):'), copy(g.Ps),
+        el('h3', { text: 'Afterwards' }),
+        el('p', null, 'Stingray offers new versions itself when it starts, and ', el('b', { text: 'Settings > Profile & Notices > Update Stingray' }), ' checks any time. More about Stingray: ', el('a', { href: g.Repo, target: '_blank', rel: 'noopener', text: g.Repo }), '.'),
+        el('p', { class: 'sub' }, 'To send someone here: ', el('code', { text: g.Address + '/Stingray/Get' }), ' (they sign in, then land on this page).')));
     });
   };
 

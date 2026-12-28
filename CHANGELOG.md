@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.20.51 / Stingray Server 0.37.1
+
+- Changed: **Stingray Web** is now at the shorter `<your server>/Stingray/`. The first address,
+  `/Stingray/Companion/`, takes you there.
+- Changed: the Get Stingray page is now Stingray Web's **Get the TV app** tab, behind sign-in. The link to send
+  people stays `<your server>/Stingray/Get`: they sign in and land on the tab. The download stays open, so the
+  one-command installer keeps working.
+
 ## 0.20.50 / Stingray Server 0.37.0
 
 - New (Stingray Server): **Stingray Web**, companion pages at `<your server>/Stingray/Companion/`. Sign in with your

@@ -24,12 +24,12 @@ public class CompanionController : ControllerBase
         ["icon.svg"] = "image/svg+xml"
     };
 
-    /// <summary>The companion page.</summary>
+    /// <summary>The companion page, at /Stingray/ (its files stay under /Stingray/Companion/).</summary>
     /// <returns>HTML.</returns>
-    [HttpGet]
+    [HttpGet("/Stingray")]
     public ActionResult Page()
     {
-        // The page's files are named relative to it, so it must be opened as a folder: /Stingray/Companion/
+        // Opened as a folder, /Stingray/, so the page's own links (Companion/app.js...) resolve
         if (!(Request.Path.Value ?? string.Empty).EndsWith('/'))
         {
             return Redirect($"{Request.PathBase}{Request.Path}/{Request.QueryString}");
@@ -37,6 +37,11 @@ public class CompanionController : ControllerBase
 
         return Serve("index.html");
     }
+
+    /// <summary>The first address the page had: goes to /Stingray/.</summary>
+    /// <returns>A redirect.</returns>
+    [HttpGet]
+    public ActionResult OldAddress() => Redirect($"{Request.PathBase}/Stingray/{Request.QueryString}");
 
     /// <summary>One of the companion page's files.</summary>
     /// <param name="file">index.html, app.js, app.css or icon.svg.</param>

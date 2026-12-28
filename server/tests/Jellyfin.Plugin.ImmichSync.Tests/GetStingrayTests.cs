@@ -41,27 +41,9 @@ public class GetStingrayTests
     }
 
     [Fact]
-    public void ThePageEscapesWhatItShows()
+    public void TheCommandsOpenOnThisServer()
     {
-        var html = GetPage.Html("<b>Mine</b>", "https://tv.example.com", "0.20.23", "https://github.com/x/y", "https://raw.example/x", "/Stingray/Get/stingray.zip");
-        Assert.Contains("&lt;b&gt;Mine&lt;/b&gt;", html);
-        Assert.Contains("--from https://tv.example.com", html);
-        Assert.Contains("href=\"/Stingray/Get/stingray.zip\"", html);
-        Assert.DoesNotContain("<b>Mine</b>", html);
-    }
-
-    [Fact]
-    public void WithoutAnAppThePageSaysSo()
-    {
-        var html = GetPage.Html("Mine", "https://tv.example.com", null, "https://github.com/x/y", "https://raw.example/x", "/d");
-        Assert.Contains("no copy of Stingray", html);
-        Assert.DoesNotContain("href=\"/d\"", html);
-    }
-
-    [Fact]
-    public void QuickConnectIsExplainedWhenItsOn()
-    {
-        Assert.Contains("Quick Connect", GetPage.Html("Mine", "https://tv.example.com", "0.20.29", "https://github.com/x/y", "https://raw.example/x", "/d", quickConnect: true));
-        Assert.DoesNotContain("Quick Connect", GetPage.Html("Mine", "https://tv.example.com", "0.20.29", "https://github.com/x/y", "https://raw.example/x", "/d", quickConnect: false));
+        Assert.Equal("curl -fsSL https://raw.example/x/tools/install.sh | bash -s -- --from https://tv.example.com", GetPage.ShCommand("https://raw.example/x", "https://tv.example.com"));
+        Assert.Contains("-From https://tv.example.com", GetPage.PsCommand("https://raw.example/x", "https://tv.example.com"));
     }
 }
