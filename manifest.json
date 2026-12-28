@@ -3,6 +3,14 @@
     "guid": "7c0c6a1e-52a4-4d0b-9a43-6f3b0d6f5c1d",
     "versions": [
       {
+        "version": "0.31.0.0",
+        "changelog": "- New: **Watching Now**. A Home row shows what other people in the house are watching, with how far in. OK on one:\n  **Join** starts the same title at the same point on your TV, each watching on their own (nothing changes on the\n  other TV; a live channel is joined as a shared channel), or **Ask to watch together**: their TV asks them, and only\n  if they accept does it open a Watch Together group at that point, which yours joins, in step from then on.\n  People only see titles their own account may see; each person can hide themselves (Settings > Profile & Notices >\n  Let Others See What I'm Watching, on by default); the administrator can turn it off on the plugin page.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/sudoicezen/stingray/releases/download/v0.20.33/StingrayServer.zip",
+        "checksum": "7536e5bf0e4015d03baf9299d95f12f0",
+        "timestamp": "2026-12-28T03:54:27Z"
+      },
+      {
         "version": "0.30.4.0",
         "changelog": "- New: **an on-demand title is checked before it plays.** TV services often list titles they no longer serve, and\n  the TV would spin for minutes. Stingray Server now asks each version for its first bytes (about a second): if the\n  first doesn't answer and another does, that one plays; if none does, the TV says at once that the title isn't\n  available from your TV service, and search leaves it out for a week before it's tried again. The free-stream\n  check comes first, so a full service doesn't make titles look unavailable.",
         "targetAbi": "12.0.0.0",
