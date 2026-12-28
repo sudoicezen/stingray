@@ -3,6 +3,14 @@
     "guid": "7c0c6a1e-52a4-4d0b-9a43-6f3b0d6f5c1d",
     "versions": [
       {
+        "version": "0.30.0.0",
+        "changelog": "- New: **on-demand films and series** from an IPTV service. [docs/ON-DEMAND.md](docs/ON-DEMAND.md) sets them up as\n  ordinary Jellyfin libraries (Dispatcharr's VOD and the Xtream Library plugin), and with Stingray Server:\n  - **On Demand in New Arrivals** (Settings > Home, off by default) keeps those libraries out of Home's\n    new-arrivals rows, in every Jellyfin app; they're still in the menu.\n  - Before an on-demand title plays, **a free stream is checked**: when every stream the service allows is in use,\n    Stingray says so and offers to take one over, as for live channels.\n  - Films playing through Dispatcharr **count as streams**, and can be taken over (never an administrator's).\n  - **The Doctor** warns when an on-demand library makes trickplay previews or chapter images, or Intro Skipper may\n    analyse it: each streams every title from the service.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/sudoicezen/stingray/releases/download/v0.20.26/StingrayServer.zip",
+        "checksum": "efd2db79474e354cb179f76052f7baad",
+        "timestamp": "2026-12-28T01:27:37Z"
+      },
+      {
         "version": "0.29.3.0",
         "changelog": "- New: **one-line installers**. With the Roku in developer mode, on a computer on the same network:\n  `curl -fsSL https://raw.githubusercontent.com/sudoicezen/stingray/stingray/tools/install.sh | bash` (Mac, Linux)\n  or `irm https://raw.githubusercontent.com/sudoicezen/stingray/stingray/tools/install.ps1 | iex` (Windows\n  PowerShell). They find the Rokus on the computer's network, ask for the developer password (not saved), and install\n  the newest release; `--roku` / `-Roku` gives an address, `--from` / `-From` gets Stingray from a server with\n  Stingray Server.\n- New (Stingray Server): **the Get Stingray page**, `/Stingray/Get` on the server's address: one link a server\n  owner sends people, with what Stingray is, the steps, and a download that opens on that server (the address set\n  on the plugin page for people elsewhere, such as a proxy's, or the one the page was opened at). On by default;\n  TVs tab > Get Stingray page.\n- New: a Stingray downloaded from a Get Stingray page (or installed with `--from`) starts on that server the first\n  time, so there's nothing to type but the sign-in.",
         "targetAbi": "12.0.0.0",
