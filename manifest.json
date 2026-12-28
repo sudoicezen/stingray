@@ -3,6 +3,14 @@
     "guid": "7c0c6a1e-52a4-4d0b-9a43-6f3b0d6f5c1d",
     "versions": [
       {
+        "version": "0.32.0.0",
+        "changelog": "- New: **My Teams** (Settings > Live TV > Channels > My Teams, with Stingray Server). Pick teams from those playing\n  on your channels soon, from the NFL, NBA, NHL and MLB lists, or type any (Arsenal, Real Madrid...). Their games\n  come first in Game Day (marked \u2605 My team), the guide's filter has **My teams** (channels with their games in the\n  next 24 hours), a notice comes **10 minutes before each game** whatever you're watching, and **Record every game\n  of my teams** schedules each game whichever channel it turns up on (event channels change number from game to\n  game), once even when the game is on two feeds. Built-in teams match by full name or nickname (\"Dallas Cowboys\",\n  \"Cowboys\"); per profile, on every TV.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/sudoicezen/stingray/releases/download/v0.20.36/StingrayServer.zip",
+        "checksum": "ba90cb305ed81a524292dd1352ea3c93",
+        "timestamp": "2026-12-28T05:02:23Z"
+      },
+      {
         "version": "0.31.1.0",
         "changelog": "- Security (Stingray Server): **video and audio streams need a Jellyfin sign-in.** Jellyfin answers its stream\n  addresses (/Videos/{id}/stream, its HLS playlists and segments, /Audio/{id}/stream) without one, and an item's id\n  is an MD5 of its type and file path, so anyone who could reach the server and guess a path (media managers name\n  files predictably) could watch that title, on-demand titles included. Stingray Server now checks those requests\n  for a valid sign-in (a user's token or an API key, however it's sent); the server itself and addresses on an\n  exceptions list (for DLNA players and the like) are let through. On by default; plugin page > TVs > Stream sign-in.\n  The Doctor warns when it's off.",
         "targetAbi": "12.0.0.0",
