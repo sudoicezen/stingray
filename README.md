@@ -205,6 +205,10 @@ were mine, which were Claude's, and what Claude got wrong: [AI transparency](doc
 
 ## Recent changes
 
+### 0.20.31
+
+- On-demand films and episodes from a TV service now start (they play through Jellyfin).
+
 ### 0.20.30
 
 - Stingray Events (Dispatcharr) shows events from a day before they start, and reads more time styles.

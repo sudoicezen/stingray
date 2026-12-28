@@ -343,3 +343,16 @@ nobody watches, then calls ISystemManager.Restart(). Updates should go through i
 Every Task node has a built-in, read-only `state` (init, run, stop, done). An interface field named `state` is
 silently ignored: setting `m.top.state` in the task does nothing, and the screen reads the task's own run state.
 0.20.23's update check reported its result there, so the update was never offered. Use another name (`outcome`).
+
+## On-demand .strm films on a Roku (0.20.31)
+
+- Jellyfin marks a .strm item's source as remote (IsRemote, Protocol Http) and the app played MediaSources[0].Path
+  directly. That address is whatever the plugin wrote, often a Docker name (`http://dispatcharr:9191`) the TV can't
+  resolve. Play them through Jellyfin instead.
+- Jellyfin's plain static pass-through of a remote MP4 stalls on the Roku at about 13% when the file's moov index is
+  at the end. Asking PlaybackInfo with EnableDirectPlay=false and EnableDirectStream=false gives a TranscodingUrl
+  (HLS); Jellyfin's FFmpeg seeks the remote file itself and the film started in about 9 seconds.
+- A .strm source's Container is "strm" only until Jellyfin probes it; then it's the real one ("mp4"). Detect it by
+  IsRemote + Http + not an infinite (live) stream.
+- Many of a provider's duplicate VOD entries are dead (HTTP 404 at the provider); about two in three of the films
+  listed more than once failed in a sample of 20, against one in ten of the rest.

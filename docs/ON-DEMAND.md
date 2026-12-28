@@ -74,6 +74,10 @@ files is one. Nothing to set.
 
 ## Things to know
 
+- **Stingray plays them through Jellyfin**, which reaches the service's address even when it's a Docker name
+  (`http://dispatcharr:9191`) the TVs can't. Other apps may try the address themselves: if a film doesn't start in
+  another app, give the plugin an address every client can reach (Dispatcharr's own public or LAN address).
+
 - **Start small.** Services often carry tens of thousands of titles; Jellyfin fetches details and pictures for each.
   A few categories first, more later.
 - **Each film uses a stream**, like a channel or a recording, while it plays.

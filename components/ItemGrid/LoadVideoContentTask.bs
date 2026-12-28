@@ -326,6 +326,17 @@ sub LoadItems_AddVideoContent(video as object, mediaSourceId as dynamic, audio_s
         return
     end if
 
+    ' Stingray: an on-demand title (.strm) is a remote file the TV often can't start by itself: its address may be one
+    ' only the server reaches, and many have their index at the end, which needs seeking. Jellyfin repackages it
+    ' (copying what the Roku plays, converting the rest), so ask for that stream
+    if not meta.live and isStrmSource()
+        info = ItemPostPlaybackInfo(video.id, mediaSourceId, audio_stream_idx, m.top.selectedSubtitleIndex, playbackPosition, { forceRemux: true })
+        if isValid(info) and isValid(info.MediaSources) and info.MediaSources.count() > 0 and isValid(info.MediaSources[0].TranscodingUrl)
+            m.playbackInfo = info
+            m.top.mustTranscode = true
+        end if
+    end if
+
     ' If forceTranscode setting is enabled, but we haven't set the transcode codec yet, set it now and update Playback Info
     if isStringEqual(PlaybackMethod.FORCETRANSCODEDISABLEREMUX, chainLookupReturn(m.global.session, "user.settings.`playback.media.forceTranscode`", PlaybackMethod.PLAYNORMALLY))
         setTranscodeCodec(video, PlaybackMethod.FORCETRANSCODEDISABLEREMUX, mediaSourceId, audio_stream_idx, m.top.selectedSubtitleIndex, playbackPosition)
@@ -460,13 +471,25 @@ end sub
 
 function isHTTPStream() as boolean
     if not m.playbackInfo.MediaSources[0].LookupCI("isremote") then return false
+    ' Stingray: an on-demand title (.strm) goes through Jellyfin (see addVideoContentURL)
+    if isStrmSource() then return false
     if not isStringEqual(m.playbackInfo.MediaSources[0].LookupCI("VideoType"), "VideoFile") then return false
     return true
 end function
 
+' Stingray: a .strm file (on-demand films and series from a TV service). Its address is often one only the server
+' can reach (a Docker container name such as http://dispatcharr:9191), so it plays through Jellyfin, never directly
+function isStrmSource() as boolean
+    source = m.playbackInfo.MediaSources[0]
+    ' Before Jellyfin has read the file its container is "strm"; afterwards the real one (mp4...), but it stays a
+    ' remote web address that isn't a live stream
+    if isStringEqual(LCase(source.LookupCI("Container") ?? ""), "strm") then return true
+    return source.LookupCI("IsRemote") = true and isStringEqual(LCase(source.LookupCI("Protocol") ?? ""), "http") and source.LookupCI("IsInfiniteStream") <> true and not isValid(source.LookupCI("LiveStreamId"))
+end function
+
 sub addVideoContentURL(video, mediaSourceId, audio_stream_idx)
     protocol = LCase(m.playbackInfo.MediaSources[0].Protocol)
-    if protocol <> "file"
+    if protocol <> "file" and not isStrmSource()
         uri = ParsedUrl(m.playbackInfo.MediaSources[0].Path)
         if isLocalhost(uri.host)
             ' if the domain of the URI is local to the server,

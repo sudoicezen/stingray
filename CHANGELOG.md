@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.20.31
+
+- Fixed: **on-demand films and episodes** (.strm files from a TV service) didn't start: Stingray played their address
+  on the TV directly, but that address is often one only the server can reach (a Docker name such as
+  `http://dispatcharr:9191`), and many such films keep their index at the end, which needs seeking. They now play
+  through Jellyfin's repackaged stream (it copies what the Roku plays and converts the rest); a film started in about
+  9 seconds in testing.
+
 ## 0.20.30
 
 - Stingray Events 0.1.4 (the Dispatcharr plugin): **Show events from (hours before they start)**, 24 by default, so
