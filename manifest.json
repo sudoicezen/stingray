@@ -3,6 +3,14 @@
     "guid": "7c0c6a1e-52a4-4d0b-9a43-6f3b0d6f5c1d",
     "versions": [
       {
+        "version": "0.37.1.0",
+        "changelog": "- Changed: **Stingray Web** is now at the shorter `<your server>/Stingray/`. The first address,\n  `/Stingray/Companion/`, takes you there.\n- Changed: the Get Stingray page is now Stingray Web's **Get the TV app** tab, behind sign-in. The link to send\n  people stays `<your server>/Stingray/Get`: they sign in and land on the tab. The download stays open, so the\n  one-command installer keeps working.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/sudoicezen/stingray/releases/download/v0.20.51/StingrayServer.zip",
+        "checksum": "8d8391612aff1efe5698c392c99dbfac",
+        "timestamp": "2026-12-28T23:16:37Z"
+      },
+      {
         "version": "0.37.0.0",
         "changelog": "- New (Stingray Server): **Stingray Web**, companion pages at `<your server>/Stingray/Companion/`. Sign in with your\n  Jellyfin account (or Quick Connect) for Home (Watching Now with Join and Watch Together, your teams' games, coming\n  recordings, reminders), the **Guide** with the same toggle filters as the TV, programme actions (**Play on my TV**,\n  watch in the browser, record, record series, remind me), channel favourite and hide, **Game Day**, **Teams &\n  locals**, **Recordings** (scheduled, series, recorded, space), **Requests** and **Settings** that follow you to\n  your TVs. Linked from the plugin settings page and the Get Stingray page.",
         "targetAbi": "12.0.0.0",
