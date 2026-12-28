@@ -62,6 +62,7 @@ sub loadChannels()
     if categoryIds <> "" then params.ids = categoryIds
     ' Stingray: a channel group (tag), from the Filter list
     if Left(m.top.filter ?? "", 4) = "tag:" then params.tags = Mid(m.top.filter, 5)
+    if LCase(m.top.filter ?? "") = "adult:only" then params.tags = "Adult"
 
     data = api.items.Get(params)
 
@@ -78,7 +79,7 @@ sub loadChannels()
     titleFormat = chainLookupReturn(m.global.session, "user.settings.tvChannelTitleInfo", LiveTVChannelTitle.NUMBERANDNAME)
 
     ' Stingray: channels this person has hidden stay out of the guide and channel surfing
-    hidden = stingrayHiddenForViewing()
+    hidden = stingrayHiddenForFilter(m.top.filter)
     for each item in data.Items
         if stingrayIsHidden(hidden, item.LookupCI("Id")) then continue for
         channel = createObject("roSGNode", "ChannelData")

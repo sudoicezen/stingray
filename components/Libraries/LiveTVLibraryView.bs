@@ -8,6 +8,7 @@ import "pkg:/source/utils/config.bs"
 import "pkg:/source/utils/deviceCapabilities.bs"
 import "pkg:/source/utils/misc.bs"
 import "pkg:/source/utils/stingrayHidden.bs"
+import "pkg:/source/utils/stingrayPin.bs"
 
 const ASPECT_RATIO_PORTRAIT_NO_TITLE = 1.52173
 const ASPECT_RATIO_LANDSCAPE_NO_TITLE = .825
@@ -159,6 +160,8 @@ sub loadInitialItems()
     m.filter = m.global.session.user.settings["display.livetv.filter"]
 
     if not isValidAndNotEmpty(m.filter) then m.filter = "All"
+    ' The adult filters are never remembered (one would otherwise skip the PIN next time)
+    if stingrayIsAdultFilter(m.filter) then m.filter = "All"
 
     m.loadItemsTask.itemId = m.top.parentItem.Id
 
@@ -253,6 +256,11 @@ sub setLiveTvOptions(options)
     for each tag in m.channelGroups ?? []
         if not hidden.DoesExist(LCase(tag)) then options.filter.push({ "Title": Substitute(tr("Group: {0}"), tag), "Name": "tag:" + tag })
     end for
+    ' Stingray: adult channels in or out, when this account can see any (Jellyfin may block the Adult tag for it)
+    if m.hasAdult = true
+        options.filter.push({ "Title": tr("Adult channels only"), "Name": "adult:only" })
+        if chainLookupReturn(m.global, "session.user.settings.`stingray.showAdult`", false) = true then options.filter.push({ "Title": tr("No adult channels"), "Name": "adult:none" })
+    end if
     options.favorite = [
         { "Title": tr("Favorite"), "Name": "Favorite" }
     ]
@@ -449,6 +457,15 @@ end sub
 sub optionsClosed()
     reload = false
 
+    ' Stingray: "Adult channels only" asks for the profile's PIN first (once per visit), when it has one
+    if isStringEqual(m.options.filter, "adult:only") and not isStringEqual(m.filter, "adult:only") and m.adultPinOk <> true and stingrayAdultNeedsPin()
+        dialog = stingrayAdultPinDialog()
+        dialog.observeField("buttonSelected", "onAdultFilterPin")
+        m.adultPinDialog = dialog
+        m.top.getScene().dialog = dialog
+        return
+    end if
+
     ' Check if view option changed
     if not isStringEqual(m.options.view, m.view)
         if isStringEqual(m.options.view, "tvGuide")
@@ -482,8 +499,8 @@ sub optionsClosed()
     if not isStringEqual(m.options.filter, m.filter)
         m.filter = m.options.filter
         reload = true
-        'Store filter setting
-        set_user_setting("display.livetv.filter", m.options.filter)
+        'Store filter setting (not the adult ones: see stingrayIsAdultFilter)
+        if not stingrayIsAdultFilter(m.options.filter) then set_user_setting("display.livetv.filter", m.options.filter)
     end if
 
     if reload
@@ -679,6 +696,22 @@ end function
 
 sub onChannelGroups()
     m.channelGroups = m.groupsTask.tags ?? []
+    m.hasAdult = m.groupsTask.hasAdult = true
     ' The Options panel was built before the groups arrived: build it again with them
-    if m.channelGroups.count() > 0 and isValid(m.options) then SetUpOptions()
+    if (m.channelGroups.count() > 0 or m.hasAdult) and isValid(m.options) then SetUpOptions()
+end sub
+
+' Stingray: the PIN for "Adult channels only". Right: carry on applying the options. Wrong or Cancel: the filter
+' stays as it was.
+sub onAdultFilterPin()
+    dialog = m.adultPinDialog
+    ok = stingrayAdultPinOk(dialog)
+    dialog.close = true
+    m.adultPinDialog = invalid
+    if ok
+        m.adultPinOk = true
+    else
+        m.options.filter = m.filter
+    end if
+    optionsClosed()
 end sub

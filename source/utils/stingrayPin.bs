@@ -50,3 +50,26 @@ function stingrayPinCheck() as boolean
     end for
     return false
 end function
+
+' Stingray: whether choosing the guide's "Adult channels only" filter must ask for this profile's PIN first:
+' only when the profile has a PIN and Show Adult Channels is off (with it on, adult channels are already shown).
+function stingrayAdultNeedsPin() as boolean
+    if chainLookupReturn(m.global, "session.user.settings.`stingray.showAdult`", false) = true then return false
+    return stingrayPinFor(chainLookupReturn(m.global, "session.user.id", "") ?? "") <> ""
+end function
+
+' Stingray: the PIN pad for the guide's adult filter. The caller observes buttonSelected and checks the PIN
+' with stingrayAdultPinOk.
+function stingrayAdultPinDialog() as object
+    dialog = CreateObject("roSGNode", "StandardPinPadDialog")
+    dialog.title = tr("Enter PIN")
+    dialog.message = [tr("Enter this profile's PIN to show adult channels.")]
+    dialog.buttons = [tr("OK"), tr("Cancel")]
+    dialog.palette = stingrayDialogPalette()
+    return dialog
+end function
+
+function stingrayAdultPinOk(dialog as object) as boolean
+    userId = chainLookupReturn(m.global, "session.user.id", "") ?? ""
+    return dialog.buttonSelected = 0 and stingrayPinHash(userId, dialog.pin ?? "") = stingrayPinFor(userId)
+end function

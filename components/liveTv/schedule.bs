@@ -5,6 +5,7 @@ import "pkg:/source/enums/String.bs"
 import "pkg:/source/enums/TaskControl.bs"
 import "pkg:/source/utils/misc.bs"
 import "pkg:/source/utils/stingrayHidden.bs"
+import "pkg:/source/utils/stingrayPin.bs"
 
 sub init()
     m.state = TaskControl.RUN
@@ -912,6 +913,7 @@ sub onOverlayGroups()
         hidden[LCase(tag)] = true
     end for
     m.overlayGroups = []
+    m.overlayHasAdult = m.overlayGroupsTask.hasAdult = true
     for each tag in m.overlayGroupsTask.tags ?? []
         if not hidden.DoesExist(LCase(tag)) then m.overlayGroups.push(tag)
     end for
@@ -941,6 +943,11 @@ sub showOverlayMenu(filtersOnly = false as boolean)
         filters.push({ name: "tag:" + tag, title: Substitute(tr("Group: {0}"), tag) })
         if filters.count() = 11 then exit for
     end for
+    ' Adult channels in or out, when this account can see any
+    if m.overlayHasAdult = true
+        filters.push({ name: "adult:only", title: tr("Adult channels only") })
+        if chainLookupReturn(m.global, "session.user.settings.`stingray.showAdult`", false) = true then filters.push({ name: "adult:none", title: tr("No adult channels") })
+    end if
     current = m.top.filter ?? "All"
     if current = "" then current = "All"
     for each f in filters
@@ -963,8 +970,27 @@ sub onOverlayMenuChoice()
     m.overlayMenu.close = true
     if choice = "multiview"
         if isValid(m.top.focusedChannel) then m.top.multiviewChannel = m.top.focusedChannel
+    else if choice = "adult:only" and not isStringEqual(m.top.filter, "adult:only") and m.adultPinOk <> true and stingrayAdultNeedsPin()
+        ' The profile's PIN first (once per guide), when it has one
+        dialog = stingrayAdultPinDialog()
+        dialog.observeField("buttonSelected", "onOverlayAdultPin")
+        m.overlayAdultPin = dialog
+        m.top.getScene().dialog = dialog
+        return
     else if choice <> "back"
         m.top.filter = choice
+    end if
+    m.scheduleGrid.setFocus(true)
+end sub
+
+sub onOverlayAdultPin()
+    dialog = m.overlayAdultPin
+    ok = stingrayAdultPinOk(dialog)
+    dialog.close = true
+    m.overlayAdultPin = invalid
+    if ok
+        m.adultPinOk = true
+        m.top.filter = "adult:only"
     end if
     m.scheduleGrid.setFocus(true)
 end sub

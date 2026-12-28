@@ -7,6 +7,13 @@ sub init()
 end sub
 
 sub doList()
-    m.top.tags = stingrayChannelTags()
+    all = stingrayChannelTagsAll()
+    tags = []
+    hasAdult = false
+    for each tag in all
+        if LCase(tag) = "adult" then hasAdult = true else tags.push(tag)
+    end for
+    m.top.hasAdult = hasAdult
+    m.top.tags = tags
     m.top.done = true
 end sub

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.20.48
+
+- New: the guide's filter has **Adult channels only**, for accounts allowed to see them: shows just the adult
+  channels without turning on Show Adult Channels, asking for the profile's PIN first if it has one. With Show Adult
+  Channels on, **No adult channels** leaves them out. Neither is remembered as the guide's filter.
+- Fixed: the **Channels** view (Live TV > Options > View > Channels) showed hidden channels, hidden groups and adult
+  channels, and ignored the Local, My teams and group filters. It now matches the guide.
+
 ## 0.20.47 / Stingray Server 0.36.0
 
 - New (optional, off by default): **On Demand to your library** (plugin page > Requests). An **Add to library**

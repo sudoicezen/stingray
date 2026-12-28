@@ -67,30 +67,39 @@ function stingrayHiddenTags() as object
     return tags
 end function
 
-' Task thread: every channel tag on the server this person can see, except Adult (which has its own setting)
-function stingrayChannelTags() as object
+' Task thread: every channel tag on the server this person can see, Adult included
+function stingrayChannelTagsAll() as object
     ' Filters2 includes live TV channels' tags; the older Filters leaves them out
     params = { userId: m.global.session.user.id, includeItemTypes: "TvChannel", recursive: true }
     data = getJson(APIRequest("/Items/Filters2", params))
     if not isValidAndNotEmpty(chainLookupReturn(data, "Tags", invalid)) then data = getJson(APIRequest("/Items/Filters", params))
     tags = []
     for each tag in chainLookupReturn(data, "Tags", []) ?? []
-        if isString(tag) and LCase(tag) <> "adult" then tags.push(tag)
+        if isString(tag) and tag <> "" then tags.push(tag)
     end for
     tags.Sort("i")
     return tags
 end function
 
-' Task thread: the channels to leave out because of their tags: hidden groups, and Adult unless shown
-function stingrayAdultSet() as object
-    tags = stingrayHiddenTags()
-    if chainLookupReturn(m.global, "session.user.settings.`stingray.showAdult`", false) <> true then tags.push("Adult")
+' Task thread: every channel tag on the server this person can see, except Adult (which has its own setting and filter)
+function stingrayChannelTags() as object
+    tags = []
+    for each tag in stingrayChannelTagsAll()
+        if LCase(tag) <> "adult" then tags.push(tag)
+    end for
+    return tags
+end function
+
+' Task thread: the ids of channels carrying any of these tags, as a set. Asked once every 10 minutes per task and
+' list of tags, not for every row.
+function stingrayTagSet(tags as object) as object
     out = {}
     if tags.count() = 0 then return out
     key = LCase(tags.join("|"))
-    ' Asked once every 10 minutes per task (and again when the groups change), not for every row
     now = CreateObject("roDateTime").AsSeconds()
-    if isValid(m.stingrayTagCache) and m.stingrayTagCache.key = key and now - m.stingrayTagCache.at < 600 then return m.stingrayTagCache.ids
+    if type(m.stingrayTagCache) <> "roAssociativeArray" then m.stingrayTagCache = {}
+    cached = m.stingrayTagCache[key]
+    if isValid(cached) and now - cached.at < 600 then return cached.ids
     data = getJson(APIRequest("/Items", { userId: m.global.session.user.id, includeItemTypes: "TvChannel", recursive: true, tags: tags.join("|"), enableImages: false, enableUserData: false, enableTotalRecordCount: false, limit: 5000 }))
     if isChainValid(data, "Items")
         for each item in data.Items
@@ -98,8 +107,19 @@ function stingrayAdultSet() as object
             if isString(id) then out[LCase(id.Replace("-", ""))] = true
         end for
     end if
-    m.stingrayTagCache = { key: key, at: now, ids: out }
+    m.stingrayTagCache[key] = { at: now, ids: out }
     return out
+end function
+
+function stingrayShowsAdult() as boolean
+    return chainLookupReturn(m.global, "session.user.settings.`stingray.showAdult`", false) = true
+end function
+
+' Task thread: the channels to leave out because of their tags: hidden groups, and Adult unless shown
+function stingrayAdultSet() as object
+    tags = stingrayHiddenTags()
+    if not stingrayShowsAdult() then tags.push("Adult")
+    return stingrayTagSet(tags)
 end function
 
 ' Task thread: what to leave out of guides, surfing and rows: the person's hidden channels, their hidden groups and,
@@ -108,6 +128,27 @@ function stingrayHiddenForViewing() as object
     hidden = stingrayHiddenSet()
     hidden.Append(stingrayAdultSet())
     hidden.Append(stingrayOtherLocalsSet())
+    return hidden
+end function
+
+' Stingray: the guide's two adult filters. "adult:only" shows just the adult channels (the guide asks for the
+' profile's PIN first, if it has one and Show Adult Channels is off); "adult:none" leaves them out even when
+' Show Adult Channels is on. Neither is remembered as the guide's filter.
+function stingrayIsAdultFilter(filter as dynamic) as boolean
+    return isString(filter) and (LCase(filter) = "adult:only" or LCase(filter) = "adult:none")
+end function
+
+' Task thread: what to leave out of a channel list shown with this filter
+function stingrayHiddenForFilter(filter as dynamic) as object
+    f = LCase(filter ?? "")
+    if f = "adult:only"
+        hidden = stingrayHiddenSet()
+        hidden.Append(stingrayTagSet(stingrayHiddenTags()))
+        hidden.Append(stingrayOtherLocalsSet())
+        return hidden
+    end if
+    hidden = stingrayHiddenForViewing()
+    if f = "adult:none" then hidden.Append(stingrayTagSet(["Adult"]))
     return hidden
 end function
 

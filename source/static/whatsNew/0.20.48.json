@@ -1,0 +1,10 @@
+[
+  {
+    "description": "Guide filter: Adult channels only (asks for the profile's PIN, if it has one) and No adult channels",
+    "author": ""
+  },
+  {
+    "description": "The Channels view now leaves out hidden and adult channels like the guide does, and follows the Local, My teams and group filters",
+    "author": ""
+  }
+]

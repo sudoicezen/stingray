@@ -113,7 +113,8 @@ A banner shows the channel number, name, programme and when it ends whenever the
 **Guide filters:** in the TV guide or the channel list, press **Options (\*)** > **Filter**. Besides All and
 Favorites there are **Sports**, **Films**, **News** and **Kids**: only the channels showing that kind of programme
 now or in the next 3 hours, going by the guide's own tags. If nothing matches, the guide says so. Below those come
-your server's **channel groups** (for example *Texas locals* or *Spanish*): only that group's channels.
+your server's **channel groups** (for example *Texas locals* or *Spanish*): only that group's channels. The
+channel list (View > Channels) follows the same filters and leaves out the same hidden channels as the guide.
 
 In the guide over the picture (**Up** while watching a channel), **Play** opens a small menu: watch the highlighted
 channel too (Multiview), or show only one kind of channel (All, Favorites, Sports, Films, News, Kids, or one of your
@@ -137,6 +138,11 @@ administrator adds the tag in Jellyfin) are hidden on every profile: from the gu
 every row. **Settings > Live TV > Channels > Show Adult Channels** shows them; if the profile has a PIN, turning it on
 asks for it. Accounts the server blocks from the tag (Jellyfin's Parental Control) never see them, whatever the
 setting says.
+
+The guide's filter (Options > Filter, or Play in the guide over the picture) has **Adult channels only**, for
+accounts allowed to see them: just the adult channels, without changing the setting. If the profile has a PIN, it's
+asked for first (once per visit to the guide). With Show Adult Channels on, **No adult channels** leaves them out
+for a while. Neither is remembered: the guide opens on your usual filter next time.
 
 **What's on next:** the channel banner shows the programme after this one and when it starts.
 

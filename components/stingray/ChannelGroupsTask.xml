@@ -3,6 +3,7 @@
 <component name="ChannelGroupsTask" extends="Task">
   <interface>
     <field id="tags" type="array" />
+    <field id="hasAdult" type="boolean" />
     <field id="done" type="boolean" alwaysNotify="true" />
   </interface>
 </component>

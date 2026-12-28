@@ -8,6 +8,7 @@ import "pkg:/source/utils/config.bs"
 import "pkg:/source/utils/deviceCapabilities.bs"
 import "pkg:/source/utils/misc.bs"
 import "pkg:/source/utils/stingrayGuideFilter.bs"
+import "pkg:/source/utils/stingrayHidden.bs"
 
 function loadFavoriteViewAllItems(params as object) as dynamic
     queryType = chainLookupReturn(m.top.metadata, "queryType", string.EMPTY)
@@ -227,8 +228,9 @@ sub loadItems()
         params.append({ Filters: "IsPlayed" })
     else if filter = "resumable"
         params.append({ Filters: "IsResumable" })
-    else if stingrayCategoryFlag(filter) <> ""
-        ' Stingray: channels showing sports, films, news or kids' programmes now or soon
+    else if stingrayCategoryFlag(filter) <> "" or filter = "local" or filter = "myteams"
+        ' Stingray: channels showing sports, films, news or kids' programmes now or soon; the person's local stations;
+        ' channels with their teams' games
         params.ids = stingrayCategoryChannelIds(filter)
     else if filter = "features"
         if isChainValid(m.top.filterOptions, "Features")
@@ -258,6 +260,22 @@ sub loadItems()
 
     if m.top.ItemType <> ""
         params.append({ IncludeItemTypes: m.top.ItemType })
+    end if
+
+    ' Stingray: the Channels view leaves out what the guide leaves out (hidden channels and groups, adult channels
+    ' unless shown, other areas' locals), and understands the guide's group and adult filters. Left out by the
+    ' server, so paging and counts stay right.
+    if m.top.ItemType = "TvChannel"
+        if Left(m.top.filter ?? "", 4) = "tag:" then params.Tags = Mid(m.top.filter, 5)
+        if filter = "adult:only" then params.Tags = "Adult"
+        hidden = stingrayHiddenForFilter(m.top.filter)
+        if hidden.count() > 0
+            ids = []
+            for each id in hidden
+                ids.push(id)
+            end for
+            params.ExcludeItemIds = ids.join(",")
+        end if
     end if
 
     url = string.EMPTY
