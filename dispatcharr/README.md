@@ -17,12 +17,13 @@ player, and the [Stingray](../README.md) Roku app.
 
 - **Reads the name.** Event, date and time, in the styles providers use: `(12.18 8:00 PM ET)`, `| 9.07 PM ET | 12.13`,
   `SAT 5:45 PM ET`, `Thursday, 24 December 2026 17:30`, `@ Dec 23 7:30 PM :Sportsnet+`, `Tue 29th Dec 7:00PM`,
-  `start:2026 12 19 10:55:00 stop:2026 12 19 16:00:00`, `(2026 10 09 18:00:00)`. Times marked ET are US Eastern,
+  `start:2026 12 19 10:55:00 stop:2026 12 19 16:00:00`, `(2026 10 09 18:00:00)`, `16:15 pm` (a 24-hour time with am/pm). Times marked ET are US Eastern,
   `start:`/`stop:` stamps are UTC, and anything else is in the time zone you choose. Channel labels ("PPV 07 |",
   "Football Event 10ⓧ:") and SHOUTING are tidied: "DEMOOR VS. ARLOVSKI" reads "Demoor vs. Arlovski".
 - **Writes a guide** for every event channel ("Coming up: …", the event, "Ended: …"; only the event itself gets the categories Sports and Pay-per-view, which the Stingray Roku app uses for its Pay-per-view row; the other slots get "Event placeholder", so apps can leave them out of "on now" lists) as its own XMLTV
   source, *Stingray Events*, and attaches it through each channel's override, so provider refreshes don't undo it.
-- **Hides** placeholders, finished events (after a grace period you choose) and duplicates, using Dispatcharr's own
+- **Hides** placeholders, events still days away (until a set time before they start), finished events (after a grace
+  period you choose) and duplicates, using Dispatcharr's own
   "hidden from output" flag. It never shows a channel you hid yourself.
 - **Keeps itself up to date**: after every provider (M3U) refresh, and every 15 minutes.
 - **Optionally tidies channel names** to the event itself.
@@ -57,6 +58,7 @@ provider's event group, so new events become channels by themselves; Stingray Ev
 | Event length (hours) | 3 | When the name gives only a start time. |
 | Write guide entries | On | Coming up / the event / Ended. |
 | Hide channels with no event | On | "No Event", "No live court", "No Scheduled Event"… |
+| Show events from (hours before they start) | 24 | Keeps events days away out of the guide; -1 shows them as soon as the provider lists them. |
 | Hide finished events after (hours) | 2 | -1 never hides them. |
 | Hide events with no time | Off | Names with an event but no date or time. |
 | Hide duplicates | On | Same event, same time: keeps the lowest-numbered channel. |

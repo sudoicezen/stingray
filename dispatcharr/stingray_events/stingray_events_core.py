@@ -57,6 +57,7 @@ def plan(channels: List[dict], now: datetime, settings: dict) -> List[Row]:
     hours = setting_number(settings, "event_hours", 3) or 3
     hide_placeholders = setting_bool(settings, "hide_placeholders", True)
     grace = setting_number(settings, "hide_ended_after_hours", 2)
+    ahead = setting_number(settings, "show_before_hours", 24)
     hide_unknown = setting_bool(settings, "hide_unknown", False)
     hide_duplicates = setting_bool(settings, "hide_duplicates", True)
 
@@ -70,6 +71,8 @@ def plan(channels: List[dict], now: datetime, settings: dict) -> List[Row]:
             hide, reason = hide_placeholders, "no event"
         elif state == "ended" and grace >= 0 and event.end and now >= event.end + timedelta(hours=grace):
             hide, reason = True, "finished"
+        elif state == "upcoming" and ahead >= 0 and event.start and event.start - now > timedelta(hours=ahead):
+            hide, reason = True, "later"
         elif state == "unknown" and hide_unknown:
             hide, reason = True, "no time given"
         if event is not None and not hide and hide_duplicates:

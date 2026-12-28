@@ -126,3 +126,13 @@ class ParserTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+
+class TwentyFourHourWithPm(unittest.TestCase):
+    def test_a_24_hour_time_with_pm(self):
+        now = datetime(2026, 12, 27, 12, 0, tzinfo=timezone.utc)
+        e = p.parse("Ligue 1+ 01 | Nice   PSG 16:15 pm", now, "UTC", 2)
+        self.assertIsNotNone(e)
+        self.assertIsNotNone(e.start)
+        self.assertEqual((e.start.hour, e.start.minute), (16, 15))

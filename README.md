@@ -205,6 +205,10 @@ were mine, which were Claude's, and what Claude got wrong: [AI transparency](doc
 
 ## Recent changes
 
+### 0.20.30
+
+- Stingray Events (Dispatcharr) shows events from a day before they start, and reads more time styles.
+
 ### 0.20.29 / Stingray Server 0.30.3
 
 - New-episode notices for the shows you watch; a minute's warning before the sleep timer stops; Quick Connect on

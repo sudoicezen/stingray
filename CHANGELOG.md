@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.20.30
+
+- Stingray Events 0.1.4 (the Dispatcharr plugin): **Show events from (hours before they start)**, 24 by default, so
+  a provider listing games days ahead (ESPN+, college sports) doesn't fill the guide; and times written like
+  "16:15 pm" (24-hour with am/pm) are read. Several event groups (sports by sport, for example) work side by side:
+  list each channel group in its settings.
+
 ## 0.20.29 / Stingray Server 0.30.3
 
 - New: **new-episode notices**. When an episode of a show you've been watching arrives (downloaded, recorded or on

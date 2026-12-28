@@ -143,13 +143,16 @@ def _stamp_time(m: re.Match) -> Optional[datetime]:
 
 
 def _clock_time(name: str) -> Tuple[Optional[Tuple[int, int]], Optional[Span]]:
-    """"8:00 PM", "8:00PM", "9.07 PM", "6 PM", "07:30AM"; or 24-hour "14:30" after a year."""
+    """"8:00 PM", "8:00PM", "9.07 PM", "6 PM", "07:30AM", "16:15 pm"; or 24-hour "14:30" after a year."""
     m = TWELVE_HOUR.search(name)
     if m:
         hour = int(m.group("h"))
         minute = int(m.group("mi")) if m.group("mi") else 0
-        if not 1 <= hour <= 12 or minute > 59:
+        if minute > 59 or not 1 <= hour <= 23:
             return None, None
+        # "16:15 pm": a 24-hour time with a needless am/pm
+        if hour > 12:
+            return (hour, minute), m.span()
         hour = hour % 12 + (12 if m.group("ap").upper() == "PM" else 0)
         return (hour, minute), m.span()
     m = TWENTY_FOUR_HOUR.search(name)

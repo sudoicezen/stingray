@@ -106,3 +106,20 @@ class GuideTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ShowBefore(unittest.TestCase):
+    def test_events_far_ahead_wait(self):
+        from datetime import datetime, timezone
+        import stingray_events_core as core
+        now = datetime(2026, 12, 27, 12, 0, tzinfo=timezone.utc)
+        channels = [
+            {"id": 1, "number": 1, "name": "ESPN+ 01: Drake vs. Bradley (2026 12 30 19:01:10)", "uuid": "a"},
+            {"id": 2, "number": 2, "name": "ESPN+ 02: Bulls vs. Swarm (2026 12 27 19:01:15)", "uuid": "b"},
+        ]
+        rows = {r.id: r for r in core.plan(channels, now, {"show_before_hours": 24})}
+        self.assertTrue(rows[1].hide)
+        self.assertEqual(rows[1].reason, "later")
+        self.assertFalse(rows[2].hide)
+        rows = {r.id: r for r in core.plan(channels, now, {"show_before_hours": -1})}
+        self.assertFalse(rows[1].hide)
