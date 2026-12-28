@@ -229,6 +229,22 @@ that.
   entry under **Multiview Presets**, on every TV you use; OK starts it. Delete presets in Settings > Live TV >
   Multiview > Multiview Presets.
 
+### My Teams (with Stingray Server)
+
+**Settings > Live TV > Channels > My Teams**: OK adds a team, from those playing on your channels in the next few
+days, from the NFL, NBA, NHL and MLB lists, or **Type a team** for any other (Arsenal, Real Madrid...); OK on one of
+yours removes it. Then:
+
+- **Game Day** shows your teams' games first, marked ★ My team.
+- The guide's filter (Play, or \* when nothing plays behind) has **My teams**: channels with their games now or in
+  the next 24 hours.
+- A notice comes **10 minutes before** each game, whatever you're watching.
+- **Record every game of my teams** (on the same screen) schedules every game in the next day and a half, whichever
+  channel it's on; a game on two feeds is recorded once.
+
+Built-in teams match by full name or nickname ("Dallas Cowboys", "Cowboys"); a typed team matches as typed, as a
+whole word. For this profile, on every TV.
+
 ### Reminders, alerts and Start Over (with Stingray Server)
 
 - **Remind Me:** in the guide, highlight a programme still to come, press OK for its details, then **Remind Me**.

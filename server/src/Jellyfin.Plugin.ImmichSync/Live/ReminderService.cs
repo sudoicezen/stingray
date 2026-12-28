@@ -22,6 +22,12 @@ public sealed class PersonAlerts
 
     public List<string> Keywords { get; set; } = [];
 
+    /// <summary>Gets or sets the person's teams (My Teams): built-in full names or names typed.</summary>
+    public List<string> Teams { get; set; } = [];
+
+    /// <summary>Gets or sets a value indicating whether every game of the person's teams is recorded.</summary>
+    public bool RecordTeams { get; set; }
+
     /// <summary>"programme|TV" already alerted, with when the programme starts (forgotten a day later).</summary>
     public Dictionary<string, DateTime> Alerted { get; set; } = [];
 }
@@ -92,6 +98,41 @@ public sealed class ReminderService
             {
                 Save();
             }
+        }
+    }
+
+    /// <summary>The person's teams.</summary>
+    public IReadOnlyList<string> Teams(Guid user)
+    {
+        lock (_lock)
+        {
+            return [.. For(user).Teams];
+        }
+    }
+
+    /// <summary>Saves the person's teams (up to 30) and whether their games are recorded.</summary>
+    public void SetTeams(Guid user, IEnumerable<string> teams, bool? record = null)
+    {
+        lock (_lock)
+        {
+            var person = For(user);
+            person.Teams = teams.Select(t => t.Trim()).Where(t => t.Length >= 2).Distinct(StringComparer.OrdinalIgnoreCase).Take(30).ToList();
+            if (record is { } r)
+            {
+                person.RecordTeams = r;
+            }
+
+            Save();
+        }
+    }
+
+    /// <summary>Everyone with teams whose games they record.</summary>
+    public List<(Guid User, List<string> Teams)> TeamRecorders()
+    {
+        lock (_lock)
+        {
+            return _people.Where(p => p.Value.RecordTeams && p.Value.Teams.Count > 0 && Guid.TryParse(p.Key, out _))
+                .Select(p => (Guid.Parse(p.Key), p.Value.Teams.ToList())).ToList();
         }
     }
 

@@ -1839,6 +1839,11 @@
         "title": "Channels",
         "children": [
           {
+            "title": "My Teams",
+            "description": "Your teams: their games first in Game Day, a My teams filter in the guide, a notice 10 minutes before each game, and optionally a recording of every game. Needs Stingray Server.",
+            "type": "myteams"
+          },
+          {
             "title": "My Channels",
             "description": "Hide channels you never watch from your guide, channel surfing, On Now and Game Day (or show them again). Only for you; with Stingray Server, on every TV you use.",
             "type": "mychannels"

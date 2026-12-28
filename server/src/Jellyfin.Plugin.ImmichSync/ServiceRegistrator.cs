@@ -41,6 +41,8 @@ public class ServiceRegistrator : IPluginServiceRegistrator
         // Jellyfin's stream addresses need a valid sign-in (Security/StreamGuard.cs)
         serviceCollection.AddTransient<Microsoft.AspNetCore.Hosting.IStartupFilter, Security.StreamGuardStartupFilter>();
         serviceCollection.AddSingleton<OnDemandLibraries>();
+        serviceCollection.AddSingleton<TeamRecorder>();
+        serviceCollection.AddHostedService(provider => provider.GetRequiredService<TeamRecorder>());
         serviceCollection.AddSingleton<OnDemandHealth>();
         serviceCollection.AddSingleton<EpisodeArrivals>();
         serviceCollection.AddHostedService(provider => provider.GetRequiredService<EpisodeArrivals>());

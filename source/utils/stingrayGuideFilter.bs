@@ -1,3 +1,4 @@
+import "pkg:/source/api/baserequest.bs"
 import "pkg:/source/api/sdk.bs"
 import "pkg:/source/utils/misc.bs"
 
@@ -12,6 +13,23 @@ end function
 ' Comma-separated channel ids for a category filter; "" when the filter isn't one. When nothing matches, an id no
 ' channel has, so the list comes back empty instead of unfiltered.
 function stingrayCategoryChannelIds(filter as dynamic) as string
+    ' Stingray: My teams: channels with a game of the person's teams now or in the next 24 hours (Stingray Server)
+    if LCase(filter ?? "") = "myteams"
+        games = getJson(APIRequest("/Stingray/Teams/Games", { hours: 24 }))
+        ids = []
+        seen = {}
+        if type(games) = "roArray"
+            for each game in games
+                channelId = game.LookupCI("ChannelId") ?? ""
+                if channelId <> "" and not seen.DoesExist(channelId)
+                    seen[channelId] = true
+                    ids.push(channelId)
+                end if
+            end for
+        end if
+        if ids.count() = 0 then return "00000000000000000000000000000000"
+        return ids.join(",")
+    end if
     flag = stingrayCategoryFlag(filter)
     if flag = "" then return ""
     now = CreateObject("roDateTime")

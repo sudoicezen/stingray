@@ -520,13 +520,38 @@ function loadGameDay() as object
         tile.FHDItemWidth = 300
         results.push(tile)
     end if
-    for each item in onNow
-        results.push(programHomeData(item))
-    end for
-    for each item in soon
-        results.push(programHomeData(item))
+    ' Stingray: My Teams: their games first, marked (Stingray Server)
+    mine = stingrayMyTeamGames()
+    for each group in [onNow, soon]
+        first = []
+        rest = []
+        for each item in group
+            if mine.DoesExist(LCase((item.LookupCI("Id") ?? "").Replace("-", ""))) then first.push(item) else rest.push(item)
+        end for
+        for each item in first
+            tile = programHomeData(item)
+            json = tile.json
+            json.AddReplace("StingrayTunedIn", "★ " + mine[LCase((item.LookupCI("Id") ?? "").Replace("-", ""))])
+            tile.json = json
+            results.push(tile)
+        end for
+        for each item in rest
+            results.push(programHomeData(item))
+        end for
     end for
     return results
+end function
+
+' Stingray: the games of this person's teams in the next 12 hours, by programme id, with the team
+function stingrayMyTeamGames() as object
+    found = {}
+    if not inArray(m.global.stingrayFeatures ?? [], "teams") then return found
+    games = getJson(APIRequest("/Stingray/Teams/Games", { hours: 12 }))
+    if type(games) <> "roArray" then return found
+    for each game in games
+        found[LCase((game.LookupCI("ProgramId") ?? "").Replace("-", ""))] = tr("My team") + ": " + (game.LookupCI("Team") ?? "")
+    end for
+    return found
 end function
 
 ' Stingray: a programme the guide marks Pay-per-view (Stingray Events for Dispatcharr writes that category)

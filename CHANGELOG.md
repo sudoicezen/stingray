@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.20.36 / Stingray Server 0.32.0
+
+- New: **My Teams** (Settings > Live TV > Channels > My Teams, with Stingray Server). Pick teams from those playing
+  on your channels soon, from the NFL, NBA, NHL and MLB lists, or type any (Arsenal, Real Madrid...). Their games
+  come first in Game Day (marked ★ My team), the guide's filter has **My teams** (channels with their games in the
+  next 24 hours), a notice comes **10 minutes before each game** whatever you're watching, and **Record every game
+  of my teams** schedules each game whichever channel it turns up on (event channels change number from game to
+  game), once even when the game is on two feeds. Built-in teams match by full name or nickname ("Dallas Cowboys",
+  "Cowboys"); per profile, on every TV.
+
 ## 0.20.35 / Stingray Server 0.31.1
 
 - Security (Stingray Server): **video and audio streams need a Jellyfin sign-in.** Jellyfin answers its stream

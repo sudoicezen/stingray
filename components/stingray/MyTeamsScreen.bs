@@ -1,0 +1,162 @@
+import "pkg:/source/enums/KeyCode.bs"
+import "pkg:/source/utils/misc.bs"
+import "pkg:/source/utils/stingrayTheme.bs"
+
+sub init()
+    m.top.optionsAvailable = false
+    m.top.overhangVisible = false
+    t = stingrayTheme()
+    m.top.findNode("background").color = stingrayColor(t.background)
+    m.top.findNode("heading").color = stingrayColor(t.accent)
+    m.top.findNode("intro").color = stingrayColor(t.subText)
+    m.status = m.top.findNode("status")
+    m.status.color = stingrayColor(t.subText)
+    m.list = m.top.findNode("list")
+    m.list.color = stingrayColor(t.text)
+    m.list.focusedColor = stingrayColor(t.text)
+    m.list.focusBitmapBlendColor = stingrayColor(t.accent)
+    m.list.observeField("itemSelected", "onSelected")
+    m.mine = []
+    m.record = false
+    m.playing = []
+    m.known = []
+    m.rows = []
+    m.load = CreateObject("roSGNode", "StingrayGetTask")
+    m.load.path = "/Stingray/Teams"
+    m.load.observeField("done", "onLoaded")
+    m.load.control = "RUN"
+end sub
+
+sub OnScreenShown()
+    m.list.setFocus(true)
+end sub
+
+sub onLoaded()
+    result = m.load.result
+    if not isValid(result)
+        m.status.text = tr("My Teams needs Stingray Server.")
+        return
+    end if
+    m.mine = result.LookupCI("Mine") ?? []
+    m.record = result.LookupCI("Record") = true
+    m.playing = result.LookupCI("Playing") ?? []
+    m.known = result.LookupCI("Known") ?? []
+    show(0)
+end sub
+
+function isMine(name as string) as boolean
+    for each team in m.mine
+        if LCase(team) = LCase(name) then return true
+    end for
+    return false
+end function
+
+sub addRow(text as string, info as object)
+    m.content.createChild("ContentNode").title = text
+    m.rows.push(info)
+end sub
+
+sub show(focus as integer)
+    m.content = CreateObject("roSGNode", "ContentNode")
+    m.rows = []
+    if m.mine.count() = 0
+        m.status.text = tr("No teams yet: add some below.")
+    else
+        m.status.text = Substitute(tr("{0} team(s)."), m.mine.count().toStr())
+    end if
+    for each team in m.mine
+        addRow("★  " + team + "      " + tr("(OK removes)"), { kind: "remove", name: team })
+    end for
+    recordText = tr("Record every game of my teams") + ":  " + iif(m.record, tr("On"), tr("Off"))
+    addRow(recordText, { kind: "record" })
+    addRow(tr("Type a team..."), { kind: "type" })
+    added = false
+    for each team in m.playing
+        if not isMine(team.Name)
+            if not added then addRow("—  " + tr("Playing on your channels soon"), { kind: "head" })
+            added = true
+            addRow("    " + team.Name + "   " + (team.League ?? ""), { kind: "add", name: team.Name })
+        end if
+    end for
+    league = ""
+    for each team in m.known
+        if not isMine(team.Name)
+            if team.League <> league
+                league = team.League
+                addRow("—  " + league, { kind: "head" })
+            end if
+            addRow("    " + team.Name, { kind: "add", name: team.Name })
+        end if
+    end for
+    m.list.content = m.content
+    if focus >= m.rows.count() then focus = m.rows.count() - 1
+    if focus < 0 then focus = 0
+    m.list.jumpToItem = focus
+end sub
+
+function iif(c as boolean, a as dynamic, b as dynamic) as dynamic
+    if c then return a
+    return b
+end function
+
+sub onSelected()
+    index = m.list.itemSelected
+    row = m.rows[index]
+    if not isValid(row) then return
+    if row.kind = "remove"
+        kept = []
+        for each team in m.mine
+            if LCase(team) <> LCase(row.name) then kept.push(team)
+        end for
+        m.mine = kept
+        save()
+        show(index)
+    else if row.kind = "add"
+        m.mine.push(row.name)
+        save()
+        show(0)
+    else if row.kind = "record"
+        m.record = not m.record
+        save()
+        show(index)
+    else if row.kind = "type"
+        askName()
+    end if
+end sub
+
+sub askName()
+    dialog = CreateObject("roSGNode", "StandardKeyboardDialog")
+    dialog.title = tr("Add a team")
+    dialog.message = [tr("As the guide writes it, for example Arsenal or Real Madrid.")]
+    dialog.buttons = [tr("Add"), tr("Cancel")]
+    dialog.palette = stingrayDialogPalette()
+    dialog.observeField("buttonSelected", "onNamed")
+    m.nameDialog = dialog
+    m.top.getScene().dialog = dialog
+end sub
+
+sub onNamed()
+    text = m.nameDialog.text.Trim()
+    m.nameDialog.close = true
+    if m.nameDialog.buttonSelected <> 0 or Len(text) < 2 then return
+    if not isMine(text) then m.mine.push(text)
+    save()
+    show(0)
+end sub
+
+sub save()
+    task = CreateObject("roSGNode", "StingrayPostTask")
+    task.path = "/Stingray/Teams"
+    task.body = FormatJson({ Teams: m.mine, Record: m.record })
+    task.control = "RUN"
+    m.saveTask = task
+end sub
+
+function onKeyEvent(key as string, press as boolean) as boolean
+    if not press then return false
+    if key = KeyCode.BACK
+        m.global.sceneManager.callFunc("popScene")
+        return true
+    end if
+    return false
+end function

@@ -239,6 +239,7 @@ sub setLiveTvOptions(options)
         { "Title": tr("All"), "Name": "All" },
         { "Title": tr("Favorites"), "Name": "Favorites" },
         { "Title": tr("Sports"), "Name": "Sports" },
+        { "Title": tr("My teams"), "Name": "MyTeams" },
         { "Title": tr("Films"), "Name": "Movies" },
         { "Title": tr("News"), "Name": "News" },
         { "Title": tr("Kids"), "Name": "Kids" }

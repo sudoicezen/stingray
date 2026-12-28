@@ -163,6 +163,32 @@ public class ReminderController(ReminderService reminders, ILibraryManager libra
             }
         }
 
+        // My Teams: a game of the person's teams starting within 10 minutes, once per TV
+        var teams = config.AlertsEnabled ? reminders.Teams(userId) : [];
+        if (teams.Count > 0)
+        {
+            var programs = library.GetItemList(new InternalItemsQuery(user)
+            {
+                IncludeItemTypes = [BaseItemKind.LiveTvProgram],
+                MinStartDate = now.AddMinutes(-5),
+                MaxStartDate = now.AddMinutes(10),
+                Limit = 2000
+            }).OfType<LiveTvProgram>();
+            foreach (var program in programs)
+            {
+                var team = Teams.Match(teams, program.Name, program.EpisodeTitle);
+                var start = DateTime.SpecifyKind(program.StartDate, DateTimeKind.Utc);
+                if (team is null || !reminders.FirstAlert(userId, device, "team:" + program.Id.ToString("N"), start))
+                {
+                    continue;
+                }
+
+                var channelName = library.GetItemById(program.ChannelId)?.Name ?? string.Empty;
+                var minutes = (int)Math.Ceiling((start - now).TotalMinutes);
+                notices.Add(new LiveNotice("alert", program.Id.ToString("N"), program.ChannelId.ToString("N"), channelName, program.Name, StartsText(program.Name, channelName, minutes), team, minutes));
+            }
+        }
+
         return Ok(new { Seconds = 60, Notices = notices.Take(5) });
     }
 

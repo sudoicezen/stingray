@@ -205,6 +205,11 @@ were mine, which were Claude's, and what Claude got wrong: [AI transparency](doc
 
 ## Recent changes
 
+### 0.20.36 / Stingray Server 0.32.0
+
+- My Teams: your teams' games first in Game Day, a My teams guide filter, a notice before each game, and recording
+  every game.
+
 ### 0.20.35 / Stingray Server 0.31.1
 
 - Security: Jellyfin's video and audio streams now need a sign-in (they could be reached by guessing a file path).

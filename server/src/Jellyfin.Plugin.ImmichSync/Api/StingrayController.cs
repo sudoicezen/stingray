@@ -59,6 +59,9 @@ public partial class StingrayController(LiveMultiviewService live, StreamTakeove
         features.Add("recording-info");
         features.Add("server-notices");
 
+        // My Teams: teams per person, their games first, notices, recording
+        features.Add("teams");
+
         // Who else is watching what, to join them
         if (config?.WatchingNowEnabled != false)
         {
