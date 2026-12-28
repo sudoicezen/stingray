@@ -59,6 +59,12 @@ public partial class StingrayController(LiveMultiviewService live, StreamTakeove
         features.Add("recording-info");
         features.Add("server-notices");
 
+        // Who else is watching what, to join them
+        if (config?.WatchingNowEnabled != false)
+        {
+            features.Add("watching-now");
+        }
+
         // On-demand films and series: which libraries, hiding them from new arrivals, a stream check before playing
         features.Add("ondemand");
 

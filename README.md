@@ -205,6 +205,10 @@ were mine, which were Claude's, and what Claude got wrong: [AI transparency](doc
 
 ## Recent changes
 
+### 0.20.33 / Stingray Server 0.31.0
+
+- Watching Now: see what others in the house are watching and join them, on your own or together.
+
 ### 0.20.32 / Stingray Server 0.30.4
 
 - On-demand titles are checked before they play: a dead version is skipped, an unavailable title says so at once.

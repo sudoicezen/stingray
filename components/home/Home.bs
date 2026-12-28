@@ -278,7 +278,7 @@ sub showRowsFor(entry)
     if entry.hasField("stingrayHome") and isValid(m.homeRows.content)
         ' Home: every row, as in the standard Jellyfin home screen, with what's playing and what to resume first
         rows = m.homeRows.content.getChildren(-1, 0)
-        first = [tr("Tuned In"), tr("Continue Watching"), tr("On Now"), tr("Game Day"), tr("Pay-per-view"), tr("Next Up")]
+        first = [tr("Watching Now"), tr("Tuned In"), tr("Continue Watching"), tr("On Now"), tr("Game Day"), tr("Pay-per-view"), tr("Next Up")]
         for each title in first
             for each row in rows
                 if isStringEqual(row.title, title)
@@ -441,8 +441,113 @@ sub onFocusRowSelected()
     selected = m.focusRows.rowItemSelected
     item = m.focusRows.content.getChild(selected[0]).getChild(selected[1])
     if not isValid(item) then return
+    ' Stingray: Watching now: join what someone else is watching
+    if isValid(chainLookupReturn(item, "json.StingrayWatchingNow", invalid))
+        askJoin(item)
+        return
+    end if
     m.homeRows.selectedItem = item
     m.homeRows.selectedItem = invalid
+end sub
+
+' ---- Stingray: Watching now ----
+
+sub joinNotice(text as string)
+    card = m.top.getScene().findNode("seerrNotices")
+    if isValid(card) then card.callFunc("addNotice", { heading: tr("Watching now"), text: text, hint: "" })
+end sub
+
+sub askJoin(item as object)
+    entry = item.json.StingrayWatchingNow
+    m.joinEntry = entry
+    m.joinItem = item
+    who = entry.LookupCI("UserName") ?? ""
+    title = item.json.LookupCI("name") ?? ""
+    if isValidAndNotEmpty(item.json.LookupCI("SeriesName")) then title = item.json.SeriesName + ": " + title
+    buttons = []
+    m.joinActions = []
+    if entry.LookupCI("Live") = true
+        buttons.push(tr("Watch this channel too"))
+        m.joinActions.push("join")
+    else
+        minutes = Int((entry.LookupCI("PositionTicks") ?? 0) / 600000000#)
+        buttons.push(Substitute(tr("Join at {0} min (on my own)"), minutes.toStr()))
+        m.joinActions.push("join")
+        if entry.LookupCI("CanTogether") = true
+            buttons.push(Substitute(tr("Ask {0} to watch together"), who))
+            m.joinActions.push("together")
+        end if
+    end if
+    buttons.push(tr("Cancel"))
+    m.joinActions.push("cancel")
+    dialog = CreateObject("roSGNode", "StandardMessageDialog")
+    dialog.title = title
+    dialog.message = [Substitute(tr("{0} is watching this on {1}."), who, entry.LookupCI("DeviceName") ?? tr("another TV"))]
+    dialog.buttons = buttons
+    dialog.palette = stingrayDialogPalette()
+    dialog.observeField("buttonSelected", "onJoinChosen")
+    m.joinDialog = dialog
+    m.top.getScene().dialog = dialog
+end sub
+
+sub onJoinChosen()
+    index = m.joinDialog.buttonSelected
+    m.joinDialog.close = true
+    action = m.joinActions[index] ?? "cancel"
+    entry = m.joinEntry
+    if action = "join"
+        ' Each on their own: the same title from the same point; nothing changes on the other TV
+        m.top.getScene().jumpTo = { selectionType: "remotePlay", contentId: entry.LookupCI("ItemId"), mediaType: entry.LookupCI("ItemType"), startTicks: entry.LookupCI("PositionTicks") ?? 0, from: "" }
+    else if action = "together"
+        m.togetherTask = CreateObject("roSGNode", "StingrayPostTask")
+        m.togetherTask.path = "/Stingray/WatchingNow/Together?sessionId=" + CreateObject("roUrlTransfer").Escape(entry.LookupCI("SessionId") ?? "")
+        m.togetherTask.observeField("done", "onTogetherAsked")
+        m.togetherTask.control = "RUN"
+    end if
+end sub
+
+' The other TV has the question; wait (up to 90 seconds) for the Watch Together group it opens if they accept
+sub onTogetherAsked()
+    group = chainLookupReturn(m.togetherTask, "result.GroupName", "")
+    if not isValidAndNotEmpty(group)
+        joinNotice(tr("Couldn't ask: that TV isn't sharing right now."))
+        return
+    end if
+    m.togetherGroup = group
+    m.togetherTries = 0
+    joinNotice(Substitute(tr("Asked {0}. Waiting for them to accept..."), m.joinEntry.LookupCI("UserName") ?? ""))
+    if not isValid(m.togetherTimer)
+        m.togetherTimer = CreateObject("roSGNode", "Timer")
+        m.togetherTimer.duration = 3
+        m.togetherTimer.repeat = true
+        m.togetherTimer.observeField("fire", "lookForTogether")
+    end if
+    m.togetherTimer.control = "start"
+end sub
+
+sub lookForTogether()
+    m.togetherTries++
+    if m.togetherTries > 30
+        m.togetherTimer.control = "stop"
+        joinNotice(tr("No answer. You can still join on your own."))
+        return
+    end if
+    if isValid(m.groupList) then return
+    m.groupList = CreateObject("roSGNode", "SyncPlayListTask")
+    m.groupList.observeField("groups", "onGroupList")
+    m.groupList.control = "RUN"
+end sub
+
+sub onGroupList()
+    groups = m.groupList.groups ?? []
+    m.groupList = invalid
+    for each group in groups
+        if isStringEqual(group.name, m.togetherGroup)
+            m.togetherTimer.control = "stop"
+            m.top.getScene().findNode("syncPlay").action = { type: "join", groupId: group.id }
+            return
+        end if
+    end for
 end sub
 
 sub onMenuSelected()

@@ -78,6 +78,9 @@ end sub
 
 sub itemContentChanged()
     showItemContent()
+    ' Stingray: someone else is watching this (Watching now): who, and how far in
+    watching = chainLookupReturn(m.top.itemContent, "json.StingrayWatching", "")
+    if isValidAndNotEmpty(watching) then m.itemTextExtra.text = watching
     applyShelfStyle()
 end sub
 

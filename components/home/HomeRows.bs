@@ -50,6 +50,8 @@ sub init()
     ' Stingray: channels already open on the server
     m.LoadTunedInTask = createObject("roSGNode", "LoadItemsTask")
     m.LoadTunedInTask.itemsToLoad = "tunedIn"
+    m.LoadWatchingNowTask = createObject("roSGNode", "LoadItemsTask")
+    m.LoadWatchingNowTask.itemsToLoad = "watchingNow"
 
     ' Stingray: On This Day photos from the shared Immich albums
     m.LoadOnThisDayTask = createObject("roSGNode", "LoadItemsTask")
@@ -527,6 +529,39 @@ end function
 sub createTunedInRow()
     m.LoadTunedInTask.observeField("content", "updateTunedInItems")
     m.LoadTunedInTask.control = "RUN"
+    createWatchingNowRow()
+end sub
+
+' Stingray: Watching now: what other people are watching (Stingray Server), refreshed with Tuned In
+sub createWatchingNowRow()
+    if not inArray(m.global.stingrayFeatures ?? [], "watching-now") then return
+    m.LoadWatchingNowTask.observeField("content", "updateWatchingNowItems")
+    m.LoadWatchingNowTask.control = "RUN"
+end sub
+
+sub updateWatchingNowItems()
+    itemData = m.LoadWatchingNowTask.content
+    m.LoadWatchingNowTask.unobserveField("content")
+    m.LoadWatchingNowTask.content = []
+    sectionName = tr("Watching Now")
+    if not isValidAndNotEmpty(itemData)
+        removeHomeSection(sectionName)
+        return
+    end if
+    row = CreateObject("roSGNode", "HomeRow")
+    row.title = sectionName
+    row.imageWidth = homeRowItemSizes.WIDE_POSTER[0]
+    row.cursorSize = homeRowItemSizes.WIDE_POSTER
+    for each item in itemData
+        item.imageWidth = row.imageWidth
+        row.appendChild(item)
+    end for
+    if sectionExists(sectionName)
+        m.top.content.replaceChild(row, getSectionIndex(sectionName))
+    else
+        m.top.content.insertChild(row, 0)
+    end if
+    setRowItemSize()
 end sub
 
 sub updateTunedInItems()

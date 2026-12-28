@@ -2024,6 +2024,13 @@
         "default": "false"
       },
       {
+        "title": "Let Others See What I'm Watching",
+        "description": "Others in the house can see what you're watching in their Watching Now row and join at the same point (on their own; nothing changes here), or ask to watch together, which you accept or decline on your TV. Needs Stingray Server.",
+        "settingName": "stingray.shareWatching",
+        "type": "bool",
+        "default": "true"
+      },
+      {
         "title": "Remember Me?",
         "description": "Remember the currently logged in user and try to log them in again next time you start Jellyfin.",
         "settingName": "global.rememberme",

@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.20.33 / Stingray Server 0.31.0
+
+- New: **Watching Now**. A Home row shows what other people in the house are watching, with how far in. OK on one:
+  **Join** starts the same title at the same point on your TV, each watching on their own (nothing changes on the
+  other TV; a live channel is joined as a shared channel), or **Ask to watch together**: their TV asks them, and only
+  if they accept does it open a Watch Together group at that point, which yours joins, in step from then on.
+  People only see titles their own account may see; each person can hide themselves (Settings > Profile & Notices >
+  Let Others See What I'm Watching, on by default); the administrator can turn it off on the plugin page.
+
 ## 0.20.32 / Stingray Server 0.30.4
 
 - New: **an on-demand title is checked before it plays.** TV services often list titles they no longer serve, and

@@ -336,6 +336,21 @@ every start.
 **My Stats** in the menu shows how much you watched in the last week and month, your most watched shows this month
 and what you watched lately. Home has a **Recently Watched** row (Settings > Home > Recently Watched).
 
+## Watching Now (with Stingray Server)
+
+A **Watching Now** row at the top of Home shows what other people in the house are watching, and how far in. OK on
+one:
+
+- **Join at … min (on my own)** starts the same film or episode at the same point on your TV. Each of you watches on
+  your own: pausing on one TV doesn't pause the other, and nothing changes for the other person. A live channel is
+  joined like any channel open on the server, at once.
+- **Ask … to watch together**: their TV asks them. Only if they accept does it open a Watch Together group at the
+  point they're at, and your TV joins it; from then on pause and seek stay in step on both TVs. Offered when they're
+  on a Stingray TV.
+
+You only see titles your own account may see. **Settings > Profile & Notices > Let Others See What I'm Watching**
+(on by default) hides you from everyone else's row.
+
 ## Server notices
 
 A card in the corner says when the Jellyfin server can't be reached (and when it's back). With Stingray Server it

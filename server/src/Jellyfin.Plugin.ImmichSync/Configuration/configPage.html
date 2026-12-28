@@ -282,6 +282,11 @@
         <label><input id="EpisodeGuardEnabled" type="checkbox" is="emby-checkbox" /><span>Record each episode once (episode guard)</span></label>
         <div class="fieldDescription">For series recordings that skip episodes already in the library (Stingray's "Episodes I don't have"): keeps one airing of each episode and doesn't record the repeats, nor episodes already in a library. Needed when the guide has no episode ids (an XMLTV guide from Dispatcharr, for one), since Jellyfin then records every airing. If the airing kept fails, the next one records. Also stops cancelled series episodes recording anyway (a Jellyfin 12 fault). What won't record, and why, is in Stingray's Recording History.</div>
       </div>
+      <h2>Watching now</h2>
+      <div class="checkboxContainer checkboxContainer-withDescription">
+        <label><input id="WatchingNowEnabled" type="checkbox" is="emby-checkbox" /><span>Let people see what others are watching, and join them</span></label>
+        <div class="fieldDescription">A Watching now row on Stingray's Home: join at the same point (each watches on their own; nothing changes for the other person), or ask to watch together (the other person accepts on their TV). Each person can hide themselves in Stingray (Settings &gt; Profile &amp; Notices &gt; Let Others See What I'm Watching), and people only see titles their own account may see.</div>
+      </div>
       <h2>Hand-off</h2>
       <div class="checkboxContainer checkboxContainer-withDescription">
         <label><input id="HandoffEnabled" type="checkbox" is="emby-checkbox" /><span>Let TVs send what's playing to another Stingray TV (same point, or same channel)</span></label>
@@ -415,6 +420,7 @@
           field('TrackPrefsEnabled').checked = config.TrackPrefsEnabled !== false;
           field('ServerNoticesEnabled').checked = config.ServerNoticesEnabled !== false;
           field('EpisodeNoticesEnabled').checked = config.EpisodeNoticesEnabled !== false;
+          field('WatchingNowEnabled').checked = config.WatchingNowEnabled !== false;
           field('DvrLowSpaceGb').value = config.DvrLowSpaceGb || 50;
           field('HomeScreenEnabled').checked = config.HomeScreenEnabled === true;
           field('HomeScreenGraceMinutes').value = config.HomeScreenGraceMinutes == null ? 10 : config.HomeScreenGraceMinutes;
@@ -656,7 +662,7 @@
       // ---- Tabs: each heading's section belongs to one tab ----
       (function () {
         var tabs = [
-          ['TVs', ['TVs and Stingray updates', 'Restarting Jellyfin', 'Backup', 'Stingray as the home screen', 'Phone remote', 'Server notices on the TVs', 'Hand-off', 'Audio and subtitles per show']],
+          ['TVs', ['TVs and Stingray updates', 'Restarting Jellyfin', 'Backup', 'Stingray as the home screen', 'Phone remote', 'Server notices on the TVs', 'Watching now', 'Hand-off', 'Audio and subtitles per show']],
           ['Live TV', ['Live TV', 'Series recordings', 'Multiview', 'Dispatcharr (optional)']],
           ['Photos', ['Immich albums', 'Photo library (optional)']],
           ['Requests', ['Seerr (optional)']],
@@ -728,6 +734,7 @@
           config.TrackPrefsEnabled = field('TrackPrefsEnabled').checked;
           config.ServerNoticesEnabled = field('ServerNoticesEnabled').checked;
           config.EpisodeNoticesEnabled = field('EpisodeNoticesEnabled').checked;
+          config.WatchingNowEnabled = field('WatchingNowEnabled').checked;
           config.DvrLowSpaceGb = Math.max(1, parseInt(field('DvrLowSpaceGb').value, 10) || 50);
           config.HomeScreenEnabled = field('HomeScreenEnabled').checked;
           var grace = parseInt(field('HomeScreenGraceMinutes').value, 10);

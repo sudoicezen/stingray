@@ -676,6 +676,35 @@ function loadTunedIn() as object
     return results
 end function
 
+' Stingray: what other people in the house are watching (Stingray Server), to join them
+function loadWatchingNow() as object
+    results = []
+    if not inArray(m.global.stingrayFeatures ?? [], "watching-now") then return results
+    list = getJson(APIRequest("/Stingray/WatchingNow"))
+    if type(list) <> "roArray" then return results
+    userId = m.global.session.user.id
+    for each entry in list
+        item = getJson(APIRequest(`/Users/${userId}/Items/${entry.LookupCI("ItemId")}`))
+        if type(item) = "roAssociativeArray"
+            tile = stingrayHomeItem(item)
+            json = tile.json
+            minutes = Int((entry.LookupCI("PositionTicks") ?? 0) / 600000000#)
+            line = entry.LookupCI("UserName") ?? ""
+            if entry.LookupCI("Live") = true
+                line = line + " · " + tr("watching now")
+            else
+                line = line + " · " + Substitute(tr("{0} min in"), minutes.toStr())
+            end if
+            if entry.LookupCI("Paused") = true then line = line + " · " + tr("paused")
+            json.AddReplace("StingrayWatching", line)
+            json.AddReplace("StingrayWatchingNow", entry)
+            tile.json = json
+            results.push(tile)
+        end if
+    end for
+    return results
+end function
+
 ' Stingray: photos from the shared Immich albums taken on today's date in earlier years (Stingray Server)
 function loadOnThisDay() as object
     results = []
@@ -1353,6 +1382,11 @@ sub loadItems()
 
     if isStringEqual(m.top.itemsToLoad, "tunedIn")
         m.top.content = loadTunedIn()
+        return
+    end if
+
+    if isStringEqual(m.top.itemsToLoad, "watchingNow")
+        m.top.content = loadWatchingNow()
         return
     end if
 
