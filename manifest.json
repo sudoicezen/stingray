@@ -3,6 +3,14 @@
     "guid": "7c0c6a1e-52a4-4d0b-9a43-6f3b0d6f5c1d",
     "versions": [
       {
+        "version": "0.43.1.0",
+        "changelog": "- Fixed: My Local Channels no longer changes a station's guide when it already has a listing named for the station\n  (for example one chosen in Guide check), which could move it to a listing that no longer gets programmes.\n- Fixed: a regional news channel only takes a guide named for it, never another city's guessed by Dispatcharr; one\n  with no listing of its own goes without rather than showing the wrong programmes.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/sudoicezen/stingray/releases/download/v0.20.76/StingrayServer.zip",
+        "checksum": "68cedf80238826e3663a509001856cb7",
+        "timestamp": "2026-12-29T22:06:19Z"
+      },
+      {
         "version": "0.43.0.0",
         "changelog": "- New: **regional news** in My Local Channels (off until the server's owner ticks it, on the plugin page under Local\n  channels). With someone's ZIP code, the area's regional news channels join its local stations when the TV\n  service carries them: a city's CBS News, FOX LOCAL or NBC News stream, Spectrum News, News 12, Local Now. They go\n  in the Locals line-up with a guide where one is found, and like local stations each person only sees their own\n  area's.\n- New: Stingray Line-up 0.4.0 (the Dispatcharr plugin) **sorts each channel's copies by quality**: working copies\n  with the sharpest picture first (then frame rate and bitrate), copies found dead last, nothing removed. It reads\n  what Dispatcharr and IPTV Checker have measured; until every copy of a channel is measured only dead copies move.\n  A button, and an option to sort after every provider refresh; Undo puts the old order back.",
         "targetAbi": "12.0.0.0",
