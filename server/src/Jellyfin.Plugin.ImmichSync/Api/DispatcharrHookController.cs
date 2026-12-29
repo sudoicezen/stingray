@@ -12,8 +12,40 @@ namespace Jellyfin.Plugin.ImmichSync.Api;
 /// </summary>
 [ApiController]
 [Route("Stingray/Dispatcharr")]
-public class DispatcharrHookController(GuideRefresher guide) : ControllerBase
+public class DispatcharrHookController(GuideRefresher guide, WatcherAlerts alerts) : ControllerBase
 {
+    /// <summary>An alert from one of Dispatcharr's watcher plugins (Guide Watchdog's JSON: title, body), shown on
+    /// administrators' TVs. The webhook's secret comes as ?key=, since Guide Watchdog can't add headers.</summary>
+    /// <param name="key">The secret.</param>
+    /// <param name="body">The alert.</param>
+    /// <returns>Nothing (204), or 404 when alerts aren't turned on or the secret is wrong.</returns>
+    [HttpPost("Alert")]
+    [AllowAnonymous]
+    public ActionResult Alert([FromQuery] string? key, [FromBody] AlertBody? body)
+    {
+        var config = Plugin.Instance?.Configuration;
+        if (config is null || !WatcherAlerts.Enabled || !DispatcharrSync.SecretMatches(key, config.DispatcharrHookSecret))
+        {
+            return NotFound();
+        }
+
+        alerts.Add("Guide Watchdog", body?.Title, body?.Body ?? body?.Message);
+        return NoContent();
+    }
+
+    /// <summary>An alert's JSON.</summary>
+    public sealed class AlertBody
+    {
+        /// <summary>Gets or sets the subject.</summary>
+        public string? Title { get; set; }
+
+        /// <summary>Gets or sets the text.</summary>
+        public string? Body { get; set; }
+
+        /// <summary>Gets or sets the text (some senders call it message).</summary>
+        public string? Message { get; set; }
+    }
+
     /// <summary>Dispatcharr refreshed its guide or playlist.</summary>
     /// <returns>Nothing (204), or 404 when the webhook isn't turned on or the secret is wrong.</returns>
     [HttpPost("Hook")]

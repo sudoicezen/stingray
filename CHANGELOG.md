@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.20.78 / Stingray Server 0.44.0
+
+- New: **Dispatcharr's watchers on the TV** (off until the server's owner ticks it, on the plugin page under
+  Dispatcharr). When Dispatcharr has the Guide Watchdog or Stream Guard plugin, their alerts show as notices on
+  administrators' TVs: a guide source gone stale or running out of listings, channels quietly playing different
+  content after a provider refresh. Stingray Server adds itself to Guide Watchdog's notification addresses and
+  reads Stream Guard's last report every half hour.
+
 ## 0.20.77
 
 - Changed: **the menu is in groups.** Live TV (the guide, Recordings, Networks, Multiview), Library (films, shows,

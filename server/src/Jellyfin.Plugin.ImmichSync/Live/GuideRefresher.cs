@@ -323,6 +323,34 @@ public sealed class GuideRefresher(
         }
     }
 
+    /// <summary>The address Dispatcharr's Guide Watchdog posts alerts to (json:// for http, jsons:// for https), with the
+    /// webhook's secret; null when no address facing Dispatcharr is known.</summary>
+    /// <returns>The address, or null.</returns>
+    public string? AlertUrl()
+    {
+        var config = Plugin.Instance?.Configuration;
+        if (config is null)
+        {
+            return null;
+        }
+
+        if (string.IsNullOrEmpty(config.DispatcharrHookSecret))
+        {
+            config.DispatcharrHookSecret = Convert.ToHexString(System.Security.Cryptography.RandomNumberGenerator.GetBytes(24)).ToLowerInvariant();
+            Plugin.Instance!.SaveConfiguration();
+        }
+
+        var hook = HookUrl(config);
+        if (hook is null)
+        {
+            return null;
+        }
+
+        var url = hook.Replace("/Stingray/Dispatcharr/Hook", "/Stingray/Dispatcharr/Alert", StringComparison.OrdinalIgnoreCase) + "?key=" + config.DispatcharrHookSecret;
+        return url.StartsWith("https://", StringComparison.OrdinalIgnoreCase) ? "jsons://" + url[8..]
+            : url.StartsWith("http://", StringComparison.OrdinalIgnoreCase) ? "json://" + url[7..] : url;
+    }
+
     /// <summary>The address Dispatcharr calls: the one given, else this server's address facing Dispatcharr.</summary>
     private string? HookUrl(Configuration.PluginConfiguration config)
     {

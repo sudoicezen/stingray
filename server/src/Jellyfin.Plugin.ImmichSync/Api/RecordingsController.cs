@@ -14,7 +14,7 @@ namespace Jellyfin.Plugin.ImmichSync.Api;
 [ApiController]
 [Route("Stingray/Recordings")]
 [Authorize]
-public class RecordingsController(IConfigurationManager configuration, DispatcharrClient dispatcharr, MediaBrowser.Controller.IServerApplicationHost host, Updates.UpdateService updates, EpisodeGuard guard, EpisodeLookup lookup, SafeRestart safeRestart, EpisodeArrivals arrivals, Wizarr.WizarrClient wizarr, MediaBrowser.Controller.Library.IUserManager userManager) : ControllerBase
+public class RecordingsController(IConfigurationManager configuration, DispatcharrClient dispatcharr, MediaBrowser.Controller.IServerApplicationHost host, Updates.UpdateService updates, EpisodeGuard guard, EpisodeLookup lookup, SafeRestart safeRestart, EpisodeArrivals arrivals, Wizarr.WizarrClient wizarr, MediaBrowser.Controller.Library.IUserManager userManager, WatcherAlerts watcherAlerts) : ControllerBase
 {
     /// <summary>Recordings holding under 80% of what that show's airings run in the guide.</summary>
     /// <returns>Item ids with the minutes recorded and expected.</returns>
@@ -93,6 +93,15 @@ public class RecordingsController(IConfigurationManager configuration, Dispatcha
             else
             {
                 notices.Add(new { Key = "restart", Kind = "restart", Text = "Jellyfin will restart soon to finish an update. Playback may stop for a minute." });
+            }
+        }
+
+        // Dispatcharr's watchers (Guide Watchdog, Stream Guard): administrators only
+        if (WatcherAlerts.Enabled && User.IsInRole("Administrator"))
+        {
+            foreach (var alert in watcherAlerts.Open())
+            {
+                notices.Add(new { Key = "watch-" + alert.Key, Kind = "tv", Heading = alert.Source, Hint = "From Dispatcharr", Text = alert.Text });
             }
         }
 

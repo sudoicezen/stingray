@@ -9,12 +9,12 @@ namespace Jellyfin.Plugin.ImmichSync.Api;
 [ApiController]
 [Route("Stingray/Guide")]
 [Authorize(Policy = "RequiresElevation")]
-public class GuideController(GuideRefresher guide) : ControllerBase
+public class GuideController(GuideRefresher guide, WatcherAlerts alerts) : ControllerBase
 {
     /// <summary>When Stingray last refreshed the guide, and why.</summary>
     /// <returns>LastResult.</returns>
     [HttpGet]
-    public ActionResult Get() => Ok(new { guide.LastResult, guide.HookStatus });
+    public ActionResult Get() => Ok(new { guide.LastResult, guide.HookStatus, AlertStatus = WatcherAlerts.Enabled ? alerts.Status : string.Empty });
 
     /// <summary>Refreshes Jellyfin's guide now, downloading every guide afresh.</summary>
     /// <returns>Started (false when a refresh is already running).</returns>

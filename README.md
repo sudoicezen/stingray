@@ -205,6 +205,10 @@ were mine, which were Claude's, and what Claude got wrong: [AI transparency](doc
 
 ## Recent changes
 
+### 0.20.78 / Stingray Server 0.44.0
+
+- Alerts from Dispatcharr's Guide Watchdog and Stream Guard can show on administrators' TVs.
+
 ### 0.20.77
 
 - The menu is grouped (Live TV, Library, On Demand) with the occasional extras under More.
