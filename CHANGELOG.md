@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.20.69
+
+- Fixed: Stingray Line-up 0.2.2 (the Dispatcharr plugin). After Apply, some new channels could stay without
+  programmes until the next scheduled guide refresh; Apply now loads every guide it assigned once its changes are saved.
+
 ## 0.20.68 / Stingray Server 0.40.1
 
 - Stingray Line-up 0.2.1 (the Dispatcharr plugin): channels get their guide's logo (a West feed without one borrows

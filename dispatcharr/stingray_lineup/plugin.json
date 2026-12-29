@@ -1,7 +1,7 @@
 {
   "manifest_version": 2,
   "name": "Stingray Line-up",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "Builds a tidy line-up of US networks from your provider's streams: one channel per network (East, and West if you like), every copy of it behind, a sensible number in its category, and the right guide. Keeps up with renamed channels (HBO2 is HBO Hits, MSNBC is MS NOW). Works with any client: Jellyfin, Plex, Emby, Channels and the Stingray apps.",
   "author": "Stingray",
   "license": "GPL-2.0",

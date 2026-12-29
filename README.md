@@ -205,6 +205,10 @@ were mine, which were Claude's, and what Claude got wrong: [AI transparency](doc
 
 ## Recent changes
 
+### 0.20.69
+
+- Stingray Line-up 0.2.2: channels added by Apply get their programmes straight away.
+
 ### 0.20.68 / Stingray Server 0.40.1
 
 - Channel logos follow their guides (Stingray Line-up 0.2.1), and reach Jellyfin within minutes.

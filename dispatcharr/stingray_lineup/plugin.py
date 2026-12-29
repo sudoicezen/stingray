@@ -43,6 +43,31 @@ def _bool(settings, key, default):
     return v if isinstance(v, bool) else str(v).strip().lower() in ("1", "true", "yes", "on")
 
 
+
+def _load_guides(epg_ids, logger):
+    """Load programmes for guides Apply assigned. Dispatcharr queues a load as each guide is assigned,
+    but that runs before Apply's batch is saved and can find nothing, so queue them again now."""
+    if not epg_ids:
+        return
+    try:
+        from apps.epg.models import EPGData
+        from apps.epg.tasks import parse_programs_for_tvg_id
+        from apps.epg.sd_tasks import fetch_sd_mapped_guide_batch
+    except Exception as e:  # older Dispatcharr: leave it to the next scheduled refresh
+        logger.warning("Stingray Line-up: couldn't queue guide loads: %s", e)
+        return
+    sd_sources = set()
+    for epg in EPGData.objects.filter(id__in=set(epg_ids)).select_related("epg_source"):
+        src = epg.epg_source
+        if src is None or src.source_type == "dummy":
+            continue
+        if src.source_type == "schedules_direct":
+            sd_sources.add(src.id)
+        else:
+            parse_programs_for_tvg_id.delay(epg.id)
+    for sid in sd_sources:
+        fetch_sd_mapped_guide_batch.delay(sid)
+
 class Plugin:
     name = _META["name"]
     version = _META["version"]
@@ -226,6 +251,7 @@ class Plugin:
                     ChannelStream.objects.get_or_create(channel=ch, stream_id=sid, defaults={"order": start + i})
                     record["streams"].append(sid)
                 tidied += 1
+        _load_guides([c.guide.id for c in p.changes if c.set_guide and c.guide], logger)
         state["last_run"] = datetime.now(timezone.utc).isoformat()
         _save_state(data_dir, state)
         summary = f"Applied: {made} new channels, {tidied} tidied."
