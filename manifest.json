@@ -3,6 +3,14 @@
     "guid": "7c0c6a1e-52a4-4d0b-9a43-6f3b0d6f5c1d",
     "versions": [
       {
+        "version": "0.44.0.0",
+        "changelog": "- New: **Dispatcharr's watchers on the TV** (off until the server's owner ticks it, on the plugin page under\n  Dispatcharr). When Dispatcharr has the Guide Watchdog or Stream Guard plugin, their alerts show as notices on\n  administrators' TVs: a guide source gone stale or running out of listings, channels quietly playing different\n  content after a provider refresh. Stingray Server adds itself to Guide Watchdog's notification addresses and\n  reads Stream Guard's last report every half hour.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/sudoicezen/stingray/releases/download/v0.20.78/StingrayServer.zip",
+        "checksum": "6c40a22c6155ef378cc9c998499282b8",
+        "timestamp": "2026-12-29T22:46:45Z"
+      },
+      {
         "version": "0.43.1.0",
         "changelog": "- Fixed: My Local Channels no longer changes a station's guide when it already has a listing named for the station\n  (for example one chosen in Guide check), which could move it to a listing that no longer gets programmes.\n- Fixed: a regional news channel only takes a guide named for it, never another city's guessed by Dispatcharr; one\n  with no listing of its own goes without rather than showing the wrong programmes.",
         "targetAbi": "12.0.0.0",
