@@ -3,6 +3,14 @@
     "guid": "7c0c6a1e-52a4-4d0b-9a43-6f3b0d6f5c1d",
     "versions": [
       {
+        "version": "0.37.10.0",
+        "changelog": "- Fixed: Multiview's menu could be wider than the screen, hiding its last option (Exit, after Save). It now shrinks\n  to fit.\n- New: **Only at home** for Multiview (plugin page, Live TV tab). Multiview and picture in picture are then only\n  offered to devices on the server's home network (Jellyfin's LAN networks); elsewhere Stingray doesn't show them and\n  the server refuses them.\n- New: the server's owner can turn **Stingray Web** off (plugin page, Web tab). Its address then says it's turned\n  off, the phone app opens Jellyfin's own web app, and the Get Stingray page goes with it (the one-command installer's\n  download stays).\n- Changed: the plugin page has a Users tab for Wizarr and new-account settings (they showed on every tab before), and\n  Stingray Web and the Get Stingray page moved from the TVs tab to the Web tab.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/sudoicezen/stingray/releases/download/v0.20.60/StingrayServer.zip",
+        "checksum": "047e84ddd596b051f988c384beceb1bc",
+        "timestamp": "2026-12-29T12:21:55Z"
+      },
+      {
         "version": "0.37.9.0",
         "changelog": "- Changed: in Multiview and picture in picture, Stingray Server now sends every channel's sound alongside the\n  picture as its own soundtrack. Choosing Sound on another channel switches soundtracks on the TV straight away; the\n  picture keeps playing and no longer reloads. If a channel has no sound at all, or a TV doesn't list the\n  soundtracks, the sound changes the way it did before.",
         "targetAbi": "12.0.0.0",
