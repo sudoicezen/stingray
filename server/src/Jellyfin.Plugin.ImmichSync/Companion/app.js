@@ -928,6 +928,11 @@
       el('p', { class: 'sub', style: 'font-size:13px', text: 'Your browser may warn that the Roku’s page isn’t secure (Rokus only speak plain http): choose to continue. It may also ask to allow this page to reach devices on your network: allow it. If nothing works, use the download below.' }));
   }
 
+  // Installable as an app (Chrome: Install app; Safari: Add to Home Screen). Needs https (or this computer).
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+    navigator.serviceWorker.register(BASE + '/Stingray/Companion/sw.js', { scope: BASE + '/Stingray/' }).catch(function () {});
+  }
+
   // ---- Go --------------------------------------------------------------------------------------------------
 
   if (loadSaved()) start(); else showSignIn();

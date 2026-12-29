@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Stingray: Invite someone (administrators, with Wizarr linked in Stingray Server). Makes a Wizarr invitation and
+     shows its link as a QR code, to scan with a phone and send to the new person. -->
+<component name="InviteScreen" extends="JFScreen">
+  <children>
+    <Rectangle id="background" width="1920" height="1080" color="0x000000FF" />
+    <Label id="heading" text="Invite someone" font="font:MediumBoldSystemFont" translation="[100, 60]" />
+    <Label id="intro" translation="[100, 130]" width="900" wrap="true" font="font:SmallSystemFont" lineSpacing="6"
+      text="Choose the kind of invitation. Then scan the code with your phone's camera and text the link to the new person: it makes their account on this server, and the link works for a week." />
+    <LabelList id="choices" translation="[100, 330]" itemSize="[900, 60]" numRows="6" />
+    <Rectangle id="qrBack" translation="[1180, 140]" width="560" height="560" color="0xFFFFFFFF" visible="false" />
+    <Group id="qr" translation="[1180, 140]" />
+    <Label id="link" translation="[1180, 730]" width="640" wrap="true" font="font:SmallestBoldSystemFont" />
+    <Label id="message" translation="[100, 760]" width="1000" wrap="true" font="font:SmallSystemFont" />
+  </children>
+</component>

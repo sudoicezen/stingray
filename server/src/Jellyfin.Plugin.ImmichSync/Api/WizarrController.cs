@@ -128,7 +128,8 @@ public class WizarrController(WizarrClient wizarr, IUserManager userManager, ISe
         var code = invitation["code"]?.ToString() ?? string.Empty;
         var link = WizarrClient.InviteLink(invitation["url"]?.ToString() is { Length: > 0 } u ? u : "/j/" + code);
         wizarr.Forget();
-        return Ok(new { Code = code, Link = link, Expires = invitation["expires"]?.ToString(), Duration = invitation["duration"]?.ToString() });
+        // The TVs show the link as a QR code (rows of 1s and 0s) to scan with a phone and send on
+        return Ok(new { Code = code, Link = link, Expires = invitation["expires"]?.ToString(), Duration = invitation["duration"]?.ToString(), QrRows = Remote.QrCode.Rows(Remote.QrCode.Encode(link)) });
     }
 
     private string ServerName => string.IsNullOrWhiteSpace(host.FriendlyName) ? "this server" : host.FriendlyName;

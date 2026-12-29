@@ -1,0 +1,10 @@
+[
+  {
+    "description": "Invite someone: administrators make a Wizarr invitation from the menu and the TV shows it as a QR code to scan and text on (with Stingray Server 0.37.6)",
+    "author": ""
+  },
+  {
+    "description": "Stingray Web installs as an app on phones (Chrome: Install app; iPhone: Add to Home Screen)",
+    "author": ""
+  }
+]

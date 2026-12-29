@@ -205,6 +205,10 @@ were mine, which were Claude's, and what Claude got wrong: [AI transparency](doc
 
 ## Recent changes
 
+### 0.20.56 / Stingray Server 0.37.6
+
+- Invite someone from the TV with a QR code (Wizarr); Stingray Web installs as a phone app.
+
 ### 0.20.55 / Stingray Server 0.37.5
 
 - Wizarr: access-ending warnings, invitations from Stingray Web, a Get Stingray wizard step; defaults for new accounts.

@@ -4,7 +4,7 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
-    <Version>0.37.5.0</Version>
+    <Version>0.37.6.0</Version>
   </PropertyGroup>
   <ItemGroup>
     <!-- Must not be newer than the oldest server we support. Never ship these DLLs. -->
@@ -18,6 +18,11 @@
     <EmbeddedResource Include="Companion/app.js" LogicalName="Jellyfin.Plugin.ImmichSync.Companion.app.js" />
     <EmbeddedResource Include="Companion/app.css" LogicalName="Jellyfin.Plugin.ImmichSync.Companion.app.css" />
     <EmbeddedResource Include="Companion/icon.svg" LogicalName="Jellyfin.Plugin.ImmichSync.Companion.icon.svg" />
+    <EmbeddedResource Include="Companion/manifest.webmanifest" LogicalName="Jellyfin.Plugin.ImmichSync.Companion.manifest.webmanifest" />
+    <EmbeddedResource Include="Companion/sw.js" LogicalName="Jellyfin.Plugin.ImmichSync.Companion.sw.js" />
+    <EmbeddedResource Include="Companion/icon-192.png" LogicalName="Jellyfin.Plugin.ImmichSync.Companion.icon-192.png" />
+    <EmbeddedResource Include="Companion/icon-512.png" LogicalName="Jellyfin.Plugin.ImmichSync.Companion.icon-512.png" />
+    <EmbeddedResource Include="Companion/apple-touch-icon.png" LogicalName="Jellyfin.Plugin.ImmichSync.Companion.apple-touch-icon.png" />
     <EmbeddedResource Include="Live/Data/locals.json.gz" LogicalName="Jellyfin.Plugin.ImmichSync.Live.Data.locals.json.gz" />
   </ItemGroup>
 </Project>

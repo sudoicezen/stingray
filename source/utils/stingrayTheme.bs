@@ -194,6 +194,7 @@ function stingrayMenuExtras() as object
         { key: "multiview", title: tr("Multiview") },
         { key: "together", title: tr("Watch Together") },
         { key: "remote", title: tr("Phone Remote") },
+        { key: "invite", title: tr("Invite someone") },
         { key: "search", title: tr("Search") },
         { key: "users", title: tr("Switch User") },
         { key: "settings", title: tr("Settings") }

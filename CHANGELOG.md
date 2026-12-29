@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.20.56 / Stingray Server 0.37.6
+
+- New: **Invite someone** in the Roku menu for administrators (with Wizarr linked in Stingray Server): pick one
+  person for good, a month or a week, or up to 5 people; the TV shows the invitation link as a QR code to scan with a
+  phone and text to the new person. (Also in Stingray for Android TV's Settings.)
+- New: **Stingray Web installs as an app** on phones and computers: its own icon, full screen, a single swipeable
+  menu row on phones. Chrome: Install app; iPhone Safari: Add to Home Screen. Installing needs an https address.
+
 ## 0.20.55 / Stingray Server 0.37.5
 
 - New (optional): **Wizarr** link on the plugin page (address, API key, test). With it:

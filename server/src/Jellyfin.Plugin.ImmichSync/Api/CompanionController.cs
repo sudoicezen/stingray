@@ -21,7 +21,12 @@ public class CompanionController : ControllerBase
         ["index.html"] = "text/html; charset=utf-8",
         ["app.js"] = "text/javascript; charset=utf-8",
         ["app.css"] = "text/css; charset=utf-8",
-        ["icon.svg"] = "image/svg+xml"
+        ["icon.svg"] = "image/svg+xml",
+        ["manifest.webmanifest"] = "application/manifest+json",
+        ["sw.js"] = "text/javascript; charset=utf-8",
+        ["icon-192.png"] = "image/png",
+        ["icon-512.png"] = "image/png",
+        ["apple-touch-icon.png"] = "image/png"
     };
 
     /// <summary>The companion page, at /Stingray/ (its files stay under /Stingray/Companion/).</summary>
@@ -60,6 +65,21 @@ public class CompanionController : ControllerBase
         if (stream is null)
         {
             return NotFound();
+        }
+
+        if (type == "image/png")
+        {
+            using var copy = new MemoryStream();
+            stream.CopyTo(copy);
+            stream.Dispose();
+            Response.Headers.CacheControl = "public, max-age=86400";
+            return File(copy.ToArray(), type);
+        }
+
+        if (file == "sw.js")
+        {
+            // The worker lives with the page's files but looks after the whole app at /Stingray/
+            Response.Headers["Service-Worker-Allowed"] = $"{Request.PathBase}/Stingray/";
         }
 
         using var reader = new StreamReader(stream);

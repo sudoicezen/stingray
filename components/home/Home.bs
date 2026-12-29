@@ -118,6 +118,8 @@ sub buildMenu()
         if extra.key = "multiview" then show = isValidAndNotEmpty(chainLookupReturn(m.global.session, "user.settings.`stingray.lastMultiview`", ""))
         if extra.key = "requests" then show = inArray(m.global.stingrayFeatures ?? [], "seerr")
         if extra.key = "remote" then show = inArray(m.global.stingrayFeatures ?? [], "remote")
+        ' Invite someone: administrators, when Stingray Server has Wizarr linked
+        if extra.key = "invite" then show = inArray(m.global.stingrayFeatures ?? [], "wizarr") and chainLookupReturn(m.global.session, "user.Policy.IsAdministrator", false) = true
         ' DVR: for those Jellyfin lets record
         if extra.key = "dvr" then show = canRecord
         if show
@@ -655,7 +657,7 @@ sub openMenuEntry(entry as object)
     end if
 
     if entry.hasField("stingrayAction")
-        screens = { immich: "ImmichScreen", picker: "PickerScreen", together: "SyncPlayScreen", requests: "SeerrScreen", remote: "RemoteScreen", apps: "AppsScreen", dvr: "DvrScreen", stats: "StatsScreen" }
+        screens = { immich: "ImmichScreen", picker: "PickerScreen", together: "SyncPlayScreen", requests: "SeerrScreen", remote: "RemoteScreen", invite: "InviteScreen", apps: "AppsScreen", dvr: "DvrScreen", stats: "StatsScreen" }
         if screens.DoesExist(entry.stingrayAction)
             m.global.sceneManager.callFunc("pushScene", CreateObject("roSGNode", screens[entry.stingrayAction]))
             return

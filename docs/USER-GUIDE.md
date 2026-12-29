@@ -512,6 +512,9 @@ On a computer, tablet or phone, open your server's address followed by **/Stingr
 - **Requests**: search and request films and shows (when your server has Seerr).
 - **Settings**: Watching Now sharing, other areas' local channels, channel groups and hidden channels. They follow
   you to your TVs.
+- **As an app on your phone**: in Chrome on Android, open the menu and choose **Install app** (or Add to Home
+  screen); on an iPhone, Safari's Share button > **Add to Home Screen**. Stingray then opens full screen with its own
+  icon. (Over plain http inside the house, Chrome only offers a shortcut; through an https address it installs.)
 - If the server's owner uses Wizarr and has the warning on, Home tells you a few days before your access ends (your
   TV says so too, once a day). Administrators get **Invite someone** in Settings.
 - **Get the TV app**: how to put Stingray on a Roku (when your server's owner offers it). After turning on developer
@@ -524,6 +527,13 @@ On a computer, tablet or phone, open your server's address followed by **/Stingr
 **Play on my TV** sends to a TV signed in as you that has had Stingray open in the last ten minutes. Watching in the
 browser opens Jellyfin's own web player. Adult channels show only if you've turned them on on your TV, where the PIN
 is asked.
+
+### Invite someone from the TV (administrators, with Wizarr)
+
+When Stingray Server has Wizarr linked, administrators get **Invite someone** in the menu (Roku) or in Settings
+(Android TV). Pick the kind (one person for good, a month or a week, or up to 5 people); the TV shows the link as a
+QR code. Scan it with your phone's camera and text the link to the new person: it makes their account, and works for
+a week.
 
 ## Your settings on every TV
 

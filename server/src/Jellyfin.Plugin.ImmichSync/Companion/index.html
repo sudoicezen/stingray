@@ -6,6 +6,13 @@
   <meta name="referrer" content="same-origin">
   <title>Stingray</title>
   <link rel="icon" href="Companion/icon.svg?v={{v}}" type="image/svg+xml">
+  <link rel="manifest" href="Companion/manifest.webmanifest?v={{v}}">
+  <link rel="apple-touch-icon" href="Companion/apple-touch-icon.png?v={{v}}">
+  <meta name="theme-color" content="#101318">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Stingray">
   <link rel="stylesheet" href="Companion/app.css?v={{v}}">
 </head>
 <body>
@@ -29,7 +36,7 @@
 
   <div id="app" hidden>
     <header class="top">
-      <a class="brand" href="#/home"><img src="Companion/icon.svg?v={{v}}" alt="" class="logo"> Stingray</a>
+      <a class="brand" href="#/home"><img src="Companion/icon.svg?v={{v}}" alt="" class="logo"> <span class="brand-text">Stingray</span></a>
       <nav id="nav">
         <a href="#/home" data-view="home">Home</a>
         <a href="#/guide" data-view="guide">Guide</a>
