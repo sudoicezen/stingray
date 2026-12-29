@@ -339,7 +339,12 @@ def existing_network(ch: Existing, cat: Catalogue, feed_of_stream: Dict[int, Tup
 
 def plan(cat: Catalogue, categories: List[str], west_feeds: str, skip: List[str], matches: Matches,
          existing: List[Existing], entries: List[GuideEntry], update_existing: bool = True,
-         renumber_existing: bool = False, replace_guides: bool = False) -> Plan:
+         renumber_existing: bool = False, replace_guides: bool = False, prefer_sd: bool = False,
+         pinned: Optional[set] = None) -> Plan:
+    """prefer_sd: move a channel whose guide isn't from Schedules Direct to Schedules Direct when it has the network.
+    pinned: channel ids whose guide was chosen by hand; their guides are never changed."""
+    pinned = pinned or set()
+    source_of = {e.id: e.source_type for e in entries}
     skip_keys = {fold(s) for s in skip if s.strip()}
     nets = [n for n in cat.networks if n.category in categories and fold(n.name) not in skip_keys]
     feed_of_stream = {s.id: k for k, streams in matches.feeds.items() for s in streams}
@@ -400,7 +405,10 @@ def plan(cat: Catalogue, categories: List[str], west_feeds: str, skip: List[str]
                 renumber, number = ch.number, want_number
                 taken.discard(int(ch.number))
                 taken.add(want_number)
-            set_guide = guide is not None and (ch.guide is None or (replace_guides and ch.guide != guide.id))
+            upgrade = (prefer_sd and guide is not None and guide.source_type == "schedules_direct"
+                       and ch.guide is not None and source_of.get(ch.guide) != "schedules_direct")
+            set_guide = guide is not None and ch.id not in pinned and ch.guide != guide.id and (
+                ch.guide is None or replace_guides or upgrade)
             changes.append(Change(net.name, feed, ch.id, want_name if rename else ch.name, number, ch.group, add,
                                   guide if set_guide else None, rename_from=rename, renumber_from=renumber,
                                   set_guide=set_guide))

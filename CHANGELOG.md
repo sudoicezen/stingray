@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.20.70
+
+- New: Stingray Line-up 0.3.0 (the Dispatcharr plugin) moves channels to Schedules Direct when it has them
+  ("Use Schedules Direct when it has the channel", on by default): more days of listings, genres and artwork.
+  Guides chosen by hand in Guide check are never changed. The catalogue knows more of Schedules Direct's
+  station names.
+
 ## 0.20.69
 
 - Fixed: Stingray Line-up 0.2.2 (the Dispatcharr plugin). After Apply, some new channels could stay without

@@ -1,7 +1,7 @@
 {
   "manifest_version": 2,
   "name": "Stingray Line-up",
-  "version": "0.2.2",
+  "version": "0.3.0",
   "description": "Builds a tidy line-up of US networks from your provider's streams: one channel per network (East, and West if you like), every copy of it behind, a sensible number in its category, and the right guide. Keeps up with renamed channels (HBO2 is HBO Hits, MSNBC is MS NOW). Works with any client: Jellyfin, Plex, Emby, Channels and the Stingray apps.",
   "author": "Stingray",
   "license": "GPL-2.0",
@@ -22,7 +22,15 @@
       "id": "categories",
       "label": "Categories",
       "type": "multiselect",
-      "default": ["News", "Entertainment", "Reality & Lifestyle", "Kids & Family", "Movies & Premium", "Sports", "Regional Sports"],
+      "default": [
+        "News",
+        "Entertainment",
+        "Reality & Lifestyle",
+        "Kids & Family",
+        "Movies & Premium",
+        "Sports",
+        "Regional Sports"
+      ],
       "options": [],
       "help_text": "Each becomes a channel group, numbered from 100 (News), 200 (Entertainment), 300 (Reality & Lifestyle), 350 (Kids & Family), 400 (Movies & Premium), 500 (Sports) and 600 (Regional Sports)."
     },
@@ -32,9 +40,18 @@
       "type": "select",
       "default": "none",
       "options": [
-        {"value": "none", "label": "None"},
-        {"value": "premium", "label": "Premium channels only"},
-        {"value": "all", "label": "Every network that has one"}
+        {
+          "value": "none",
+          "label": "None"
+        },
+        {
+          "value": "premium",
+          "label": "Premium channels only"
+        },
+        {
+          "value": "all",
+          "label": "Every network that has one"
+        }
       ],
       "help_text": "Networks with a separate Pacific feed (three hours later) get a second channel in a group of its own: premium ones 500 above (HBO 400, HBO West 900), others 1000 above (USA Network 200, USA Network West 1200)."
     },
@@ -66,6 +83,13 @@
       "type": "boolean",
       "default": false,
       "help_text": "Off: only channels without a guide get one."
+    },
+    {
+      "id": "prefer_sd",
+      "label": "Use Schedules Direct when it has the channel",
+      "type": "boolean",
+      "default": true,
+      "help_text": "Moves channels from other guides to Schedules Direct, which has more days, genres and artwork. Guides chosen in Guide check are kept."
     },
     {
       "id": "profiles",

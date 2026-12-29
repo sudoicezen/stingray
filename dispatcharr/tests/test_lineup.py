@@ -94,6 +94,21 @@ class PlanTests(unittest.TestCase):
         self.assertEqual((900, "HBO (West)", "Premium (West)", 2), (west.number, west.name, west.group, west.guide.id))
         self.assertIn("HBO Drama", p.not_offered)
 
+    def test_prefer_schedules_direct_but_keep_hand_chosen_guides(self):
+        m = L.match_streams([S(1, "US: HBO 2"), S(2, "US: MTV")], CAT)
+        entries = self.entries() + [L.GuideEntry(5, "MTV - Music Television", "10986", "sd", "schedules_direct"),
+                                    L.GuideEntry(6, "MTV", "mtv.us", "pia", "xmltv"),
+                                    L.GuideEntry(7, "HBO 2", "hbo2.us", "pia", "xmltv")]
+        existing = [L.Existing(10, "HBO Hits", 401, "Movies & Premium", [1], 7), L.Existing(11, "MTV", 222, "Entertainment", [2], 6)]
+        cats = ["Movies & Premium", "Entertainment"]
+        off = L.plan(CAT, cats, "none", [], m, existing, entries)
+        self.assertFalse(any(c.set_guide for c in off.changes))
+        on = {c.channel_id: c for c in L.plan(CAT, cats, "none", [], m, existing, entries, prefer_sd=True).changes}
+        self.assertEqual((1, 5), (on[10].guide.id, on[11].guide.id))
+        kept = {c.channel_id: c for c in L.plan(CAT, cats, "none", [], m, existing, entries, prefer_sd=True, pinned={11}).changes}
+        self.assertNotIn(11, kept)
+        self.assertEqual(1, kept[10].guide.id)
+
     def test_taken_numbers_move_along_and_skips_work(self):
         m = L.match_streams([S(1, "US: CNN"), S(2, "US: HLN")], CAT)
         existing = [L.Existing(10, "Something else", 101, "Misc", [], None)]

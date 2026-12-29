@@ -205,6 +205,10 @@ were mine, which were Claude's, and what Claude got wrong: [AI transparency](doc
 
 ## Recent changes
 
+### 0.20.70
+
+- Stingray Line-up 0.3.0: channels move to Schedules Direct's listings when it has them; hand-picked guides stay.
+
 ### 0.20.69
 
 - Stingray Line-up 0.2.2: channels added by Apply get their programmes straight away.

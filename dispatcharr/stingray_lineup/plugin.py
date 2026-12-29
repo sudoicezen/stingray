@@ -139,7 +139,7 @@ class Plugin:
 
     # ---- plan -------------------------------------------------------------------------------------------------
 
-    def _plan(self, settings):
+    def _plan(self, settings, data_dir=None):
         from apps.channels.models import Channel, Stream
         from apps.epg.models import EPGData
 
@@ -168,11 +168,13 @@ class Plugin:
         p = core.plan(cat, categories, str(west), _list(settings, "skip_networks"), matches, existing, entries,
                       update_existing=_bool(settings, "update_existing", True),
                       renumber_existing=_bool(settings, "renumber_existing", False),
-                      replace_guides=_bool(settings, "replace_guides", False))
+                      replace_guides=_bool(settings, "replace_guides", False),
+                      prefer_sd=_bool(settings, "prefer_sd", True),
+                      pinned=_pinned(_load_state(data_dir)) if data_dir else set())
         return cat, p
 
     def _run(self, context, settings, logger, apply):
-        cat, p = self._plan(settings)
+        cat, p = self._plan(settings, context.get("data_dir"))
         if not apply:
             return {"status": "ok", "message": "Preview (nothing changed)\n\n" + core.report(p)}
         if not p.changes:
@@ -326,6 +328,9 @@ class Plugin:
         if logo is not None and logo.id != ch.logo_id:
             state.setdefault("logos", {}).setdefault(str(ch.id), ch.logo_id)
             Channel.objects.filter(id=ch.id).update(logo=logo)
+        pins = _pinned(state)
+        pins.add(ch.id)
+        state["pinned"] = sorted(pins)
         _save_state(data_dir, state)
         logger.info("Stingray Line-up: %s now uses the guide %s (%s)", ch.name, epg.name, epg.tvg_id)
         return {"status": "ok", "message": f"{ch.name} now uses {epg.name}."}
@@ -518,6 +523,15 @@ def _scan_xmltv(path, wanted, now, until):
     except OSError:
         pass
     return found
+
+
+def _pinned(state):
+    """Channel ids whose guide was chosen by hand (Guide check); Line-up never changes their guides.
+    Older state files only have the undo record of hand-chosen guides, so those count too."""
+    pins = state.get("pinned")
+    if pins is None:
+        pins = list(state.get("guides", {}).keys())
+    return {int(x) for x in pins}
 
 
 def _load_state(data_dir):
