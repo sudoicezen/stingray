@@ -1,0 +1,6 @@
+[
+  {
+    "description": "Event channels whose name gives no time no longer show in the guide as on all day: they read \"Time not listed\" and stay out of On Now (with Stingray Events 0.1.5). More event times are read",
+    "author": ""
+  }
+]

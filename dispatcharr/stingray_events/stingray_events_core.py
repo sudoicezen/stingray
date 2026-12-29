@@ -134,7 +134,8 @@ def _programmes(r: Row, begin: datetime, finish: datetime):
         yield from _blocks(begin, finish, "No event scheduled", PLACEHOLDER)
         return
     if ev.start is None:
-        yield from _blocks(begin, finish, ev.title, ("Sports",))
+        # The name gives no time, so nobody can say when it's on: listed as such, never as on now
+        yield from _blocks(begin, finish, f"Time not listed: {ev.title}", PLACEHOLDER)
         return
     start, end = ev.start, ev.end or ev.start + timedelta(hours=3)
     if start > begin:

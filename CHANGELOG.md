@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.20.62
+
+- Fixed: Stingray Events 0.1.5 (the Dispatcharr plugin). An event channel whose name gives no time (often an event
+  that's over, with the name left behind) was listed as on all day, so the guide said something was on while the
+  channel had nothing. Those now read "Time not listed: …" and are kept out of On Now and the sports rows. Times
+  written as a bare 24-hour clock ("15.00", "20:00 Team vs Team", "16.15") are now read, so those events show at
+  their time. Update by copying the new `stingray_events` folder over the old one, as before.
+
 ## 0.20.61 / Stingray Server 0.37.11
 
 - Changed: **Send to another TV** and **Play on my TV** reach your own TVs from anywhere, but other people's TVs only

@@ -23,6 +23,21 @@ def utc(month, day, hour, minute, year=2026):
 
 
 class ParserTests(unittest.TestCase):
+    def test_bare_twenty_four_hour_times(self):
+        # Real names from December 2026; UK times, no date (so today)
+        e = P("Scottish Cup 3: Celtic vs Hibernian 15.00")
+        self.assertEqual(utc(12, 24, 15, 0), e.start)
+        self.assertEqual("Celtic vs Hibernian", e.title)
+        e = P("Scottish Cup 6: 20:00 Buckie Thistle vs Dundee United")
+        self.assertEqual(utc(12, 24, 20, 0), e.start)
+        self.assertEqual("Buckie Thistle vs Dundee United", e.title)
+        self.assertEqual(utc(12, 24, 16, 15), P("Scottish Cup 7: 16.15 Dundee United vs Ayr United").start)
+
+    def test_dates_are_not_mistaken_for_times(self):
+        e = P("VIX+ 01 | LIGAMX | Cruz Azul vs. Guadalajara | 9.07 PM ET | 12.13")
+        self.assertEqual(2, e.start.hour)  # 9.07 PM Eastern, not 12:13
+        self.assertIsNone(P("BOXING 01 : Paul v Doumbe").start)
+
     def test_placeholders_are_not_events(self):
         for name in ["WTA 21: No live court", "RallyTV 49 | No Event", "LIVE EVENT 25   NO EVENT",
                      "US (UFC 50) |  (2098 12 31 08:00:33)", "Serie A 10ⓧ: No Scheduled Event", "", "   "]:

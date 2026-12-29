@@ -92,7 +92,7 @@ class GuideTests(unittest.TestCase):
 
     def test_placeholder_and_unknown(self):
         self.assertEqual({"No event scheduled"}, {t for _, _, t in self.programmes("stingray-events.b")})
-        self.assertEqual({"Jake Paul vs Anthony Joshua"}, {t for _, _, t in self.programmes("stingray-events.d")})
+        self.assertEqual({"Time not listed: Jake Paul vs Anthony Joshua"}, {t for _, _, t in self.programmes("stingray-events.d")})
 
     def test_window_moves_in_six_hour_steps(self):
         self.assertEqual(core.window(NOW), core.window(NOW + timedelta(minutes=59)))

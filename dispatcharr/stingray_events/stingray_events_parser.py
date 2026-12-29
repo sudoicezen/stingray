@@ -41,6 +41,8 @@ PLACEHOLDER = re.compile(r"no (live|scheduled|match|event)\b|\bno event\b|2098 1
 STAMP = re.compile(r"(?:start:|stop:|\()\s*(\d{4}) (\d{2}) (\d{2}) (\d{2}):(\d{2})(?::\d{2})?\)?")
 EASTERN = re.compile(r"\bET\b")
 TWELVE_HOUR = re.compile(r"(?<![\d.:])(?P<h>\d{1,2})(?:[:.](?P<mi>\d{2}))?\s*(?P<ap>AM|PM)\b(?:\s*ET\b)?", re.I)
+# A bare 24-hour time anywhere: "20:00 Buckie Thistle vs Dundee United", "Celtic vs Hibernian 15.00", "16.15 ..."
+LOOSE_TWENTY_FOUR_HOUR = re.compile(r"(?<![\d.:/])(?P<h>[01]?\d|2[0-3])(?P<sep>[:.])(?P<mi>[0-5]\d)(?![\d.:/])")
 TWENTY_FOUR_HOUR = re.compile(r"(?:(?<=\d{4}\s)|(?<=\d{4},\s))(?P<h>[01]?\d|2[0-3]):(?P<mi>[0-5]\d)\b")
 DAY_MONTH_YEAR = re.compile(r"(?P<d>\d{1,2})(?:st|nd|rd|th)?\s+(?P<mo>[A-Za-z]{3,9}),?\s+(?P<y>20\d{2})")
 NUMERIC_DATE = re.compile(r"(?:\(|\|\s*)(?P<mo>1[0-2]|0?[1-9])\.(?P<d>[0-3]?\d)(?=\s+\d|\s*\)|\s*$|\s*\|)")
@@ -80,8 +82,8 @@ def parse(name: str, now: datetime, default_zone: str = "Europe/London", hours: 
         eastern = bool(EASTERN.search(name)) or "sportsnet" in name.lower()
         zone = _zone("America/New_York") if eastern else None
         zone = zone or _zone(default_zone) or timezone.utc
-        clock, time_span = _clock_time(name)
         day, date_span = _calendar_date(name, now)
+        clock, time_span = _clock_time(name, date_span)
         if time_span:
             used.append(time_span)
         if date_span:
@@ -142,8 +144,9 @@ def _stamp_time(m: re.Match) -> Optional[datetime]:
         return None
 
 
-def _clock_time(name: str) -> Tuple[Optional[Tuple[int, int]], Optional[Span]]:
-    """"8:00 PM", "8:00PM", "9.07 PM", "6 PM", "07:30AM", "16:15 pm"; or 24-hour "14:30" after a year."""
+def _clock_time(name: str, date_span: Optional[Span] = None) -> Tuple[Optional[Tuple[int, int]], Optional[Span]]:
+    """"8:00 PM", "8:00PM", "9.07 PM", "6 PM", "07:30AM", "16:15 pm"; 24-hour "14:30" after a year; or a bare
+    24-hour "20:00" or "15.00" that isn't part of the date."""
     m = TWELVE_HOUR.search(name)
     if m:
         hour = int(m.group("h"))
@@ -158,6 +161,14 @@ def _clock_time(name: str) -> Tuple[Optional[Tuple[int, int]], Optional[Span]]:
     m = TWENTY_FOUR_HOUR.search(name)
     if m:
         return (int(m.group("h")), int(m.group("mi"))), m.span()
+    for m in LOOSE_TWENTY_FOUR_HOUR.finditer(name):
+        if date_span and m.start() < date_span[1] and date_span[0] < m.end():
+            continue
+        minute = int(m.group("mi"))
+        # "12.29" is more likely a date than a time: with a dot, only times on the five minutes count
+        if m.group("sep") == "." and minute % 5:
+            continue
+        return (int(m.group("h")), minute), m.span()
     return None, None
 
 
