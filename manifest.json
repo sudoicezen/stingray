@@ -3,6 +3,14 @@
     "guid": "7c0c6a1e-52a4-4d0b-9a43-6f3b0d6f5c1d",
     "versions": [
       {
+        "version": "0.38.0.0",
+        "changelog": "- New: **Also tag each channel with its group** (plugin page, Live TV tab, Channel tags). Each channel also gets the\n  group it has in its tuner's playlist (in Dispatcharr, the channel's group) as a tag, and the tag follows the channel\n  when it moves to another group. Groups such as News, Sports or Kids & Family then become the groups people filter by\n  in the guide and choose under Channel Groups, without a Jellyfin tuner per group. Adult channels never get their\n  group as a tag. Off by default.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/sudoicezen/stingray/releases/download/v0.20.63/StingrayServer.zip",
+        "checksum": "8571b532ed86a76090c0828915936ae8",
+        "timestamp": "2026-12-29T16:27:47Z"
+      },
+      {
         "version": "0.37.11.0",
         "changelog": "- Changed: **Send to another TV** and **Play on my TV** reach your own TVs from anywhere, but other people's TVs only\n  from a device on the home network. Before, anyone signed in, wherever they were, could see every Stingray TV in use\n  and send something to it. The list also no longer shows what someone is watching if they've turned off \"Let others\n  see what I'm watching\".\n- New: **Stingray for Android TV 0.2.0** (github.com/sudoicezen/stingray-androidtv): guide filters as toggles, hidden\n  channels, the guide's channel menu, Play on my TV and hand-off, reminders and alerts, and Invite someone.",
         "targetAbi": "12.0.0.0",
