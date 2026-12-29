@@ -105,7 +105,11 @@ class Plugin:
         settings = context.get("settings") or {}
         logger = context.get("logger") or LOGGER
         if action == "on_m3u_refresh" and not _bool(settings, "run_after_refresh", False):
+            if _bool(settings, "sort_after_refresh", False):
+                return self._locked("sort_copies", lambda: self._sort_copies(context, logger), logger)
             return {"status": "ok", "message": "Not run: 'Keep up after every provider refresh' is off."}
+        if action == "sort_copies":
+            return self._locked("sort_copies", lambda: self._sort_copies(context, logger), logger)
         if action in ("guide_candidates", "set_guide"):
             if not (params or {}).get("channel_uuid"):
                 return {"status": "ok", "message": "Stingray Web's guide check uses this: open Stingray Web, then Guide check."}
@@ -129,13 +133,73 @@ class Plugin:
         try:
             if action == "undo":
                 return self._undo(context, logger)
-            return self._run(context, settings, logger, apply=action != "preview")
+            result = self._run(context, settings, logger, apply=action != "preview")
+            if action == "on_m3u_refresh" and _bool(settings, "sort_after_refresh", False):
+                sort = self._sort_copies(context, logger)
+                result["message"] = result.get("message", "") + "\n\n" + sort.get("message", "")
+            return result
         except Exception as exc:
             logger.exception("Stingray Line-up: %s failed", action)
             return {"status": "error", "message": f"{action} failed: {exc}"}
         finally:
             if action != "preview":
                 cache.delete(LOCK_KEY)
+
+    def _locked(self, name, work, logger):
+        from django.core.cache import cache
+
+        if not cache.add(LOCK_KEY, "1", 600):
+            return {"status": "ok", "message": "Already running; skipped."}
+        try:
+            return work()
+        except Exception as exc:
+            logger.exception("Stingray Line-up: %s failed", name)
+            return {"status": "error", "message": f"{name} failed: {exc}"}
+        finally:
+            cache.delete(LOCK_KEY)
+
+    # ---- sorting copies ---------------------------------------------------------------------------------------
+
+    def _sort_copies(self, context, logger):
+        """Orders each regular channel's copies by what's been measured (see lineup_core.sorted_copies). Event and
+        adult channels are left alone. The order before is kept for Undo."""
+        from django.db import transaction
+        from apps.channels.models import Channel, ChannelStream
+
+        data_dir = context["data_dir"]
+        os.makedirs(data_dir, exist_ok=True)
+        state = _load_state(data_dir)
+        before = {}
+        changed = tested = dead = 0
+        with transaction.atomic():
+            for ch in Channel.objects.select_related("channel_group").filter(channel_number__lt=2000):
+                if core.ADULT_GROUP.search(ch.channel_group.name if ch.channel_group else ""):
+                    continue
+                rows = list(ChannelStream.objects.filter(channel=ch).select_related("stream").order_by("order", "id"))
+                if len(rows) < 2:
+                    continue
+                copies = [(r.stream_id, r.stream.stream_stats) for r in rows]
+                tested += sum(1 for _, st in copies if isinstance(st, dict))
+                dead += sum(1 for _, st in copies if core.stats_dead(st))
+                order = core.sorted_copies(copies)
+                if order == [sid for sid, _ in copies]:
+                    continue
+                before[str(ch.id)] = [sid for sid, _ in copies]
+                position = {sid: i for i, sid in enumerate(order)}
+                for r in rows:
+                    if r.order != position[r.stream_id]:
+                        r.order = position[r.stream_id]
+                        r.save(update_fields=["order"])
+                changed += 1
+        if before:
+            orders = state.setdefault("orders", {})
+            for cid, ids in before.items():
+                orders.setdefault(cid, ids)  # the order before the first sort since the last Undo
+            _save_state(data_dir, state)
+        message = (f"Sorted copies: {changed} channels reordered. {tested} copies have measurements "
+                   f"({dead} found dead, now last). Channels with untested copies only had dead copies moved.")
+        logger.info("Stingray Line-up: %s", message)
+        return {"status": "ok", "message": message}
 
     # ---- plan -------------------------------------------------------------------------------------------------
 
@@ -382,6 +446,10 @@ class Plugin:
                     ChannelOverride.objects.filter(channel_id=int(cid)).update(epg_data_id=rec.get("epg"))
                 else:
                     Channel.objects.filter(id=int(cid)).update(epg_data_id=rec.get("epg"))
+                restored += 1
+            for cid, ids in state.get("orders", {}).items():
+                for i, sid in enumerate(ids):
+                    ChannelStream.objects.filter(channel_id=int(cid), stream_id=sid).update(order=i)
                 restored += 1
             for cid, rec in state.get("changed", {}).items():
                 ch = Channel.objects.filter(id=int(cid)).first()

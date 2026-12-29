@@ -99,7 +99,8 @@ public sealed partial class LocalChannels(
     /// <returns>Whether adding started.</returns>
     public bool StartAdding(string zip, IReadOnlyList<LocalStation> missing)
     {
-        if (!CanAdd || missing.Count == 0 || _status.TryGetValue(zip, out var now) && now.StartsWith("Adding", StringComparison.Ordinal))
+        var regional = Config.LocalsRegionalNews ? RegionalNews.Near(zip) : [];
+        if (!CanAdd || (missing.Count == 0 && regional.Count == 0) || _status.TryGetValue(zip, out var now) && now.StartsWith("Adding", StringComparison.Ordinal))
         {
             return false;
         }
@@ -109,7 +110,12 @@ public sealed partial class LocalChannels(
         {
             try
             {
-                var (added, without) = await AddAsync(missing, CancellationToken.None).ConfigureAwait(false);
+                var (added, without) = missing.Count > 0 ? await AddAsync(missing, CancellationToken.None).ConfigureAwait(false) : (0, new List<string>());
+                if (regional.Count > 0)
+                {
+                    added += await AddRegionalAsync(regional, CancellationToken.None).ConfigureAwait(false);
+                }
+
                 _status[zip] = added == 0
                     ? (without.Count > 0 ? $"Your TV service has no streams for {string.Join(", ", without)}." : "Nothing to add.")
                     : $"Added {added} station(s); they'll appear in a few minutes."
@@ -124,6 +130,113 @@ public sealed partial class LocalChannels(
         return true;
     }
 
+    // The Locals line-up in Dispatcharr (its group and channel profile), made the first time
+    private async Task<(string Lineup, int GroupId, int ProfileId, Dictionary<int, string> GroupNames)> LineupAsync(CancellationToken ct)
+    {
+        var lineup = string.IsNullOrWhiteSpace(Config.LocalsLineup) ? "Locals" : Config.LocalsLineup.Trim();
+        var groups = await dispatcharr.GetAllAsync("/api/channels/groups/", ct).ConfigureAwait(false);
+        var groupNames = groups.Where(g => g.TryGetProperty("id", out _)).ToDictionary(g => g.GetProperty("id").GetInt32(), g => Str(g, "name"));
+        var groupId = groupNames.FirstOrDefault(g => string.Equals(g.Value, lineup, StringComparison.OrdinalIgnoreCase)).Key;
+        if (groupId == 0)
+        {
+            using var made = await dispatcharr.SendJsonAsync(HttpMethod.Post, "/api/channels/groups/", new { name = lineup }, ct).ConfigureAwait(false);
+            groupId = made.RootElement.GetProperty("id").GetInt32();
+        }
+
+        var profiles = await dispatcharr.GetAllAsync("/api/channels/profiles/", ct).ConfigureAwait(false);
+        var profileId = profiles.Where(p => string.Equals(Str(p, "name"), lineup, StringComparison.OrdinalIgnoreCase)).Select(p => p.GetProperty("id").GetInt32()).FirstOrDefault();
+        if (profileId == 0)
+        {
+            using var made = await dispatcharr.SendJsonAsync(HttpMethod.Post, "/api/channels/profiles/", new { name = lineup, start_empty = true }, ct).ConfigureAwait(false);
+            profileId = made.RootElement.GetProperty("id").GetInt32();
+        }
+
+        return (lineup, groupId, profileId, groupNames);
+    }
+
+    /// <summary>Adds regional news channels (see <see cref="RegionalNews"/>) to the Locals line-up, those the TV service carries.</summary>
+    /// <param name="wanted">The channels.</param>
+    /// <param name="ct">Cancellation.</param>
+    /// <returns>How many were made.</returns>
+    public async Task<int> AddRegionalAsync(IReadOnlyList<RegionalNewsChannel> wanted, CancellationToken ct)
+    {
+        await _adding.WaitAsync(ct).ConfigureAwait(false);
+        try
+        {
+            var (lineup, groupId, profileId, groupNames) = await LineupAsync(ct).ConfigureAwait(false);
+            var channels = await dispatcharr.GetAllAsync("/api/channels/channels/", ct).ConfigureAwait(false);
+            var used = new HashSet<int>();
+            var have = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var c in channels)
+            {
+                if (c.TryGetProperty("channel_number", out var n) && n.ValueKind == JsonValueKind.Number)
+                {
+                    used.Add((int)Math.Floor(n.GetDouble()));
+                }
+
+                if (c.TryGetProperty("channel_group_id", out var g) && g.ValueKind == JsonValueKind.Number && g.GetInt32() == groupId)
+                {
+                    have.Add(Str(c, "name").Trim());
+                }
+            }
+
+            var next = Math.Max(1, Config.LocalsStartNumber);
+            var made = 0;
+            var searched = new Dictionary<string, List<(int Id, string Name, string Group)>>(StringComparer.OrdinalIgnoreCase);
+            foreach (var news in wanted.Where(w => !have.Contains(w.Name)))
+            {
+                if (!searched.TryGetValue(news.Search, out var found))
+                {
+                    found = (await dispatcharr.GetAllAsync("/api/channels/streams/?name=" + Uri.EscapeDataString(news.Search), ct).ConfigureAwait(false))
+                        .Select(x => (Id: x.TryGetProperty("id", out var id) ? id.GetInt32() : 0, Name: Str(x, "name"),
+                            Group: x.TryGetProperty("channel_group", out var gg) && gg.ValueKind == JsonValueKind.Number ? groupNames.GetValueOrDefault(gg.GetInt32(), string.Empty) : string.Empty))
+                        .ToList();
+                    searched[news.Search] = found;
+                }
+
+                var streams = found
+                    .Where(x => x.Id > 0 && RegionalNews.Matches(news, x.Name) && !NotLocal().IsMatch(x.Group))
+                    .OrderByDescending(x => x.Name.Contains("HD", StringComparison.Ordinal))
+                    .ThenBy(x => x.Name.Length)
+                    .Select(x => x.Id)
+                    .Distinct()
+                    .Take(6)
+                    .ToList();
+                if (streams.Count == 0)
+                {
+                    continue;
+                }
+
+                while (used.Contains(next))
+                {
+                    next++;
+                }
+
+                used.Add(next);
+                using var reply = await dispatcharr.SendJsonAsync(
+                    HttpMethod.Post,
+                    "/api/channels/channels/",
+                    new { name = news.Name, channel_number = next, channel_group_id = groupId, streams, channel_profile_ids = new[] { profileId } },
+                    ct).ConfigureAwait(false);
+                made++;
+                logger.LogInformation("Stingray: added regional news {Name} as channel {Number} with {Count} stream(s)", news.Name, next, streams.Count);
+            }
+
+            if (made > 0)
+            {
+                await AssignGuidesAsync(groupId, ct).ConfigureAwait(false);
+                await EnsureTunerAsync(lineup).ConfigureAwait(false);
+                guide.RequestSoon();
+            }
+
+            return made;
+        }
+        finally
+        {
+            _adding.Release();
+        }
+    }
+
     /// <summary>Adds stations to Dispatcharr, makes sure Jellyfin has the Locals tuner, and refreshes the guide.</summary>
     /// <param name="stations">The stations.</param>
     /// <param name="ct">Cancellation.</param>
@@ -133,23 +246,7 @@ public sealed partial class LocalChannels(
         await _adding.WaitAsync(ct).ConfigureAwait(false);
         try
         {
-            var lineup = string.IsNullOrWhiteSpace(Config.LocalsLineup) ? "Locals" : Config.LocalsLineup.Trim();
-            var groups = await dispatcharr.GetAllAsync("/api/channels/groups/", ct).ConfigureAwait(false);
-            var groupNames = groups.Where(g => g.TryGetProperty("id", out _)).ToDictionary(g => g.GetProperty("id").GetInt32(), g => Str(g, "name"));
-            var groupId = groupNames.FirstOrDefault(g => string.Equals(g.Value, lineup, StringComparison.OrdinalIgnoreCase)).Key;
-            if (groupId == 0)
-            {
-                using var made = await dispatcharr.SendJsonAsync(HttpMethod.Post, "/api/channels/groups/", new { name = lineup }, ct).ConfigureAwait(false);
-                groupId = made.RootElement.GetProperty("id").GetInt32();
-            }
-
-            var profiles = await dispatcharr.GetAllAsync("/api/channels/profiles/", ct).ConfigureAwait(false);
-            var profileId = profiles.Where(p => string.Equals(Str(p, "name"), lineup, StringComparison.OrdinalIgnoreCase)).Select(p => p.GetProperty("id").GetInt32()).FirstOrDefault();
-            if (profileId == 0)
-            {
-                using var made = await dispatcharr.SendJsonAsync(HttpMethod.Post, "/api/channels/profiles/", new { name = lineup, start_empty = true }, ct).ConfigureAwait(false);
-                profileId = made.RootElement.GetProperty("id").GetInt32();
-            }
+            var (lineup, groupId, profileId, groupNames) = await LineupAsync(ct).ConfigureAwait(false);
 
             // Every channel: numbers in use, and stations already in the Locals group (not made twice)
             var channels = await dispatcharr.GetAllAsync("/api/channels/channels/", ct).ConfigureAwait(false);
@@ -289,7 +386,9 @@ public sealed partial class LocalChannels(
             var channelId = c.GetProperty("id").GetInt32();
             var call = LocalStations.CallSigns(Str(c, "name")).FirstOrDefault();
             var current = c.TryGetProperty("epg_data_id", out var cur) && cur.ValueKind == JsonValueKind.Number ? cur.GetInt32() : 0;
-            var best = call is null ? 0 : GuideFor(call, byName);
+            var best = call is not null ? GuideFor(call, byName)
+                : RegionalNews.Find(Str(c, "name")) is { } news ? new[] { news.Name }.Concat(news.Guides).Select(n => byName.GetValueOrDefault(n)).FirstOrDefault(id => id > 0)
+                : 0;
             if (best == 0)
             {
                 if (current == 0)
@@ -304,7 +403,7 @@ public sealed partial class LocalChannels(
             {
                 // Dispatcharr's set-epg (not a plain edit) also reads the channel's programmes from the source at once
                 using var _ = await dispatcharr.SendJsonAsync(HttpMethod.Post, $"/api/channels/channels/{channelId}/set-epg/", new { epg_data_id = best }, ct).ConfigureAwait(false);
-                logger.LogInformation("Stingray: local station {Call} now takes its guide from the entry named for it", call);
+                logger.LogInformation("Stingray: local channel {Name} now takes its guide from the entry named for it", call ?? Str(c, "name"));
                 changed++;
             }
         }

@@ -123,3 +123,26 @@ class PlanTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class SortCopiesTests(unittest.TestCase):
+    def test_measured_copies_sort_by_picture_then_frame_rate_then_bitrate(self):
+        copies = [
+            (1, {"resolution": "1280x720", "source_fps": 30, "ffmpeg_output_bitrate": 3000}),
+            (2, {"width": 1920, "height": 1080, "source_fps": 30, "bitrate": 5000}),
+            (3, {}),  # dead
+            (4, {"resolution": "1280x720", "source_fps": 59.94, "ffmpeg_output_bitrate": 2800}),
+            (5, {"resolution": "1920x1080", "source_fps": 30, "ffmpeg_output_bitrate": 5200}),  # same 500 kbps band as 2
+        ]
+        self.assertEqual([2, 5, 4, 1, 3], L.sorted_copies(copies))
+
+    def test_untested_copies_only_let_dead_ones_move(self):
+        copies = [(1, None), (2, {"width": 0, "height": 0}), (3, {"resolution": "1920x1080"}), (4, None)]
+        self.assertEqual([1, 3, 4, 2], L.sorted_copies(copies))
+
+    def test_dead_and_heights(self):
+        self.assertTrue(L.stats_dead({}))
+        self.assertTrue(L.stats_dead({"width": 0, "height": 720}))
+        self.assertFalse(L.stats_dead(None))
+        self.assertFalse(L.stats_dead({"resolution": "960x540"}))
+        self.assertEqual(540, L.stats_height({"resolution": "960x540"}))

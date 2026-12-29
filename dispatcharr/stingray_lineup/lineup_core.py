@@ -451,3 +451,82 @@ def report(p: Plan, limit: int = 200) -> str:
         lines.append("Channels that are the same network as another:")
         lines.extend("  " + d for d in p.duplicates[:50])
     return "\n".join(lines)
+
+
+# ---- ordering copies by measured quality ------------------------------------------------------------------------
+#
+# Dispatcharr keeps what it learned about each copy in Stream.stream_stats: Dispatcharr writes it while a copy plays
+# ("resolution" like "1920x1080", "source_fps", "ffmpeg_output_bitrate"), and IPTV Checker writes it for every copy it
+# tests (also "width", "height", a bitrate), writing exactly {} for a copy it found dead. None means never tested.
+
+
+def _int(value) -> int:
+    if isinstance(value, bool):
+        return 0
+    try:
+        return int(float(value))
+    except (TypeError, ValueError):
+        return 0
+
+
+def stats_height(stats) -> int:
+    """The picture height a copy's stats give, or 0."""
+    if not isinstance(stats, dict):
+        return 0
+    height = _int(stats.get("height"))
+    if height > 0:
+        return height
+    resolution = stats.get("resolution")
+    if isinstance(resolution, str) and "x" in resolution.lower():
+        return _int(resolution.lower().split("x")[1])
+    return 0
+
+
+def stats_dead(stats) -> bool:
+    """Positive evidence a copy is dead: IPTV Checker's empty record, or a zero width or height."""
+    if not isinstance(stats, dict):
+        return False
+    if not stats:
+        return True
+    if "width" in stats and "height" in stats and (_int(stats.get("width")) == 0 or _int(stats.get("height")) == 0):
+        return True
+    resolution = stats.get("resolution")
+    if isinstance(resolution, str) and resolution.lower().replace(" ", "") in ("0x0",):
+        return True
+    return False
+
+
+def stats_bitrate(stats) -> int:
+    if not isinstance(stats, dict):
+        return 0
+    for key in ("video_bitrate", "bitrate", "ffprobe_bitrate", "ffmpeg_output_bitrate"):
+        value = _int(stats.get(key))
+        if value > 0:
+            return value
+    return 0
+
+
+def copy_rank(stats, position: int) -> tuple:
+    """Sort key for one copy (lower first): working copies with a known picture by height, frame rate and bitrate (in
+    steps of 500 kbps, so small differences don't shuffle copies), then untested copies in their current order, then
+    copies with stats but no picture size, then dead copies. Ties keep the current order."""
+    if stats_dead(stats):
+        return (3, 0, 0, 0, position)
+    if not isinstance(stats, dict):
+        return (1, 0, 0, 0, position)
+    height = stats_height(stats)
+    if height <= 0:
+        return (2, 0, 0, 0, position)
+    fps = round(float(stats.get("source_fps") or 0))
+    # 50 and 60 fps beat 25 and 30; the exact number matters less than the picture
+    fps_band = 1 if fps >= 48 else 0
+    return (0, -height, -fps_band, -(stats_bitrate(stats) // 500), position)
+
+
+def sorted_copies(copies: List[Tuple[int, object]]) -> List[int]:
+    """Copies [(stream id, stats)] in their current order, as the order they should be in. Until every copy of the
+    channel has been measured, only dead copies move (to the end): an untested copy may be the best one."""
+    if any(not isinstance(stats, dict) for _, stats in copies):
+        return [sid for sid, st in copies if not stats_dead(st)] + [sid for sid, st in copies if stats_dead(st)]
+    ranked = sorted(((copy_rank(stats, i), sid) for i, (sid, stats) in enumerate(copies)), key=lambda x: x[0])
+    return [sid for _, sid in ranked]

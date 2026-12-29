@@ -71,6 +71,25 @@ public sealed class LocalUpkeep(
         return calls;
     }
 
+    /// <summary>The regional news channels of a person's area: their ZIP code's and their teams' home areas'.</summary>
+    /// <param name="zip">The ZIP code, or empty.</param>
+    /// <param name="teams">Teams whose home stations they have added.</param>
+    /// <returns>Channel names.</returns>
+    public static HashSet<string> AreaNews(string? zip, IEnumerable<string> teams)
+    {
+        var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        names.UnionWith(RegionalNews.Near(zip).Select(n => n.Name));
+        foreach (var team in teams)
+        {
+            if (TeamStations.HomeZip(team) is { } home)
+            {
+                names.UnionWith(RegionalNews.Near(home).Select(n => n.Name));
+            }
+        }
+
+        return names;
+    }
+
     /// <summary>The channels other areas' local stations are on, to leave out of this person's guide.</summary>
     /// <param name="userId">The person.</param>
     /// <returns>Channel ids (no dashes); none when the person has no ZIP code or teams' home stations.</returns>
@@ -82,17 +101,22 @@ public sealed class LocalUpkeep(
         }
 
         var person = reminders.For(userId);
-        var area = AreaCalls(person.Zip, person.TeamStations ? person.Teams : []);
+        var teams = person.TeamStations ? person.Teams : [];
+        var area = AreaCalls(person.Zip, teams);
         if (area.Count == 0)
         {
             return [];
         }
 
+        var news = AreaNews(person.Zip, teams);
         var hidden = new List<string>();
         foreach (var channel in LocalsChannels(user))
         {
             var calls = LocalStations.CallSigns(channel.Name).ToList();
-            if (calls.Count == 0 || calls.Any(area.Contains) || userData.GetUserData(user, channel)?.IsFavorite == true)
+            // Regional news: shown in its own area; anything else Stingray doesn't know is left alone
+            var regional = calls.Count == 0 && RegionalNews.Find(channel.Name) is not null;
+            if ((calls.Count == 0 && !regional) || calls.Any(area.Contains) || (regional && news.Contains(channel.Name.Trim()))
+                || userData.GetUserData(user, channel)?.IsFavorite == true)
             {
                 continue;
             }
@@ -114,9 +138,11 @@ public sealed class LocalUpkeep(
         }
 
         var needed = new HashSet<string>(StringComparer.Ordinal);
+        var neededNews = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var (_, zip, teams) in reminders.LocalAreas())
         {
             needed.UnionWith(AreaCalls(zip, teams));
+            neededNews.UnionWith(AreaNews(zip, teams));
         }
 
         // Kept whatever the areas say: someone's favourite, or set to record
@@ -129,6 +155,7 @@ public sealed class LocalUpkeep(
             if (recorded.Contains(channel.Id.ToString("N")) || everyone.Any(u => userData.GetUserData(u, channel)?.IsFavorite == true))
             {
                 needed.UnionWith(LocalStations.CallSigns(channel.Name));
+                neededNews.Add(channel.Name.Trim());
             }
         }
 
@@ -152,9 +179,10 @@ public sealed class LocalUpkeep(
 
             var name = Str(c, "name");
             var calls = LocalStations.CallSigns(name).ToList();
-            if (calls.Count == 0 || calls.Any(needed.Contains))
+            var regional = calls.Count == 0 && RegionalNews.Find(name) is not null;
+            if ((calls.Count == 0 && !regional) || calls.Any(needed.Contains) || (regional && neededNews.Contains(name.Trim())))
             {
-                continue; // not a station Stingray knows (left alone), or still needed
+                continue; // not a channel Stingray knows (left alone), or still needed
             }
 
             var number = c.TryGetProperty("channel_number", out var n) && n.ValueKind == JsonValueKind.Number

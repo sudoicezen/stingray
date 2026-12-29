@@ -165,6 +165,10 @@
         <label><input id="LocalsAddToDispatcharr" type="checkbox" is="emby-checkbox" /><span>Add missing local stations to Dispatcharr when someone enters their ZIP code</span></label>
         <div class="fieldDescription checkboxFieldDescription">Needs the Dispatcharr link above. Each station your TV service streams becomes one channel (every copy of it behind, best first) in a line-up of its own; the first time, Stingray also adds that line-up to Jellyfin as a tuner (copied from your existing Dispatcharr tuner, tagged Local). Only stations someone's area needs are added, never the whole country. With this on, My Teams on the TVs also offers <b>Add my teams' home stations</b>: the main stations of each team's home city, and any there showing the team's games.</div>
       </div>
+      <div class="checkboxContainer checkboxContainer-withDescription">
+        <label><input id="LocalsRegionalNews" type="checkbox" is="emby-checkbox" /><span>Also add the area's regional news channels (a city's CBS News or FOX LOCAL stream, Spectrum News, News 12...)</span></label>
+        <div class="fieldDescription checkboxFieldDescription">When your TV service carries them. They go in the same line-up, and like local stations each person only sees their own area's.</div>
+      </div>
       <div class="inputContainer">
         <input id="LocalsLineup" type="text" is="emby-input" label="Line-up for local stations (Dispatcharr channel profile and group)" />
       </div>
@@ -642,6 +646,7 @@
           field('DispatcharrUrl').value = config.DispatcharrUrl || '';
           field('DispatcharrApiKey').value = config.DispatcharrApiKey || '';
           field('LocalsAddToDispatcharr').checked = config.LocalsAddToDispatcharr === true;
+          field('LocalsRegionalNews').checked = config.LocalsRegionalNews === true;
           field('LocalsRemoveUnused').checked = config.LocalsRemoveUnused === true;
           field('GuideFollowDispatcharr').checked = config.GuideFollowDispatcharr !== false;
           field('DispatcharrPushChanges').checked = !!config.DispatcharrPushChanges;
@@ -1011,6 +1016,7 @@
           config.DispatcharrUrl = field('DispatcharrUrl').value.trim();
           config.DispatcharrApiKey = field('DispatcharrApiKey').value.trim();
           config.LocalsAddToDispatcharr = field('LocalsAddToDispatcharr').checked;
+          config.LocalsRegionalNews = field('LocalsRegionalNews').checked;
           config.LocalsRemoveUnused = field('LocalsRemoveUnused').checked;
           config.GuideFollowDispatcharr = field('GuideFollowDispatcharr').checked;
           config.DispatcharrPushChanges = field('DispatcharrPushChanges').checked;

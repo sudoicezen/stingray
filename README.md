@@ -205,6 +205,10 @@ were mine, which were Claude's, and what Claude got wrong: [AI transparency](doc
 
 ## Recent changes
 
+### 0.20.75 / Stingray Server 0.43.0
+
+- Regional news channels for each person's area (My Local Channels), and Stingray Line-up sorts copies by quality.
+
 ### 0.20.74 / Stingray Server 0.42.2
 
 - Networks and Wishlists find every match on large guides.

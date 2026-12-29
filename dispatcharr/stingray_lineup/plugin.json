@@ -1,7 +1,7 @@
 {
   "manifest_version": 2,
   "name": "Stingray Line-up",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Builds a tidy line-up of US networks from your provider's streams: one channel per network (East, and West if you like), every copy of it behind, a sensible number in its category, and the right guide. Keeps up with renamed channels (HBO2 is HBO Hits, MSNBC is MS NOW). Works with any client: Jellyfin, Plex, Emby, Channels and the Stingray apps.",
   "author": "Stingray",
   "license": "GPL-2.0",
@@ -112,6 +112,13 @@
       "type": "boolean",
       "default": false,
       "help_text": "Adds new copies to their channels, and new networks the provider starts offering, after each refresh."
+    },
+    {
+      "id": "sort_after_refresh",
+      "label": "Sort copies after every provider refresh",
+      "type": "boolean",
+      "default": false,
+      "help_text": "Runs Sort copies after each M3U refresh, so new measurements (from IPTV Checker's nightly check, for one) take effect."
     }
   ],
   "actions": [
@@ -149,6 +156,14 @@
       "label": "Fix logos",
       "description": "Gives every channel without a logo its guide's (a West feed borrows its East channel's), and replaces logos left from a guide the channel no longer uses. Adult channels are left alone; Undo puts the old logos back.",
       "button_label": "Fix logos",
+      "button_variant": "outline",
+      "button_color": "blue"
+    },
+    {
+      "id": "sort_copies",
+      "label": "Sort copies by quality",
+      "description": "Puts each regular channel's copies in order: working copies with the sharpest picture first (then frame rate and bitrate), untested copies next, copies found dead last. Uses what Dispatcharr and IPTV Checker have measured; nothing is removed. Undo puts the old order back.",
+      "button_label": "Sort copies",
       "button_variant": "outline",
       "button_color": "blue"
     },

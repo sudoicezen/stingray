@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.20.75 / Stingray Server 0.43.0
+
+- New: **regional news** in My Local Channels (off until the server's owner ticks it, on the plugin page under Local
+  channels). With someone's ZIP code, the area's regional news channels join its local stations when the TV
+  service carries them: a city's CBS News, FOX LOCAL or NBC News stream, Spectrum News, News 12, Local Now. They go
+  in the Locals line-up with a guide where one is found, and like local stations each person only sees their own
+  area's.
+- New: Stingray Line-up 0.4.0 (the Dispatcharr plugin) **sorts each channel's copies by quality**: working copies
+  with the sharpest picture first (then frame rate and bitrate), copies found dead last, nothing removed. It reads
+  what Dispatcharr and IPTV Checker have measured; until every copy of a channel is measured only dead copies move.
+  A button, and an option to sort after every provider refresh; Undo puts the old order back.
+
 ## 0.20.74 / Stingray Server 0.42.2
 
 - Fixed: a genre or search across every channel (Networks) could miss shows when the guide holds more than about

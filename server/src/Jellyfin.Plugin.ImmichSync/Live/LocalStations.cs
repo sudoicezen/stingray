@@ -42,6 +42,12 @@ public static partial class LocalStations
     /// <returns>Whether it is.</returns>
     public static bool KnownZip(string? zip) => zip is { Length: 5 } && Data.Value.Zips.ContainsKey(zip);
 
+    /// <summary>Where a ZIP code is, if known.</summary>
+    /// <param name="zip">Five digits.</param>
+    /// <returns>Its centre, or null.</returns>
+    public static (double Lat, double Lon)? ZipPoint(string? zip) =>
+        zip is { Length: 5 } && Data.Value.Zips.TryGetValue(zip, out var p) ? p : null;
+
     /// <summary>The station with a call sign, if known.</summary>
     /// <param name="call">The call sign.</param>
     /// <returns>The station, or null.</returns>
