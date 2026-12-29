@@ -3,6 +3,14 @@
     "guid": "7c0c6a1e-52a4-4d0b-9a43-6f3b0d6f5c1d",
     "versions": [
       {
+        "version": "0.39.0.0",
+        "changelog": "- Changed: **Keep Jellyfin's guide in step with Dispatcharr** (plugin page, Live TV tab; it was \"Refresh Jellyfin's\n  guide when Dispatcharr's guide changes\", and stays on). Stingray Server now also notices when Dispatcharr's line-up\n  changes (channels added, removed, renumbered, renamed, moved to another group or line-up), and refreshes Jellyfin's\n  guide at most every fifteen minutes instead of once an hour, so new numbers and channels show within minutes. The\n  plugin page says when it last refreshed and why (\"line-up changed: 3 renumbered\").\n- New: **Let Dispatcharr say straight away when it has refreshed** (off by default). Stingray Server adds a webhook to\n  Dispatcharr's Connect settings for EPG Refreshed and M3U Refreshed, pointing back at itself with a secret, and keeps\n  it up to date; turning it off removes it. It works out the address Dispatcharr reaches it at, or takes one you give.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/sudoicezen/stingray/releases/download/v0.20.64/StingrayServer.zip",
+        "checksum": "1a7b789fdd63a9fa03f0b96f40e63ec5",
+        "timestamp": "2026-12-29T16:44:54Z"
+      },
+      {
         "version": "0.38.0.0",
         "changelog": "- New: **Also tag each channel with its group** (plugin page, Live TV tab, Channel tags). Each channel also gets the\n  group it has in its tuner's playlist (in Dispatcharr, the channel's group) as a tag, and the tag follows the channel\n  when it moves to another group. Groups such as News, Sports or Kids & Family then become the groups people filter by\n  in the guide and choose under Channel Groups, without a Jellyfin tuner per group. Adult channels never get their\n  group as a tag. Off by default.",
         "targetAbi": "12.0.0.0",
