@@ -3,6 +3,14 @@
     "guid": "7c0c6a1e-52a4-4d0b-9a43-6f3b0d6f5c1d",
     "versions": [
       {
+        "version": "0.40.1.0",
+        "changelog": "- Stingray Line-up 0.2.1 (the Dispatcharr plugin): channels get their guide's logo (a West feed without one borrows\n  its East channel's), and **Fix logos** fills in missing logos and replaces logos left from a guide a channel no\n  longer uses; choosing a guide in Guide check changes the logo too. Undo puts the old logos back.\n- Changed: Stingray Server's line-up watch also notices new channel logos, so Jellyfin shows them within minutes.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/sudoicezen/stingray/releases/download/v0.20.68/StingrayServer.zip",
+        "checksum": "0da860d7252d02e10699d0af50ad893e",
+        "timestamp": "2026-12-29T18:17:21Z"
+      },
+      {
         "version": "0.40.0.0",
         "changelog": "- New: **Wrong guide?** When a channel's guide doesn't match what's on, viewers press Wrong guide? among the player's\n  buttons on the TV, and the server keeps the report. The administrator opens **Guide check** in Stingray Web: a still\n  from the stream beside every guide that could fit the channel (East and West, each guide source), each with what it\n  says is on now and next, and picks the one that matches; the guide follows within minutes. Any channel can be checked,\n  reported or not; adult channels never get a still. Needs Dispatcharr and Stingray Line-up 0.2.0 there.\n- Stingray Line-up 0.2.0 (the Dispatcharr plugin): the guide check's two actions, and Canadian guides among the\n  candidates (providers sometimes pass Canadian feeds off as US ones).",
         "targetAbi": "12.0.0.0",
