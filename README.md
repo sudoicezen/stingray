@@ -205,6 +205,10 @@ were mine, which were Claude's, and what Claude got wrong: [AI transparency](doc
 
 ## Recent changes
 
+### 0.20.59 / Stingray Server 0.37.9
+
+- Multiview and picture in picture: switching the sound is instant, without reloading the picture.
+
 ### 0.20.58 / Stingray Server 0.37.8
 
 - Stingray Web on phones: the menu slides in from a button at the top left.

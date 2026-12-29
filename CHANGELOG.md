@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.20.59 / Stingray Server 0.37.9
+
+- Changed: in Multiview and picture in picture, Stingray Server now sends every channel's sound alongside the
+  picture as its own soundtrack. Choosing Sound on another channel switches soundtracks on the TV straight away; the
+  picture keeps playing and no longer reloads. If a channel has no sound at all, or a TV doesn't list the
+  soundtracks, the sound changes the way it did before.
+
 ## 0.20.58 / Stingray Server 0.37.8
 
 - Changed: on phones, upright tablets and narrow browser windows (including the Android phone app), Stingray Web's

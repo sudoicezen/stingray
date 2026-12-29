@@ -195,8 +195,13 @@ public sealed class MultiviewService : IDisposable
         throw new InvalidOperationException("The combined stream did not start. One of the channels may be off the air.");
     }
 
-    /// <summary>ffmpeg arguments: two to four inputs, one 1080p picture, audio from one channel, live HLS out.</summary>
-    public static IReadOnlyList<string> BuildArguments(IReadOnlyList<string> urls, MultiviewLayout layout, int audioFrom, string folder, EncoderChoice? encoder = null)
+    /// <summary>
+    /// ffmpeg arguments: two to four inputs, one 1080p picture, audio from one channel, live HLS out. With
+    /// <paramref name="allAudio"/>, every channel's sound goes out as its own soundtrack beside the picture
+    /// (a master playlist: v.m3u8 for the picture, a0.m3u8-a3.m3u8 for the sound, the chosen one the default),
+    /// so the TV can switch the sound without reloading the picture.
+    /// </summary>
+    public static IReadOnlyList<string> BuildArguments(IReadOnlyList<string> urls, MultiviewLayout layout, int audioFrom, string folder, EncoderChoice? encoder = null, bool allAudio = false)
     {
         const string Fit = "force_original_aspect_ratio=decrease";
         static string Tile(int input, int width, int height, string label)
@@ -262,9 +267,30 @@ public sealed class MultiviewService : IDisposable
         arguments.AddRange([
             // For VA-API the finished picture goes to the GPU before encoding
             "-filter_complex", VideoEncoder.UploadFilter(encoder) is { Length: > 0 } upload ? filter + ";[v]" + upload + "[vout]" : filter,
-            "-map", VideoEncoder.UploadFilter(encoder).Length > 0 ? "[vout]" : "[v]",
-            "-map", $"{audioFrom}:a:0?"
+            "-map", VideoEncoder.UploadFilter(encoder).Length > 0 ? "[vout]" : "[v]"
         ]);
+        if (allAudio)
+        {
+            for (var i = 0; i < urls.Count; i++)
+            {
+                arguments.AddRange(["-map", $"{i}:a:0"]);
+            }
+
+            arguments.AddRange(VideoEncoder.OutputArguments(encoder, 6000));
+            var soundtracks = string.Join(' ', Enumerable.Range(0, urls.Count).Select(i => $"a:{i},agroup:snd,name:a{i}" + (i == audioFrom ? ",default:yes" : string.Empty)));
+            arguments.AddRange([
+                "-c:a", "aac", "-b:a", "128k", "-ac", "2",
+                "-f", "hls", "-hls_time", "2", "-hls_list_size", "8",
+                "-hls_flags", "delete_segments+independent_segments+omit_endlist",
+                "-master_pl_name", MasterPlaylist,
+                "-var_stream_map", "v:0,agroup:snd,name:v " + soundtracks,
+                "-hls_segment_filename", Path.Combine(folder, "%v%05d.ts"),
+                Path.Combine(folder, "%v.m3u8")
+            ]);
+            return arguments;
+        }
+
+        arguments.AddRange(["-map", $"{audioFrom}:a:0?"]);
         arguments.AddRange(VideoEncoder.OutputArguments(encoder, 6000));
         arguments.AddRange([
             "-c:a", "aac", "-b:a", "160k", "-ac", "2",
@@ -275,6 +301,9 @@ public sealed class MultiviewService : IDisposable
         ]);
         return arguments;
     }
+
+    /// <summary>The master playlist's name when every channel's sound is sent (see BuildArguments).</summary>
+    public const string MasterPlaylist = "master.m3u8";
 
     public MultiviewSession? Get(Guid id) => _sessions.TryGetValue(id, out var session) ? session : null;
 

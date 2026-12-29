@@ -528,7 +528,7 @@ public partial class StingrayController(LiveMultiviewService live, StreamTakeove
             var text = System.IO.File.ReadAllText(path);
             if (int.TryParse(Request.Query["from"], out var from) && from > 0)
             {
-                text = TrimPlaylist(text, from);
+                text = text.Contains("#EXT-X-STREAM-INF", StringComparison.Ordinal) ? PassFrom(text, from) : TrimPlaylist(text, from);
             }
 
             return Content(text, "application/vnd.apple.mpegurl");
@@ -546,6 +546,8 @@ public partial class StingrayController(LiveMultiviewService live, StreamTakeove
             Grid = baseUrl + live.GridPath(session),
             session.Warning,
             session.Audio,
+            // The grid carries every channel's sound as its own soundtrack: the TV switches without reloading
+            session.AllAudio,
             Channels = session.Channels.Select(c => new
             {
                 Id = c,
@@ -554,6 +556,22 @@ public partial class StingrayController(LiveMultiviewService live, StreamTakeove
             })
         };
     }
+
+    /// <summary>A master playlist whose picture and sound playlists all start at segment <paramref name="from"/>.</summary>
+    /// <param name="master">The master playlist.</param>
+    /// <param name="from">The first segment number to keep.</param>
+    /// <returns>The master playlist with ?from=N on every playlist it names.</returns>
+    public static string PassFrom(string master, int from)
+    {
+        var query = "?from=" + from.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        var lines = master.Split('\n').Select(line =>
+            line.Length > 0 && !line.StartsWith('#') && line.EndsWith(".m3u8", StringComparison.Ordinal) ? line + query
+            : MasterUri().Replace(line, m => m.Groups[1].Value + query + "\""));
+        return string.Join('\n', lines);
+    }
+
+    [GeneratedRegex("(URI=\"[^\"?]+\\.m3u8)\"")]
+    private static partial Regex MasterUri();
 
     /// <summary>Drops segments numbered below <paramref name="from"/> (segNNNNNN.ts) and sets the media sequence to match.</summary>
     /// <param name="playlist">The HLS playlist.</param>
@@ -578,9 +596,10 @@ public partial class StingrayController(LiveMultiviewService live, StreamTakeove
             {
                 pendingInfo = line;
             }
-            else if (line.StartsWith("seg", StringComparison.Ordinal) && line.EndsWith(".ts", StringComparison.Ordinal))
+            else if (line.EndsWith(".ts", StringComparison.Ordinal) && !line.StartsWith('#') && line.Length >= 9)
             {
-                if (int.TryParse(line.AsSpan(3, line.Length - 6), out var number) && number >= from)
+                // seg000123.ts, or v000123.ts / a0000123.ts in a grid with separate soundtracks: the last six digits
+                if (int.TryParse(line.AsSpan(line.Length - 9, 6), out var number) && number >= from)
                 {
                     if (first < 0)
                     {
@@ -632,6 +651,6 @@ public partial class StingrayController(LiveMultiviewService live, StreamTakeove
     [GeneratedRegex("^(grid[0-9]+|c[0-9a-f]{32})$")]
     private static partial Regex SafeFolder();
 
-    [GeneratedRegex("^(index\\.m3u8|seg[0-9]{6}\\.ts)$")]
+    [GeneratedRegex("^(index\\.m3u8|seg[0-9]{6}\\.ts|master\\.m3u8|v\\.m3u8|a[0-3]\\.m3u8|(v|a[0-3])[0-9]{6}\\.ts)$")]
     private static partial Regex SafeFile();
 }

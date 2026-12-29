@@ -19,6 +19,9 @@ public sealed class LiveSession
 
     public List<Guid> Channels { get; set; } = [];
 
+    /// <summary>Gets or sets the channels the grid was last built with, in order.</summary>
+    public List<Guid> GridChannels { get; set; } = [];
+
     public Process? Grid { get; set; }
 
     public int GridRevision { get; set; }
@@ -28,6 +31,12 @@ public sealed class LiveSession
 
     /// <summary>Gets or sets which channel the sound comes from (an index into Channels).</summary>
     public int Audio { get; set; }
+
+    /// <summary>Gets or sets a value indicating whether the grid carries every channel's sound as its own soundtrack.</summary>
+    public bool AllAudio { get; set; }
+
+    /// <summary>Gets or sets the layout the grid was last built with.</summary>
+    public MultiviewLayout? GridLayout { get; set; }
 
     /// <summary>Gets the channels this Multiview started recording (stopped with it).</summary>
     public HashSet<Guid> Recording { get; } = [];
@@ -180,6 +189,15 @@ public sealed class LiveMultiviewService : IDisposable
 
             session.Audio = Math.Max(0, session.Audio);
 
+            // Only the sound changed and the grid already carries every channel's sound: the TV switches
+            // soundtracks itself, so the picture keeps playing without a gap
+            if (session.AllAudio && session.Grid is { HasExited: false } && session.GridLayout == layout && failed.Count == 0
+                && session.GridChannels.SequenceEqual(session.Channels))
+            {
+                _logger.LogInformation("Live Multiview {Id}: sound from channel {Audio}, no rebuild", session.Id, session.Audio);
+                return session;
+            }
+
             // The grid reads the pool's copies, not the sources: changing the layout or the sound only rebuilds
             // the picture, without tuning any channel again
             if (session.Grid is { HasExited: false } oldGrid)
@@ -192,18 +210,31 @@ public sealed class LiveMultiviewService : IDisposable
             Directory.CreateDirectory(gridFolder);
             var inputs = session.Channels.Select(c => Path.Combine(_pool.Get(c)!.Folder, "index.m3u8")).ToList();
             var encoder = VideoEncoder.FromJellyfin(_config);
-            session.Grid = StartFfmpeg(GridArguments(inputs, layout, session.Audio, gridFolder, encoder), $"grid {session.Id:N}");
+            session.AllAudio = true;
+            session.GridLayout = layout;
+            session.GridChannels = session.Channels.ToList();
+            session.Grid = StartFfmpeg(GridArguments(inputs, layout, session.Audio, gridFolder, encoder, session.AllAudio), $"grid {session.Id:N}");
             _logger.LogInformation("Live Multiview {Id}: {Channels}, {Layout}", session.Id, string.Join(" + ", session.Channels), layout);
 
             for (var i = 0; i < 120; i++)
             {
-                if (ChannelPool.IsReady(gridFolder))
+                if (GridReady(gridFolder, session.AllAudio))
                 {
                     return session;
                 }
 
                 if (session.Grid.HasExited)
                 {
+                    if (session.AllAudio)
+                    {
+                        // A channel without any sound can't have its own soundtrack: one soundtrack, as before
+                        _logger.LogInformation("Live Multiview {Id}: separate soundtracks didn't start; using one soundtrack", session.Id);
+                        session.AllAudio = false;
+                        session.Grid = StartFfmpeg(GridArguments(inputs, layout, session.Audio, gridFolder, encoder, false), $"grid {session.Id:N}");
+                        await Task.Delay(500, cancellationToken).ConfigureAwait(false);
+                        continue;
+                    }
+
                     if (encoder.Kind == VideoEncoder.Cpu)
                     {
                         break;
@@ -213,13 +244,13 @@ public sealed class LiveMultiviewService : IDisposable
                     _logger.LogWarning("Live Multiview {Id}: the {Encoder} encoder didn't start; using the CPU", session.Id, encoder);
                     Diagnostics.Health.Record("encoder", encoder.Kind, "Multiview");
                     encoder = EncoderChoice.Cpu;
-                    session.Grid = StartFfmpeg(GridArguments(inputs, layout, session.Audio, gridFolder, encoder), $"grid {session.Id:N}");
+                    session.Grid = StartFfmpeg(GridArguments(inputs, layout, session.Audio, gridFolder, encoder, session.AllAudio), $"grid {session.Id:N}");
                 }
 
                 await Task.Delay(500, cancellationToken).ConfigureAwait(false);
             }
 
-            if (session.Grid.HasExited || !ChannelPool.IsReady(gridFolder))
+            if (session.Grid.HasExited || !GridReady(gridFolder, session.AllAudio))
             {
                 Stop(session.Id);
                 throw new InvalidOperationException("The combined stream did not start. One of the channels may be off the air.");
@@ -233,7 +264,13 @@ public sealed class LiveMultiviewService : IDisposable
         }
     }
 
-    public string GridPath(LiveSession session) => $"grid{session.GridRevision}/index.m3u8";
+    public string GridPath(LiveSession session) => $"grid{session.GridRevision}/" + (session.AllAudio ? MultiviewService.MasterPlaylist : "index.m3u8");
+
+    /// <summary>Whether a grid has its playlists and a couple of segments.</summary>
+    public static bool GridReady(string folder, bool allAudio) =>
+        allAudio
+            ? File.Exists(Path.Combine(folder, MultiviewService.MasterPlaylist)) && File.Exists(Path.Combine(folder, "v.m3u8")) && Directory.GetFiles(folder, "v*.ts").Length >= 2
+            : ChannelPool.IsReady(folder);
 
     public string StartRecording(LiveSession session, Guid channelId)
     {
@@ -297,15 +334,16 @@ public sealed class LiveMultiviewService : IDisposable
     public static IReadOnlyList<string> TapArguments(string url, string folder, bool copyVideo, int bufferSegments) =>
         ChannelPool.TapArguments(url, folder, copyVideo, bufferSegments);
 
-    private static IReadOnlyList<string> GridArguments(IReadOnlyList<string> urls, MultiviewLayout layout, int audioFrom, string folder, EncoderChoice encoder)
+    /// <summary>The live grid's ffmpeg arguments (public for tests).</summary>
+    public static IReadOnlyList<string> GridArguments(IReadOnlyList<string> urls, MultiviewLayout layout, int audioFrom, string folder, EncoderChoice encoder, bool allAudio)
     {
         // The single-use Multiview's arguments, with a long rolling buffer instead of a few segments
-        var args = MultiviewService.BuildArguments(urls, layout, audioFrom, folder, encoder).ToList();
+        var args = MultiviewService.BuildArguments(urls, layout, audioFrom, folder, encoder, allAudio).ToList();
         var listSize = args.IndexOf("-hls_list_size");
         args[listSize + 1] = BufferSegments.ToString(CultureInfo.InvariantCulture);
         var segment = args.IndexOf("-hls_segment_filename");
-        args[segment + 1] = Path.Combine(folder, "seg%06d.ts");
-        args[^1] = Path.Combine(folder, "index.m3u8");
+        args[segment + 1] = Path.Combine(folder, allAudio ? "%v%06d.ts" : "seg%06d.ts");
+        args[^1] = Path.Combine(folder, allAudio ? "%v.m3u8" : "index.m3u8");
         return args;
     }
 

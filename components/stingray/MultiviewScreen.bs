@@ -336,8 +336,10 @@ sub onControlSelected()
     else if action = "sound"
         if m.audio <> m.selected
             m.audio = m.selected
-            m.updateMessage = tr("Switching the sound to") + " " + channels[m.selected].title + "..."
-            start()
+            if not switchSoundInPlace()
+                m.updateMessage = tr("Switching the sound to") + " " + channels[m.selected].title + "..."
+                start()
+            end if
         end if
     else if action = "remove"
         removeSelected()
@@ -597,8 +599,10 @@ function onKeyEvent(key as string, press as boolean) as boolean
         if key = KeyCode.OK
             watchFullScreen(channels[m.selected])
         else if key = KeyCode.PLAY
-            m.audio = m.selected
-            start()
+            if m.audio <> m.selected
+                m.audio = m.selected
+                if not switchSoundInPlace() then start()
+            end if
         else if key = KeyCode.REPLAY
             showGuide(m.selected)
         else if key = KeyCode.FASTFORWRD and channels.count() < 4
@@ -670,6 +674,35 @@ end sub
 
 ' ---- Live Multiview (Stingray Server): channels stay open on the server ----
 
+' The grid carries every channel's sound as its own soundtrack (Stingray Server 0.37.9 and later): switch
+' soundtracks on the TV, so the picture keeps playing without a gap, and tell the server (which keeps the same
+' stream). False when that isn't possible, so the caller rebuilds the stream as before.
+function switchSoundInPlace() as boolean
+    if m.mode <> "live" or not isValid(m.live) or m.live.allAudio <> true then return false
+    if isValid(m.fullIndex) and m.fullIndex >= 0 then return false
+    if not selectSoundtrack() then return false
+    channels = m.top.channels
+    m.soundOnly = true
+    startLive()
+    showBanner(tr("Sound") + ": " + channels[m.audio].title, true)
+    return true
+end function
+
+' Plays the soundtrack of channel m.audio, if the TV lists one per channel
+function selectSoundtrack() as boolean
+    tracks = m.video.availableAudioTracks
+    channels = m.top.channels
+    if not isValid(tracks) or tracks.count() <> channels.count() or m.audio >= tracks.count() then return false
+    ' The server names them audio_1, audio_2... in channel order
+    wanted = invalid
+    for each track in tracks
+        if track.Name = "audio_" + (m.audio + 1).toStr() then wanted = track.Track
+    end for
+    if not isValid(wanted) then wanted = tracks[m.audio].Track
+    if m.video.audioTrack <> wanted then m.video.audioTrack = wanted
+    return true
+end function
+
 sub startLive()
     channels = m.top.channels
     m.layout = fitLayout(m.layout, channels.count())
@@ -719,7 +752,17 @@ sub onLiveStarted(msg)
     end if
     m.retried = false
     m.liveId = result.id
+    previousGrid = invalid
+    if isValid(m.live) then previousGrid = m.live.grid
     m.live = result
+    ' Only the sound changed and the TV already switched soundtracks: the server kept the same stream
+    soundOnly = m.soundOnly = true
+    m.soundOnly = false
+    if soundOnly and previousGrid = result.grid and not (isValid(m.fullIndex) and m.fullIndex >= 0)
+        if isValid(result.audio) then m.audio = result.audio
+        selectSoundtrack()
+        return
+    end if
     ' A channel that never started was left out by the server: show what is really playing
     if isValid(result.order) and result.order.count() < m.top.channels.count()
         kept = []

@@ -423,3 +423,14 @@ line-ups per account, so it can't cover a country.
 `.gitignore` starts with `*.svg`, so a new SVG (such as Stingray Web's icon) is silently left out of a commit and the
 server build fails in CI with "Could not find file ... .svg" for the embedded resource. Add new SVGs with
 `git add -f`, and check `git ls-files` for every embedded resource before tagging.
+
+- **Switching Multiview's sound without a gap.** (0.20.59 / Server 0.37.9) The grid used to carry one channel's
+  sound, so changing it rebuilt the stream. Now the grid is a master playlist: the picture (v.m3u8) plus one
+  soundtrack per channel (a0.m3u8-a3.m3u8, an EXT-X-MEDIA audio group, the chosen one DEFAULT=YES). The Roku lists
+  them as availableAudioTracks (named audio_1, audio_2... in channel order) and switches with `audioTrack`, and the
+  server keeps the same stream when only the sound changes. Things that had to follow: `?from=N` on a master
+  playlist is passed on to every playlist it names (the segment numbers of picture and sound line up, both cut every
+  2 s); the TV's start-point lookup reads the picture playlist; segment names are v000123.ts / a0000123.ts. ffmpeg
+  refuses to start (straight away) when a channel has no sound at all, so the server then falls back to one soundtrack.
+- **Testing streams on the Roku:** a Roku won't play HLS packed inside a channel (pkg:/ gives state "error"), so a
+  test stream needs a web server the TV can reach.

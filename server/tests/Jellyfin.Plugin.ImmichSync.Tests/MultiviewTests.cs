@@ -183,4 +183,52 @@ public class PrewarmTests
         Assert.Equal(a, Jellyfin.Plugin.ImmichSync.Live.ChannelPool.NextChannel(order, c));
         Assert.Null(Jellyfin.Plugin.ImmichSync.Live.ChannelPool.NextChannel(order, System.Guid.NewGuid()));
     }
+
+    [Fact]
+    public void AllSoundGridSendsEverySoundtrackWithTheChosenOneFirstChoice()
+    {
+        var urls = new[] { "/p/a/index.m3u8", "/p/b/index.m3u8", "/p/c/index.m3u8" };
+        var args = MultiviewService.BuildArguments(urls, MultiviewLayout.Quad, 2, "/tmp/g", EncoderChoice.Cpu, true).ToList();
+        Assert.Contains("0:a:0", args);
+        Assert.Contains("1:a:0", args);
+        Assert.Contains("2:a:0", args);
+        Assert.Equal("v:0,agroup:snd,name:v a:0,agroup:snd,name:a0 a:1,agroup:snd,name:a1 a:2,agroup:snd,name:a2,default:yes", args[args.IndexOf("-var_stream_map") + 1]);
+        Assert.Equal("master.m3u8", args[args.IndexOf("-master_pl_name") + 1]);
+        Assert.Equal("/tmp/g/%v%05d.ts", args[args.IndexOf("-hls_segment_filename") + 1]);
+        Assert.Equal("/tmp/g/%v.m3u8", args[^1]);
+    }
+
+    [Fact]
+    public void OneSoundGridIsUnchanged()
+    {
+        var args = MultiviewService.BuildArguments(["/p/a/index.m3u8", "/p/b/index.m3u8"], MultiviewLayout.SideBySide, 1, "/tmp/g", EncoderChoice.Cpu).ToList();
+        Assert.Contains("1:a:0?", args);
+        Assert.DoesNotContain("-var_stream_map", args);
+        Assert.Equal("/tmp/g/seg%05d.ts", args[args.IndexOf("-hls_segment_filename") + 1]);
+        Assert.Equal("/tmp/g/main.m3u8", args[^1]);
+    }
+
+    [Fact]
+    public void MasterPlaylistPassesTheStartingPointToEveryPlaylist()
+    {
+        const string Master = "#EXTM3U\n#EXT-X-VERSION:3\n#EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID=\"group_snd\",NAME=\"audio_0\",DEFAULT=YES,CHANNELS=\"2\",URI=\"a0.m3u8\"\n#EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID=\"group_snd\",NAME=\"audio_1\",DEFAULT=NO,CHANNELS=\"2\",URI=\"a1.m3u8\"\n#EXT-X-STREAM-INF:BANDWIDTH=6000000,AUDIO=\"group_snd\"\nv.m3u8\n";
+        var passed = Jellyfin.Plugin.ImmichSync.Api.StingrayController.PassFrom(Master, 41);
+        Assert.Contains("URI=\"a0.m3u8?from=41\"", passed, System.StringComparison.Ordinal);
+        Assert.Contains("URI=\"a1.m3u8?from=41\"", passed, System.StringComparison.Ordinal);
+        Assert.Contains("\nv.m3u8?from=41\n", passed, System.StringComparison.Ordinal);
+        Assert.Contains("#EXT-X-STREAM-INF:BANDWIDTH=6000000,AUDIO=\"group_snd\"\n", passed, System.StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void TrimsSoundtrackAndPicturePlaylists()
+    {
+        const string Sound = "#EXTM3U\n#EXT-X-VERSION:3\n#EXT-X-TARGETDURATION:2\n#EXT-X-MEDIA-SEQUENCE:5\n#EXTINF:2.0,\na1000005.ts\n#EXTINF:2.0,\na1000006.ts\n#EXTINF:2.0,\na1000007.ts\n";
+        var trimmed = Jellyfin.Plugin.ImmichSync.Api.StingrayController.TrimPlaylist(Sound, 6);
+        Assert.DoesNotContain("a1000005.ts", trimmed, System.StringComparison.Ordinal);
+        Assert.Contains("#EXT-X-MEDIA-SEQUENCE:6", trimmed, System.StringComparison.Ordinal);
+        Assert.Contains("a1000007.ts", trimmed, System.StringComparison.Ordinal);
+        var picture = Jellyfin.Plugin.ImmichSync.Api.StingrayController.TrimPlaylist(Sound.Replace("a1", "v", System.StringComparison.Ordinal), 7);
+        Assert.Contains("#EXT-X-MEDIA-SEQUENCE:7", picture, System.StringComparison.Ordinal);
+        Assert.DoesNotContain("v000006.ts", picture, System.StringComparison.Ordinal);
+    }
 }
