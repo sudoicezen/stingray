@@ -386,12 +386,47 @@ public sealed partial class LocalChannels(
             var channelId = c.GetProperty("id").GetInt32();
             var call = LocalStations.CallSigns(Str(c, "name")).FirstOrDefault();
             var current = c.TryGetProperty("epg_data_id", out var cur) && cur.ValueKind == JsonValueKind.Number ? cur.GetInt32() : 0;
-            var best = call is not null ? GuideFor(call, byName)
-                : RegionalNews.Find(Str(c, "name")) is { } news ? new[] { news.Name }.Concat(news.Guides).Select(n => byName.GetValueOrDefault(n)).FirstOrDefault(id => id > 0)
-                : 0;
+            var news = call is null ? RegionalNews.Find(Str(c, "name")) : null;
+            int best;
+            if (call is not null)
+            {
+                // A listing already named for the station (KRIV or KRIV-DT, from any guide) stays: someone may have chosen it
+                if (current != 0 && GuideIdsFor(call, byName).Contains(current))
+                {
+                    continue;
+                }
+
+                best = GuideFor(call, byName);
+            }
+            else if (news is not null)
+            {
+                // Regional news: an entry with the channel's own name pattern ("Spectrum News 1 Austin"); never fuzzy
+                var ids = new[] { news.Name }.Concat(news.Guides).Select(n => byName.GetValueOrDefault(n))
+                    .Concat(byName.Where(e => RegionalNews.Matches(news, e.Key)).Select(e => e.Value))
+                    .Where(id => id > 0).Distinct().ToList();
+                if (current != 0 && ids.Contains(current))
+                {
+                    continue;
+                }
+
+                best = ids.FirstOrDefault();
+                if (best == 0 && current != 0)
+                {
+                    // A wrong guess (another city's) is worse than none
+                    using var _ = await dispatcharr.SendJsonAsync(HttpMethod.Patch, $"/api/channels/channels/{channelId}/", new { epg_data_id = (int?)null }, ct).ConfigureAwait(false);
+                    logger.LogInformation("Stingray: regional news {Name} had another area's guide; cleared", news.Name);
+                    changed++;
+                    continue;
+                }
+            }
+            else
+            {
+                best = 0;
+            }
+
             if (best == 0)
             {
-                if (current == 0)
+                if (current == 0 && news is null)
                 {
                     unmatched.Add(channelId);
                 }
@@ -427,18 +462,17 @@ public sealed partial class LocalChannels(
     /// <param name="call">The call sign.</param>
     /// <param name="byName">Guide entries by name.</param>
     /// <returns>The entry's id, or 0.</returns>
-    public static int GuideFor(string call, IReadOnlyDictionary<string, int> byName)
-    {
-        foreach (var suffix in new[] { string.Empty, "-DT", "-TV", "-CA", "-LD", "-CD", "-DT1" })
-        {
-            if (byName.TryGetValue(call + suffix, out var id))
-            {
-                return id;
-            }
-        }
+    public static int GuideFor(string call, IReadOnlyDictionary<string, int> byName) => GuideIdsFor(call, byName).FirstOrDefault();
 
-        return 0;
-    }
+    /// <summary>Every guide entry named for a station, best first (see <see cref="GuideFor"/>).</summary>
+    /// <param name="call">The call sign.</param>
+    /// <param name="byName">Guide entries by name.</param>
+    /// <returns>Entry ids.</returns>
+    public static List<int> GuideIdsFor(string call, IReadOnlyDictionary<string, int> byName) =>
+        new[] { string.Empty, "-DT", "-TV", "-CA", "-LD", "-CD", "-DT1" }
+            .Select(suffix => byName.TryGetValue(call + suffix, out var id) ? id : 0)
+            .Where(id => id > 0)
+            .ToList();
 
     // The station's streams, best first: its call sign on its own in the name, not in adult, on-demand or event
     // groups; ones naming its network first, then HD, then shorter names. At most 6.

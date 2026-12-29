@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.20.76 / Stingray Server 0.43.1
+
+- Fixed: My Local Channels no longer changes a station's guide when it already has a listing named for the station
+  (for example one chosen in Guide check), which could move it to a listing that no longer gets programmes.
+- Fixed: a regional news channel only takes a guide named for it, never another city's guessed by Dispatcharr; one
+  with no listing of its own goes without rather than showing the wrong programmes.
+
 ## 0.20.75 / Stingray Server 0.43.0
 
 - New: **regional news** in My Local Channels (off until the server's owner ticks it, on the plugin page under Local

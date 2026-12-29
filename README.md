@@ -205,6 +205,10 @@ were mine, which were Claude's, and what Claude got wrong: [AI transparency](doc
 
 ## Recent changes
 
+### 0.20.76 / Stingray Server 0.43.1
+
+- Local stations keep the guide chosen for them; regional news never takes another city's guide.
+
 ### 0.20.75 / Stingray Server 0.43.0
 
 - Regional news channels for each person's area (My Local Channels), and Stingray Line-up sorts copies by quality.
