@@ -3,6 +3,14 @@
     "guid": "7c0c6a1e-52a4-4d0b-9a43-6f3b0d6f5c1d",
     "versions": [
       {
+        "version": "0.37.9.0",
+        "changelog": "- Changed: in Multiview and picture in picture, Stingray Server now sends every channel's sound alongside the\n  picture as its own soundtrack. Choosing Sound on another channel switches soundtracks on the TV straight away; the\n  picture keeps playing and no longer reloads. If a channel has no sound at all, or a TV doesn't list the\n  soundtracks, the sound changes the way it did before.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/sudoicezen/stingray/releases/download/v0.20.59/StingrayServer.zip",
+        "checksum": "38985972e5a2d5a12235ff147f152c54",
+        "timestamp": "2026-12-29T12:03:43Z"
+      },
+      {
         "version": "0.37.8.0",
         "changelog": "- Changed: on phones, upright tablets and narrow browser windows (including the Android phone app), Stingray Web's\n  menu no longer fills the top of the screen. A menu button at the top left slides it in down the left side; it\n  closes when you choose a page, tap outside it or press Escape. The page's name shows beside the button, and Sign\n  out sits at the bottom of the menu. Wide screens keep the menu along the top.",
         "targetAbi": "12.0.0.0",
