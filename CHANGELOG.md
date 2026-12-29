@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.20.72 / Stingray Server 0.42.0
+
+- New: **Wishlists** (off until the server's owner turns them on, on the plugin page). Ask for anything matching a
+  genre, words, or both, on one channel or any, to be recorded automatically: for example new Anime, or anything
+  with "Dragon Ball". Stingray Server checks the guide every half hour and records each match once, skipping what's
+  already set to record; the owner limits how many Wishlists each person has and how many recordings each sets up.
+  In Stingray Web: "Record these automatically" on a genre or search in Networks (or a network with a genre picked),
+  and your Wishlists under Recordings. On the TV: Options (*) on a genre in Networks.
+
 ## 0.20.71 / Stingray Server 0.41.0
 
 - New: **Networks** (on the TV, in the menu; and in Stingray Web). Pick a network to see every show it airs in the

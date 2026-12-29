@@ -45,6 +45,8 @@ public class ServiceRegistrator : IPluginServiceRegistrator
         serviceCollection.AddSingleton<OnDemandLibraries>();
         serviceCollection.AddSingleton<TeamRecorder>();
         serviceCollection.AddHostedService(provider => provider.GetRequiredService<TeamRecorder>());
+        serviceCollection.AddSingleton<WishlistRecorder>();
+        serviceCollection.AddHostedService(provider => provider.GetRequiredService<WishlistRecorder>());
         serviceCollection.AddSingleton<OnDemandHealth>();
         serviceCollection.AddSingleton<EpisodeArrivals>();
         serviceCollection.AddHostedService(provider => provider.GetRequiredService<EpisodeArrivals>());

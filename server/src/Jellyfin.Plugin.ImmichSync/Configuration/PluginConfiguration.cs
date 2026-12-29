@@ -255,6 +255,15 @@ public class PluginConfiguration : BasePluginConfiguration
     /// <summary>Gets or sets the most keyword alerts one person may have.</summary>
     public int AlertsMaxKeywords { get; set; } = 20;
 
+    /// <summary>Gets or sets a value indicating whether people may make Wishlists (record anything matching a genre or words).</summary>
+    public bool WishlistsEnabled { get; set; }
+
+    /// <summary>Gets or sets the most Wishlists rules one person may have.</summary>
+    public int WishlistsMaxRules { get; set; } = 10;
+
+    /// <summary>Gets or sets the most recordings one rule schedules for the next three days.</summary>
+    public int WishlistsMaxPerRule { get; set; } = 10;
+
     /// <summary>Gets or sets a value indicating whether Stingray Server keeps Stingray open as the home screen on the ticked Rokus.</summary>
     public bool HomeScreenEnabled { get; set; }
 

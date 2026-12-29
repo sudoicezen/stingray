@@ -85,21 +85,7 @@ public class ShowsController(ILibraryManager library, ILiveTvManager liveTv, IUs
             .Select(p => (Program: p, Channel: ChannelOf(p.ChannelId)))
             .Where(x => x.Channel is not null
                 && !(everyChannel && x.Channel.Tags.Any(t => string.Equals(t, "Adult", StringComparison.OrdinalIgnoreCase))))
-            .Select(x => new ShowCatalog.Airing(
-                x.Program.Id.ToString("N"),
-                x.Channel!.Id.ToString("N"),
-                x.Channel.Name ?? string.Empty,
-                x.Channel.Number ?? string.Empty,
-                x.Program.Name ?? string.Empty,
-                x.Program.EpisodeTitle ?? string.Empty,
-                x.Program.StartDate,
-                x.Program.EndDate ?? x.Program.StartDate,
-                x.Program.Genres ?? [],
-                x.Program.ExternalSeriesId ?? string.Empty,
-                x.Program.IsMovie,
-                x.Program.IsPremiere || (x.Program.IsSeries && !x.Program.IsRepeat),
-                x.Program.Overview ?? string.Empty,
-                x.Program.HasImage(ImageType.Primary)))
+            .Select(x => ShowAirings.From(x.Program, x.Channel))
             .Where(a => ShowCatalog.HasGenre(a, genre) && ShowCatalog.MatchesWords(a, q))
             .ToList();
 
@@ -188,9 +174,7 @@ public class ShowsController(ILibraryManager library, ILiveTvManager liveTv, IUs
         }
 
         var list = library.GetItemList(query).OfType<LiveTvProgram>()
-            .Select(p => (Program: p, Airing: new ShowCatalog.Airing(p.Id.ToString("N"), p.ChannelId.ToString("N"), string.Empty, string.Empty,
-                p.Name ?? string.Empty, p.EpisodeTitle ?? string.Empty, p.StartDate, p.EndDate ?? p.StartDate, p.Genres ?? [],
-                p.ExternalSeriesId ?? string.Empty, p.IsMovie, p.IsPremiere || (p.IsSeries && !p.IsRepeat), string.Empty, false)))
+            .Select(p => (Program: p, Airing: ShowAirings.From(p, null)))
             .Where(x => ShowCatalog.KeyOf(x.Airing) == key)
             .OrderBy(x => x.Program.StartDate)
             .Take(200)

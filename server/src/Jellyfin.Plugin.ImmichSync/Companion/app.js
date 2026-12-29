@@ -717,6 +717,11 @@
           }))));
         if (chosen) data.Shows = data.Shows.filter(function (s) { return s.Genres.indexOf(chosen) >= 0; });
       }
+      var ruleGenre = channel ? hashParam('g') : genre;
+      if (has('record-wishlists') && (ruleGenre || words)) {
+        add(main, el('p', null, el('button', { onclick: function () { wishlistDrawer({ Genre: ruleGenre || '', Words: words || '', ChannelId: channel || '', ChannelName: ch ? ch.Name : '' }); } },
+          'Record these automatically…')));
+      }
       if (!data.Shows.length) { add(main, el('p', { class: 'muted', text: 'Nothing in the guide for the next two weeks.' })); return; }
       add(main, el('p', { class: 'muted', text: data.Shows.length + (data.Shows.length === 1 ? ' show' : ' shows') + ', soonest first.' }));
       var refresh = function () { route(); };
@@ -732,6 +737,37 @@
             el('span', { class: 'sub', text: s.Genres.slice(0, 3).join(', ') + (s.Airings > 1 ? (s.Genres.length ? ' · ' : '') + s.Airings + ' airings' : '') })));
       })));
     });
+  }
+
+
+  // ---- Wishlists: "record anything like this" -------------------------------------------------------------
+
+  function wishlistDrawer(rule) {
+    var newOnly = el('input', { type: 'checkbox', id: 'wl-new', checked: true });
+    var what = [rule.Genre, rule.Words ? '\u201c' + rule.Words + '\u201d' : ''].filter(Boolean).join(' with ');
+    openDrawer([
+      el('h2', { id: 'drawer-title', text: 'Record ' + what + ' automatically' }),
+      el('p', { class: 'sub', text: 'Stingray checks the guide every half hour and records each match once, ' + (rule.ChannelName ? 'on ' + rule.ChannelName + '.' : 'on any of your channels (adult channels left out).') }),
+      el('p', null, el('label', null, newOnly, ' Only new episodes and premieres')),
+      el('div', { class: 'actions' }, el('button', { class: 'primary', onclick: function () {
+        post('/Stingray/Wishlists', { Genre: rule.Genre, Words: rule.Words, ChannelId: rule.ChannelId, NewOnly: newOnly.checked })
+          .then(function () { toast('Added to your Wishlists. Matches will appear in Recordings shortly.'); closeDrawer(); }, fail);
+      } }, 'Add to my Wishlists'))
+    ]);
+  }
+
+  function wishlistSection(w) {
+    var rules = w.Rules || [];
+    return el('section', null, el('h3', { text: 'Wishlists' }),
+      el('p', { class: 'sub', text: 'Shows matching these are recorded automatically. Add one from Networks: pick a genre or search, then \u201cRecord these automatically\u201d.' }),
+      rules.length ? el('table', { class: 'list' }, rules.map(function (x) {
+        var coming = (x.Coming || []).slice(0, 3).map(function (c) { return c.Name + (c.Episode ? ' \u00b7 ' + c.Episode : '') + ' (' + when(c.Start) + ')'; });
+        return el('tr', null, el('td', { text: x.Text }),
+          el('td', { class: 'muted', text: coming.length ? coming.join('; ') + ((x.Coming || []).length > 3 ? '; and more' : '') : 'nothing set to record yet' }),
+          el('td', null, el('button', { onclick: function () {
+            if (confirm('Remove \u201c' + x.Text + '\u201d? Its coming recordings are cancelled too.')) del('/Stingray/Wishlists/' + encodeURIComponent(x.Id)).then(function (r) { toast('Removed' + (r && r.Cancelled ? '; ' + r.Cancelled + ' recordings cancelled.' : '.')); route(); }, fail);
+          } }, 'Remove')));
+      })) : el('p', { class: 'empty', text: 'No Wishlists yet.' }));
   }
 
   function seriesTimer(programId, mode) {
@@ -873,7 +909,8 @@
     return Promise.all([
       get('/LiveTv/Timers'), get('/LiveTv/SeriesTimers').catch(function () { return { Items: [] }; }),
       get('/LiveTv/Recordings' + qs({ userId: state.userId, limit: 40, enableImages: false, fields: 'Overview' })).catch(function () { return { Items: [] }; }),
-      has('dvr-status') ? get('/Stingray/Recordings/Status').catch(function () { return null; }) : null
+      has('dvr-status') ? get('/Stingray/Recordings/Status').catch(function () { return null; }) : null,
+      has('record-wishlists') ? get('/Stingray/Wishlists').catch(function () { return null; }) : null
     ]).then(function (r) {
       clear(main);
       main.appendChild(el('h2', { text: 'Recordings' }));
@@ -895,6 +932,7 @@
           return el('tr', null, el('td', { text: x.Name }), el('td', { class: 'muted', text: x.RecordAnyChannel ? 'any channel' : (x.ChannelName || '') }),
             el('td', null, el('button', { onclick: function () { if (confirm('Stop recording every episode of ' + x.Name + '?')) del('/LiveTv/SeriesTimers/' + encodeURIComponent(x.Id)).then(function () { toast('Series recording stopped.'); route(); }, fail); } }, 'Stop')));
         })) : el('p', { class: 'empty', text: 'No series set to record.' })));
+      if (r[4]) main.appendChild(wishlistSection(r[4]));
       var recs = (r[2] && r[2].Items) || [];
       main.appendChild(el('section', null, el('h3', { text: 'Recorded' }),
         recs.length ? el('div', { class: 'grid-cards' }, recs.map(function (x) {

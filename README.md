@@ -205,6 +205,10 @@ were mine, which were Claude's, and what Claude got wrong: [AI transparency](doc
 
 ## Recent changes
 
+### 0.20.72 / Stingray Server 0.42.0
+
+- Wishlists: record anything matching a genre or words automatically (the server's owner turns them on).
+
 ### 0.20.71 / Stingray Server 0.41.0
 
 - Networks: every show a channel airs in the next two weeks, or every show of a genre across all channels, with

@@ -13,6 +13,7 @@ sub init()
     m.top.findNode("info").color = stingrayColor(t.accent)
     m.top.findNode("overview").color = stingrayColor(t.text)
     m.top.findNode("message").color = stingrayColor(t.subText)
+    m.top.findNode("hint").color = stingrayColor(t.subText)
     m.rows = m.top.findNode("rows")
     m.rows.focusBitmapBlendColor = stingrayColor(t.accent)
     m.rows.rowLabelColor = stingrayColor(t.text)
@@ -25,6 +26,12 @@ end sub
 sub onQuery()
     q = m.top.query
     m.top.findNode("heading").text = q.title ?? tr("Networks")
+    ' Wishlists: on a genre page, Options records the genre automatically
+    if canWishlist()
+        hint = m.top.findNode("hint")
+        hint.text = Substitute(tr("Options (*): record new {0} automatically"), q.genre)
+        hint.visible = true
+    end if
     load()
 end sub
 
@@ -220,6 +227,10 @@ end sub
 sub onChoice()
     choice = m.choices[m.dialog.buttonSelected]
     m.dialog.close = true
+    if choice.StartsWith("wl:")
+        wishlistChoice(choice)
+        return
+    end if
     s = m.choice
     if choice = "back" or not isValid(s) then return
     programId = chainLookupReturn(s, "Next.ProgramId", "") ?? ""
@@ -293,6 +304,64 @@ sub OnScreenShown()
     if isValid(m.rows.content) then m.rows.setFocus(true)
 end sub
 
+function canWishlist() as boolean
+    return isValidAndNotEmpty(m.top.query.genre) and inArray(m.global.stingrayFeatures ?? [], "record-wishlists")
+end function
+
+' Options on a genre page: add this genre to the person's Wishlists, or take it off
+sub wishlistOptions()
+    m.wlTask = CreateObject("roSGNode", "StingrayGetTask")
+    m.wlTask.path = "/Stingray/Wishlists"
+    m.wlTask.observeField("done", "onWishlists")
+    m.wlTask.control = "RUN"
+end sub
+
+sub onWishlists()
+    genre = m.top.query.genre
+    m.wlExisting = []
+    for each rule in m.wlTask.result.LookupCI("Rules") ?? []
+        if LCase(rule.LookupCI("Genre") ?? "") = LCase(genre) and (rule.LookupCI("Words") ?? "") = "" and (rule.LookupCI("ChannelId") ?? "") = "" then m.wlExisting.push(rule)
+    end for
+    buttons = []
+    if m.wlExisting.count() > 0
+        buttons.push({ id: "wl:remove", title: Substitute(tr("Stop recording {0} automatically"), genre) })
+    else
+        buttons.push({ id: "wl:new", title: Substitute(tr("Record new {0} automatically"), genre) })
+        buttons.push({ id: "wl:any", title: Substitute(tr("Record all {0} automatically, repeats too"), genre) })
+    end if
+    m.choice = invalid
+    ask(tr("Wishlists"), [tr("Stingray checks the guide every half hour and records each match once, on any of your channels. Manage your Wishlists in Stingray Web, under Recordings.")], buttons)
+end sub
+
+sub wishlistChoice(choice as string)
+    task = CreateObject("roSGNode", "StingrayPostTask")
+    if choice = "wl:remove"
+        task.method = "DELETE"
+        task.path = "/Stingray/Wishlists/" + (m.wlExisting[0].LookupCI("Id") ?? "")
+        m.wlDone = tr("Removed from your Wishlists.")
+    else
+        task.path = "/Stingray/Wishlists"
+        task.body = FormatJson({ Genre: m.top.query.genre, Words: "", ChannelId: "", NewOnly: choice = "wl:new" })
+        m.wlDone = tr("Added to your Wishlists. Matches will be recorded.")
+    end if
+    task.observeField("done", "onWishlistSaved")
+    task.control = "RUN"
+    m.wlSave = task
+end sub
+
+sub onWishlistSaved()
+    if m.wlSave.ok = true
+        notify(m.wlDone)
+        load()
+    else
+        notify(m.wlSave.result.LookupCI("Message") ?? tr("That didn't work."))
+    end if
+end sub
+
 function onKeyEvent(key as string, press as boolean) as boolean
+    if press and key = "options" and canWishlist()
+        wishlistOptions()
+        return true
+    end if
     return false
 end function

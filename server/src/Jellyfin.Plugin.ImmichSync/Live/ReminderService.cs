@@ -34,9 +34,20 @@ public sealed class PersonAlerts
     /// <summary>Gets or sets the person's ZIP code, for My Local Channels.</summary>
     public string Zip { get; set; } = string.Empty;
 
+    /// <summary>Gets or sets the person's Wishlists rules (record anything like this).</summary>
+    public List<WishlistRule> Wishlists { get; set; } = [];
+
+    /// <summary>Gets or sets the programmes Wishlists scheduled for this person: programme id, with its rule and start.</summary>
+    public Dictionary<string, WishlistScheduled> WishlistScheduled { get; set; } = [];
+
     /// <summary>"programme|TV" already alerted, with when the programme starts (forgotten a day later).</summary>
     public Dictionary<string, DateTime> Alerted { get; set; } = [];
 }
+
+/// <summary>A programme a Wishlists rule scheduled.</summary>
+/// <param name="Rule">The rule's id.</param>
+/// <param name="StartUtc">When it starts.</param>
+public sealed record WishlistScheduled(string Rule, DateTime StartUtc);
 
 /// <summary>A notice for the TV: a reminded programme or a keyword match, starting now or soon.</summary>
 public sealed record LiveNotice(string Kind, string ProgramId, string ChannelId, string ChannelName, string Title, string Text, string? Keyword, int StartsInMinutes);
@@ -217,6 +228,110 @@ public sealed class ReminderService
             {
                 Save();
             }
+        }
+    }
+
+    /// <summary>A person's Wishlists rules.</summary>
+    /// <param name="user">Person.</param>
+    /// <returns>Rules (copies).</returns>
+    public IReadOnlyList<WishlistRule> Wishlists(Guid user)
+    {
+        lock (_lock)
+        {
+            return [.. For(user).Wishlists];
+        }
+    }
+
+    /// <summary>Adds a rule; false when it says too little, repeats one, or the person has the most allowed.</summary>
+    /// <param name="user">Person.</param>
+    /// <param name="rule">Rule.</param>
+    /// <returns>True when added.</returns>
+    public bool AddWishlist(Guid user, WishlistRule rule)
+    {
+        rule.Words = rule.Words.Trim();
+        rule.Genre = rule.Genre.Trim();
+        rule.ChannelId = rule.ChannelId.Trim();
+        lock (_lock)
+        {
+            var person = For(user);
+            var max = Math.Clamp(Plugin.Instance?.Configuration.WishlistsMaxRules ?? 10, 1, 50);
+            if (!WishlistPlan.IsUsable(rule) || person.Wishlists.Count >= max || person.Wishlists.Any(r =>
+                    ShowCatalog.Fold(r.Words) == ShowCatalog.Fold(rule.Words) && ShowCatalog.Fold(r.Genre) == ShowCatalog.Fold(rule.Genre)
+                    && string.Equals(r.ChannelId, rule.ChannelId, StringComparison.OrdinalIgnoreCase) && r.NewOnly == rule.NewOnly))
+            {
+                return false;
+            }
+
+            person.Wishlists.Add(rule);
+            Save();
+            return true;
+        }
+    }
+
+    /// <summary>Removes a rule; returns the programmes it scheduled that haven't started (to cancel).</summary>
+    /// <param name="user">Person.</param>
+    /// <param name="id">Rule id.</param>
+    /// <returns>Programme ids.</returns>
+    public List<string> RemoveWishlist(Guid user, string id)
+    {
+        lock (_lock)
+        {
+            var person = For(user);
+            if (person.Wishlists.RemoveAll(r => r.Id == id) == 0)
+            {
+                return [];
+            }
+
+            var future = person.WishlistScheduled.Where(x => x.Value.Rule == id && x.Value.StartUtc > DateTime.UtcNow).Select(x => x.Key).ToList();
+            foreach (var key in person.WishlistScheduled.Where(x => x.Value.Rule == id).Select(x => x.Key).ToList())
+            {
+                person.WishlistScheduled.Remove(key);
+            }
+
+            Save();
+            return future;
+        }
+    }
+
+    /// <summary>Everyone with Wishlists rules.</summary>
+    /// <returns>Person and rules.</returns>
+    public List<(Guid User, List<WishlistRule> Rules)> WishlistPeople()
+    {
+        lock (_lock)
+        {
+            return _people.Where(p => p.Value.Wishlists.Count > 0 && Guid.TryParse(p.Key, out _))
+                .Select(p => (Guid.Parse(p.Key), p.Value.Wishlists.ToList())).ToList();
+        }
+    }
+
+    /// <summary>Notes a programme a Wishlists rule scheduled (old notes are dropped).</summary>
+    /// <param name="user">Person.</param>
+    /// <param name="programId">Programme.</param>
+    /// <param name="rule">Rule id.</param>
+    /// <param name="startUtc">Its start.</param>
+    public void NoteWishlistScheduled(Guid user, string programId, string rule, DateTime startUtc)
+    {
+        lock (_lock)
+        {
+            var person = For(user);
+            foreach (var key in person.WishlistScheduled.Where(x => x.Value.StartUtc < DateTime.UtcNow.AddDays(-2)).Select(x => x.Key).ToList())
+            {
+                person.WishlistScheduled.Remove(key);
+            }
+
+            person.WishlistScheduled[programId] = new WishlistScheduled(rule, startUtc);
+            Save();
+        }
+    }
+
+    /// <summary>The programmes a person's Wishlists scheduled.</summary>
+    /// <param name="user">Person.</param>
+    /// <returns>Programme id to rule and start.</returns>
+    public Dictionary<string, WishlistScheduled> WishlistScheduledFor(Guid user)
+    {
+        lock (_lock)
+        {
+            return new Dictionary<string, WishlistScheduled>(For(user).WishlistScheduled);
         }
     }
 

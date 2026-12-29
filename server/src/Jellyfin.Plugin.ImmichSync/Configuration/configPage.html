@@ -89,6 +89,16 @@
       <div class="inputContainer">
         <input id="AlertsMaxKeywords" type="number" min="1" max="100" is="emby-input" label="Most keyword alerts per person" />
       </div>
+      <div class="checkboxContainer checkboxContainer-withDescription">
+        <label><input id="WishlistsEnabled" type="checkbox" is="emby-checkbox" /><span>Wishlists: people may ask for anything matching a genre or words to be recorded (for example new Anime, or anything with "Dragon Ball")</span></label>
+        <div class="fieldDescription checkboxFieldDescription">Recordings are made for the person's account like any other and use your tuners, so keep the limits low if you have few.</div>
+      </div>
+      <div class="inputContainer">
+        <input id="WishlistsMaxRules" type="number" min="1" max="50" is="emby-input" label="Most Wishlists per person" />
+      </div>
+      <div class="inputContainer">
+        <input id="WishlistsMaxPerRule" type="number" min="1" max="50" is="emby-input" label="Most recordings one Wishlist sets up for the next three days" />
+      </div>
       <h3>Channel tags: content and region</h3>
       <p>Give each tuner's channels tags, separated by commas: for example a tuner reading your local stations <b>Texas locals</b>, one reading sports <b>Sports</b>, an adult line-up <b>Adult</b>. (In Dispatcharr, one channel profile per group, each added to Jellyfin as its own M3U tuner, makes this easy.) Channels keep their tags after guide refreshes.</p>
       <ul>
@@ -692,6 +702,9 @@
           field('AlertsEnabled').checked = config.AlertsEnabled !== false;
           field('ReminderLeadMinutes').value = config.ReminderLeadMinutes == null ? 2 : config.ReminderLeadMinutes;
           field('AlertsMaxKeywords').value = config.AlertsMaxKeywords || 20;
+          field('WishlistsEnabled').checked = config.WishlistsEnabled === true;
+          field('WishlistsMaxRules').value = config.WishlistsMaxRules || 10;
+          field('WishlistsMaxPerRule').value = config.WishlistsMaxPerRule || 10;
           field('WebThemeEnabled').checked = config.WebThemeEnabled === true;
           field('WebTheme').value = config.WebTheme || 'estuary';
           field('WebThemeAccent').value = config.WebThemeAccent || '#12a6dc';
@@ -1057,6 +1070,9 @@
           var lead = parseInt(field('ReminderLeadMinutes').value, 10);
           config.ReminderLeadMinutes = isNaN(lead) ? 2 : Math.min(30, Math.max(0, lead));
           config.AlertsMaxKeywords = Math.min(100, Math.max(1, parseInt(field('AlertsMaxKeywords').value, 10) || 20));
+          config.WishlistsEnabled = field('WishlistsEnabled').checked;
+          config.WishlistsMaxRules = Math.min(50, Math.max(1, parseInt(field('WishlistsMaxRules').value, 10) || 10));
+          config.WishlistsMaxPerRule = Math.min(50, Math.max(1, parseInt(field('WishlistsMaxPerRule').value, 10) || 10));
           config.WebThemeEnabled = field('WebThemeEnabled').checked;
           config.WebTheme = field('WebTheme').value || 'estuary';
           config.WebThemeAccent = (field('WebThemeAccent').value || '#12a6dc').toUpperCase();
