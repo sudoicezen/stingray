@@ -205,6 +205,10 @@ were mine, which were Claude's, and what Claude got wrong: [AI transparency](doc
 
 ## Recent changes
 
+### 0.20.63 / Stingray Server 0.38.0
+
+- Channels can be tagged with their line-up group, so the guide's groups follow your line-up.
+
 ### 0.20.62
 
 - Event channels with no time in their name no longer show as on all day; more event times are read.

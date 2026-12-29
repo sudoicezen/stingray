@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.20.63 / Stingray Server 0.38.0
+
+- New: **Also tag each channel with its group** (plugin page, Live TV tab, Channel tags). Each channel also gets the
+  group it has in its tuner's playlist (in Dispatcharr, the channel's group) as a tag, and the tag follows the channel
+  when it moves to another group. Groups such as News, Sports or Kids & Family then become the groups people filter by
+  in the guide and choose under Channel Groups, without a Jellyfin tuner per group. Adult channels never get their
+  group as a tag. Off by default.
+
 ## 0.20.62
 
 - Fixed: Stingray Events 0.1.5 (the Dispatcharr plugin). An event channel whose name gives no time (often an event

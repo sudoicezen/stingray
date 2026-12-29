@@ -190,6 +190,10 @@ public class PluginConfiguration : BasePluginConfiguration
     /// <summary>Gets or sets the tags each Jellyfin tuner's channels get (for example "Texas locals, News"), for filtering by person.</summary>
     public ChannelTagRule[] ChannelTags { get; set; } = [];
 
+    /// <summary>Gets or sets a value indicating whether each channel is also tagged with its group in the tuner's
+    /// playlist (Dispatcharr's channel group, M3U "group-title"), so the groups people filter by follow the line-up.</summary>
+    public bool TagByPlaylistGroup { get; set; }
+
     /// <summary>Gets or sets the channel tags Stingray Server added, as "channelId:tag", so it only ever removes its own.</summary>
     public string[] ChannelTagsAdded { get; set; } = [];
 

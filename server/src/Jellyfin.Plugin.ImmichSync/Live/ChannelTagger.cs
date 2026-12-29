@@ -25,6 +25,7 @@ namespace Jellyfin.Plugin.ImmichSync.Live;
 public sealed class ChannelTagger(
     ILibraryManager libraryManager,
     IConfigurationManager configurationManager,
+    System.Net.Http.IHttpClientFactory httpClientFactory,
     ILogger<ChannelTagger> logger) : BackgroundService
 {
     private readonly SemaphoreSlim _gate = new(1, 1);
@@ -85,6 +86,47 @@ public sealed class ChannelTagger(
         return map;
     }
 
+    /// <summary>
+    /// Every M3U tuner's channels and their playlist group, read from the playlists themselves (Jellyfin doesn't keep
+    /// the group). A playlist that can't be read is skipped this time, so its channels keep the tags they have.
+    /// </summary>
+    private async Task<Dictionary<string, string>?> PlaylistGroupsAsync(IEnumerable<TunerHostInfo> tuners, CancellationToken cancellationToken)
+    {
+        var groups = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        var any = false;
+        foreach (var tuner in tuners.Where(t => string.Equals(t.Type, "m3u", StringComparison.OrdinalIgnoreCase) && !string.IsNullOrWhiteSpace(t.Url)))
+        {
+            try
+            {
+                string text;
+                if (tuner.Url.StartsWith("http", StringComparison.OrdinalIgnoreCase))
+                {
+                    using var client = httpClientFactory.CreateClient();
+                    client.Timeout = TimeSpan.FromSeconds(30);
+                    text = await client.GetStringAsync(new Uri(tuner.Url), cancellationToken).ConfigureAwait(false);
+                }
+                else
+                {
+                    text = await System.IO.File.ReadAllTextAsync(tuner.Url, cancellationToken).ConfigureAwait(false);
+                }
+
+                foreach (var (id, group) in ChannelTagPlan.PlaylistGroups(text, ChannelTagPlan.ChannelIdPrefix(tuner.Type, tuner.Url)))
+                {
+                    groups[id] = group;
+                }
+
+                any = true;
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                logger.LogWarning("Stingray: couldn't read tuner {Name}'s playlist for its groups: {Message}", tuner.FriendlyName ?? tuner.Id, ex.Message);
+                return null;
+            }
+        }
+
+        return any ? groups : null;
+    }
+
     /// <summary>Tags the tuners' channels now (also run after saving the settings).</summary>
     public async Task TagAsync(CancellationToken cancellationToken)
     {
@@ -108,6 +150,12 @@ public sealed class ChannelTagger(
                 }
             }
 
+            Dictionary<string, string>? groupTags = null;
+            if (config.TagByPlaylistGroup)
+            {
+                groupTags = await PlaylistGroupsAsync(tuners, cancellationToken).ConfigureAwait(false);
+            }
+
             var items = libraryManager.GetItemList(new InternalItemsQuery { IncludeItemTypes = [BaseItemKind.LiveTvChannel] })
                 .OfType<LiveTvChannel>()
                 .ToDictionary(c => c.Id.ToString("N", CultureInfo.InvariantCulture), StringComparer.OrdinalIgnoreCase);
@@ -116,7 +164,8 @@ public sealed class ChannelTagger(
             var (changes, after) = ChannelTagPlan.Plan(
                 items.Select(kv => new ChannelTagPlan.Channel(kv.Key, kv.Value.ExternalId ?? string.Empty, kv.Value.Tags ?? [])),
                 prefixTags,
-                added);
+                added,
+                groupTags);
 
             foreach (var (id, tags) in changes)
             {
@@ -136,7 +185,7 @@ public sealed class ChannelTagger(
             var counts = after.GroupBy(k => k[(k.IndexOf(':', StringComparison.Ordinal) + 1)..], StringComparer.OrdinalIgnoreCase)
                 .OrderBy(g => g.Key, StringComparer.OrdinalIgnoreCase)
                 .Select(g => string.Format(CultureInfo.InvariantCulture, "{0}: {1}", items.Values.SelectMany(c => c.Tags ?? []).FirstOrDefault(t => string.Equals(t, g.Key, StringComparison.OrdinalIgnoreCase)) ?? g.Key, g.Count()));
-            LastResult = prefixTags.Count == 0
+            LastResult = prefixTags.Count == 0 && groupTags is null
                 ? "No tuner has tags yet."
                 : string.Format(CultureInfo.InvariantCulture, "Channels tagged: {0}. {1} changed, {2:t} UTC.", string.Join(", ", counts), changes.Count, DateTime.UtcNow);
             if (changes.Count > 0)

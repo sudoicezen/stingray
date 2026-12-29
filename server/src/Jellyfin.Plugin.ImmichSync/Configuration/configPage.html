@@ -96,6 +96,10 @@
         <li><b>For each person:</b> in Stingray, Settings &gt; Live TV &gt; Channel Groups: show or hide each tag, per profile, on every TV.</li>
         <li><b>Adult</b> is hidden on every Stingray profile until Show Adult Channels is turned on (with the profile's PIN, if it has one).</li>
       </ul>
+      <div class="checkboxContainer checkboxContainer-withDescription">
+        <label><input id="TagByPlaylistGroup" type="checkbox" is="emby-checkbox" /><span>Also tag each channel with its group</span></label>
+        <div class="fieldDescription">Each channel also gets its group from the tuner's playlist (in Dispatcharr, the channel's group; in M3U, "group-title") as a tag, and keeps it in step when you move channels between groups. With groups such as News, Sports or Kids &amp; Family, those become the groups people filter by, without a tuner per group; clear the tuner boxes below if the groups already say it all. Adult channels never get their group as a tag.</div>
+      </div>
       <div id="TunerTags"><div class="fieldDescription">Loading tuners...</div></div>
       <div class="fieldDescription" id="TagStatus"></div>
       <h3>Advert markers (Comskip)</h3>
@@ -459,6 +463,7 @@
 
       // Channel tags: a box per M3U tuner, from Jellyfin's own Live TV settings
       function showTunerTags(config) {
+        page.querySelector('#TagByPlaylistGroup').checked = !!config.TagByPlaylistGroup;
         var box = field('TunerTags');
         var rules = {};
         (config.ChannelTags || []).forEach(function (r) { rules[r.TunerId] = r.Tags; });
@@ -1023,6 +1028,7 @@
           config.GetPageEnabled = field('GetPageEnabled').checked;
           config.CompanionEnabled = field('CompanionEnabled').checked;
           config.PublicServerUrl = field('PublicServerUrl').value.trim();
+          config.TagByPlaylistGroup = page.querySelector('#TagByPlaylistGroup').checked;
           config.ChannelTags = Array.prototype.map.call(page.querySelectorAll('.tunerTags'), function (box) { return { TunerId: box.getAttribute('data-tuner'), Tags: box.value.trim() }; }).filter(function (r) { return r.Tags; });
           // The older Adult list is now part of the tags
           config.AdultTunerIds = [];

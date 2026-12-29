@@ -30,6 +30,53 @@ public static class ChannelTagPlan
         return (type ?? string.Empty) + "_" + hash.ToString("N", CultureInfo.InvariantCulture);
     }
 
+    /// <summary>
+    /// The channels in an M3U playlist and their group ("group-title"), keyed by the id Jellyfin gives each channel:
+    /// the tuner's prefix and the MD5 of the stream's address (Jellyfin's M3uParser). Entries without a group are left
+    /// out.
+    /// </summary>
+    public static Dictionary<string, string> PlaylistGroups(string playlist, string prefix)
+    {
+        var groups = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        string? group = null;
+        var inEntry = false;
+        foreach (var raw in playlist.Split('\n'))
+        {
+            var line = raw.Trim();
+            if (line.Length == 0)
+            {
+                continue;
+            }
+
+            if (line.StartsWith("#EXTINF", StringComparison.OrdinalIgnoreCase))
+            {
+                inEntry = true;
+                var m = GroupTitle.Match(line);
+                group = m.Success ? m.Groups[1].Value.Trim() : null;
+                continue;
+            }
+
+            if (line.StartsWith('#'))
+            {
+                continue;
+            }
+
+            if (inEntry && !string.IsNullOrEmpty(group))
+            {
+                var hash = new Guid(MD5.HashData(Encoding.Unicode.GetBytes(line)));
+                groups[prefix + hash.ToString("N", CultureInfo.InvariantCulture)] = group;
+            }
+
+            inEntry = false;
+            group = null;
+        }
+
+        return groups;
+    }
+
+    private static readonly System.Text.RegularExpressions.Regex GroupTitle =
+        new("group-title=\"([^\"]*)\"", System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
     /// <summary>"Texas locals, News ,news" becomes ["Texas locals", "News"]: trimmed, no blanks, no repeats.</summary>
     public static List<string> SplitTags(string? text)
     {
@@ -52,10 +99,13 @@ public static class ChannelTagPlan
     /// <param name="channels">Every live TV channel.</param>
     /// <param name="prefixTags">Channel id prefix (one per tuner) to the tags its channels get.</param>
     /// <param name="added">"channelId:tag" for tags Stingray Server added earlier.</param>
+    /// <param name="groupTags">Optional: a channel's playlist group by its external id, given as a tag too. Never for
+    /// an adult channel, so an adult group's name doesn't show up among the tags people see.</param>
     public static (Dictionary<string, string[]> Changes, HashSet<string> Added) Plan(
         IEnumerable<Channel> channels,
         IReadOnlyDictionary<string, List<string>> prefixTags,
-        IEnumerable<string> added)
+        IEnumerable<string> added,
+        IReadOnlyDictionary<string, string>? groupTags = null)
     {
         var before = new HashSet<string>(added, StringComparer.OrdinalIgnoreCase);
         var after = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -69,6 +119,16 @@ public static class ChannelTagPlan
                 {
                     wanted.AddRange(tags.Where(t => !wanted.Contains(t, StringComparer.OrdinalIgnoreCase)));
                 }
+            }
+
+            if (groupTags is not null
+                && groupTags.TryGetValue(channel.ExternalId, out var group)
+                && group.Length <= 60
+                && !wanted.Contains(Adult, StringComparer.OrdinalIgnoreCase)
+                && !channel.Tags.Contains(Adult, StringComparer.OrdinalIgnoreCase)
+                && !wanted.Contains(group, StringComparer.OrdinalIgnoreCase))
+            {
+                wanted.Add(group);
             }
 
             var result = channel.Tags.ToList();
