@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.20.66
+
+- New: **Stingray Line-up**, a second Dispatcharr plugin (StingrayLineup.zip on the release). It builds a tidy line-up
+  of US networks from your provider's streams in one press: one channel per network, numbered by category, every copy
+  behind it, the right guide, optional West coast feeds as their own channels, and current names for renamed
+  networks. It tidies channels you already have, says which networks your provider doesn't offer, and Undo takes it
+  all back. See dispatcharr/README.md.
+
 ## 0.20.65 / Stingray Server 0.39.1
 
 - Fixed: Jellyfin tags a channel "Kids" by itself whenever any programme in its guide is marked as children's (news

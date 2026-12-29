@@ -1,0 +1,132 @@
+{
+  "manifest_version": 2,
+  "name": "Stingray Line-up",
+  "version": "0.1.0",
+  "description": "Builds a tidy line-up of US networks from your provider's streams: one channel per network (East, and West if you like), every copy of it behind, a sensible number in its category, and the right guide. Keeps up with renamed channels (HBO2 is HBO Hits, MSNBC is MS NOW). Works with any client: Jellyfin, Plex, Emby, Channels and the Stingray apps.",
+  "author": "Stingray",
+  "license": "GPL-2.0",
+  "repo_url": "https://github.com/sudoicezen/stingray",
+  "help_url": "https://github.com/sudoicezen/stingray/blob/stingray/dispatcharr/README.md",
+  "min_dispatcharr_version": "v0.35.0",
+  "capabilities": [
+    "background_tasks"
+  ],
+  "fields": [
+    {
+      "id": "about",
+      "label": "How it works",
+      "type": "info",
+      "description": "Choose the categories you want and press Preview: it lists the channels it would create or tidy, the networks your provider doesn't offer, and any streams whose name and guide disagree. Apply makes the changes; Undo takes them all back. Local stations are left to My Local Channels in Stingray."
+    },
+    {
+      "id": "categories",
+      "label": "Categories",
+      "type": "multiselect",
+      "default": ["News", "Entertainment", "Reality & Lifestyle", "Kids & Family", "Movies & Premium", "Sports", "Regional Sports"],
+      "options": [],
+      "help_text": "Each becomes a channel group, numbered from 100 (News), 200 (Entertainment), 300 (Reality & Lifestyle), 350 (Kids & Family), 400 (Movies & Premium), 500 (Sports) and 600 (Regional Sports)."
+    },
+    {
+      "id": "west_feeds",
+      "label": "West coast feeds",
+      "type": "select",
+      "default": "none",
+      "options": [
+        {"value": "none", "label": "None"},
+        {"value": "premium", "label": "Premium channels only"},
+        {"value": "all", "label": "Every network that has one"}
+      ],
+      "help_text": "Networks with a separate Pacific feed (three hours later) get a second channel in a group of its own: premium ones 500 above (HBO 400, HBO West 900), others 1000 above (USA Network 200, USA Network West 1200)."
+    },
+    {
+      "id": "stream_groups",
+      "label": "Provider groups to look in",
+      "type": "multiselect",
+      "default": [],
+      "options": [],
+      "help_text": "Leave empty to look in every group. Adult groups are never used."
+    },
+    {
+      "id": "update_existing",
+      "label": "Tidy channels you already have",
+      "type": "boolean",
+      "default": true,
+      "help_text": "Channels that are already one of these networks get any copies they're missing, their current name (HBO2 becomes HBO Hits) and a guide if they have none. Off: only new channels are made."
+    },
+    {
+      "id": "renumber_existing",
+      "label": "Move channels you already have to the suggested numbers",
+      "type": "boolean",
+      "default": false,
+      "help_text": "Only when the number is free. Off: your channels keep their numbers."
+    },
+    {
+      "id": "replace_guides",
+      "label": "Replace guides that are already set",
+      "type": "boolean",
+      "default": false,
+      "help_text": "Off: only channels without a guide get one."
+    },
+    {
+      "id": "profiles",
+      "label": "Channel profiles for new channels",
+      "type": "multiselect",
+      "default": [],
+      "options": [],
+      "help_text": "Leave empty to use the profiles the channel group's other channels are in (or, for a new group, the profile with the most channels)."
+    },
+    {
+      "id": "skip_networks",
+      "label": "Networks to leave out",
+      "type": "text",
+      "default": "",
+      "help_text": "One name per line, for example QVC."
+    },
+    {
+      "id": "run_after_refresh",
+      "label": "Keep up after every provider refresh",
+      "type": "boolean",
+      "default": false,
+      "help_text": "Adds new copies to their channels, and new networks the provider starts offering, after each refresh."
+    }
+  ],
+  "actions": [
+    {
+      "id": "preview",
+      "label": "Preview",
+      "description": "Lists what would be created or tidied. Changes nothing.",
+      "button_label": "Preview",
+      "button_variant": "outline",
+      "button_color": "blue"
+    },
+    {
+      "id": "apply",
+      "label": "Apply",
+      "description": "Creates and tidies the channels as the preview says.",
+      "button_label": "Apply",
+      "button_variant": "filled",
+      "button_color": "green"
+    },
+    {
+      "id": "undo",
+      "label": "Undo everything",
+      "description": "Deletes the channels Stingray Line-up made and puts back the names, numbers, guides and copies it changed.",
+      "button_label": "Undo",
+      "button_variant": "outline",
+      "button_color": "red",
+      "confirm": {
+        "required": true,
+        "title": "Undo Stingray Line-up?",
+        "message": "The channels it made are deleted, and the channels it tidied get back their names, numbers, guides and copies."
+      }
+    },
+    {
+      "id": "on_m3u_refresh",
+      "label": "Keep up after a provider refresh",
+      "description": "Dispatcharr runs this by itself after each M3U refresh while 'Keep up after every provider refresh' is on.",
+      "events": [
+        "m3u_refresh"
+      ]
+    }
+  ]
+}

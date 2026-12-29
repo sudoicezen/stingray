@@ -205,6 +205,10 @@ were mine, which were Claude's, and what Claude got wrong: [AI transparency](doc
 
 ## Recent changes
 
+### 0.20.66
+
+- New Dispatcharr plugin, Stingray Line-up: a tidy line-up of US networks, with guides, in one press.
+
 ### 0.20.65 / Stingray Server 0.39.1
 
 - Jellyfin's automatic "Kids" channel tag no longer shows as a group or hides channels.

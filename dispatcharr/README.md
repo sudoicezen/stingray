@@ -88,6 +88,33 @@ writes. The name reader is a port of the one first written for Stingray Server, 
 of the provider's event channels at the time. It has run on Dispatcharr 0.35 with 73 event channels: 41 shown, 32
 hidden, the guide imported, and both survived a provider refresh.
 
+## Stingray Line-up, the second plugin
+
+**A tidy line-up of US networks in one press.** Providers carry the same network many times over, under names like
+`US: HBO 2`, `USA  HBO EAST`, `(US) (H) HBO West` and `HBO.West.us2@es_all`, some of them old names (HBO2 has been HBO
+Hits since 2025, MSNBC is MS NOW, EPIX is MGM+). Stingray Line-up knows about 230 US networks (`catalogue.json`: their
+category, a suggested number, their other and past names, and whether a West feed exists) and, from your provider's
+streams:
+
+- makes one channel per network, numbered in its category (News 100s, Entertainment 200s, Reality & Lifestyle 300s,
+  Kids & Family 350s, Movies & Premium 400s, Sports 500s, Regional Sports 600s), with **every copy behind it**, best
+  first, so a dead copy fails over to the next;
+- optionally makes the **West feeds** as their own channels (premium ones 500 above, so HBO West is 900; others 1000
+  above), never mixed into the East channel;
+- gives each the right **guide**: by name in Schedules Direct first, then the guide id your provider gives the streams,
+  then by name in another US guide;
+- tidies channels you already have: missing copies, current names, a guide where there's none;
+- tells you which networks your provider doesn't offer, and leaves out streams whose name and guide id disagree.
+
+Matching is exact on a folded name and the provider's guide id, never fuzzy, so a channel is never filled with the
+wrong network. It can't see the picture: when a provider labels a stream wrongly in both its name and its guide id
+(one provider's "Adult Swim (West)" is really Canada's Adult Swim), only someone watching can tell.
+
+Install it like Stingray Events (Plugins > Import, `StingrayLineup.zip`), choose your categories, press **Preview**,
+then **Apply**. **Undo** deletes the channels it made and puts back what it changed. Tested with 11 tests (no
+Dispatcharr needed) and on Dispatcharr 0.35 with one provider's 25,000 streams: 218 of 227 networks found, 90 new
+channels and 81 tidied in a test run (rolled back).
+
 ## Licence
 
 GPL-2.0, like the rest of Stingray. Made by Claude, an AI, for the Stingray project: see
