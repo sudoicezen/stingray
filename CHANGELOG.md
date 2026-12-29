@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.20.61 / Stingray Server 0.37.11
+
+- Changed: **Send to another TV** and **Play on my TV** reach your own TVs from anywhere, but other people's TVs only
+  from a device on the home network. Before, anyone signed in, wherever they were, could see every Stingray TV in use
+  and send something to it. The list also no longer shows what someone is watching if they've turned off "Let others
+  see what I'm watching".
+- New: **Stingray for Android TV 0.2.0** (github.com/sudoicezen/stingray-androidtv): guide filters as toggles, hidden
+  channels, the guide's channel menu, Play on my TV and hand-off, reminders and alerts, and Invite someone.
+
 ## 0.20.60 / Stingray Server 0.37.10
 
 - Fixed: Multiview's menu could be wider than the screen, hiding its last option (Exit, after Save). It now shrinks

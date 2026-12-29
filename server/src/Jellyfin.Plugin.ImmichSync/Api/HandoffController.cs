@@ -15,7 +15,7 @@ namespace Jellyfin.Plugin.ImmichSync.Api;
 [ApiController]
 [Route("Stingray/Handoff")]
 [Authorize]
-public class HandoffController(RemoteService remote, ISessionManager sessions, IUserManager users, ILibraryManager library) : ControllerBase
+public class HandoffController(RemoteService remote, ISessionManager sessions, IUserManager users, ILibraryManager library, Jellyfin.Plugin.ImmichSync.Playback.UserPrefService prefs, MediaBrowser.Common.Net.INetworkManager network) : ControllerBase
 {
     /// <summary>Whether a Jellyfin client is a Stingray TV app that collects hand-offs: Stingray for Roku ("Stingray")
     /// or Stingray for Android TV ("Stingray Android TV", with " (debug)" on test builds). Not Stingray Web.</summary>
@@ -31,12 +31,37 @@ public class HandoffController(RemoteService remote, ISessionManager sessions, I
     {
         var me = User.FindFirst("Jellyfin-DeviceId")?.Value;
         var now = DateTime.UtcNow;
+        var atHome = AtHome();
         return Ok(sessions.Sessions
-            .Where(s => IsStingrayTv(s.Client) && s.DeviceId != me && now - s.LastActivityDate < TimeSpan.FromMinutes(10))
+            .Where(s => IsStingrayTv(s.Client) && s.DeviceId != me && now - s.LastActivityDate < TimeSpan.FromMinutes(10) && MaySendTo(s.UserId, atHome))
             .GroupBy(s => s.DeviceId)
             .Select(g => g.OrderByDescending(s => s.LastActivityDate).First())
             .OrderBy(s => s.DeviceName)
-            .Select(s => new { s.DeviceId, s.DeviceName, s.UserName, Playing = s.NowPlayingItem?.Name }));
+            .Select(s => new { s.DeviceId, s.DeviceName, s.UserName, Playing = s.UserId == UserId || WatchingNowController.Shares(prefs.Get(s.UserId, "settings")) ? s.NowPlayingItem?.Name : null }));
+    }
+
+    private Guid UserId => Guid.TryParse(User.FindFirst("Jellyfin-UserId")?.Value, out var id) ? id : Guid.Empty;
+
+    /// <summary>
+    /// Whose TVs this person may send to: their own anywhere; other people's (a household's other TVs) only from a
+    /// device on the home network, so someone elsewhere can't put things on, or see, the TVs in the house.
+    /// </summary>
+    private bool MaySendTo(Guid tvUser, bool atHome) => tvUser == UserId || atHome;
+
+    private bool AtHome()
+    {
+        var address = HttpContext.Connection.RemoteIpAddress;
+        if (address is null)
+        {
+            return false;
+        }
+
+        if (address.IsIPv4MappedToIPv6)
+        {
+            address = address.MapToIPv4();
+        }
+
+        return network.IsInLocalNetwork(address);
     }
 
     /// <summary>Sends an item (film, episode, recording or channel) to another TV, to play from the given point.</summary>
@@ -49,7 +74,8 @@ public class HandoffController(RemoteService remote, ISessionManager sessions, I
             return StatusCode(403, new { Message = "Hand-off is turned off in Stingray Server's settings." });
         }
 
-        var session = sessions.Sessions.FirstOrDefault(s => IsStingrayTv(s.Client) && s.DeviceId == target);
+        var atHome = AtHome();
+        var session = sessions.Sessions.FirstOrDefault(s => IsStingrayTv(s.Client) && s.DeviceId == target && MaySendTo(s.UserId, atHome));
         if (session is null)
         {
             return NotFound(new { Message = "That TV isn't using Stingray right now." });
