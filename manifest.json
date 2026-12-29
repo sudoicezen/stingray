@@ -3,6 +3,14 @@
     "guid": "7c0c6a1e-52a4-4d0b-9a43-6f3b0d6f5c1d",
     "versions": [
       {
+        "version": "0.42.0.0",
+        "changelog": "- New: **Wishlists** (off until the server's owner turns them on, on the plugin page). Ask for anything matching a\n  genre, words, or both, on one channel or any, to be recorded automatically: for example new Anime, or anything\n  with \"Dragon Ball\". Stingray Server checks the guide every half hour and records each match once, skipping what's\n  already set to record; the owner limits how many Wishlists each person has and how many recordings each sets up.\n  In Stingray Web: \"Record these automatically\" on a genre or search in Networks (or a network with a genre picked),\n  and your Wishlists under Recordings. On the TV: Options (*) on a genre in Networks.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/sudoicezen/stingray/releases/download/v0.20.72/StingrayServer.zip",
+        "checksum": "e7dabbbe7de0d5b0f867ad99d16c91a0",
+        "timestamp": "2026-12-29T20:44:19Z"
+      },
+      {
         "version": "0.41.0.0",
         "changelog": "- New: **Networks** (on the TV, in the menu; and in Stingray Web). Pick a network to see every show it airs in the\n  next two weeks as posters, with genres, the next airing, new episodes and what's already being recorded; filter by\n  genre; or look across every channel by genre (Anime, Comedy, Documentary...) or by words on the web. Each show:\n  record new episodes, record episodes you don't have, record the next airing, remind me, or watch it if it's on.\n- Stingray Server: the guide grouped into shows (Stingray/Shows), for Networks and, next, Wishlists.",
         "targetAbi": "12.0.0.0",
