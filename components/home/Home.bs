@@ -122,6 +122,8 @@ sub buildMenu()
         if extra.key = "invite" then show = inArray(m.global.stingrayFeatures ?? [], "wizarr") and chainLookupReturn(m.global.session, "user.Policy.IsAdministrator", false) = true
         ' DVR: for those Jellyfin lets record
         if extra.key = "dvr" then show = canRecord
+        ' Networks: what each channel airs, when Stingray Server groups the guide into shows
+        if extra.key = "networks" then show = inArray(m.global.stingrayFeatures ?? [], "shows")
         if show
             entries.push({ key: extra.key, title: extra.title, fields: { stingrayAction: extra.key } })
         end if
@@ -657,7 +659,7 @@ sub openMenuEntry(entry as object)
     end if
 
     if entry.hasField("stingrayAction")
-        screens = { immich: "ImmichScreen", picker: "PickerScreen", together: "SyncPlayScreen", requests: "SeerrScreen", remote: "RemoteScreen", invite: "InviteScreen", apps: "AppsScreen", dvr: "DvrScreen", stats: "StatsScreen" }
+        screens = { immich: "ImmichScreen", picker: "PickerScreen", together: "SyncPlayScreen", requests: "SeerrScreen", remote: "RemoteScreen", invite: "InviteScreen", apps: "AppsScreen", dvr: "DvrScreen", stats: "StatsScreen", networks: "NetworksScreen" }
         if screens.DoesExist(entry.stingrayAction)
             m.global.sceneManager.callFunc("pushScene", CreateObject("roSGNode", screens[entry.stingrayAction]))
             return

@@ -1,0 +1,33 @@
+import "pkg:/source/api/Image.bs"
+import "pkg:/source/utils/misc.bs"
+import "pkg:/source/utils/stingrayTheme.bs"
+
+sub init()
+    t = stingrayTheme()
+    m.top.findNode("frame").color = stingrayColor(t.panel)
+    m.top.findNode("name").color = stingrayColor(t.text)
+    m.top.findNode("big").color = stingrayColor(t.text)
+end sub
+
+sub itemContentChanged()
+    item = m.top.itemContent
+    if not isValid(item) or not item.hasField("net") then return
+    net = item.net
+    logo = m.top.findNode("logo")
+    big = m.top.findNode("big")
+    name = m.top.findNode("name")
+    if net.kind = "genre"
+        logo.uri = ""
+        name.text = ""
+        big.text = net.name
+        return
+    end if
+    if net.image = true
+        logo.uri = ImageURL(net.id, "Primary", { maxWidth: 210, maxHeight: 80 })
+        big.text = ""
+    else
+        logo.uri = ""
+        big.text = net.name
+    end if
+    name.text = net.name
+end sub

@@ -1,0 +1,298 @@
+import "pkg:/source/api/Image.bs"
+import "pkg:/source/enums/KeyCode.bs"
+import "pkg:/source/utils/misc.bs"
+import "pkg:/source/utils/stingrayTheme.bs"
+
+sub init()
+    m.top.optionsAvailable = false
+    m.top.overhangVisible = false
+    t = stingrayTheme()
+    m.top.findNode("background").color = stingrayColor(t.background)
+    m.top.findNode("heading").color = stingrayColor(t.accent)
+    m.top.findNode("title").color = stingrayColor(t.text)
+    m.top.findNode("info").color = stingrayColor(t.accent)
+    m.top.findNode("overview").color = stingrayColor(t.text)
+    m.top.findNode("message").color = stingrayColor(t.subText)
+    m.rows = m.top.findNode("rows")
+    m.rows.focusBitmapBlendColor = stingrayColor(t.accent)
+    m.rows.rowLabelColor = stingrayColor(t.text)
+    m.rows.observeField("rowItemFocused", "onFocused")
+    m.rows.observeField("rowItemSelected", "onSelected")
+    m.data = invalid
+    m.lastFocus = invalid
+end sub
+
+sub onQuery()
+    q = m.top.query
+    m.top.findNode("heading").text = q.title ?? tr("Networks")
+    load()
+end sub
+
+sub load()
+    q = m.top.query
+    showMessage(tr("Loading") + "...")
+    m.task = CreateObject("roSGNode", "StingrayGetTask")
+    m.task.path = "/Stingray/Shows"
+    params = { days: 14 }
+    if isValidAndNotEmpty(q.channel) then params.channel = q.channel
+    if isValidAndNotEmpty(q.genre) then params.genre = q.genre
+    m.task.params = params
+    m.task.observeField("done", "onLoaded")
+    m.task.control = "RUN"
+end sub
+
+sub onLoaded()
+    m.data = m.task.result
+    shows = m.data.LookupCI("Shows") ?? []
+    if shows.count() = 0
+        showMessage(tr("Nothing in the guide for the next two weeks."))
+        return
+    end if
+    everyChannel = not isValidAndNotEmpty(m.top.query.channel)
+    content = CreateObject("roSGNode", "ContentNode")
+    addRow(content, tr("Coming up"), shows, everyChannel)
+    fresh = []
+    films = []
+    for each s in shows
+        if (s.LookupCI("NewAirings") ?? 0) > 0 and s.LookupCI("IsMovie") <> true then fresh.push(s)
+        if s.LookupCI("IsMovie") = true then films.push(s)
+    end for
+    addRow(content, tr("New episodes"), fresh, everyChannel)
+    addRow(content, tr("Films"), films, everyChannel)
+    ' A row for each of the commonest genres (not for a genre page: that's one genre already)
+    if not isValidAndNotEmpty(m.top.query.genre)
+        count = 0
+        for each g in m.data.LookupCI("Genres") ?? []
+            name = g.LookupCI("Name") ?? ""
+            list = []
+            for each s in shows
+                if inArray(s.LookupCI("Genres") ?? [], name) then list.push(s)
+            end for
+            if list.count() >= 2
+                addRow(content, name, list, everyChannel)
+                count = count + 1
+            end if
+            if count >= 8 then exit for
+        end for
+    end if
+    m.top.findNode("message").visible = false
+    m.rows.content = content
+    if isValid(m.lastFocus) and m.lastFocus[0] < content.getChildCount()
+        row = content.getChild(m.lastFocus[0])
+        column = m.lastFocus[1]
+        if column >= row.getChildCount() then column = row.getChildCount() - 1
+        m.rows.jumpToRowItem = [m.lastFocus[0], column]
+    end if
+    m.rows.setFocus(true)
+end sub
+
+sub addRow(content as object, title as string, shows as object, everyChannel as boolean)
+    if shows.count() = 0 then return
+    row = content.createChild("ContentNode")
+    row.title = title
+    for each s in shows
+        tile = row.createChild("ContentNode")
+        tile.addFields({ show: s, showInfo: nextText(s, everyChannel), showBadge: badgeFor(s) })
+    end for
+end sub
+
+function badgeFor(s as object) as string
+    if isValidAndNotEmpty(s.LookupCI("SeriesTimerId")) or isValidAndNotEmpty(chainLookupReturn(s, "Next.TimerId", "")) then return tr("REC")
+    if chainLookupReturn(s, "Next.OnNow", false) = true then return tr("ON NOW")
+    if (s.LookupCI("NewAirings") ?? 0) > 0 and s.LookupCI("IsMovie") <> true then return tr("NEW")
+    return ""
+end function
+
+function nextText(s as object, everyChannel as boolean) as string
+    text = ""
+    if chainLookupReturn(s, "Next.OnNow", false) = true then text = tr("On now") else text = whenText(chainLookupReturn(s, "Next.Start", ""))
+    if everyChannel then text = text + " · " + (chainLookupReturn(s, "Next.ChannelName", "") ?? "")
+    return text
+end function
+
+' "Today 4:00 AM", "Tomorrow 9:30 PM", "Sat 2 Jan 11:00 PM"
+function whenText(iso as string) as string
+    if iso = "" then return ""
+    when = CreateObject("roDateTime")
+    when.FromISO8601String(iso)
+    when.ToLocalTime()
+    today = CreateObject("roDateTime")
+    today.ToLocalTime()
+    ' Both are shifted to local time, so whole days since 1970 are local calendar days
+    dayDiff = int(when.AsSeconds() / 86400) - int(today.AsSeconds() / 86400)
+    label = ""
+    if dayDiff = 0
+        label = tr("Today")
+    else if dayDiff = 1
+        label = tr("Tomorrow")
+    else
+        label = when.GetWeekday().left(3) + " " + when.GetDayOfMonth().toStr() + " " + monthShort(when.GetMonth())
+    end if
+    return label + " " + formatTime(when)
+end function
+
+function monthShort(month as integer) as string
+    names = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+    return tr(names[month - 1])
+end function
+
+function focusedShow() as dynamic
+    focused = m.rows.rowItemFocused
+    if not isValidAndNotEmpty(focused) or not isValid(m.rows.content) then return invalid
+    row = m.rows.content.getChild(focused[0])
+    if not isValid(row) then return invalid
+    tile = row.getChild(focused[1])
+    if not isValid(tile) then return invalid
+    return tile.show
+end function
+
+sub onFocused()
+    s = focusedShow()
+    if not isValid(s) then return
+    m.lastFocus = m.rows.rowItemFocused
+    m.top.findNode("title").text = s.LookupCI("Name") ?? ""
+    parts = []
+    parts.push(nextText(s, true))
+    genres = s.LookupCI("Genres") ?? []
+    if genres.count() > 0
+        shown = []
+        for i = 0 to genres.count() - 1
+            if i < 3 then shown.push(genres[i])
+        end for
+        parts.push(shown.join(", "))
+    end if
+    airings = s.LookupCI("Airings") ?? 0
+    if airings > 1 then parts.push(Substitute(tr("{0} airings"), airings.toStr()))
+    m.top.findNode("info").text = parts.join("  ·  ")
+    m.top.findNode("overview").text = s.LookupCI("Overview") ?? ""
+    imageId = s.LookupCI("ImageProgramId") ?? ""
+    if imageId <> "" then m.top.findNode("backdrop").uri = ImageURL(imageId, "Primary", { maxWidth: 1920 }) else m.top.findNode("backdrop").uri = ""
+end sub
+
+sub onSelected()
+    s = focusedShow()
+    if not isValid(s) then return
+    m.choice = s
+    buttons = []
+    onNow = chainLookupReturn(s, "Next.OnNow", false) = true
+    if onNow then buttons.push({ id: "watch", title: tr("Watch now") })
+    seriesTimer = s.LookupCI("SeriesTimerId") ?? ""
+    timer = chainLookupReturn(s, "Next.TimerId", "") ?? ""
+    if s.LookupCI("IsMovie") <> true
+        if seriesTimer <> ""
+            buttons.push({ id: "stopSeries", title: tr("Stop recording this series") })
+        else
+            buttons.push({ id: "seriesNew", title: tr("Record new episodes") })
+            buttons.push({ id: "seriesMissing", title: tr("Record episodes I don't have") })
+        end if
+    end if
+    if timer <> ""
+        buttons.push({ id: "cancelOne", title: tr("Cancel the next recording") })
+    else if seriesTimer = ""
+        if s.LookupCI("IsMovie") = true then buttons.push({ id: "one", title: tr("Record") }) else buttons.push({ id: "one", title: tr("Record the next one") })
+    end if
+    if not onNow and inArray(m.global.stingrayFeatures ?? [], "reminders") then buttons.push({ id: "remind", title: tr("Remind me") })
+    message = [nextText(s, true)]
+    episode = chainLookupReturn(s, "Next.Episode", "") ?? ""
+    if episode <> "" then message.push(episode)
+    ask(s.LookupCI("Name") ?? "", message, buttons)
+end sub
+
+' A dialog: buttons [{ id, title }], with Back added
+sub ask(title as string, message as object, buttons as object)
+    dialog = CreateObject("roSGNode", "StandardMessageDialog")
+    dialog.title = title
+    if message.count() > 0 then dialog.message = message
+    m.choices = []
+    titles = []
+    for each button in buttons
+        m.choices.push(button.id)
+        titles.push(button.title)
+    end for
+    m.choices.push("back")
+    titles.push(tr("Back"))
+    dialog.buttons = titles
+    dialog.observeField("buttonSelected", "onChoice")
+    m.dialog = dialog
+    m.top.getScene().dialog = dialog
+end sub
+
+sub onChoice()
+    choice = m.choices[m.dialog.buttonSelected]
+    m.dialog.close = true
+    s = m.choice
+    if choice = "back" or not isValid(s) then return
+    programId = chainLookupReturn(s, "Next.ProgramId", "") ?? ""
+    if choice = "watch"
+        m.top.getScene().jumpTo = { selectionType: "remotePlay", contentId: chainLookupReturn(s, "Next.ChannelId", ""), mediaType: "TvChannel" }
+        return
+    end if
+    if choice = "remind"
+        m.remindTask = CreateObject("roSGNode", "ReminderTask")
+        m.remindTask.action = "remind"
+        m.remindTask.programId = programId
+        m.remindTask.observeField("done", "onReminded")
+        m.remindTask.control = "RUN"
+        return
+    end if
+    task = CreateObject("roSGNode", "ShowActionTask")
+    task.programId = programId
+    if choice = "seriesNew" or choice = "seriesMissing"
+        task.action = "series"
+        if choice = "seriesNew" then task.mode = "new" else task.mode = "missing"
+    else if choice = "one"
+        task.action = "one"
+    else if choice = "stopSeries"
+        task.action = "stopSeries"
+        task.timerId = s.LookupCI("SeriesTimerId") ?? ""
+    else if choice = "cancelOne"
+        task.action = "cancelOne"
+        task.timerId = chainLookupReturn(s, "Next.TimerId", "") ?? ""
+    end if
+    m.choiceId = choice
+    task.observeField("done", "onActed")
+    task.control = "RUN"
+    m.actionTask = task
+end sub
+
+sub onActed()
+    if m.actionTask.ok <> true
+        notify(tr("That didn't work. Can this profile record?"))
+        return
+    end if
+    texts = { seriesNew: tr("New episodes will be recorded."), seriesMissing: tr("Episodes you don't have will be recorded, on any channel."), one: tr("It will be recorded."), stopSeries: tr("Series recording stopped."), cancelOne: tr("Recording cancelled.") }
+    notify(texts[m.choiceId] ?? "")
+    load()
+end sub
+
+sub onReminded()
+    if m.remindTask.ok = true then notify(tr("Your TV will remind you when it starts.")) else notify(tr("That didn't work."))
+end sub
+
+sub notify(text as string)
+    if text = "" then return
+    dialog = CreateObject("roSGNode", "StandardMessageDialog")
+    dialog.message = [text]
+    dialog.buttons = [tr("OK")]
+    dialog.observeField("buttonSelected", "onNotified")
+    m.notice = dialog
+    m.top.getScene().dialog = dialog
+end sub
+
+sub onNotified()
+    m.notice.close = true
+end sub
+
+sub showMessage(text as string)
+    message = m.top.findNode("message")
+    message.text = text
+    message.visible = true
+end sub
+
+sub OnScreenShown()
+    if isValid(m.rows.content) then m.rows.setFocus(true)
+end sub
+
+function onKeyEvent(key as string, press as boolean) as boolean
+    return false
+end function

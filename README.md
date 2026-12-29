@@ -205,6 +205,11 @@ were mine, which were Claude's, and what Claude got wrong: [AI transparency](doc
 
 ## Recent changes
 
+### 0.20.71 / Stingray Server 0.41.0
+
+- Networks: every show a channel airs in the next two weeks, or every show of a genre across all channels, with
+  one-press series recording.
+
 ### 0.20.70
 
 - Stingray Line-up 0.3.0: channels move to Schedules Direct's listings when it has them; hand-picked guides stay.

@@ -1,0 +1,43 @@
+import "pkg:/source/api/baserequest.bs"
+import "pkg:/source/utils/misc.bs"
+import "pkg:/source/utils/stingraySeries.bs"
+
+sub init()
+    m.top.functionName = "act"
+end sub
+
+sub act()
+    action = m.top.action
+    ok = false
+    if action = "series" or action = "one"
+        defaults = getJson(APIRequest("/LiveTv/Timers/Defaults", { programId: m.top.programId }))
+        if isValid(defaults)
+            url = "/LiveTv/Timers"
+            if action = "series"
+                stingraySeriesApply(defaults, m.top.mode)
+                url = "/LiveTv/SeriesTimers"
+            end if
+            ok = postCode(url, FormatJson(defaults))
+        end if
+    else if action = "stopSeries"
+        deleteVoid(APIRequest("/LiveTv/SeriesTimers/" + m.top.timerId))
+        ok = true
+    else if action = "cancelOne"
+        ok = stingrayCancelTimer(m.top.timerId)
+    end if
+    m.top.ok = ok
+    m.top.done = true
+end sub
+
+' True for a 2xx answer (Jellyfin answers these posts with no body)
+function postCode(url as string, body as string) as boolean
+    req = APIRequest(url)
+    if not isValid(req) then return false
+    req.SetMessagePort(CreateObject("roMessagePort"))
+    req.AddHeader("Content-Type", "application/json")
+    req.AsyncPostFromString(body)
+    resp = wait(30000, req.GetMessagePort())
+    if type(resp) <> "roUrlEvent" then return false
+    code = resp.GetResponseCode()
+    return code >= 200 and code < 300
+end function

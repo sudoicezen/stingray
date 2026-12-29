@@ -1,0 +1,26 @@
+import "pkg:/source/api/baserequest.bs"
+import "pkg:/source/utils/misc.bs"
+import "pkg:/source/utils/stingrayHidden.bs"
+
+sub init()
+    m.top.functionName = "load"
+end sub
+
+sub load()
+    userId = chainLookupReturn(m.global, "session.user.id", "") ?? ""
+    reply = getJson(APIRequest("/LiveTv/Channels", { userId: userId, fields: "Tags", enableImageTypes: "Primary", imageTypeLimit: 1, enableUserData: false, limit: 5000 }))
+    hidden = stingrayHiddenForViewing()
+    out = []
+    if isChainValid(reply, "Items")
+        for each c in reply.Items
+            id = c.LookupCI("Id") ?? ""
+            number = c.LookupCI("ChannelNumber") ?? ""
+            ' Event channels (2000 and up) come and go with the events: not networks
+            if id <> "" and not stingrayIsHidden(hidden, id) and val(number) < 2000
+                out.push({ id: id, name: c.LookupCI("Name") ?? "", number: number, tags: c.LookupCI("Tags") ?? [], image: isValid(chainLookupReturn(c, "ImageTags.Primary", invalid)) })
+            end if
+        end for
+    end if
+    m.top.channels = out
+    m.top.done = true
+end sub

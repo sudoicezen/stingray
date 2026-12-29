@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Stingray: the channels for the Networks screen (hidden, adult-unless-shown and event channels left out) -->
+<component name="NetworksTask" extends="Task">
+  <interface>
+    <field id="channels" type="array" />
+    <field id="done" type="boolean" alwaysNotify="true" />
+  </interface>
+</component>

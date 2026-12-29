@@ -35,6 +35,9 @@ public partial class StingrayController(LiveMultiviewService live, StreamTakeove
             features.AddRange(["live-shared", "live-open", "bad-channel"]);
         }
 
+        // Networks page and Wishlists: the guide grouped into shows (Stingray/Shows)
+        features.Add("shows");
+
         // Wrong guide? reports, checked by the administrator in Stingray Web (needs the Dispatcharr link)
         if (!string.IsNullOrWhiteSpace(config?.DispatcharrUrl) && !string.IsNullOrWhiteSpace(config?.DispatcharrApiKey))
         {

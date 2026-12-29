@@ -211,6 +211,7 @@
         return;
       }
       $('#nav-requests').hidden = !has('seerr');
+      $('#nav-networks').hidden = !has('shows');
       $('#nav-guidecheck').hidden = !(has('guide-check') && state.user.Policy && state.user.Policy.IsAdministrator);
       get('/Stingray/Get/Info').then(function (g) { state.getInfo = g; $('#nav-get').hidden = !(g && g.Enabled); }, function () { $('#nav-get').hidden = true; });
       return loadSettings().then(route);
@@ -654,6 +655,143 @@
   }
 
   // ---- Game Day --------------------------------------------------------------------------------------------
+
+  // ---- Networks: every show a channel airs in the coming days, and shows by genre or words across all ------------
+
+  var NETWORK_ORDER = ['Locals', 'News', 'Entertainment', 'Reality & Lifestyle', 'Kids & Family', 'Movies & Premium', 'Sports', 'Regional Sports'];
+  function hashParam(name) {
+    var m = new RegExp('[?&]' + name + '=([^&]*)').exec(location.hash);
+    return m ? decodeURIComponent(m[1]) : '';
+  }
+
+  VIEWS.networks = function (main) {
+    if (!has('shows')) { clear(main); main.appendChild(el('p', { class: 'msg', text: 'Networks needs a newer Stingray Server.' })); return; }
+    var channel = hashParam('channel'), genre = hashParam('genre'), words = hashParam('q');
+    if (channel || genre || words) return showsView(main, channel, genre, words);
+    return loadChannels().then(function (channels) {
+      clear(main);
+      var regular = channels.filter(function (c) { var n = parseFloat(c.ChannelNumber); return !(n >= 2000); });
+      var search = el('input', { type: 'search', placeholder: 'Find a show on any channel (for example: Dragon Ball)', class: 'nw-search' });
+      var form = el('form', { class: 'nw-find', onsubmit: function (e) { e.preventDefault(); if (search.value.trim()) location.hash = '#/networks?q=' + encodeURIComponent(search.value.trim()); } },
+        search, el('button', { type: 'submit', class: 'primary' }, 'Find'));
+      var quick = el('div', { class: 'chips' }, ['Anime', 'Comedy', 'Documentary', 'Reality', 'Cooking', 'Animated', 'Horror', 'Science fiction'].map(function (g) {
+        return el('a', { class: 'chip', href: '#/networks?genre=' + encodeURIComponent(g) }, g);
+      }));
+      add(main, [el('h1', null, 'Networks'), el('p', { class: 'muted', text: 'Pick a network to see every show it airs in the next two weeks, or look across every channel.' }), form, quick]);
+      var groups = {};
+      regular.forEach(function (c) {
+        var g = (c.Tags || []).filter(function (t) { return NETWORK_ORDER.indexOf(t) >= 0; })[0] || 'Other';
+        (groups[g] = groups[g] || []).push(c);
+      });
+      NETWORK_ORDER.concat(['Other']).forEach(function (g) {
+        if (!groups[g]) return;
+        add(main, [el('h2', { class: 'nw-group', text: g }), el('div', { class: 'nw-grid' }, groups[g].map(function (c) {
+          return el('a', { class: 'nw-tile', href: '#/networks?channel=' + nid(c.Id), title: c.Name },
+            c.ImageTags && c.ImageTags.Primary ? el('img', { src: img(c.Id, 80), alt: '', loading: 'lazy' }) : el('span', { class: 'nw-noimg', text: c.Name }),
+            el('span', { class: 'nw-name', text: c.Name }));
+        }))]);
+      });
+    });
+  };
+
+  function showsView(main, channel, genre, words) {
+    var kind = hashParam('kind') || 'all';
+    var jobs = [get('/Stingray/Shows' + qs({ channel: channel, genre: genre, q: words, kind: kind === 'all' ? '' : kind, days: 14 })), loadChannels(), loadReminders()];
+    return Promise.all(jobs).then(function (r) {
+      var data = r[0], ch = channel ? r[1].filter(function (c) { return nid(c.Id) === channel; })[0] : null;
+      clear(main);
+      var title = ch ? ch.Name : genre ? genre + ' on every channel' : '\u201c' + words + '\u201d on every channel';
+      var base = '#/networks?' + (channel ? 'channel=' + channel : genre ? 'genre=' + encodeURIComponent(genre) : 'q=' + encodeURIComponent(words));
+      add(main, [
+        el('p', null, el('a', { href: '#/networks' }, '\u2039 All networks')),
+        el('h1', null, ch && ch.ImageTags && ch.ImageTags.Primary ? el('img', { src: img(ch.Id, 60), alt: '', class: 'nw-logo' }) : null, title),
+        el('div', { class: 'chips' }, [['all', 'Everything'], ['series', 'Shows'], ['movies', 'Films']].map(function (k) {
+          return el('a', { class: 'chip' + (kind === k[0] ? ' on' : ''), href: base + (k[0] === 'all' ? '' : '&kind=' + k[0]) }, k[1]);
+        }))
+      ]);
+      if (channel && data.Genres.length) {
+        var chosen = hashParam('g');
+        add(main, el('div', { class: 'chips' }, [el('a', { class: 'chip' + (chosen ? '' : ' on'), href: base + (kind !== 'all' ? '&kind=' + kind : '') }, 'All genres')]
+          .concat(data.Genres.slice(0, 14).map(function (g) {
+            return el('a', { class: 'chip' + (chosen === g.Name ? ' on' : ''), href: base + (kind !== 'all' ? '&kind=' + kind : '') + '&g=' + encodeURIComponent(g.Name) }, g.Name + ' (' + g.Count + ')');
+          }))));
+        if (chosen) data.Shows = data.Shows.filter(function (s) { return s.Genres.indexOf(chosen) >= 0; });
+      }
+      if (!data.Shows.length) { add(main, el('p', { class: 'muted', text: 'Nothing in the guide for the next two weeks.' })); return; }
+      add(main, el('p', { class: 'muted', text: data.Shows.length + (data.Shows.length === 1 ? ' show' : ' shows') + ', soonest first.' }));
+      var refresh = function () { route(); };
+      add(main, el('div', { class: 'nw-shows' }, data.Shows.map(function (s) {
+        var rec = s.SeriesTimerId || s.Next.TimerId;
+        return el('button', { class: 'nw-show', type: 'button', onclick: function () { showDrawer(s, channel, refresh); } },
+          s.ImageProgramId ? el('img', { src: img(s.ImageProgramId, 240), alt: '', loading: 'lazy' }) : el('img', { src: img(s.Next.ChannelId, 120), alt: '', loading: 'lazy', class: 'nw-fallback' }),
+          el('span', { class: 'nw-show-body' },
+            el('strong', null, s.Name),
+            el('span', { class: 'nw-tags' }, s.Next.OnNow ? el('span', { class: 'badge live', text: 'ON NOW' }) : null,
+              s.NewAirings ? el('span', { class: 'badge new', text: 'NEW' }) : null, rec ? el('span', { class: 'badge', text: 'REC' }) : null),
+            el('span', { class: 'sub', text: (s.Next.OnNow ? 'On now' : when(s.Next.Start)) + (channel ? '' : ' · ' + s.Next.ChannelName) }),
+            el('span', { class: 'sub', text: s.Genres.slice(0, 3).join(', ') + (s.Airings > 1 ? (s.Genres.length ? ' · ' : '') + s.Airings + ' airings' : '') })));
+      })));
+    });
+  }
+
+  function seriesTimer(programId, mode) {
+    return get('/LiveTv/Timers/Defaults' + qs({ programId: programId })).then(function (d) {
+      d.RecordAnyTime = true; d.SkipEpisodesInLibrary = true;
+      d.RecordNewOnly = mode === 'new'; d.RecordAnyChannel = mode === 'missing';
+      return post('/LiveTv/SeriesTimers', d);
+    });
+  }
+
+  function showDrawer(s, channel, refresh) {
+    var actions = el('div', { class: 'actions' });
+    if (s.Next.OnNow) add(actions, watchButtons(s.Next.ChannelId, 0));
+    if (!s.IsMovie) {
+      if (s.SeriesTimerId) {
+        add(actions, el('button', { onclick: function () {
+          del('/LiveTv/SeriesTimers/' + encodeURIComponent(s.SeriesTimerId)).then(function () { toast('Series recording stopped.'); refresh(); }, fail); closeDrawer();
+        } }, 'Stop recording this series'));
+      } else {
+        add(actions, el('button', { class: 'primary', onclick: function () {
+          seriesTimer(s.Next.ProgramId, 'new').then(function () { toast('New episodes of ' + s.Name + ' will be recorded.'); refresh(); }, fail); closeDrawer();
+        } }, 'Record new episodes'));
+        add(actions, el('button', { onclick: function () {
+          seriesTimer(s.Next.ProgramId, 'missing').then(function () { toast('Episodes you don\u2019t have will be recorded, on any channel.'); refresh(); }, fail); closeDrawer();
+        } }, 'Record episodes I don\u2019t have'));
+      }
+    }
+    if (s.Next.TimerId) {
+      add(actions, el('button', { onclick: function () {
+        del('/LiveTv/Timers/' + encodeURIComponent(s.Next.TimerId)).then(function () { toast('Recording cancelled.'); refresh(); }, fail); closeDrawer();
+      } }, 'Cancel the next recording'));
+    } else if (!s.SeriesTimerId) {
+      add(actions, el('button', { onclick: function () {
+        get('/LiveTv/Timers/Defaults' + qs({ programId: s.Next.ProgramId })).then(function (d) { return post('/LiveTv/Timers', d); })
+          .then(function () { toast('The next airing will be recorded.'); refresh(); }, fail); closeDrawer();
+      } }, s.IsMovie ? 'Record' : 'Record the next one'));
+    }
+    var reminder = live.reminders && live.reminders[nid(s.Next.ProgramId)];
+    if (has('reminders') && !s.Next.OnNow) {
+      add(actions, reminder
+        ? el('button', { onclick: function () { del('/Stingray/Reminders' + qs({ programId: nid(s.Next.ProgramId) })).then(function () { toast('Reminder removed.'); return loadReminders(); }).then(refresh, fail); closeDrawer(); } }, 'Remove reminder')
+        : el('button', { onclick: function () { post('/Stingray/Reminders' + qs({ programId: nid(s.Next.ProgramId) })).then(function () { toast('Your TV will remind you when it starts.'); return loadReminders(); }).then(refresh, fail); closeDrawer(); } }, 'Remind me'));
+    }
+    var list = el('ul', { class: 'nw-airings' }, el('li', { class: 'muted', text: 'Loading airings\u2026' }));
+    openDrawer([
+      el('h2', { id: 'drawer-title', text: s.Name }),
+      el('p', { class: 'sub', text: [s.IsMovie ? 'Film' : null, s.Genres.join(', '), s.Channels.join(', ')].filter(Boolean).join(' · ') }),
+      s.SeriesTimerId ? el('p', null, el('span', { class: 'badge', text: 'REC' }), ' This series is being recorded') : null,
+      actions,
+      s.Overview ? el('p', { class: 'overview', text: s.Overview }) : null,
+      el('h3', null, 'Coming up'), list
+    ]);
+    get('/Stingray/Shows/Airings' + qs({ key: s.Key, channel: channel, days: 14 })).then(function (r) {
+      clear(list);
+      add(list, (r.Airings || []).slice(0, 40).map(function (a) {
+        return el('li', null, el('span', null, when(a.Start, a.End)), ' ', a.IsNew ? el('span', { class: 'badge new', text: 'NEW' }) : null,
+          el('span', { class: 'sub', text: [a.Episode, channel ? null : (a.ChannelNumber ? a.ChannelNumber + ' ' : '') + (a.ChannelName || '')].filter(Boolean).join(' · ') }));
+      }));
+    }, function () { clear(list); });
+  }
 
   VIEWS.gameday = function (main) {
     if (!has('teams')) { clear(main); main.appendChild(el('p', { class: 'empty', text: 'Game Day needs a newer Stingray Server.' })); return; }

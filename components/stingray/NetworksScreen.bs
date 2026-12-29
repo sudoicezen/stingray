@@ -1,0 +1,122 @@
+import "pkg:/source/enums/KeyCode.bs"
+import "pkg:/source/utils/misc.bs"
+import "pkg:/source/utils/stingrayTheme.bs"
+
+' The category rows, in channel-number order; channels in none of them go under Other
+function networkCategories() as object
+    return ["Locals", "News", "Entertainment", "Reality & Lifestyle", "Kids & Family", "Movies & Premium", "Sports", "Regional Sports"]
+end function
+
+function networkGenres() as object
+    return ["Anime", "Animated", "Comedy", "Drama", "Documentary", "Reality", "Cooking", "Science fiction", "Horror", "Crime"]
+end function
+
+sub init()
+    m.top.optionsAvailable = false
+    m.top.overhangVisible = false
+    t = stingrayTheme()
+    m.top.findNode("background").color = stingrayColor(t.background)
+    m.top.findNode("heading").color = stingrayColor(t.accent)
+    m.top.findNode("title").color = stingrayColor(t.text)
+    m.top.findNode("info").color = stingrayColor(t.subText)
+    m.top.findNode("message").color = stingrayColor(t.subText)
+    m.rows = m.top.findNode("rows")
+    m.rows.focusBitmapBlendColor = stingrayColor(t.accent)
+    m.rows.rowLabelColor = stingrayColor(t.text)
+    m.rows.observeField("rowItemFocused", "onFocused")
+    m.rows.observeField("rowItemSelected", "onSelected")
+    if not inArray(m.global.stingrayFeatures ?? [], "shows")
+        showMessage(tr("Networks needs a newer Stingray Server."))
+        return
+    end if
+    showMessage(tr("Loading") + "...")
+    m.task = CreateObject("roSGNode", "NetworksTask")
+    m.task.observeField("done", "onLoaded")
+    m.task.control = "RUN"
+end sub
+
+sub onLoaded()
+    channels = m.task.channels ?? []
+    content = CreateObject("roSGNode", "ContentNode")
+    genres = content.createChild("ContentNode")
+    genres.title = tr("Shows by genre, on every channel")
+    for each g in networkGenres()
+        tile = genres.createChild("ContentNode")
+        tile.addFields({ net: { kind: "genre", name: g } })
+    end for
+    groups = {}
+    for each c in channels
+        group = "Other"
+        for each tag in c.tags
+            if inArray(networkCategories(), tag)
+                group = tag
+                exit for
+            end if
+        end for
+        if not groups.DoesExist(group) then groups[group] = []
+        groups[group].push(c)
+    end for
+    order = networkCategories()
+    order.push("Other")
+    for each group in order
+        if groups.DoesExist(group)
+            row = content.createChild("ContentNode")
+            row.title = tr(group)
+            for each c in groups[group]
+                tile = row.createChild("ContentNode")
+                tile.addFields({ net: { kind: "channel", id: c.id, name: c.name, number: c.number, image: c.image } })
+            end for
+        end if
+    end for
+    m.top.findNode("message").visible = false
+    m.rows.content = content
+    m.rows.setFocus(true)
+end sub
+
+function focusedNet() as dynamic
+    focused = m.rows.rowItemFocused
+    if not isValidAndNotEmpty(focused) or not isValid(m.rows.content) then return invalid
+    row = m.rows.content.getChild(focused[0])
+    if not isValid(row) then return invalid
+    tile = row.getChild(focused[1])
+    if not isValid(tile) then return invalid
+    return tile.net
+end function
+
+sub onFocused()
+    net = focusedNet()
+    if not isValid(net) then return
+    if net.kind = "genre"
+        m.top.findNode("title").text = net.name
+        m.top.findNode("info").text = tr("OK: every show of this genre on your channels in the next two weeks")
+    else
+        m.top.findNode("title").text = (net.number <> "" ? net.number + "  " : "") + net.name
+        m.top.findNode("info").text = tr("OK: everything it airs in the next two weeks")
+    end if
+end sub
+
+sub onSelected()
+    net = focusedNet()
+    if not isValid(net) then return
+    screen = CreateObject("roSGNode", "ShowsScreen")
+    if net.kind = "genre"
+        screen.query = { genre: net.name, title: net.name + " " + tr("on every channel") }
+    else
+        screen.query = { channel: net.id, title: net.name }
+    end if
+    m.global.sceneManager.callFunc("pushScene", screen)
+end sub
+
+sub showMessage(text as string)
+    message = m.top.findNode("message")
+    message.text = text
+    message.visible = true
+end sub
+
+sub OnScreenShown()
+    if isValid(m.rows.content) then m.rows.setFocus(true)
+end sub
+
+function onKeyEvent(key as string, press as boolean) as boolean
+    return false
+end function

@@ -1,0 +1,48 @@
+import "pkg:/source/api/Image.bs"
+import "pkg:/source/utils/misc.bs"
+import "pkg:/source/utils/stingrayTheme.bs"
+
+sub init()
+    t = stingrayTheme()
+    m.top.findNode("title").color = stingrayColor(t.text)
+    m.top.findNode("info").color = stingrayColor(t.subText)
+    m.top.findNode("placeholder").color = stingrayColor(t.subText)
+    m.top.findNode("badgeText").color = "0xFFFFFFFF"
+    m.accent = stingrayColor(t.accent)
+end sub
+
+sub itemContentChanged()
+    item = m.top.itemContent
+    if not isValid(item) or not item.hasField("show") then return
+    s = item.show
+    poster = m.top.findNode("poster")
+    imageId = s.LookupCI("ImageProgramId") ?? ""
+    if imageId <> ""
+        poster.loadDisplayMode = "scaleToFill"
+        poster.uri = ImageURL(imageId, "Primary", { maxWidth: 230, maxHeight: 345 })
+    else
+        ' No artwork: the channel's logo, fitted
+        poster.loadDisplayMode = "scaleToFit"
+        poster.uri = ImageURL(chainLookupReturn(s, "Next.ChannelId", ""), "Primary", { maxWidth: 200, maxHeight: 120 })
+    end if
+    name = s.LookupCI("Name") ?? ""
+    m.top.findNode("placeholder").text = name
+    m.top.findNode("title").text = name
+    m.top.findNode("info").text = item.showInfo
+    status = item.showBadge
+    badge = m.top.findNode("badge")
+    badgeText = m.top.findNode("badgeText")
+    badge.visible = isValidAndNotEmpty(status)
+    badgeText.visible = badge.visible
+    if badge.visible
+        badgeText.text = status
+        badge.width = badgeText.boundingRect().width + 20
+        if status = tr("REC")
+            badge.color = "0xC62828FF"
+        else if status = tr("NEW")
+            badge.color = "0x2E7D32FF"
+        else
+            badge.color = m.accent
+        end if
+    end if
+end sub

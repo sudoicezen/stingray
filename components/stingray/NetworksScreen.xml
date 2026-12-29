@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Stingray: Networks. Genres across every channel, then the channels by category; OK shows what one airs. -->
+<component name="NetworksScreen" extends="JFScreen">
+  <children>
+    <Rectangle id="background" width="1920" height="1080" color="0x000000FF" />
+    <Label id="heading" text="Networks" font="font:MediumBoldSystemFont" translation="[100, 50]" />
+    <Label id="title" translation="[100, 110]" width="1600" font="font:LargeBoldSystemFont" />
+    <Label id="info" translation="[100, 190]" width="1600" font="font:SmallSystemFont" />
+    <RowList
+      id="rows"
+      translation="[100, 270]"
+      itemComponentName="NetworkTile"
+      itemSize="[1820, 230]"
+      rowItemSize="[[250, 150]]"
+      rowItemSpacing="[[22, 0]]"
+      itemSpacing="[0, 30]"
+      numRows="4"
+      showRowLabel="[true]"
+      showRowCounter="[true]"
+      rowLabelOffset="[[0, 14]]"
+      vertFocusAnimationStyle="fixedFocus"
+      rowFocusAnimationStyle="floatingFocus" />
+    <Label id="message" translation="[100, 560]" width="1600" font="font:MediumSystemFont" wrap="true" />
+  </children>
+</component>

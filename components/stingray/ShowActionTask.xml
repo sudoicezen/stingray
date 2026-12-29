@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Stingray: recording actions from the Shows screen (a series by mode, one airing, or cancelling either) -->
+<component name="ShowActionTask" extends="Task">
+  <interface>
+    <!-- series | one | stopSeries | cancelOne -->
+    <field id="action" type="string" />
+    <!-- for series: new | missing -->
+    <field id="mode" type="string" />
+    <field id="programId" type="string" />
+    <field id="timerId" type="string" />
+    <field id="ok" type="boolean" />
+    <field id="done" type="boolean" alwaysNotify="true" />
+  </interface>
+</component>

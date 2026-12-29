@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.20.71 / Stingray Server 0.41.0
+
+- New: **Networks** (on the TV, in the menu; and in Stingray Web). Pick a network to see every show it airs in the
+  next two weeks as posters, with genres, the next airing, new episodes and what's already being recorded; filter by
+  genre; or look across every channel by genre (Anime, Comedy, Documentary...) or by words on the web. Each show:
+  record new episodes, record episodes you don't have, record the next airing, remind me, or watch it if it's on.
+- Stingray Server: the guide grouped into shows (Stingray/Shows), for Networks and, next, Wishlists.
+
 ## 0.20.70
 
 - New: Stingray Line-up 0.3.0 (the Dispatcharr plugin) moves channels to Schedules Direct when it has them
