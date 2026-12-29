@@ -14,7 +14,7 @@ public class GuideController(GuideRefresher guide) : ControllerBase
     /// <summary>When Stingray last refreshed the guide, and why.</summary>
     /// <returns>LastResult.</returns>
     [HttpGet]
-    public ActionResult Get() => Ok(new { guide.LastResult });
+    public ActionResult Get() => Ok(new { guide.LastResult, guide.HookStatus });
 
     /// <summary>Refreshes Jellyfin's guide now, downloading every guide afresh.</summary>
     /// <returns>Started (false when a refresh is already running).</returns>

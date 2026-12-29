@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using System.Net.Http;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
@@ -16,8 +17,10 @@ namespace Jellyfin.Plugin.ImmichSync.Live;
 /// default) and re-reads its downloaded copy of an XMLTV guide for an hour after each download
 /// (XmlTvListingsProvider._maxCacheAge), so channels or programmes Dispatcharr gains in between (local stations,
 /// event names from Stingray Events) took hours to show. This refreshes Jellyfin's guide, clearing that copy first:
-/// when asked (new local channels; the plugin page's Refresh guide now), and when any active Dispatcharr guide source
-/// has changed, at most once an hour.
+/// when asked (new local channels; the plugin page's Refresh guide now); when any active Dispatcharr guide source has
+/// changed or the line-up has (channels added, removed, renumbered, renamed, regrouped), looked at every five minutes;
+/// and when Dispatcharr says it refreshed its guide or playlist (a webhook it keeps in Dispatcharr's Connect settings,
+/// if allowed). Automatic refreshes keep at least fifteen minutes apart.
 /// </summary>
 public sealed class GuideRefresher(
     DispatcharrClient dispatcharr,
@@ -26,12 +29,55 @@ public sealed class GuideRefresher(
     ILogger<GuideRefresher> logger) : BackgroundService
 {
     private static readonly TimeSpan CheckEvery = TimeSpan.FromMinutes(5);
-    private static readonly TimeSpan AutomaticGap = TimeSpan.FromMinutes(60);
+    private static readonly TimeSpan AutomaticGap = TimeSpan.FromMinutes(15);
+    private static readonly TimeSpan HookCheckEvery = TimeSpan.FromMinutes(30);
     private readonly object _lock = new();
     private DateTime? _due;
     private DateTime? _followUp;
+    private string _dueReason = string.Empty;
     private string _lastSeen = string.Empty;
+    private System.Collections.Generic.Dictionary<int, DispatcharrSync.Entry>? _lastLineup;
     private DateTime _lastRefresh = DateTime.MinValue;
+    private DateTime _nextHookCheck = DateTime.MinValue;
+    private string _hookState = string.Empty;
+    private string _hookSettings = string.Empty;
+
+    /// <summary>Gets what the Dispatcharr webhook is doing, for the plugin page.</summary>
+    public string HookStatus { get; private set; } = string.Empty;
+
+    /// <summary>
+    /// Dispatcharr says it refreshed its guide or playlist (its Connect webhook): refresh Jellyfin's guide shortly,
+    /// keeping to the gap between automatic refreshes.
+    /// </summary>
+    /// <param name="what">What Dispatcharr did, for the log.</param>
+    public void HeardFromDispatcharr(string what)
+    {
+        if (!Config.GuideFollowDispatcharr)
+        {
+            return;
+        }
+
+        Schedule(DateTime.UtcNow.AddMinutes(2), "Dispatcharr " + what);
+        logger.LogInformation("Stingray: Dispatcharr says it {What}", what);
+    }
+
+    private void Schedule(DateTime at, string reason)
+    {
+        lock (_lock)
+        {
+            var earliest = _lastRefresh + AutomaticGap;
+            var when = at > earliest ? at : earliest;
+            if (_due is null || when < _due)
+            {
+                _due = when;
+            }
+
+            if (!_dueReason.Contains(reason, StringComparison.Ordinal))
+            {
+                _dueReason = _dueReason.Length == 0 ? reason : _dueReason + "; " + reason;
+            }
+        }
+    }
 
     private static Configuration.PluginConfiguration Config => Plugin.Instance?.Configuration ?? new Configuration.PluginConfiguration();
 
@@ -114,13 +160,27 @@ public sealed class GuideRefresher(
                     await CheckSourcesAsync(stoppingToken).ConfigureAwait(false);
                 }
 
+                var settings = $"{Config.GuideFollowDispatcharr}|{Config.DispatcharrPushChanges}|{Config.DispatcharrReachesServerAt}|{Config.DispatcharrUrl}";
+                if (settings != _hookSettings)
+                {
+                    _hookSettings = settings;
+                    _nextHookCheck = DateTime.MinValue; // settings saved: put the webhook right now
+                }
+
+                if (now >= _nextHookCheck)
+                {
+                    _nextHookCheck = now + HookCheckEvery;
+                    await KeepHookAsync(stoppingToken).ConfigureAwait(false);
+                }
+
                 string? reason = null;
                 lock (_lock)
                 {
                     if (_due is { } due && now >= due)
                     {
                         _due = null;
-                        reason = "new channels or programmes in Dispatcharr";
+                        reason = _dueReason.Length > 0 ? _dueReason : "new channels or programmes in Dispatcharr";
+                        _dueReason = string.Empty;
                     }
                     else if (_due is null && _followUp is { } follow && now >= follow)
                     {
@@ -153,27 +213,155 @@ public sealed class GuideRefresher(
         }
 
         var fingerprint = Fingerprint(await dispatcharr.GetAllAsync("/api/epg/sources/", ct).ConfigureAwait(false));
-        if (_lastSeen.Length == 0)
+        var lineup = DispatcharrSync.Lineup(
+            await dispatcharr.GetAllAsync("/api/channels/channels/", ct).ConfigureAwait(false),
+            await dispatcharr.GetAllAsync("/api/channels/profiles/", ct).ConfigureAwait(false));
+        if (_lastSeen.Length == 0 || _lastLineup is null)
         {
-            _lastSeen = fingerprint; // the first look after starting only notes where things stand
+            // The first look after starting only notes where things stand
+            _lastSeen = fingerprint;
+            _lastLineup = lineup;
             return;
         }
 
-        if (fingerprint == _lastSeen)
+        var changes = DispatcharrSync.Describe(_lastLineup, lineup);
+        if (changes.Length > 0)
         {
-            return;
+            _lastLineup = lineup;
+            Schedule(DateTime.UtcNow.AddMinutes(2), "line-up changed: " + changes);
         }
 
-        if (DateTime.UtcNow - _lastRefresh < AutomaticGap)
+        if (fingerprint != _lastSeen)
         {
-            return; // looked at again after the gap: the change is still there to be seen
+            _lastSeen = fingerprint;
+            Schedule(DateTime.UtcNow.AddMinutes(4), "Dispatcharr's guide changed");
+        }
+    }
+
+    /// <summary>
+    /// Keeps the webhook in Dispatcharr's Connect settings that tells Stingray Server when Dispatcharr refreshed its
+    /// guide or playlist: there, pointing here, when the setting is on; gone when it's off.
+    /// </summary>
+    private async Task KeepHookAsync(CancellationToken ct)
+    {
+        var config = Config;
+        var want = config.GuideFollowDispatcharr && config.DispatcharrPushChanges && dispatcharr.IsConfigured;
+        try
+        {
+            if (!dispatcharr.IsConfigured)
+            {
+                HookStatus = string.Empty;
+                return;
+            }
+
+            var existing = (await dispatcharr.GetAllAsync("/api/connect/integrations/", ct).ConfigureAwait(false))
+                .Where(i => i.TryGetProperty("name", out var n) && n.GetString() == DispatcharrSync.HookName)
+                .ToList();
+            if (!want)
+            {
+                foreach (var old in existing)
+                {
+                    using var gone = await dispatcharr.SendJsonAsync(HttpMethod.Delete, $"/api/connect/integrations/{old.GetProperty("id").GetInt32()}/", null, ct).ConfigureAwait(false);
+                }
+
+                HookStatus = existing.Count > 0 ? "Removed the webhook from Dispatcharr." : string.Empty;
+                _hookState = string.Empty;
+                return;
+            }
+
+            if (string.IsNullOrEmpty(config.DispatcharrHookSecret))
+            {
+                config.DispatcharrHookSecret = Convert.ToHexString(System.Security.Cryptography.RandomNumberGenerator.GetBytes(24)).ToLowerInvariant();
+                Plugin.Instance!.SaveConfiguration();
+            }
+
+            var url = HookUrl(config);
+            if (url is null)
+            {
+                HookStatus = "Couldn't work out an address Dispatcharr can reach this server at: fill in the box below.";
+                return;
+            }
+
+            var state = url + "|" + config.DispatcharrHookSecret;
+            var body = new
+            {
+                name = DispatcharrSync.HookName,
+                type = "webhook",
+                enabled = true,
+                config = new { url, headers = new System.Collections.Generic.Dictionary<string, string> { [DispatcharrSync.HookHeader] = config.DispatcharrHookSecret } },
+            };
+            int id;
+            if (existing.Count == 0)
+            {
+                using var made = await dispatcharr.SendJsonAsync(HttpMethod.Post, "/api/connect/integrations/", body, ct).ConfigureAwait(false);
+                id = made.RootElement.GetProperty("id").GetInt32();
+            }
+            else
+            {
+                id = existing[0].GetProperty("id").GetInt32();
+                if (state != _hookState)
+                {
+                    using var changed = await dispatcharr.SendJsonAsync(HttpMethod.Put, $"/api/connect/integrations/{id}/", body, ct).ConfigureAwait(false);
+                }
+            }
+
+            var have = existing.Count == 0 ? [] : existing[0].TryGetProperty("subscriptions", out var subs) && subs.ValueKind == JsonValueKind.Array
+                ? subs.EnumerateArray().Select(s => s.TryGetProperty("event", out var ev) ? ev.GetString() ?? string.Empty : string.Empty).ToList()
+                : new System.Collections.Generic.List<string>();
+            foreach (var ev in DispatcharrSync.HookEvents.Where(e => !have.Contains(e)))
+            {
+                using var sub = await dispatcharr.SendJsonAsync(HttpMethod.Post, "/api/connect/subscriptions/", new { @event = ev, enabled = true, integration = id }, ct).ConfigureAwait(false);
+            }
+
+            _hookState = state;
+            HookStatus = $"Dispatcharr tells this server when it refreshes its guide or playlist (webhook to {url}).";
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            HookStatus = "Couldn't set up the webhook in Dispatcharr: " + ex.Message;
+            logger.LogWarning("Stingray: couldn't keep the Dispatcharr webhook: {Message}", ex.Message);
+        }
+    }
+
+    /// <summary>The address Dispatcharr calls: the one given, else this server's address facing Dispatcharr.</summary>
+    private string? HookUrl(Configuration.PluginConfiguration config)
+    {
+        var given = (config.DispatcharrReachesServerAt ?? string.Empty).Trim().TrimEnd('/');
+        string? root = null;
+        if (given.Length > 0)
+        {
+            root = given.Contains("://", StringComparison.Ordinal) ? given : "http://" + given;
+        }
+        else
+        {
+            System.Net.IPAddress? target = null;
+            try
+            {
+                var host = new Uri(DispatcharrClient.Normalize(config.DispatcharrUrl)).Host;
+                target = System.Net.IPAddress.TryParse(host, out var ip) ? ip
+                    : System.Net.Dns.GetHostAddresses(host).FirstOrDefault(a => a.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork);
+            }
+            catch (Exception ex) when (ex is System.Net.Sockets.SocketException or UriFormatException or ArgumentException)
+            {
+            }
+
+            var locals = System.Net.NetworkInformation.NetworkInterface.GetAllNetworkInterfaces()
+                .Where(n => n.OperationalStatus == System.Net.NetworkInformation.OperationalStatus.Up)
+                .SelectMany(n => n.GetIPProperties().UnicastAddresses)
+                .Select(u => (u.Address, (System.Net.IPAddress?)u.IPv4Mask));
+            var mine = DispatcharrSync.AddressFacing(target, locals);
+            if (mine is null)
+            {
+                return null;
+            }
+
+            var network = configuration.GetConfiguration<MediaBrowser.Common.Net.NetworkConfiguration>("network");
+            var port = network.InternalHttpPort;
+            var basePath = (network.BaseUrl ?? string.Empty).Trim().Trim('/');
+            root = $"http://{mine}:{(port > 0 ? port : 8096)}" + (basePath.Length > 0 ? "/" + basePath : string.Empty);
         }
 
-        _lastSeen = fingerprint;
-        lock (_lock)
-        {
-            _due ??= DateTime.UtcNow.AddMinutes(4);
-        }
+        return root + "/Stingray/Dispatcharr/Hook";
     }
 
     private async Task<bool> RunAsync(string reason)

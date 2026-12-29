@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.20.64 / Stingray Server 0.39.0
+
+- Changed: **Keep Jellyfin's guide in step with Dispatcharr** (plugin page, Live TV tab; it was "Refresh Jellyfin's
+  guide when Dispatcharr's guide changes", and stays on). Stingray Server now also notices when Dispatcharr's line-up
+  changes (channels added, removed, renumbered, renamed, moved to another group or line-up), and refreshes Jellyfin's
+  guide at most every fifteen minutes instead of once an hour, so new numbers and channels show within minutes. The
+  plugin page says when it last refreshed and why ("line-up changed: 3 renumbered").
+- New: **Let Dispatcharr say straight away when it has refreshed** (off by default). Stingray Server adds a webhook to
+  Dispatcharr's Connect settings for EPG Refreshed and M3U Refreshed, pointing back at itself with a secret, and keeps
+  it up to date; turning it off removes it. It works out the address Dispatcharr reaches it at, or takes one you give.
+
 ## 0.20.63 / Stingray Server 0.38.0
 
 - New: **Also tag each channel with its group** (plugin page, Live TV tab, Channel tags). Each channel also gets the

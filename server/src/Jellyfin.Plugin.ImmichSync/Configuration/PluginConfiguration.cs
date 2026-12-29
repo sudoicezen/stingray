@@ -79,8 +79,18 @@ public class PluginConfiguration : BasePluginConfiguration
     /// <summary>Gets or sets a value indicating whether local stations nobody needs any more (no one's ZIP code or teams' home area covers them, nobody's favourite, nothing recorded on them) are removed from Dispatcharr by themselves, once a day. Off: only when the administrator presses Remove on the plugin page.</summary>
     public bool LocalsRemoveUnused { get; set; }
 
-    /// <summary>Gets or sets a value indicating whether Jellyfin's guide is refreshed when Dispatcharr's guide sources change (at most once an hour), so new event names and channels show within the hour.</summary>
+    /// <summary>Gets or sets a value indicating whether Jellyfin's guide is refreshed when Dispatcharr's guide sources or line-up change (at most every fifteen minutes), so new event names and channels show within minutes.</summary>
     public bool GuideFollowDispatcharr { get; set; } = true;
+
+    /// <summary>Gets or sets a value indicating whether Stingray Server adds a webhook to Dispatcharr's Connect settings, so
+    /// Dispatcharr tells it straight away when it has refreshed its guide or playlist.</summary>
+    public bool DispatcharrPushChanges { get; set; }
+
+    /// <summary>Gets or sets the secret Dispatcharr's webhook sends (made by Stingray Server).</summary>
+    public string DispatcharrHookSecret { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets the address Dispatcharr reaches this server at (optional; worked out when empty), e.g. http://jellyfin:8096.</summary>
+    public string DispatcharrReachesServerAt { get; set; } = string.Empty;
 
     /// <summary>Gets or sets the Dispatcharr line-up (channel profile and group) local stations are added to.</summary>
     public string LocalsLineup { get; set; } = "Locals";

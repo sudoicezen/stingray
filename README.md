@@ -205,6 +205,10 @@ were mine, which were Claude's, and what Claude got wrong: [AI transparency](doc
 
 ## Recent changes
 
+### 0.20.64 / Stingray Server 0.39.0
+
+- Jellyfin's guide follows Dispatcharr's line-up within minutes; optional webhook so Dispatcharr says when it refreshed.
+
 ### 0.20.63 / Stingray Server 0.38.0
 
 - Channels can be tagged with their line-up group, so the guide's groups follow your line-up.
