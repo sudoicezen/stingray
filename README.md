@@ -205,6 +205,10 @@ were mine, which were Claude's, and what Claude got wrong: [AI transparency](doc
 
 ## Recent changes
 
+### 0.20.65 / Stingray Server 0.39.1
+
+- Jellyfin's automatic "Kids" channel tag no longer shows as a group or hides channels.
+
 ### 0.20.64 / Stingray Server 0.39.0
 
 - Jellyfin's guide follows Dispatcharr's line-up within minutes; optional webhook so Dispatcharr says when it refreshed.

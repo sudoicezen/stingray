@@ -1,0 +1,6 @@
+[
+  {
+    "description": "The \"Kids\" group no longer lists news and film channels: Jellyfin adds that tag by itself, so Stingray now leaves it out of Channel Groups and never hides channels by it",
+    "author": ""
+  }
+]

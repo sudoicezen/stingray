@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.20.65 / Stingray Server 0.39.1
+
+- Fixed: Jellyfin tags a channel "Kids" by itself whenever any programme in its guide is marked as children's (news
+  and film channels included), so a "Kids" group listed most channels, and hiding it hid them. Stingray now leaves that
+  tag out of Channel Groups and the guide's groups, and never hides channels by it (Stingray for Android TV 0.2.1 and
+  Stingray Web too). The Kids filter, which goes by the programmes, is unchanged. Use another name, such as Kids &
+  Family, for a children's group of your own.
+
 ## 0.20.64 / Stingray Server 0.39.0
 
 - Changed: **Keep Jellyfin's guide in step with Dispatcharr** (plugin page, Live TV tab; it was "Refresh Jellyfin's

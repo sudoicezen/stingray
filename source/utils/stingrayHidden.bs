@@ -52,6 +52,13 @@ end function
 ' also tag channels by hand). Each person can hide groups (Settings > Live TV > Channels > Channel Groups), and "Adult" is hidden
 ' on every profile unless Show Adult Channels is on. Accounts Jellyfin blocks from a tag never receive those channels.
 
+'Jellyfin itself tags a channel "Kids" whenever any programme in its guide is marked as children's (news and film
+' channels included), and puts it back at every guide refresh, so it says nothing about the channel: Stingray leaves
+' that tag out of its groups and never hides channels by it. (Stingray's Kids filter goes by the programmes.)
+function stingrayIgnoredTag(tag as dynamic) as boolean
+    return isString(tag) and LCase(tag) = "kids"
+end function
+
 ' The groups this person has hidden (a Stingray setting, so it follows them to every TV)
 function stingrayHiddenTags() as object
     text = chainLookupReturn(m.global, "session.user.settings.`stingray.hiddenTags`", "") ?? ""
@@ -60,7 +67,7 @@ function stingrayHiddenTags() as object
         parsed = ParseJson(text)
         if type(parsed) = "roArray"
             for each tag in parsed
-                if isString(tag) and tag <> "" then tags.push(tag)
+                if isString(tag) and tag <> "" and not stingrayIgnoredTag(tag) then tags.push(tag)
             end for
         end if
     end if
@@ -75,7 +82,7 @@ function stingrayChannelTagsAll() as object
     if not isValidAndNotEmpty(chainLookupReturn(data, "Tags", invalid)) then data = getJson(APIRequest("/Items/Filters", params))
     tags = []
     for each tag in chainLookupReturn(data, "Tags", []) ?? []
-        if isString(tag) and tag <> "" then tags.push(tag)
+        if isString(tag) and tag <> "" and not stingrayIgnoredTag(tag) then tags.push(tag)
     end for
     tags.Sort("i")
     return tags

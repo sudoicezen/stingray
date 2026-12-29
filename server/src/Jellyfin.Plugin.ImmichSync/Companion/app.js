@@ -316,6 +316,8 @@
       (r[0] || []).concat(r[1] || []).forEach(function (id) { hidden[nid(id)] = true; });
       var tags = [];
       try { tags = JSON.parse(setting('stingray.hiddenTags', '[]')) || []; } catch (e) { tags = []; }
+      // Jellyfin's automatic "Kids" tag (any children's programme in a channel's guide) says nothing about the channel
+      tags = tags.filter(function (t) { return String(t).toLowerCase() !== 'kids'; });
       return { ids: hidden, tags: tags.map(function (t) { return String(t).toLowerCase(); }) };
     });
   }
@@ -544,7 +546,7 @@
     clear(main);
     var showAdult = settingOn('stingray.showAdult', false);
     var groups = {};
-    channels.forEach(function (c) { (c.Tags || []).forEach(function (t) { if (String(t).toLowerCase() !== 'adult') groups[t] = true; }); });
+    channels.forEach(function (c) { (c.Tags || []).forEach(function (t) { var l = String(t).toLowerCase(); if (l !== 'adult' && l !== 'kids') groups[t] = true; }); });
 
     // Which channels each kind of toggle lets in
     var kinds = { Sports: 'IsSports', Movies: 'IsMovie', News: 'IsNews', Kids: 'IsKids' };
@@ -825,7 +827,7 @@
         has('locals-hidden') ? check('stingray.showAllLocals', false, 'Show other areas\u2019 local channels', 'Your server may carry stations for several areas; normally you see only yours.') : null,
         el('p', { class: 'muted', text: 'Adult channels: ' + (settingOn('stingray.showAdult', false) ? 'shown' : 'hidden') + '. Change this on your TV (Settings > Live TV > Channels), where it asks for your profile\u2019s PIN.' })));
 
-      var tags = {}; ((r[2] && r[2].Items) || []).forEach(function (c) { (c.Tags || []).forEach(function (t) { if (String(t).toLowerCase() !== 'adult') tags[t] = true; }); });
+      var tags = {}; ((r[2] && r[2].Items) || []).forEach(function (c) { (c.Tags || []).forEach(function (t) { var l = String(t).toLowerCase(); if (l !== 'adult' && l !== 'kids') tags[t] = true; }); });
       var hiddenTags = []; try { hiddenTags = JSON.parse(setting('stingray.hiddenTags', '[]')) || []; } catch (e) { hiddenTags = []; }
       var names = Object.keys(tags).sort();
       if (names.length) main.appendChild(el('section', null, el('h3', { text: 'Channel groups' }), el('p', { class: 'sub', text: 'Untick a group to hide its channels from your guide, channel surfing and rows.' }),
