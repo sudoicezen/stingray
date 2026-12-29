@@ -22,6 +22,12 @@ public class PluginConfiguration : BasePluginConfiguration
     /// <summary>Gets or sets how many minutes of each Multiview channel are kept, for pause, rewind and recording.</summary>
     public int MultiviewBufferMinutes { get; set; } = 30;
 
+    /// <summary>Gets or sets a value indicating whether Multiview and picture in picture are only offered to devices on the home network.</summary>
+    public bool MultiviewHomeOnly { get; set; }
+
+    /// <summary>Gets or sets a value indicating whether Stingray Web (/Stingray/) is offered.</summary>
+    public bool CompanionEnabled { get; set; } = true;
+
     /// <summary>Gets or sets whether Multiview copies each channel's video as it is (light on the server) instead of re-encoding it.</summary>
     public bool MultiviewCopyVideo { get; set; } = true;
 

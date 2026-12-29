@@ -66,7 +66,7 @@ function send(req, method as string) as object
     if type(msg) <> "roUrlEvent" then return { error: "The server did not answer in time." }
     code = msg.GetResponseCode()
     body = ParseJson(msg.GetString()) ?? {}
-    if code < 200 or code >= 300 then return { error: body.LookupCI("Error") ?? `The server answered with error ${code}.` }
+    if code < 200 or code >= 300 then return { error: body.LookupCI("Error") ?? `The server answered with error ${code}.`, homeOnly: body.LookupCI("HomeOnly") = true }
     return body
 end function
 

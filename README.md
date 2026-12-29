@@ -205,6 +205,10 @@ were mine, which were Claude's, and what Claude got wrong: [AI transparency](doc
 
 ## Recent changes
 
+### 0.20.60 / Stingray Server 0.37.10
+
+- Multiview's menu fits on screen; Multiview can be kept to devices at home; Stingray Web can be turned off.
+
 ### 0.20.59 / Stingray Server 0.37.9
 
 - Multiview and picture in picture: switching the sound is instant, without reloading the picture.

@@ -106,7 +106,8 @@ sub onStarted(msg)
     if not isValid(result) then return
     if isValidAndNotEmpty(result.LookupCI("error"))
         ' A channel's source can hiccup right after another player let go of it: try once more
-        if m.retried <> true
+        ' (not when the server keeps Multiview to devices at home)
+        if m.retried <> true and result.LookupCI("HomeOnly") <> true
             m.retried = true
             showBanner(tr("Starting Multiview again..."), false)
             m.retryTimer = CreateObject("roSGNode", "Timer")
@@ -299,6 +300,7 @@ sub showControls()
     soundNote = iifText(m.selected = m.audio, "   •   " + tr("sound on"), "")
     m.top.findNode("controlsTitle").text = selected.title + soundNote
     placeControls()
+    fitControls()
     m.top.findNode("controls").visible = true
     m.banner.visible = false
     showFrame(false)
@@ -312,6 +314,18 @@ sub placeControls()
     y = 900
     if m.layout = "pip" or m.layout = "pip-bl" then y = 0
     m.top.findNode("controls").translation = [0, y]
+end sub
+
+' With many options the row is wider than the screen: shrink it to fit, so the last ones can be seen
+sub fitControls()
+    group = m.top.findNode("controlButtons")
+    group.scale = [1, 1]
+    width = group.boundingRect().width
+    room = 1800
+    if width > room
+        k = room / width
+        group.scale = [k, k]
+    end if
 end sub
 
 sub hideControls()
@@ -650,6 +664,7 @@ sub showNoServer()
     group.buttons = labels
     group.unobserveField("buttonSelected")
     group.observeField("buttonSelected", "onNoServerChoice")
+    fitControls()
     m.top.findNode("controlsTitle").text = tr("Multiview needs the Stingray Server plugin on your Jellyfin server. Until then, watch one channel at a time; Last channel in its playback controls switches back and forth.")
     m.top.findNode("controlsTitle").wrap = true
     m.top.findNode("controlsTitle").translation = [80, -60]
@@ -737,7 +752,7 @@ sub onLiveStarted(msg)
     result = m.liveTask.result
     if not isValid(result) then return
     if isValidAndNotEmpty(result.LookupCI("error"))
-        if m.retried <> true
+        if m.retried <> true and result.LookupCI("HomeOnly") <> true
             m.retried = true
             m.liveId = ""
             showBanner(tr("Starting Multiview again..."), false)
@@ -889,6 +904,7 @@ sub showFullMenu()
     group.buttons = labels
     group.unobserveField("buttonSelected")
     group.observeField("buttonSelected", "onFullMenuChoice")
+    fitControls()
     m.top.findNode("controlsTitle").text = channel.title
     m.top.findNode("controls").translation = [0, 900]
     m.top.findNode("controls").visible = true

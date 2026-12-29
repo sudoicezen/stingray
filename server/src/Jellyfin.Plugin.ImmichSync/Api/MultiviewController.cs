@@ -21,6 +21,11 @@ public class MultiviewController(MultiviewService multiview) : ControllerBase
         [FromQuery] string layout = "sbs",
         [FromQuery] string audio = "main")
     {
+        if (HomeOnly.Refused(HttpContext))
+        {
+            return BadRequest(new { Error = HomeOnly.Message, HomeOnly = true });
+        }
+
         try
         {
             var channels = new List<Guid> { main, second };

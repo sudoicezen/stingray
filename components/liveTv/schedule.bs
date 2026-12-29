@@ -925,7 +925,7 @@ sub showOverlayMenu(filtersOnly = false as boolean)
     channel = m.top.focusedChannel
     ' Not the channel already playing
     playing = LCase((m.top.focusChannelId ?? "").Replace("-", ""))
-    if not filtersOnly and isValid(channel) and LCase((channel.id ?? "").Replace("-", "")) <> playing
+    if not filtersOnly and stingrayMultiviewOffered() and isValid(channel) and LCase((channel.id ?? "").Replace("-", "")) <> playing
         m.overlayChoices.push("multiview")
         buttons.push(Substitute(tr("Watch {0} too (Multiview)"), channel.title ?? tr("this channel")))
     end if

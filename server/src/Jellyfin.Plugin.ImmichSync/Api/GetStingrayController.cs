@@ -39,7 +39,10 @@ public class GetStingrayController(UpdateService updates, IServerApplicationHost
         return $"{Request.Scheme}://{Request.Host}{Request.PathBase}".TrimEnd('/');
     }
 
-    private static bool Enabled => Plugin.Instance?.Configuration.GetPageEnabled != false;
+    // The Get page is a tab of Stingray Web, so it goes with it; the download alone stays for the one-command installer
+    private static bool Enabled => Plugin.Instance?.Configuration.GetPageEnabled != false && CompanionController.Enabled;
+
+    private static bool DownloadEnabled => Plugin.Instance?.Configuration.GetPageEnabled != false;
 
     /// <summary>The link people are sent: Stingray Web's "Get the TV app" tab (sign-in first).</summary>
     /// <returns>A redirect.</returns>
@@ -82,7 +85,7 @@ public class GetStingrayController(UpdateService updates, IServerApplicationHost
     [AllowAnonymous]
     public async Task<ActionResult> Package()
     {
-        if (!Enabled)
+        if (!DownloadEnabled)
         {
             return NotFound();
         }

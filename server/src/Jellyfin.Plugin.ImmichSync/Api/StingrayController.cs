@@ -19,15 +19,16 @@ public partial class StingrayController(LiveMultiviewService live, StreamTakeove
     public ActionResult GetInfo([FromServices] MediaBrowser.Common.Configuration.IConfigurationManager configuration) => Ok(new
     {
         Version = typeof(Plugin).Assembly.GetName().Version?.ToString(),
-        Features = Features(),
+        Features = Features(HomeOnly.Refused(HttpContext)),
         KeepOpenMinutes = ChannelPool.DefaultKeepOpen.TotalMinutes,
         // Night mode on the TV asks for stereo sound; Jellyfin then downmixes with this (NightmodeDialogue evens it out)
         DownMix = (configuration.GetConfiguration("encoding") as MediaBrowser.Model.Configuration.EncodingOptions)?.DownMixStereoAlgorithm.ToString() ?? "None"
     });
 
-    private static string[] Features()
+    private static string[] Features(bool awayFromHome)
     {
-        var features = new List<string> { "immich", "multiview", "multiview-live", "multiview-record", "multiview-presets" };
+        // Multiview limited to home: devices elsewhere don't offer it
+        var features = awayFromHome ? new List<string> { "immich" } : new List<string> { "immich", "multiview", "multiview-live", "multiview-record", "multiview-presets" };
         var config = Plugin.Instance?.Configuration;
         if (config?.LiveSharedChannels != false)
         {
@@ -413,6 +414,11 @@ public partial class StingrayController(LiveMultiviewService live, StreamTakeove
         [FromQuery] string layout = "sbs",
         [FromQuery] int audio = 0)
     {
+        if (HomeOnly.Refused(HttpContext))
+        {
+            return BadRequest(new { Error = HomeOnly.Message, HomeOnly = true });
+        }
+
         try
         {
             var list = channels.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Select(Guid.Parse).ToList();

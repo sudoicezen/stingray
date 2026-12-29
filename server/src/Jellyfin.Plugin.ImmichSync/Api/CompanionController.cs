@@ -34,6 +34,11 @@ public class CompanionController : ControllerBase
     [HttpGet("/Stingray")]
     public ActionResult Page()
     {
+        if (!Enabled)
+        {
+            return TurnedOff();
+        }
+
         // Opened as a folder, /Stingray/, so the page's own links (Companion/app.js...) resolve
         if (!(Request.Path.Value ?? string.Empty).EndsWith('/'))
         {
@@ -54,8 +59,25 @@ public class CompanionController : ControllerBase
     [HttpGet("{file}")]
     public ActionResult File([FromRoute] string file) => Serve(file);
 
+    /// <summary>Gets a value indicating whether the owner offers Stingray Web (on unless turned off on the plugin page).</summary>
+    public static bool Enabled => Plugin.Instance?.Configuration.CompanionEnabled != false;
+
+    private ContentResult TurnedOff() => new()
+    {
+        StatusCode = 404,
+        ContentType = "text/html; charset=utf-8",
+        Content = "<!DOCTYPE html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><title>Stingray</title></head>"
+            + "<body style=\"background:#101318;color:#fff;font:16px system-ui,sans-serif;display:grid;place-items:center;min-height:90vh;text-align:center\">"
+            + "<div><h1 style=\"font-weight:600\">Stingray Web is turned off on this server</h1><p style=\"color:#9aa3ae\">Ask the server's owner, or use the TV app or Jellyfin's own web app.</p></div></body></html>"
+    };
+
     private ActionResult Serve(string file)
     {
+        if (!Enabled)
+        {
+            return NotFound();
+        }
+
         if (!Files.TryGetValue(file, out var type))
         {
             return NotFound();

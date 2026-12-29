@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.20.60 / Stingray Server 0.37.10
+
+- Fixed: Multiview's menu could be wider than the screen, hiding its last option (Exit, after Save). It now shrinks
+  to fit.
+- New: **Only at home** for Multiview (plugin page, Live TV tab). Multiview and picture in picture are then only
+  offered to devices on the server's home network (Jellyfin's LAN networks); elsewhere Stingray doesn't show them and
+  the server refuses them.
+- New: the server's owner can turn **Stingray Web** off (plugin page, Web tab). Its address then says it's turned
+  off, the phone app opens Jellyfin's own web app, and the Get Stingray page goes with it (the one-command installer's
+  download stays).
+- Changed: the plugin page has a Users tab for Wizarr and new-account settings (they showed on every tab before), and
+  Stingray Web and the Get Stingray page moved from the TVs tab to the Web tab.
+
 ## 0.20.59 / Stingray Server 0.37.9
 
 - Changed: in Multiview and picture in picture, Stingray Server now sends every channel's sound alongside the

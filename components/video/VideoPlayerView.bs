@@ -3604,7 +3604,7 @@ sub configureStingrayButtons()
     if isLiveTvPlaying()
         buttons.push({ id: "stingrayGuide", icon: "stingray-guide.png" })
         buttons.push({ id: "stingrayLast", icon: "stingray-last.png" })
-        if not returnToMultiview
+        if not returnToMultiview and stingrayMultiviewOffered()
             buttons.push({ id: "stingrayMultiview", icon: "stingray-multiview.png" })
             buttons.push({ id: "stingrayPip", icon: "stingray-pip.png" })
         end if

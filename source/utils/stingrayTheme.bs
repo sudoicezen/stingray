@@ -183,6 +183,14 @@ end function
 
 ' ---- Home menu: Stingray's own entries, and the user's order and hidden entries ----
 
+' Multiview and picture in picture: false when this server doesn't offer them to this TV (the owner can keep them
+' to devices at home). True while the server's features aren't known yet.
+function stingrayMultiviewOffered() as boolean
+    features = m.global.stingrayFeatures
+    if type(features) <> "roArray" then return true
+    return inArray(features, "multiview")
+end function
+
 function stingrayMenuExtras() as object
     return [
         { key: "apps", title: tr("Apps") },
