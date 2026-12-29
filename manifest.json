@@ -3,6 +3,14 @@
     "guid": "7c0c6a1e-52a4-4d0b-9a43-6f3b0d6f5c1d",
     "versions": [
       {
+        "version": "0.37.6.0",
+        "changelog": "- New: **Invite someone** in the Roku menu for administrators (with Wizarr linked in Stingray Server): pick one\n  person for good, a month or a week, or up to 5 people; the TV shows the invitation link as a QR code to scan with a\n  phone and text to the new person. (Also in Stingray for Android TV's Settings.)\n- New: **Stingray Web installs as an app** on phones and computers: its own icon, full screen, a single swipeable\n  menu row on phones. Chrome: Install app; iPhone Safari: Add to Home Screen. Installing needs an https address.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/sudoicezen/stingray/releases/download/v0.20.56/StingrayServer.zip",
+        "checksum": "cf1a50084f901e647c50cfb831c822e4",
+        "timestamp": "2026-12-29T01:40:25Z"
+      },
+      {
         "version": "0.37.5.0",
         "changelog": "- New (optional): **Wizarr** link on the plugin page (address, API key, test). With it:\n  - **Warn people before their access ends** (off until ticked): a notice on their TVs once a day and in Stingray Web,\n    a set number of days before Wizarr ends their access.\n  - **Invite someone** in Stingray Web's Settings for administrators: makes a Wizarr invitation and shows the link.\n  - A ready-made **\"Get Stingray\" step** to paste into Wizarr's guest wizard, so invited people land on Get the TV app.\n- New (optional): **New accounts** get your defaults (off until ticked): adult channels blocked, Live TV allowed,\n  Watching Now sharing on or off. For accounts made by Wizarr or by hand from then on.",
         "targetAbi": "12.0.0.0",
