@@ -3,6 +3,14 @@
     "guid": "7c0c6a1e-52a4-4d0b-9a43-6f3b0d6f5c1d",
     "versions": [
       {
+        "version": "0.41.0.0",
+        "changelog": "- New: **Networks** (on the TV, in the menu; and in Stingray Web). Pick a network to see every show it airs in the\n  next two weeks as posters, with genres, the next airing, new episodes and what's already being recorded; filter by\n  genre; or look across every channel by genre (Anime, Comedy, Documentary...) or by words on the web. Each show:\n  record new episodes, record episodes you don't have, record the next airing, remind me, or watch it if it's on.\n- Stingray Server: the guide grouped into shows (Stingray/Shows), for Networks and, next, Wishlists.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/sudoicezen/stingray/releases/download/v0.20.71/StingrayServer.zip",
+        "checksum": "119437f1e9b8d9e9aca57ce5883f2125",
+        "timestamp": "2026-12-29T20:32:49Z"
+      },
+      {
         "version": "0.40.1.0",
         "changelog": "- Stingray Line-up 0.2.1 (the Dispatcharr plugin): channels get their guide's logo (a West feed without one borrows\n  its East channel's), and **Fix logos** fills in missing logos and replaces logos left from a guide a channel no\n  longer uses; choosing a guide in Guide check changes the logo too. Undo puts the old logos back.\n- Changed: Stingray Server's line-up watch also notices new channel logos, so Jellyfin shows them within minutes.",
         "targetAbi": "12.0.0.0",
