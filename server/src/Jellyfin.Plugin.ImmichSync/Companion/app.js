@@ -105,6 +105,12 @@
   }
   function when(start, end) { return day(start) + ', ' + time(start) + (end ? '–' + time(end) : ''); }
   function webLink(id) { return BASE + '/web/#/details?id=' + encodeURIComponent(id); }
+  // Inside Stingray's phone app, Jellyfin's player opens in the app itself (its native player); in a browser, a new tab
+  var inApp = typeof window.NativeInterface !== 'undefined';
+  function openItem(id) {
+    if (inApp) location.href = webLink(id);
+    else window.open(webLink(id), '_blank', 'noopener');
+  }
   function img(id, h) { return BASE + '/Items/' + encodeURIComponent(id) + '/Images/Primary?maxHeight=' + (h || 60) + '&quality=90'; }
 
   // ---- Sign-in ---------------------------------------------------------------------------------------------
@@ -120,12 +126,37 @@
   function signedIn(auth) {
     state.token = auth.AccessToken; state.userId = auth.User.Id;
     store.setItem('stingray.web.session', JSON.stringify({ token: state.token, userId: state.userId }));
+    shareSignIn(auth);
     start();
+  }
+
+  // Jellyfin's own web player (Watch in the browser, and the phone app's player) reads its sign-in from
+  // 'jellyfin_credentials' on this same address: saving ours there means it doesn't ask again
+  function shareSignIn(auth) {
+    fetch(BASE + '/System/Info/Public').then(function (r) { return r.json(); }).then(function (info) {
+      var creds = {};
+      try { creds = JSON.parse(store.getItem('jellyfin_credentials') || '{}') || {}; } catch (e) { creds = {}; }
+      var servers = (creds.Servers || []).filter(function (x) { return x.Id !== info.Id; });
+      servers.unshift({
+        Id: info.Id, Name: info.ServerName, ManualAddress: location.origin + BASE, LastConnectionMode: 2,
+        UserId: auth.User.Id, AccessToken: auth.AccessToken, DateLastAccessed: Date.now()
+      });
+      creds.Servers = servers;
+      store.setItem('jellyfin_credentials', JSON.stringify(creds));
+    }).catch(function () {});
   }
 
   function signOut(message) {
     if (state.token) { fetch(BASE + '/Sessions/Logout', { method: 'POST', headers: { Authorization: authHeader() } }).catch(function () {}); }
     store.removeItem('stingray.web.session');
+    // Signed out of Jellyfin's web player too, when it was our sign-in
+    try {
+      var creds = JSON.parse(store.getItem('jellyfin_credentials') || '{}') || {};
+      if (creds.Servers) {
+        creds.Servers.forEach(function (x) { if (x.AccessToken === state.token) { delete x.AccessToken; delete x.UserId; } });
+        store.setItem('jellyfin_credentials', JSON.stringify(creds));
+      }
+    } catch (e) { /* none */ }
     state.token = null; state.user = null;
     $('#app').hidden = true; $('#signin').hidden = false;
     $('#signin-msg').textContent = message || '';
@@ -171,6 +202,7 @@
     $('#signin').hidden = true;
     Promise.all([get('/Users/Me'), get('/Stingray/Info').catch(function () { return null; })]).then(function (r) {
       state.user = r[0]; state.info = r[1];
+      shareSignIn({ User: { Id: state.userId }, AccessToken: state.token });
       $('#who-name').textContent = state.user.Name;
       $('#app').hidden = false;
       if (!state.info) {
@@ -249,7 +281,7 @@
   function watchButtons(itemId, ticks) {
     return [
       has('handoff') ? el('button', { class: 'primary', onclick: function () { playOnTv(itemId, ticks); } }, 'Play on my TV') : null,
-      el('button', { onclick: function () { window.open(webLink(itemId), '_blank', 'noopener'); } }, 'Watch in the browser')
+      el('button', { onclick: function () { openItem(itemId); } }, inApp ? 'Watch here' : 'Watch in the browser')
     ];
   }
 
@@ -407,7 +439,7 @@
             el('div', { class: 'actions' },
               has('handoff') ? el('button', { class: 'primary', onclick: function () { playOnTv(w.ItemId, w.Live ? 0 : w.PositionTicks); } }, w.Live ? 'Watch on my TV' : 'Join on my TV') : null,
               w.CanTogether ? el('button', { onclick: function () { post('/Stingray/WatchingNow/Together' + qs({ sessionId: w.SessionId })).then(function () { toast('Asked. Their TV will offer Watch Together.'); }, fail); } }, 'Watch together') : null,
-              el('button', { onclick: function () { window.open(webLink(w.ItemId), '_blank', 'noopener'); } }, 'Open')));
+              el('button', { onclick: function () { openItem(w.ItemId); } }, 'Open')));
         })) : el('p', { class: 'empty', text: 'Nobody else is watching anything right now.' })));
 
       var games = r[1] || [];
@@ -438,7 +470,7 @@
       el('div', { class: 'meta', text: when(g.Start, g.End) + (channel ? ' · ' + (channel.ChannelNumber ? channel.ChannelNumber + ' ' : '') + channel.Name : '') + (g.Team ? ' · ' + g.Team : '') }),
       el('div', { class: 'actions' },
         live_ && has('handoff') ? el('button', { class: 'primary', onclick: function () { playOnTv(g.ChannelId, 0); } }, 'Watch on my TV') : null,
-        live_ ? el('button', { onclick: function () { window.open(webLink(g.ChannelId), '_blank', 'noopener'); } }, 'Browser') : null,
+        live_ ? el('button', { onclick: function () { openItem(g.ChannelId); } }, 'Browser') : null,
         !live_ && has('reminders') ? el('button', { onclick: function () { post('/Stingray/Reminders' + qs({ programId: g.ProgramId })).then(function () { toast('Your TV will remind you.'); }, fail); } }, 'Remind me') : null,
         !live_ ? el('button', { onclick: function () {
           get('/LiveTv/Timers/Defaults' + qs({ programId: g.ProgramId })).then(function (d) { return post('/LiveTv/Timers', d); }).then(function () { toast('It will be recorded.'); }, fail);

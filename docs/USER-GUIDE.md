@@ -512,6 +512,8 @@ On a computer, tablet or phone, open your server's address followed by **/Stingr
 - **Requests**: search and request films and shows (when your server has Seerr).
 - **Settings**: Watching Now sharing, other areas' local channels, channel groups and hidden channels. They follow
   you to your TVs.
+- **On an Android phone**, there's also **Stingray for Android** (github.com/sudoicezen/stingray-android): Stingray
+  Web as an app, with Jellyfin's own player, Chromecast and downloads when you watch.
 - **As an app on your phone**: in Chrome on Android, open the menu and choose **Install app** (or Add to Home
   screen); on an iPhone, Safari's Share button > **Add to Home Screen**. Stingray then opens full screen with its own
   icon. (Over plain http inside the house, Chrome only offers a shortcut; through an https address it installs.)

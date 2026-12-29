@@ -205,6 +205,10 @@ were mine, which were Claude's, and what Claude got wrong: [AI transparency](doc
 
 ## Recent changes
 
+### 0.20.57 / Stingray Server 0.37.7
+
+- Stingray for Android phones; Watch in the browser keeps you signed in.
+
 ### 0.20.56 / Stingray Server 0.37.6
 
 - Invite someone from the TV with a QR code (Wizarr); Stingray Web installs as a phone app.

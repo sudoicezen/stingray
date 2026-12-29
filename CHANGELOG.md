@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.20.57 / Stingray Server 0.37.7
+
+- New: **Stingray for Android** phones and tablets (github.com/sudoicezen/stingray-android): Stingray Web as an app,
+  with Jellyfin's native player, Chromecast and downloads when you watch.
+- Changed: Stingray Web shares its sign-in with Jellyfin's web player on the same address, so **Watch in the
+  browser** no longer asks you to sign in again (and signing out of Stingray Web signs it out too). Inside the phone
+  app, watching opens in the app ("Watch here").
+
 ## 0.20.56 / Stingray Server 0.37.6
 
 - New: **Invite someone** in the Roku menu for administrators (with Wizarr linked in Stingray Server): pick one
