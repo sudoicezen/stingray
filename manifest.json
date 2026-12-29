@@ -3,6 +3,14 @@
     "guid": "7c0c6a1e-52a4-4d0b-9a43-6f3b0d6f5c1d",
     "versions": [
       {
+        "version": "0.37.4.0",
+        "changelog": "- New: **Play on my TV** (Stingray Web) and hand-off between TVs also reach **Stingray for Android TV**, the new\n  Google TV / Android TV / Fire TV app (github.com/sudoicezen/stingray-androidtv).\n- Fixed: after an update, Stingray Web could show the previous version's page until the browser was refreshed by\n  hand. Its files now carry the version in their address.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/sudoicezen/stingray/releases/download/v0.20.54/StingrayServer.zip",
+        "checksum": "753e3e37a96288e6f0ecbd0ab7115440",
+        "timestamp": "2026-12-29T00:48:52Z"
+      },
+      {
         "version": "0.37.3.0",
         "changelog": "- New: **Install on my Roku** in Stingray Web's Get the TV app tab. On a phone or computer on the same Wi-Fi as the\n  Roku (in developer mode), type the Roku's address and press it: the page fetches this server's Stingray and hands\n  it to the Roku's own installer, which asks for its developer login in a new tab. No download or upload by hand;\n  those steps and the one-command installers are still there.",
         "targetAbi": "12.0.0.0",
