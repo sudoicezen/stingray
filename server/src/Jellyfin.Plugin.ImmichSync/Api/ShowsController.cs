@@ -57,6 +57,17 @@ public class ShowsController(ILibraryManager library, ILiveTvManager liveTv, IUs
             MaxStartDate = now.AddDays(Math.Clamp(days, 1, 21)),
             Limit = channel is { } c0 && c0 != Guid.Empty ? 5000 : 40000
         };
+
+        // Every channel holds tens of thousands of programmes: let Jellyfin narrow by genre or a word first
+        if (!string.IsNullOrWhiteSpace(genre))
+        {
+            query.Genres = [genre.Trim()];
+        }
+
+        if (ShowCatalog.LongestWord(q) is { Length: > 0 } word)
+        {
+            query.NameContains = word;
+        }
         if (channel is { } c && c != Guid.Empty)
         {
             if (library.GetItemById(c) is not LiveTvChannel)

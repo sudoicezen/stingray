@@ -29,6 +29,6 @@
       vertFocusAnimationStyle="fixedFocus"
       rowFocusAnimationStyle="floatingFocus" />
     <Label id="message" translation="[100, 560]" width="1600" font="font:MediumSystemFont" wrap="true" />
-    <Label id="hint" translation="[100, 1010]" width="1700" font="font:SmallestSystemFont" visible="false" />
+    <Label id="hint" translation="[1000, 56]" width="820" horizAlign="right" font="font:SmallestSystemFont" visible="false" />
   </children>
 </component>

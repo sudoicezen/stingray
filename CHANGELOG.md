@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.20.74 / Stingray Server 0.42.2
+
+- Fixed: a genre or search across every channel (Networks) could miss shows when the guide holds more than about
+  40,000 programmes; Wishlists could too. Jellyfin now narrows the guide by the genre or a word first.
+- Fixed: Networks leaves out the "Coming up" placeholder listings of event channels.
+- Changed: on the TV, the Networks menu entry says what it's for, and the Options hint on a genre page sits at the top.
+
 ## 0.20.73 / Stingray Server 0.42.1
 
 - Changed: the plugin page's Wishlists settings have their own heading on the Live TV tab, after Series recordings.

@@ -15,8 +15,22 @@ public static class ShowCatalog
     /// <summary>Genres that describe the listing, not the show; never offered as a filter.</summary>
     private static readonly HashSet<string> NotGenres = new(StringComparer.OrdinalIgnoreCase)
     {
-        "Episode", "Series", "Movie", "Feature Film", "Special", "Sports event", "Sports non-event", "Show"
+        "Episode", "Series", "Movie", "Feature Film", "Special", "Sports event", "Sports non-event", "Show", PlaceholderGenre
     };
+
+    /// <summary>The genre Stingray Events gives its "Coming up" listings: not shows.</summary>
+    public const string PlaceholderGenre = "Event placeholder";
+
+    /// <summary>The longest word of a search, for narrowing the guide query by name (the full match is checked after).</summary>
+    /// <param name="words">Search.</param>
+    /// <returns>A word, or empty.</returns>
+    public static string LongestWord(string? words) =>
+        Fold(words).Split(' ', StringSplitOptions.RemoveEmptyEntries).OrderByDescending(w => w.Length).FirstOrDefault() ?? string.Empty;
+
+    /// <summary>Whether an airing is a placeholder, not a programme.</summary>
+    /// <param name="a">Airing.</param>
+    /// <returns>True for a placeholder.</returns>
+    public static bool IsPlaceholder(Airing a) => a.Genres.Any(g => string.Equals(g, PlaceholderGenre, StringComparison.OrdinalIgnoreCase));
 
     /// <summary>One airing of a programme.</summary>
     /// <param name="ProgramId">Jellyfin programme id.</param>
@@ -145,7 +159,7 @@ public static class ShowCatalog
     /// <returns>Shows.</returns>
     public static List<Show> Group(IEnumerable<Airing> airings, DateTime now, string? kind = null)
     {
-        var live = airings.Where(a => a.End > now);
+        var live = airings.Where(a => a.End > now && !IsPlaceholder(a));
         if (string.Equals(kind, "series", StringComparison.OrdinalIgnoreCase))
         {
             live = live.Where(a => !a.IsMovie);

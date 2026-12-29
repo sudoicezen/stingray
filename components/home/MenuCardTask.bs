@@ -35,6 +35,7 @@ end sub
 function describe(key as string) as string
     lines = {
         dvr: tr("Your recordings and what's coming up"),
+        networks: tr("Every show a channel airs in the next two weeks, or every show of a genre on all your channels, ready to record"),
         requests: tr("Ask for films and shows you don't have yet, and see how they're coming along"),
         apps: tr("Your other apps and TV inputs, without the Roku home screen"),
         immich: tr("Photos and videos from your albums"),

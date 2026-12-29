@@ -205,6 +205,10 @@ were mine, which were Claude's, and what Claude got wrong: [AI transparency](doc
 
 ## Recent changes
 
+### 0.20.74 / Stingray Server 0.42.2
+
+- Networks and Wishlists find every match on large guides.
+
 ### 0.20.73 / Stingray Server 0.42.1
 
 - Wishlists settings have their own heading on the plugin page's Live TV tab.

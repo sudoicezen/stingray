@@ -104,22 +104,40 @@ public sealed class WishlistRecorder(ReminderService reminders, ILibraryManager 
                     continue;
                 }
 
-                var airings = library.GetItemList(new InternalItemsQuery(user)
+                foreach (var rule in rules)
+                {
+                    // Let Jellyfin narrow by the rule's channel, genre and a word: the whole guide is too big to read
+                    var query = new InternalItemsQuery(user)
                     {
                         IncludeItemTypes = [BaseItemKind.LiveTvProgram],
                         MinStartDate = now,
                         MaxStartDate = now + WishlistPlan.Horizon,
-                        Limit = 40000
-                    })
-                    .OfType<LiveTvProgram>()
-                    .Select(p => (Program: p, Channel: ChannelOf(p.ChannelId)))
-                    .Where(x => x.Channel is not null)
-                    .Select(x => (Airing: ShowAirings.From(x.Program, x.Channel), Adult: x.Channel!.Tags.Any(t => string.Equals(t, "Adult", StringComparison.OrdinalIgnoreCase))))
-                    .ToList();
-                foreach (var rule in rules)
-                {
+                        Limit = 20000
+                    };
+                    if (Guid.TryParse(rule.ChannelId, out var ruleChannel))
+                    {
+                        query.ChannelIds = [ruleChannel];
+                    }
+
+                    if (!string.IsNullOrWhiteSpace(rule.Genre))
+                    {
+                        query.Genres = [rule.Genre.Trim()];
+                    }
+
+                    if (ShowCatalog.LongestWord(rule.Words) is { Length: > 0 } word)
+                    {
+                        query.NameContains = word;
+                    }
+
                     // Adult channels only when the rule names one
-                    var pool = airings.Where(x => !x.Adult || !string.IsNullOrWhiteSpace(rule.ChannelId)).Select(x => x.Airing);
+                    var pool = library.GetItemList(query)
+                        .OfType<LiveTvProgram>()
+                        .Select(p => (Program: p, Channel: ChannelOf(p.ChannelId)))
+                        .Where(x => x.Channel is not null
+                            && (!string.IsNullOrWhiteSpace(rule.ChannelId) || !x.Channel.Tags.Any(t => string.Equals(t, "Adult", StringComparison.OrdinalIgnoreCase))))
+                        .Select(x => ShowAirings.From(x.Program, x.Channel))
+                        .Where(a => !ShowCatalog.IsPlaceholder(a))
+                        .ToList();
                     foreach (var a in WishlistPlan.ToRecord(rule, pool, programs, episodes, now, cap))
                     {
                         try
