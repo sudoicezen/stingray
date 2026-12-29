@@ -205,6 +205,10 @@ were mine, which were Claude's, and what Claude got wrong: [AI transparency](doc
 
 ## Recent changes
 
+### 0.20.77
+
+- The menu is grouped (Live TV, Library, On Demand) with the occasional extras under More.
+
 ### 0.20.76 / Stingray Server 0.43.1
 
 - Local stations keep the guide chosen for them; regional news never takes another city's guide.

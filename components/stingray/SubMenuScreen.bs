@@ -1,0 +1,35 @@
+import "pkg:/source/utils/misc.bs"
+import "pkg:/source/utils/stingrayTheme.bs"
+
+sub init()
+    m.top.optionsAvailable = false
+    m.top.overhangVisible = false
+    t = stingrayTheme()
+    m.top.findNode("background").color = stingrayColor(t.background)
+    m.top.findNode("panel").color = stingrayColor(t.panel)
+    m.top.findNode("title").color = stingrayColor(t.accent)
+    m.list = m.top.findNode("list")
+    m.list.observeField("itemSelected", "onSelected")
+end sub
+
+sub onHeading()
+    m.top.findNode("title").text = m.top.heading
+end sub
+
+sub onEntries()
+    m.list.content = m.top.entries
+    m.list.setFocus(true)
+end sub
+
+sub onSelected()
+    if not isValid(m.top.entries) then return
+    m.top.chosen = m.top.entries.getChild(m.list.itemSelected)
+end sub
+
+sub OnScreenShown()
+    m.list.setFocus(true)
+end sub
+
+function onKeyEvent(key as string, press as boolean) as boolean
+    return false
+end function

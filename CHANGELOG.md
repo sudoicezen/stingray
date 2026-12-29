@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.20.77
+
+- Changed: **the menu is in groups.** Live TV (the guide, Recordings, Networks, Multiview), Library (films, shows,
+  collections, playlists, My List, Photos) and On Demand (the TV service's on-demand libraries as one entry, and
+  Requests) each have a heading in the side menu; the highlight steps over headings. The extras used now and then
+  (Apps, What should I watch?, My Stats, Watch Together, Phone Remote, Invite someone, Switch User) are under
+  **More**, and the two photo entries are one **Photos**. Folded entries open a short list. Customise Menu still
+  orders and hides entries, within their groups.
+
 ## 0.20.76 / Stingray Server 0.43.1
 
 - Fixed: My Local Channels no longer changes a station's guide when it already has a listing named for the station

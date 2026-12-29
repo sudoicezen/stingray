@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Stingray: a folded menu entry opened (On Demand, Photos, More): its entries as a short list. Picking one sets
+     "chosen", and Home opens it as if it had been picked in the menu. -->
+<component name="SubMenuScreen" extends="JFScreen">
+  <interface>
+    <field id="heading" type="string" onChange="onHeading" />
+    <field id="entries" type="node" onChange="onEntries" />
+    <field id="chosen" type="node" alwaysNotify="true" />
+  </interface>
+  <children>
+    <Rectangle id="background" width="1920" height="1080" color="0x000000FF" />
+    <Rectangle id="panel" width="560" height="1080" color="0x05080FFF" />
+    <Label id="title" font="font:LargeBoldSystemFont" translation="[80, 90]" width="440" />
+    <MarkupList
+      id="list"
+      translation="[80, 220]"
+      itemComponentName="KodiSideMenuItem"
+      itemSize="[400, 64]"
+      itemSpacing="[0, 10]"
+      numRows="11"
+      vertFocusAnimationStyle="floatingFocus"
+      drawFocusFeedback="false" />
+  </children>
+</component>

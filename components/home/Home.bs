@@ -135,11 +135,7 @@ sub buildMenu()
     end for
     if not m.global.hasField("stingrayMenuEntries") then m.global.addFields({ stingrayMenuEntries: [] })
     m.global.stingrayMenuEntries = all
-    for each entry in stingrayArrangeMenu(entries)
-        node = content.createChild("ContentNode")
-        node.title = entry.title
-        node.addFields(entry.fields)
-    end for
+    addGroupedMenu(content, stingrayArrangeMenu(entries))
     setMenuContent(content)
 
     ' Keep the highlight on the same entry when the menu is rebuilt
@@ -157,6 +153,111 @@ sub buildMenu()
         m.menuBuilt = true
         if not m.focusRows.isInFocusChain() then focusMenu()
     end if
+end sub
+
+' Stingray: the menu in groups. Live TV, Library and On Demand each get a heading (side menu only); the TV service's
+' on-demand libraries fold into one On Demand entry, the photo entries into one Photos entry, and the extras used
+' now and then into More. Customise Menu's order applies within each group, and its hidden entries stay hidden.
+function menuGroupOf(entry as object) as string
+    key = entry.key
+    if inArray(["home", "search"], key) then return "top"
+    if key = "settings" then return "settings"
+    if inArray(["picker", "together", "stats", "apps", "remote", "invite", "users"], key) then return "more"
+    if inArray(["networks", "dvr", "multiview"], key) or entry.type = "livetv" then return "live"
+    if key = "requests" then return "ondemand"
+    if key = "immich" or inArray(["homevideos", "photos"], entry.type ?? "") then return "photos"
+    if key.StartsWith("lib:") and inArray(m.onDemandIds ?? [], LCase(key.Mid(4).Replace("-", ""))) then return "ondemandLibs"
+    return "library"
+end function
+
+sub addGroupedMenu(content as object, arranged as object)
+    groups = { top: [], live: [], library: [], photos: [], ondemandLibs: [], ondemand: [], more: [], settings: [] }
+    for each entry in arranged
+        groups[menuGroupOf(entry)].push(entry)
+    end for
+    m.submenus = {}
+    addMenuNodes(content, groups.top)
+    addMenuHeading(content, tr("Live TV"), groups.live.count())
+    addMenuNodes(content, groups.live)
+    addMenuHeading(content, tr("Library"), groups.library.count() + groups.photos.count())
+    addMenuNodes(content, groups.library)
+    addFolded(content, "photos", tr("Photos"), groups.photos)
+    addMenuHeading(content, tr("On Demand"), groups.ondemandLibs.count() + groups.ondemand.count())
+    addFolded(content, "ondemand", tr("On Demand"), groups.ondemandLibs)
+    addMenuNodes(content, groups.ondemand)
+    addMenuHeading(content, "", groups.more.count() + groups.settings.count())
+    addFolded(content, "more", tr("More"), groups.more)
+    addMenuNodes(content, groups.settings)
+end sub
+
+sub addMenuNodes(content as object, entries as object)
+    for each entry in entries
+        node = content.createChild("ContentNode")
+        node.title = entry.title
+        node.addFields(entry.fields)
+    end for
+end sub
+
+' A heading over a group in the side menu (the highlight steps over it); none in the top-bar layouts
+sub addMenuHeading(content as object, title as string, count as integer)
+    if count = 0 or not isVerticalLayout() then return
+    node = content.createChild("ContentNode")
+    node.title = UCase(title)
+    node.addFields({ stingrayHeading: true })
+end sub
+
+' Several entries become one that opens a short list of them; one entry stays as it is
+sub addFolded(content as object, key as string, title as string, entries as object)
+    if entries.count() = 0 then return
+    if entries.count() = 1
+        only = entries[0]
+        ' The Photos screen on its own is still called Photos
+        if key = "photos" and only.key = "immich" then only.title = title
+        addMenuNodes(content, [only])
+        return
+    end if
+    m.submenus[key] = entries
+    node = content.createChild("ContentNode")
+    node.title = title
+    node.addFields({ stingraySubmenu: key })
+end sub
+
+' The highlight landed on a heading: carry on to the next entry the way it was going
+function skipMenuHeading(index as dynamic) as boolean
+    entry = menuEntryAt(index)
+    if not isValid(entry) or not entry.hasField("stingrayHeading")
+        if isValid(index) then m.lastMenuIndex = index
+        return false
+    end if
+    entries = menuEntries()
+    last = m.lastMenuIndex ?? -1
+    target = index + 1
+    if index < last then target = index - 1
+    if target < 0 then target = index + 1
+    if target >= entries.getChildCount() then target = index - 1
+    menuJumpTo(target)
+    return true
+end function
+
+' A folded entry (On Demand, Photos, More): its entries as a short list; picking one opens it here
+sub openSubmenu(key as string, title as string)
+    entries = m.submenus[key]
+    if not isValid(entries) then return
+    screen = CreateObject("roSGNode", "SubMenuScreen")
+    list = CreateObject("roSGNode", "ContentNode")
+    addMenuNodes(list, entries)
+    screen.heading = title
+    screen.entries = list
+    screen.observeField("chosen", "onSubmenuChosen")
+    m.submenuScreen = screen
+    m.global.sceneManager.callFunc("pushScene", screen)
+end sub
+
+sub onSubmenuChosen()
+    entry = m.submenuScreen.chosen
+    if not isValid(entry) then return
+    m.global.sceneManager.callFunc("popScene")
+    openMenuEntry(entry)
 end sub
 
 sub onBackgroundVideoChanged()
@@ -376,6 +477,19 @@ end sub
 
 ' Stingray: a card of live facts for a menu entry without rows of its own
 sub showMenuCard(entry)
+    ' A folded entry (On Demand, Photos, More): what's inside it, straight away
+    if entry.hasField("stingraySubmenu")
+        cardKey = "sub:" + entry.stingraySubmenu
+        if isStringEqual(m.cardFor ?? "", cardKey) then return
+        m.cardFor = cardKey
+        m.cardTask.control = "STOP"
+        names = []
+        for each inside in m.submenus[entry.stingraySubmenu] ?? []
+            names.push(inside.title)
+        end for
+        m.spotlight.card = { key: cardKey, title: entry.title, subtitle: names.join("  ·  "), facts: [], tiles: [], hint: Substitute(tr("Open {0}"), entry.title) }
+        return
+    end if
     key = "library"
     libraryId = ""
     collectionType = ""
@@ -646,7 +760,12 @@ function isRecordingsFolder(library as object, title as string) as boolean
 end function
 
 sub openMenuEntry(entry as object)
-    if not isValid(entry) then return
+    if not isValid(entry) or entry.hasField("stingrayHeading") then return
+
+    if entry.hasField("stingraySubmenu")
+        openSubmenu(entry.stingraySubmenu, entry.title)
+        return
+    end if
 
     if entry.hasField("stingrayHome")
         focusRows()
@@ -687,6 +806,7 @@ sub openMenuEntry(entry as object)
 end sub
 
 sub onMenuFocused()
+    if skipMenuHeading(menuFocusIndex()) then return
     entry = menuEntryAt(menuFocusIndex())
     if not isValid(entry) then return
     showRowsFor(entry)
@@ -797,7 +917,14 @@ end sub
 
 sub onOnDemandPref()
     m.onDemandPrefRunning = false
-    if m.onDemandPref.changed = true then loadLibraries()
+    ids = m.onDemandPref.libraryIds ?? []
+    regroup = FormatJson(ids) <> FormatJson(m.onDemandIds ?? [])
+    m.onDemandIds = ids
+    if m.onDemandPref.changed = true
+        loadLibraries()
+    else if regroup
+        buildMenu()
+    end if
 end sub
 
 sub onUpdateChecked()

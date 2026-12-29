@@ -31,6 +31,16 @@ end sub
 sub itemContentChanged()
     if not isValid(m.top.itemContent) then return
     m.title.text = m.top.itemContent.title
+    ' A group heading: small, in the accent colour, never highlighted (Home steps over it)
+    m.heading = m.top.itemContent.hasField("stingrayHeading")
+    if m.heading
+        m.title.font = "font:SmallestBoldSystemFont"
+        m.title.vertAlign = "bottom"
+    else
+        m.title.font = "font:SmallSystemFont"
+        m.title.font.size = stingrayMenuSize().font
+        m.title.vertAlign = "center"
+    end if
     ' Home marks the entries while the rows on the right have the focus
     if not m.top.itemContent.hasField("stingrayDim") then m.top.itemContent.addFields({ stingrayDim: false })
     m.top.itemContent.observeFieldScoped("stingrayDim", "focusChanged")
@@ -48,6 +58,13 @@ sub measure()
 end sub
 
 sub focusChanged()
+    if m.heading = true
+        m.highlight.opacity = 0
+        m.body.scale = [1, 1]
+        m.title.translation = [SIDE_MENU_INSET, -4]
+        m.title.color = stingrayColor(m.theme.accent)
+        return
+    end if
     ' p: 0 = plain entry, 1 = highlighted. The highlight follows the cursor as it moves.
     p = m.top.focusPercent
     if p < 0 then p = 0

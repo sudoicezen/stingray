@@ -6,6 +6,8 @@
   <interface>
     <field id="hide" type="boolean" />
     <field id="changed" type="boolean" />
+    <!-- The on-demand libraries' ids (no dashes, lower case), for the menu's On Demand entry -->
+    <field id="libraryIds" type="array" />
     <field id="done" type="boolean" alwaysNotify="true" />
   </interface>
 </component>

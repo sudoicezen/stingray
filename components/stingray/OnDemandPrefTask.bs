@@ -9,6 +9,14 @@ end sub
 sub work()
     m.top.changed = false
     info = getJson(APIRequest("/Stingray/OnDemand"))
+    ids = []
+    if type(info) = "roAssociativeArray"
+        for each library in info.LookupCI("Libraries") ?? []
+            id = library.LookupCI("Id")
+            if isString(id) then ids.push(LCase(id.Replace("-", "")))
+        end for
+    end if
+    m.top.libraryIds = ids
     if type(info) = "roAssociativeArray" and (info.LookupCI("Libraries") ?? []).count() > 0 and info.LookupCI("Hidden") <> m.top.hide
         req = APIRequest("/Stingray/OnDemand/Latest", { hide: m.top.hide })
         if isValid(req)
