@@ -3,6 +3,14 @@
     "guid": "7c0c6a1e-52a4-4d0b-9a43-6f3b0d6f5c1d",
     "versions": [
       {
+        "version": "0.40.0.0",
+        "changelog": "- New: **Wrong guide?** When a channel's guide doesn't match what's on, viewers press Wrong guide? among the player's\n  buttons on the TV, and the server keeps the report. The administrator opens **Guide check** in Stingray Web: a still\n  from the stream beside every guide that could fit the channel (East and West, each guide source), each with what it\n  says is on now and next, and picks the one that matches; the guide follows within minutes. Any channel can be checked,\n  reported or not; adult channels never get a still. Needs Dispatcharr and Stingray Line-up 0.2.0 there.\n- Stingray Line-up 0.2.0 (the Dispatcharr plugin): the guide check's two actions, and Canadian guides among the\n  candidates (providers sometimes pass Canadian feeds off as US ones).",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/sudoicezen/stingray/releases/download/v0.20.67/StingrayServer.zip",
+        "checksum": "e00ed6409acc02591d808c9f06535499",
+        "timestamp": "2026-12-29T18:12:06Z"
+      },
+      {
         "version": "0.39.1.0",
         "changelog": "- Fixed: Jellyfin tags a channel \"Kids\" by itself whenever any programme in its guide is marked as children's (news\n  and film channels included), so a \"Kids\" group listed most channels, and hiding it hid them. Stingray now leaves that\n  tag out of Channel Groups and the guide's groups, and never hides channels by it (Stingray for Android TV 0.2.1 and\n  Stingray Web too). The Kids filter, which goes by the programmes, is unchanged. Use another name, such as Kids &\n  Family, for a children's group of your own.",
         "targetAbi": "12.0.0.0",
