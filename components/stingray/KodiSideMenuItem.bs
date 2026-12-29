@@ -9,6 +9,8 @@ sub init()
     m.body = m.top.findNode("body")
     m.title = m.top.findNode("title")
     m.highlight = m.top.findNode("highlight")
+    m.group = m.top.findNode("group")
+    m.headingSpace = 0
     m.theme = stingrayTheme()
     m.highlight.blendColor = stingrayColor(m.theme.accent)
     m.textWidth = 0
@@ -20,27 +22,32 @@ sub init()
 end sub
 
 sub layout()
+    ' A group's first entry: the top of its row holds the heading, the entry sits below it
+    bodyHeight = m.top.height - m.headingSpace
+    m.body.translation = [0, m.headingSpace]
+    m.group.translation = [SIDE_MENU_INSET, 0]
+    m.group.width = m.top.width - SIDE_MENU_INSET
+    m.group.height = m.headingSpace - 6
     m.highlight.width = m.top.width
-    m.highlight.height = m.top.height
-    m.title.height = m.top.height
+    m.highlight.height = bodyHeight
+    m.title.height = bodyHeight
     m.title.width = m.top.width - SIDE_MENU_INSET
-    m.body.scaleRotateCenter = [m.top.width / 2, m.top.height / 2]
+    m.body.scaleRotateCenter = [m.top.width / 2, bodyHeight / 2]
     measure()
 end sub
 
 sub itemContentChanged()
     if not isValid(m.top.itemContent) then return
     m.title.text = m.top.itemContent.title
-    ' A group heading: small, in the accent colour, never highlighted (Home steps over it)
-    m.heading = m.top.itemContent.hasField("stingrayHeading")
-    if m.heading
-        m.title.font = "font:SmallestBoldSystemFont"
-        m.title.vertAlign = "bottom"
-    else
-        m.title.font = "font:SmallSystemFont"
-        m.title.font.size = stingrayMenuSize().font
-        m.title.vertAlign = "center"
-    end if
+    ' The first entry of a group carries its heading (small, in the accent colour)
+    heading = ""
+    if m.top.itemContent.hasField("stingrayGroupTitle") then heading = m.top.itemContent.stingrayGroupTitle
+    m.headingSpace = 0
+    if m.top.itemContent.hasField("stingrayGroupTitle") then m.headingSpace = 40
+    m.group.text = heading
+    m.group.color = stingrayColor(m.theme.accent)
+    m.group.visible = heading <> ""
+    layout()
     ' Home marks the entries while the rows on the right have the focus
     if not m.top.itemContent.hasField("stingrayDim") then m.top.itemContent.addFields({ stingrayDim: false })
     m.top.itemContent.observeFieldScoped("stingrayDim", "focusChanged")
@@ -58,13 +65,6 @@ sub measure()
 end sub
 
 sub focusChanged()
-    if m.heading = true
-        m.highlight.opacity = 0
-        m.body.scale = [1, 1]
-        m.title.translation = [SIDE_MENU_INSET, -4]
-        m.title.color = stingrayColor(m.theme.accent)
-        return
-    end if
     ' p: 0 = plain entry, 1 = highlighted. The highlight follows the cursor as it moves.
     p = m.top.focusPercent
     if p < 0 then p = 0

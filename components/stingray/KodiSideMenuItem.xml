@@ -2,6 +2,8 @@
 <!-- Stingray: one entry of the side menu. The highlighted entry swells a little and its text slides to the middle. -->
 <component name="KodiSideMenuItem" extends="Group">
   <children>
+    <!-- The group's heading, above its first entry (that row is taller; Home sets the grid's rowHeights) -->
+    <Label id="group" visible="false" vertAlign="bottom" font="font:SmallestBoldSystemFont" />
     <Group id="body">
       <Poster id="highlight" uri="pkg:/images/white.9.png" opacity="0" />
       <Label id="title" vertAlign="center" font="font:SmallSystemFont" />

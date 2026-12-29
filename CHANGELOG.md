@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.20.79
+
+- Fixed: moving up or down the side menu could take extra presses at a group heading (Live TV, Library, On
+  Demand). Headings are no longer entries the highlight steps over: each sits above its group's first entry, so
+  every press moves exactly one entry, however fast.
+
 ## 0.20.78 / Stingray Server 0.44.0
 
 - New: **Dispatcharr's watchers on the TV** (off until the server's owner ticks it, on the plugin page under

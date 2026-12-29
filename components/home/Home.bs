@@ -94,12 +94,6 @@ sub buildMenu()
     if isValid(focusedEntry) then focusedTitle = focusedEntry.title
 
     content = CreateObject("roSGNode", "ContentNode")
-    ' Something is playing behind the menus: offer a way back to it at the top
-    if m.top.getScene().backgroundVideoActive
-        nowPlaying = content.createChild("ContentNode")
-        nowPlaying.title = tr("Now Playing")
-        nowPlaying.addFields({ stingrayNowPlaying: true })
-    end if
     ' The entries, each with a key; Settings > Stingray > Customise Menu orders and hides them
     entries = []
     entries.push({ key: "home", title: tr("Home"), fields: { stingrayHome: true } })
@@ -137,11 +131,12 @@ sub buildMenu()
     m.global.stingrayMenuEntries = all
     addGroupedMenu(content, stingrayArrangeMenu(entries))
     setMenuContent(content)
+    setMenuRowHeights()
 
     ' Keep the highlight on the same entry when the menu is rebuilt
     if isValid(focusedTitle)
-        for i = 0 to content.getChildCount() - 1
-            if isStringEqual(content.getChild(i).title, focusedTitle)
+        for i = 0 to m.flatMenu.count() - 1
+            if isStringEqual(m.flatMenu[i].title, focusedTitle)
                 menuJumpTo(i)
                 exit for
             end if
@@ -176,68 +171,81 @@ sub addGroupedMenu(content as object, arranged as object)
         groups[menuGroupOf(entry)].push(entry)
     end for
     m.submenus = {}
-    addMenuNodes(content, groups.top)
-    addMenuHeading(content, tr("Live TV"), groups.live.count())
-    addMenuNodes(content, groups.live)
-    addMenuHeading(content, tr("Library"), groups.library.count() + groups.photos.count())
-    addMenuNodes(content, groups.library)
-    addFolded(content, "photos", tr("Photos"), groups.photos)
-    addMenuHeading(content, tr("On Demand"), groups.ondemandLibs.count() + groups.ondemand.count())
-    addFolded(content, "ondemand", tr("On Demand"), groups.ondemandLibs)
-    addMenuNodes(content, groups.ondemand)
-    addMenuHeading(content, "", groups.more.count() + groups.settings.count())
-    addFolded(content, "more", tr("More"), groups.more)
-    addMenuNodes(content, groups.settings)
+    m.flatMenu = []
+    m.pendingHeading = ""
+    ' The side menu draws each group as a section of the list, its heading a divider the highlight never lands on;
+    ' the top-bar layouts get one plain row
+    top = menuSection(content, "")
+    ' Something is playing behind the menus: offer a way back to it at the top
+    if m.top.getScene().backgroundVideoActive
+        addMenuNodes(top, [{ title: tr("Now Playing"), fields: { stingrayNowPlaying: true } }])
+    end if
+    addMenuNodes(top, groups.top)
+    if groups.live.count() > 0
+        addMenuNodes(menuSection(content, tr("Live TV")), groups.live)
+    end if
+    if groups.library.count() + groups.photos.count() > 0
+        library = menuSection(content, tr("Library"))
+        addMenuNodes(library, groups.library)
+        addFolded(library, "photos", tr("Photos"), groups.photos)
+    end if
+    if groups.ondemandLibs.count() + groups.ondemand.count() > 0
+        ondemand = menuSection(content, tr("On Demand"))
+        addFolded(ondemand, "ondemand", tr("On Demand"), groups.ondemandLibs)
+        addMenuNodes(ondemand, groups.ondemand)
+    end if
+    tail = menuSection(content, " ")
+    addFolded(tail, "more", tr("More"), groups.more)
+    addMenuNodes(tail, groups.settings)
 end sub
 
-sub addMenuNodes(content as object, entries as object)
+' A group's heading in the side menu: carried by the group's first entry, whose row is made taller to draw it above
+' (see setMenuRowHeights); none in the top bar. Entries go straight into the list.
+function menuSection(content as object, title as string) as object
+    if isVerticalLayout() then m.pendingHeading = UCase(title.Trim()) + " "
+    return content
+end function
+
+' How much taller the first entry of a group is, for its heading
+const MENU_HEADING_SPACE = 40
+
+sub setMenuRowHeights()
+    if not isVerticalLayout() or not isValid(m.flatMenu) then return
+    rowHeight = m.vMenu.itemSize[1]
+    heights = []
+    for each node in m.flatMenu
+        if node.hasField("stingrayGroupTitle") then heights.push(rowHeight + MENU_HEADING_SPACE) else heights.push(rowHeight)
+    end for
+    m.vMenu.rowHeights = heights
+end sub
+
+sub addMenuNodes(parent as object, entries as object)
     for each entry in entries
-        node = content.createChild("ContentNode")
+        node = parent.createChild("ContentNode")
         node.title = entry.title
         node.addFields(entry.fields)
+        ' The first entry after a heading carries it
+        if isValidAndNotEmpty(m.pendingHeading)
+            node.addFields({ stingrayGroupTitle: m.pendingHeading.Trim() })
+            m.pendingHeading = ""
+        end if
+        m.flatMenu.push(node)
     end for
 end sub
 
-' A heading over a group in the side menu (the highlight steps over it); none in the top-bar layouts
-sub addMenuHeading(content as object, title as string, count as integer)
-    if count = 0 or not isVerticalLayout() then return
-    node = content.createChild("ContentNode")
-    node.title = UCase(title)
-    node.addFields({ stingrayHeading: true })
-end sub
-
 ' Several entries become one that opens a short list of them; one entry stays as it is
-sub addFolded(content as object, key as string, title as string, entries as object)
+sub addFolded(parent as object, key as string, title as string, entries as object)
     if entries.count() = 0 then return
     if entries.count() = 1
         only = entries[0]
         ' The Photos screen on its own is still called Photos
         if key = "photos" and only.key = "immich" then only.title = title
-        addMenuNodes(content, [only])
+        addMenuNodes(parent, [only])
         return
     end if
     m.submenus[key] = entries
-    node = content.createChild("ContentNode")
-    node.title = title
-    node.addFields({ stingraySubmenu: key })
+    addMenuNodes(parent, [{ title: title, fields: { stingraySubmenu: key } }])
 end sub
-
-' The highlight landed on a heading: carry on to the next entry the way it was going
-function skipMenuHeading(index as dynamic) as boolean
-    entry = menuEntryAt(index)
-    if not isValid(entry) or not entry.hasField("stingrayHeading")
-        if isValid(index) then m.lastMenuIndex = index
-        return false
-    end if
-    entries = menuEntries()
-    last = m.lastMenuIndex ?? -1
-    target = index + 1
-    if index < last then target = index - 1
-    if target < 0 then target = index + 1
-    if target >= entries.getChildCount() then target = index - 1
-    menuJumpTo(target)
-    return true
-end function
 
 ' A folded entry (On Demand, Photos, More): its entries as a short list; picking one opens it here
 sub openSubmenu(key as string, title as string)
@@ -245,7 +253,11 @@ sub openSubmenu(key as string, title as string)
     if not isValid(entries) then return
     screen = CreateObject("roSGNode", "SubMenuScreen")
     list = CreateObject("roSGNode", "ContentNode")
-    addMenuNodes(list, entries)
+    for each inside in entries
+        node = list.createChild("ContentNode")
+        node.title = inside.title
+        node.addFields(inside.fields)
+    end for
     screen.heading = title
     screen.entries = list
     screen.observeField("chosen", "onSubmenuChosen")
@@ -292,7 +304,7 @@ sub onRedirectedKey()
         if isValid(index) and isValid(entries)
             forward = (isVerticalLayout() and key = KeyCode.DOWN) or (not isVerticalLayout() and key = KeyCode.RIGHT)
             backward = (isVerticalLayout() and key = KeyCode.UP) or (not isVerticalLayout() and key = KeyCode.LEFT)
-            if forward and index + 1 < entries.getChildCount() then menuJumpTo(index + 1)
+            if forward and index + 1 < (m.flatMenu ?? []).count() then menuJumpTo(index + 1)
             if backward and index > 0 then menuJumpTo(index - 1)
         end if
     else if isStringEqual(key, KeyCode.OK)
@@ -806,7 +818,6 @@ sub openMenuEntry(entry as object)
 end sub
 
 sub onMenuFocused()
-    if skipMenuHeading(menuFocusIndex()) then return
     entry = menuEntryAt(menuFocusIndex())
     if not isValid(entry) then return
     showRowsFor(entry)
@@ -1301,9 +1312,9 @@ function menuEntries() as dynamic
 end function
 
 function menuEntryAt(index as dynamic) as dynamic
-    entries = menuEntries()
-    if not isValid(entries) or not isValid(index) or index < 0 then return invalid
-    return entries.getChild(index)
+    ' The entries in order, whichever sections they sit in (the list counts items across sections)
+    if not isValid(index) or index < 0 or not isValid(m.flatMenu) or index >= m.flatMenu.count() then return invalid
+    return m.flatMenu[index]
 end function
 
 function menuFocusIndex() as dynamic
@@ -1367,6 +1378,7 @@ sub applyLayout()
     sidePanel.width = menuSize.panel
     m.vMenu.translation = [menuSize.x, menuSize.y]
     m.vMenu.itemSize = [menuSize.width, menuSize.height]
+    setMenuRowHeights()
     ' Where the panel beside the menu starts
     left = menuSize.panel + 40
     clock.translation = [1640, 40]

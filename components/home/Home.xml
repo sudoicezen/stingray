@@ -12,18 +12,21 @@
     <Rectangle id="sidePanel" color="0x05080F" opacity="0.85" width="400" height="1080" />
     <Text id="brand" text="Stingray" font="font:MediumBoldSystemFont" color="0x4FC3F7FF" translation="[50, 60]" />
     <Clock id="kodiClock" translation="[1640, 40]" />
-    <!-- Stingray: entries draw their own highlight, which swells and centres the text (KodiSideMenuItem) -->
-    <MarkupList
+    <!-- Stingray: entries draw their own highlight, which swells and centres the text (KodiSideMenuItem). A one-column
+         grid, not a list, so the first entry of each group can have a taller row with its group's heading above it:
+         the highlight never lands on a heading (Home sets rowHeights). -->
+    <MarkupGrid
       id="kodiMenu"
       translation="[40, 170]"
       itemComponentName="KodiSideMenuItem"
+      numColumns="1"
       itemSize="[320, 56]"
       itemSpacing="[0, 8]"
       numRows="13"
       vertFocusAnimationStyle="floatingFocus"
       drawFocusFeedback="false">
       <ContentNode role="content" />
-    </MarkupList>
+    </MarkupGrid>
     <!-- Stingray: horizontal menu used by the Arctic, Aeon Nox and Bingie layouts -->
     <RowList
       id="kodiMenuBar"
