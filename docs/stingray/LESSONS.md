@@ -434,3 +434,12 @@ server build fails in CI with "Could not find file ... .svg" for the embedded re
   refuses to start (straight away) when a channel has no sound at all, so the server then falls back to one soundtrack.
 - **Testing streams on the Roku:** a Roku won't play HLS packed inside a channel (pkg:/ gives state "error"), so a
   test stream needs a web server the TV can reach.
+
+## Event channel names without a time (2026-12-29)
+
+Providers leave an event's name on its channel after the event is over, often with no date or time ("BOXING 01 : Paul
+v Doumbe"). Listing such a name as the programme for the whole day made the guide promise something the stream
+didn't have (the provider shows its own "temporarily unavailable" card). An event with no time is now listed as
+"Time not listed: …" in the placeholder category, which On Now and the sports rows leave out. Bare 24-hour times
+("15.00", "20:00 Team vs Team") are read; with a dot only times on the five minutes count, so "12.29" stays a date.
+An event with a time but no date is still taken as today, so a stale name with a time can still look live.
