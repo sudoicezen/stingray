@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.20.67 / Stingray Server 0.40.0
+
+- New: **Wrong guide?** When a channel's guide doesn't match what's on, viewers press Wrong guide? among the player's
+  buttons on the TV, and the server keeps the report. The administrator opens **Guide check** in Stingray Web: a still
+  from the stream beside every guide that could fit the channel (East and West, each guide source), each with what it
+  says is on now and next, and picks the one that matches; the guide follows within minutes. Any channel can be checked,
+  reported or not; adult channels never get a still. Needs Dispatcharr and Stingray Line-up 0.2.0 there.
+- Stingray Line-up 0.2.0 (the Dispatcharr plugin): the guide check's two actions, and Canadian guides among the
+  candidates (providers sometimes pass Canadian feeds off as US ones).
+
 ## 0.20.66
 
 - New: **Stingray Line-up**, a second Dispatcharr plugin (StingrayLineup.zip on the release). It builds a tidy line-up

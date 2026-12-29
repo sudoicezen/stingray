@@ -11,6 +11,7 @@ from __future__ import annotations
 import json
 import logging
 import os
+import re
 from datetime import datetime, timezone
 
 try:
@@ -80,6 +81,14 @@ class Plugin:
         logger = context.get("logger") or LOGGER
         if action == "on_m3u_refresh" and not _bool(settings, "run_after_refresh", False):
             return {"status": "ok", "message": "Not run: 'Keep up after every provider refresh' is off."}
+        if action in ("guide_candidates", "set_guide"):
+            if not (params or {}).get("channel_uuid"):
+                return {"status": "ok", "message": "Stingray Web's guide check uses this: open Stingray Web, then Guide check."}
+            try:
+                return self._candidates(params) if action == "guide_candidates" else self._set_guide(context, params, logger)
+            except Exception as exc:
+                logger.exception("Stingray Line-up: %s failed", action)
+                return {"status": "error", "message": f"{action} failed: {exc}"}
         if action not in ("preview", "apply", "undo", "on_m3u_refresh"):
             return {"status": "error", "message": f"Unknown action {action}"}
         from django.core.cache import cache
@@ -208,6 +217,74 @@ class Plugin:
         logger.info("Stingray Line-up: %s", summary)
         return {"status": "ok", "message": summary + "\n\n" + core.report(p)}
 
+    # ---- guide check ------------------------------------------------------------------------------------------
+
+    def _candidates(self, params):
+        """The guide entries that could fit a channel (its network's, East and West, in every US guide, and those the
+        provider gives its streams), each with what it says is on now and next."""
+        from apps.channels.models import Channel
+        from apps.epg.models import EPGData
+
+        ch = Channel.objects.filter(uuid=params["channel_uuid"]).select_related("epg_data", "epg_data__epg_source").first()
+        if ch is None:
+            return {"status": "error", "message": "No such channel in Dispatcharr."}
+        cat = core.load_catalogue()
+        streams = [core.Stream(s.id, s.name or "", s.tvg_id or "", "") for s in ch.streams.all()]
+        m = core.match_streams(streams, cat)
+        feed_of = {s.id: k for k, v in m.feeds.items() for s in v}
+        nf = core.existing_network(core.Existing(ch.id, ch.name, ch.channel_number, "", [s.id for s in streams], None), cat, feed_of)
+        net = next((n for n in cat.networks if nf and n.name == nf[0]), None)
+        if net is not None:
+            wanted = set(net.keys) | {core.fold(g) for g in net.guide_names}
+        else:
+            k, _, _ = core.read_name(ch.name)
+            wanted = {k, core.loose(k)}
+        tvgs = {s.tvg_id for s in streams if s.tvg_id}
+        rows = []
+        for e in EPGData.objects.select_related("epg_source").filter(epg_source__is_active=True).exclude(epg_source__name__in=OWN_SOURCES):
+            entry = core.GuideEntry(e.id, e.name or "", e.tvg_id or "", e.epg_source.name, e.epg_source.source_type)
+            # US guides, and Canada's (providers pass Canadian feeds off as US ones)
+            if not (core.is_us_entry(entry) or entry.tvg_id.lower().endswith(".ca")) and e.id != ch.epg_data_id:
+                continue
+            key, _, _ = core.read_name(re.sub(r"\(pacific\)|\+3\b", " ", entry.name, flags=re.I))
+            if e.id == ch.epg_data_id or entry.tvg_id in tvgs or key in wanted or core.loose(key) in wanted:
+                rows.append((e, entry))
+        rows.sort(key=lambda r: (r[0].id != ch.epg_data_id, r[1].source_type != "schedules_direct", r[1].name))
+        rows = rows[:16]
+        now_next = _now_and_next([r[0] for r in rows])
+        out = [{"Id": e.id, "Name": e.name, "GuideId": e.tvg_id, "Source": e.epg_source.name,
+                "Feed": core._entry_feed(entry), "Current": e.id == ch.epg_data_id,
+                "Now": now_next.get(e.id, (None, None))[0], "Next": now_next.get(e.id, (None, None))[1]}
+               for e, entry in rows]
+        return {"status": "ok", "message": f"{len(out)} candidates", "Channel": ch.name,
+                "Network": (net.name + (" (West)" if nf and nf[1] == "west" else "")) if net else None,
+                "Candidates": out}
+
+    def _set_guide(self, context, params, logger):
+        from apps.channels.models import Channel, ChannelOverride
+        from apps.epg.models import EPGData
+
+        ch = Channel.objects.filter(uuid=params["channel_uuid"]).first()
+        epg = EPGData.objects.filter(id=int(params.get("epg_data_id") or 0)).first()
+        if ch is None or epg is None:
+            return {"status": "error", "message": "No such channel or guide entry."}
+        data_dir = context["data_dir"]
+        os.makedirs(data_dir, exist_ok=True)
+        state = _load_state(data_dir)
+        guides = state.setdefault("guides", {})
+        if getattr(ch, "auto_created", False):
+            ov, _ = ChannelOverride.objects.get_or_create(channel_id=ch.id)
+            guides.setdefault(str(ch.id), {"override": True, "epg": ov.epg_data_id})
+            ov.epg_data = epg
+            ov.save()
+        else:
+            guides.setdefault(str(ch.id), {"override": False, "epg": ch.epg_data_id})
+            ch.epg_data = epg
+            ch.save(update_fields=["epg_data"])
+        _save_state(data_dir, state)
+        logger.info("Stingray Line-up: %s now uses the guide %s (%s)", ch.name, epg.name, epg.tvg_id)
+        return {"status": "ok", "message": f"{ch.name} now uses {epg.name}."}
+
     def _undo(self, context, logger):
         from django.db import transaction
         from apps.channels.models import Channel, ChannelStream
@@ -217,6 +294,14 @@ class Plugin:
         with transaction.atomic():
             deleted = Channel.objects.filter(id__in=state.get("created", [])).delete()[0]
             restored = 0
+            from apps.channels.models import ChannelOverride
+
+            for cid, rec in state.get("guides", {}).items():
+                if rec.get("override"):
+                    ChannelOverride.objects.filter(channel_id=int(cid)).update(epg_data_id=rec.get("epg"))
+                else:
+                    Channel.objects.filter(id=int(cid)).update(epg_data_id=rec.get("epg"))
+                restored += 1
             for cid, rec in state.get("changed", {}).items():
                 ch = Channel.objects.filter(id=int(cid)).first()
                 if ch is None:
@@ -232,6 +317,93 @@ class Plugin:
         msg = f"Undone: {deleted} channels removed, {restored} put back as they were."
         logger.info("Stingray Line-up: %s", msg)
         return {"status": "ok", "message": msg}
+
+
+def _now_and_next(entries):
+    """What each guide entry says is on now and next: from Dispatcharr's programmes where it has them (entries a
+    channel uses), otherwise read from the XMLTV file Dispatcharr downloaded for that guide."""
+    from datetime import timedelta
+    from apps.epg.models import ProgramData
+
+    now = datetime.now(timezone.utc)
+    out = {}
+    missing = {}
+    for e in entries:
+        progs = list(ProgramData.objects.filter(epg=e, end_time__gt=now).order_by("start_time")[:2])
+        if progs:
+            first = progs[0]
+            cur = first.title if first.start_time <= now else None
+            nxt = (progs[1].title if cur and len(progs) > 1 else (first.title if not cur else None))
+            out[e.id] = (cur, nxt)
+        elif e.epg_source.file_path and e.tvg_id:
+            missing.setdefault(e.epg_source.file_path, {})[e.tvg_id] = e.id
+    for path, ids in missing.items():
+        found = _scan_xmltv(path, set(ids), now, now + timedelta(hours=6))
+        for tvg, pair in found.items():
+            out[ids[tvg]] = pair
+    return out
+
+
+_PROG = re.compile(r'<programme\b[^>]*?start="([^"]+)"[^>]*?stop="([^"]+)"[^>]*?channel="([^"]+)"')
+_PROG_ALT = re.compile(r'<programme\b[^>]*?channel="([^"]+)"[^>]*?start="([^"]+)"[^>]*?stop="([^"]+)"')
+_TITLE = re.compile(r"<title[^>]*>([^<]*)</title>")
+
+
+def _xmltv_time(text):
+    try:
+        return datetime.strptime(text.strip()[:20], "%Y%m%d%H%M%S %z")
+    except ValueError:
+        return None
+
+
+def _scan_xmltv(path, wanted, now, until):
+    """One pass over an XMLTV file for a few channels: the titles on now and next. Gives up after a minute."""
+    import html
+    import time
+
+    found = {}
+    started = time.monotonic()
+    current = None
+    try:
+        with open(path, encoding="utf-8", errors="ignore") as f:
+            for line in f:
+                if current is None:
+                    if "<programme" not in line:
+                        continue
+                    m = _PROG.search(line)
+                    if m:
+                        start, stop, chan = m.group(1), m.group(2), m.group(3)
+                    else:
+                        m = _PROG_ALT.search(line)
+                        if not m:
+                            continue
+                        chan, start, stop = m.group(1), m.group(2), m.group(3)
+                    if chan not in wanted:
+                        continue
+                    a, b = _xmltv_time(start), _xmltv_time(stop)
+                    if a is None or b is None or b <= now or a > until:
+                        continue
+                    current = (chan, a, b)
+                    line = line[m.end():]
+                if current is not None:
+                    t = _TITLE.search(line)
+                    if t:
+                        chan, a, b = current
+                        title = html.unescape(t.group(1)).strip()
+                        cur, nxt = found.get(chan, (None, None))
+                        if a <= now < b:
+                            cur = title
+                        elif a >= now and nxt is None:
+                            nxt = title
+                        found[chan] = (cur, nxt)
+                        current = None
+                    elif "</programme>" in line:
+                        current = None
+                if time.monotonic() - started > 60:
+                    break
+    except OSError:
+        pass
+    return found
 
 
 def _load_state(data_dir):

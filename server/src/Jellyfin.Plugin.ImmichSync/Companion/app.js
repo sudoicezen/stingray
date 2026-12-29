@@ -211,6 +211,7 @@
         return;
       }
       $('#nav-requests').hidden = !has('seerr');
+      $('#nav-guidecheck').hidden = !(has('guide-check') && state.user.Policy && state.user.Policy.IsAdministrator);
       get('/Stingray/Get/Info').then(function (g) { state.getInfo = g; $('#nav-get').hidden = !(g && g.Enabled); }, function () { $('#nav-get').hidden = true; });
       return loadSettings().then(route);
     }).catch(function (e) { if (e.message !== 'Signed out') signOut(e.message); });
@@ -893,6 +894,80 @@
   }
 
   // ---- Get the TV app (how to put Stingray on a Roku) -------------------------------------------------------
+
+  // ---- Guide check (administrators): reported channels, a still from the stream, and each candidate guide's "on now"
+
+  VIEWS.guidecheck = function (main) {
+    if (!(state.user.Policy && state.user.Policy.IsAdministrator)) { clear(main); main.appendChild(el('p', { class: 'msg', text: 'Only the server\u2019s administrators can check guides.' })); return; }
+    document.title = 'Guide check \u00b7 Stingray';
+    return Promise.all([get('/Stingray/GuideCheck/Reports'),
+      get('/LiveTv/Channels' + qs({ userId: state.userId, limit: 5000, enableImages: false, fields: 'Tags' }))]).then(function (r) {
+      var reports = (r[0] && r[0].Reports) || [];
+      var channels = ((r[1] && r[1].Items) || []).filter(function (c) {
+        return !(c.Tags || []).some(function (t) { return String(t).toLowerCase() === 'adult'; });
+      }).sort(function (a, b) { return (parseFloat(a.Number) || 0) - (parseFloat(b.Number) || 0); });
+      clear(main);
+      main.appendChild(el('h1', { text: 'Guide check' }));
+      main.appendChild(el('p', { class: 'sub', text: 'When a channel\u2019s guide doesn\u2019t match what\u2019s on, compare a still from the stream with what each guide says is on now, and pick the one that matches. Viewers can report a channel from the TV (Wrong guide? in the player\u2019s buttons).' }));
+      var panel = el('div', { class: 'card', id: 'gc-panel', hidden: true });
+      var list = el('div', { class: 'card' }, el('h2', { text: 'Reported by viewers' }));
+      if (!reports.length) list.appendChild(el('p', { class: 'muted', text: 'No reports.' }));
+      reports.forEach(function (rep) {
+        var row = el('div', { class: 'row' },
+          el('span', { text: (rep.Number ? rep.Number + ' ' : '') + rep.Name + ' \u00b7 ' + rep.Count + ' report' + (rep.Count === 1 ? '' : 's') + ' (' + (rep.Users || []).join(', ') + ')' }),
+          el('button', { class: 'primary', onclick: function () { check(rep.ChannelId); } }, 'Check'),
+          el('button', { onclick: function () { del('/Stingray/GuideCheck/Reports/' + rep.ChannelId).then(function () { row.remove(); }, fail); } }, 'Dismiss'));
+        list.appendChild(row);
+      });
+      var pick = el('select', { 'aria-label': 'Channel' }, [el('option', { value: '', text: 'Choose a channel\u2026' })].concat(channels.map(function (c) {
+        return el('option', { value: c.Id, text: (c.Number ? c.Number + ' ' : '') + c.Name });
+      })));
+      var any = el('div', { class: 'card' }, el('h2', { text: 'Check any channel' }), el('div', { class: 'row' }, pick,
+        el('button', { class: 'primary', onclick: function () { if (pick.value) check(pick.value); } }, 'Check')));
+      add(main, [list, any, panel]);
+
+      function check(id) {
+        var name = (channels.filter(function (c) { return c.Id === id; })[0] || {}).Name || 'Channel';
+        panel.hidden = false;
+        clear(panel);
+        panel.appendChild(el('h2', { text: name }));
+        var still = el('div', { class: 'gc-still muted', text: 'Taking a still from the stream (up to a minute)\u2026' });
+        var body = el('div', { text: 'Reading the guides\u2026', class: 'muted' });
+        add(panel, [still, body]);
+        panel.scrollIntoView({ behavior: 'smooth' });
+        fetch(BASE + '/Stingray/GuideCheck/' + id + '/Still', { headers: { 'Authorization': authHeader() } }).then(function (res) {
+          if (!res.ok) throw new Error('none');
+          return res.blob();
+        }).then(function (b) {
+          clear(still); still.classList.remove('muted');
+          still.appendChild(el('img', { src: URL.createObjectURL(b), alt: 'A still from ' + name + ' now', class: 'gc-img' }));
+        }, function () { still.textContent = 'No picture from the stream right now (it may be off the air, or every provider connection is in use).'; });
+        get('/Stingray/GuideCheck/' + id).then(function (r) {
+          clear(body); body.classList.remove('muted');
+          if (r.Error) { body.appendChild(el('p', { class: 'msg', text: r.Error })); return; }
+          if (r.Network) body.appendChild(el('p', { class: 'sub', text: 'Stingray Line-up reads this channel as ' + r.Network + '.' }));
+          var chosen = null;
+          var table = el('table', { class: 'gc-table' }, el('thead', {}, el('tr', {}, ['', 'Guide', 'Feed', 'On now', 'Next', 'From'].map(function (h) { return el('th', { text: h }); }))));
+          var tb = el('tbody');
+          (r.Candidates || []).forEach(function (c) {
+            var radio = el('input', { type: 'radio', name: 'gc-guide', value: c.Id, 'aria-label': c.Name + ' from ' + c.Source });
+            if (c.Current) { radio.checked = true; chosen = c.Id; }
+            radio.addEventListener('change', function () { chosen = c.Id; });
+            tb.appendChild(el('tr', { class: c.Current ? 'gc-current' : '' }, el('td', {}, radio),
+              el('td', { text: c.Name + (c.Current ? ' (in use)' : '') }), el('td', { text: c.Feed === 'west' ? 'West' : 'East' }),
+              el('td', { text: c.Now || '\u2014' }), el('td', { text: c.Next || '\u2014' }), el('td', { text: c.Source })));
+          });
+          table.appendChild(tb);
+          body.appendChild(table);
+          if (!(r.Candidates || []).length) body.appendChild(el('p', { class: 'muted', text: 'No guide entries found for this channel.' }));
+          body.appendChild(el('div', { class: 'actions' }, el('button', { class: 'primary', onclick: function () {
+            if (!chosen) return;
+            post('/Stingray/GuideCheck/' + id + '/Use' + qs({ guide: chosen })).then(function (res) { toast(res.Error || res.Message); if (!res.Error) route(); }, fail);
+          } }, 'Use this guide')));
+        }, function (e) { body.textContent = e.message || 'The guide check failed.'; });
+      }
+    });
+  };
 
   VIEWS.get = function (main) {
     return get('/Stingray/Get/Info').then(function (g) {

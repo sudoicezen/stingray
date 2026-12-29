@@ -59,6 +59,7 @@ public class ServiceRegistrator : IPluginServiceRegistrator
         serviceCollection.AddSingleton<LibraryAdd.ProviderDownloads>();
         serviceCollection.AddHostedService(provider => provider.GetRequiredService<LibraryAdd.ProviderDownloads>());
         serviceCollection.AddSingleton<GuideRefresher>();
+        serviceCollection.AddSingleton<GuideCheck>();
         serviceCollection.AddHostedService(provider => provider.GetRequiredService<GuideRefresher>());
         serviceCollection.AddSingleton<LocalChannels>();
         serviceCollection.AddSingleton<LocalUpkeep>();

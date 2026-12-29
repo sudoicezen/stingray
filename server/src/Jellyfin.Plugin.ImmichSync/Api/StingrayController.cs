@@ -35,6 +35,12 @@ public partial class StingrayController(LiveMultiviewService live, StreamTakeove
             features.AddRange(["live-shared", "live-open", "bad-channel"]);
         }
 
+        // Wrong guide? reports, checked by the administrator in Stingray Web (needs the Dispatcharr link)
+        if (!string.IsNullOrWhiteSpace(config?.DispatcharrUrl) && !string.IsNullOrWhiteSpace(config?.DispatcharrApiKey))
+        {
+            features.Add("guide-check");
+        }
+
         if (!string.IsNullOrWhiteSpace(config?.SeerrUrl) && !string.IsNullOrWhiteSpace(config?.SeerrApiKey))
         {
             features.Add("seerr");

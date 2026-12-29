@@ -205,6 +205,10 @@ were mine, which were Claude's, and what Claude got wrong: [AI transparency](doc
 
 ## Recent changes
 
+### 0.20.67 / Stingray Server 0.40.0
+
+- Wrong guide? on the TV, and Guide check in Stingray Web: compare a still with each guide's "on now", pick the right one.
+
 ### 0.20.66
 
 - New Dispatcharr plugin, Stingray Line-up: a tidy line-up of US networks, with guides, in one press.

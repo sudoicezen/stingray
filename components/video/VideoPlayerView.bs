@@ -578,6 +578,12 @@ sub onOSDAction()
         return
     end if
 
+    if action = "stingraywrongguide"
+        handleHideAction(false)
+        reportWrongGuide()
+        return
+    end if
+
     if inArray(["stingrayguide", "stingraylast", "stingraysleep", "stingrayrecord", "stingraymultiview", "stingraypip"], action)
         handleHideAction(false)
         if action = "stingrayguide" then showGuideOverlay()
@@ -3265,6 +3271,22 @@ sub reportBadChannel()
     showBannerMessage(tr("Trying another feed..."))
 end sub
 
+' Stingray: Wrong guide? The server keeps the report for its owner to check in Stingray Web
+sub reportWrongGuide()
+    channelId = currentChannelId()
+    if not isValidAndNotEmpty(channelId) then return
+    m.wrongGuideTask = CreateObject("roSGNode", "StingrayPostTask")
+    m.wrongGuideTask.path = "/Stingray/GuideCheck/Report?channel=" + channelId
+    m.wrongGuideTask.observeField("done", "onWrongGuide")
+    m.wrongGuideTask.control = TaskControl.RUN
+end sub
+
+sub onWrongGuide()
+    message = chainLookupReturn(m.wrongGuideTask.result, "Message", "")
+    if message = "" then message = m.wrongGuideTask.ok ? tr("Thanks: the server's owner will check this channel's guide") : tr("Couldn't reach the server")
+    showBannerMessage(message)
+end sub
+
 sub onBadChannel()
     message = chainLookupReturn(m.badChannelTask.result, "Message", "")
     if message = "" then message = m.badChannelTask.ok ? tr("Restarted the channel") : tr("Couldn't reach the server")
@@ -3613,6 +3635,8 @@ sub configureStingrayButtons()
         if m.sharedChannel = true then buttons.push({ id: "stingrayStartOver", icon: "stingray-startover.png" })
         ' Bad picture: the server switches to another feed and restarts its copy (shared channels)
         if m.sharedChannel = true and inArray(m.global.stingrayFeatures ?? [], "bad-channel") then buttons.push({ id: "stingrayBadChannel", icon: "stingray-badchannel.png" })
+        ' Wrong guide? Tells the server's owner, who checks it in Stingray Web (Stingray Server with Dispatcharr)
+        if inArray(m.global.stingrayFeatures ?? [], "guide-check") then buttons.push({ id: "stingrayWrongGuide", icon: "stingray-wrongguide.png" })
     end if
     ' Night mode: films and episodes (Live TV comes from the server's shared copy)
     if not isLiveTvPlaying() then buttons.push({ id: "stingrayNightMode", icon: "stingray-night.png" })
@@ -3672,7 +3696,7 @@ sub onOptionButtonFocused()
         showVideoInfoPopup: tr("Playback info"), showVideoOverviewPopup: tr("About"), showCastCrewPopup: tr("Cast & crew"),
         chapterList: tr("Chapters"), showSubtitleMenu: tr("Subtitles"), showAudioMenu: tr("Audio"),
         stingrayBackToMultiview: tr("Back to Multiview"), stingrayGuide: tr("Guide"), stingrayLast: tr("Last channel"), stingrayMultiview: tr("Multiview: watch another channel too"), stingrayPip: tr("Picture in picture: another channel small in a corner"),
-        stingrayRecord: tr("Record this programme"), stingrayStartOver: m.startedOver = true ? tr("Back to live") : tr("Start over: watch this programme from its beginning"), stingraySleep: tr("Sleep timer"), stingrayHandoff: tr("Send to another TV"), stingrayBadChannel: tr("Bad picture? Try another feed"), stingrayNightMode: nightModeOn() ? tr("Night mode is on: press for full sound") : tr("Night mode: even out loud and quiet parts"), favoriteChannel: tr("Favourite channel"),
+        stingrayRecord: tr("Record this programme"), stingrayStartOver: m.startedOver = true ? tr("Back to live") : tr("Start over: watch this programme from its beginning"), stingraySleep: tr("Sleep timer"), stingrayHandoff: tr("Send to another TV"), stingrayBadChannel: tr("Bad picture? Try another feed"), stingrayWrongGuide: tr("Wrong guide? Tell the server's owner"), stingrayNightMode: nightModeOn() ? tr("Night mode is on: press for full sound") : tr("Night mode: even out loud and quiet parts"), favoriteChannel: tr("Favourite channel"),
         stingrayClose: tr("Close the controls (or press Back)")
     }
     text = ""

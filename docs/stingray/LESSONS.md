@@ -443,3 +443,17 @@ didn't have (the provider shows its own "temporarily unavailable" card). An even
 "Time not listed: …" in the placeholder category, which On Now and the sports rows leave out. Bare 24-hour times
 ("15.00", "20:00 Team vs Team") are read; with a dot only times on the five minutes count, so "12.29" stays a date.
 An event with a time but no date is still taken as today, so a stale name with a time can still look live.
+
+## Matching provider streams to networks (2026-12-29)
+
+- Providers name one network many ways ("US: HBO 2", "USA  HBO EAST", "(US) (H) HBO West"), and each stream carries
+  the provider's own guide id ("hbo2.us", "hbowest.us", "showtime.us+3h", "HBO.West.us2@es_all"). Fold both to a key
+  and match exactly against a catalogue of names and past names; the guide id is the better signal for East or West.
+- Prefixes need care: "USA" must be tried before "US", or "USA FANDUEL..." folds to "afanduel...".
+- "West" is sometimes part of a name (FanDuel Sports West, ...Southwest) and "west" is inside "Westerns": try the
+  whole name first, and never treat "western(s)" as the West feed.
+- The provider's labels can be wrong in both name and guide id: its "Adult Swim (West)" was Canada's Adult Swim. Only
+  the picture tells, hence the guide check (a still beside each guide's "on now").
+- Dispatcharr keeps programmes only for guide entries a channel uses; to see what another entry says is on, read the
+  XMLTV file Dispatcharr downloaded (media/cached_epg), which only code inside Dispatcharr can do.
+- US premium networks have East and West feeds only; Central and Mountain watch East ("8/7c"). Unlabelled is East.

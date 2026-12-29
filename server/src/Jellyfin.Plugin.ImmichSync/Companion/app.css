@@ -147,3 +147,11 @@ table.list th { color: var(--sub); font-weight: 600; }
   .g-head { top: 52px; }
 }
 @media (prefers-reduced-motion: reduce) { #nav { transition: none; } }
+
+/* Guide check */
+.gc-still { margin: 0.5em 0 1em; }
+.gc-img { max-width: 100%; width: 640px; border-radius: 8px; display: block; }
+.gc-table { width: 100%; border-collapse: collapse; margin: 0.5em 0 1em; }
+.gc-table th, .gc-table td { text-align: left; padding: 0.4em 0.5em; border-bottom: 1px solid rgba(255,255,255,0.08); vertical-align: top; }
+.gc-table tr.gc-current td { background: rgba(18,166,220,0.10); }
+@media (max-width: 900px) { .gc-table th:nth-child(6), .gc-table td:nth-child(6) { display: none; } }
