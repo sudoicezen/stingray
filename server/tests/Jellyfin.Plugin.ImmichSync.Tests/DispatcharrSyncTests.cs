@@ -46,6 +46,14 @@ public class DispatcharrSyncTests
     }
 
     [Fact]
+    public void NewLogosCount()
+    {
+        var before = DispatcharrSync.Lineup(Json(Channels), Json(Profiles));
+        var after = DispatcharrSync.Lineup(Json(Channels.Replace("\"epg_data_id\":10}", "\"epg_data_id\":10,\"logo_id\":7}")), Json(Profiles));
+        Assert.Equal("1 given another logo", DispatcharrSync.Describe(before, after));
+    }
+
+    [Fact]
     public void AddressFacingPicksTheSameNetwork()
     {
         var locals = new List<(IPAddress, IPAddress?)>

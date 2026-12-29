@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.20.68 / Stingray Server 0.40.1
+
+- Stingray Line-up 0.2.1 (the Dispatcharr plugin): channels get their guide's logo (a West feed without one borrows
+  its East channel's), and **Fix logos** fills in missing logos and replaces logos left from a guide a channel no
+  longer uses; choosing a guide in Guide check changes the logo too. Undo puts the old logos back.
+- Changed: Stingray Server's line-up watch also notices new channel logos, so Jellyfin shows them within minutes.
+
 ## 0.20.67 / Stingray Server 0.40.0
 
 - New: **Wrong guide?** When a channel's guide doesn't match what's on, viewers press Wrong guide? among the player's

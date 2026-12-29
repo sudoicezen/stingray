@@ -89,6 +89,12 @@ class Plugin:
             except Exception as exc:
                 logger.exception("Stingray Line-up: %s failed", action)
                 return {"status": "error", "message": f"{action} failed: {exc}"}
+        if action == "fix_logos":
+            try:
+                return self._fix_logos(context, logger)
+            except Exception as exc:
+                logger.exception("Stingray Line-up: fix_logos failed")
+                return {"status": "error", "message": f"fix_logos failed: {exc}"}
         if action not in ("preview", "apply", "undo", "on_m3u_refresh"):
             return {"status": "error", "message": f"Unknown action {action}"}
         from django.core.cache import cache
@@ -186,6 +192,10 @@ class Plugin:
                         ChannelProfileMembership.objects.update_or_create(channel_profile=prof, channel=ch, defaults={"enabled": True})
                     for order, sid in enumerate(c.add_streams):
                         ChannelStream.objects.create(channel=ch, stream_id=sid, order=order)
+                    logo = _logo_for(ch, epg, c)
+                    if logo is not None:
+                        ch.logo = logo
+                        ch.save(update_fields=["logo"])
                     created.append(ch.id)
                     made += 1
                     continue
@@ -204,6 +214,11 @@ class Plugin:
                 if epg is not None:
                     ch.epg_data = epg
                     dirty.append("epg_data")
+                logo = _logo_for(ch, epg or ch.epg_data, c) if (ch.logo_id is None or (epg is not None and _stale_logo(ch, epg))) else None
+                if logo is not None and logo.id != ch.logo_id:
+                    record.setdefault("logo", ch.logo_id)
+                    ch.logo = logo
+                    dirty.append("logo")
                 if dirty:
                     ch.save(update_fields=dirty)
                 start = ChannelStream.objects.filter(channel=ch).count()
@@ -281,9 +296,41 @@ class Plugin:
             guides.setdefault(str(ch.id), {"override": False, "epg": ch.epg_data_id})
             ch.epg_data = epg
             ch.save(update_fields=["epg_data"])
+        logo = _logo_for(ch, epg, None) if (ch.logo_id is None or _stale_logo(ch, epg)) else None
+        if logo is not None and logo.id != ch.logo_id:
+            state.setdefault("logos", {}).setdefault(str(ch.id), ch.logo_id)
+            Channel.objects.filter(id=ch.id).update(logo=logo)
         _save_state(data_dir, state)
         logger.info("Stingray Line-up: %s now uses the guide %s (%s)", ch.name, epg.name, epg.tvg_id)
         return {"status": "ok", "message": f"{ch.name} now uses {epg.name}."}
+
+    def _fix_logos(self, context, logger):
+        from apps.channels.models import Channel
+
+        data_dir = context["data_dir"]
+        os.makedirs(data_dir, exist_ok=True)
+        state = _load_state(data_dir)
+        logos = state.setdefault("logos", {})
+        filled = replaced = 0
+        names = []
+        for ch in Channel.objects.select_related("channel_group", "epg_data", "logo"):
+            if ch.channel_group and core.ADULT_GROUP.search(ch.channel_group.name or ""):
+                continue
+            missing = ch.logo_id is None
+            if not missing and not (ch.epg_data and _stale_logo(ch, ch.epg_data)):
+                continue
+            logo = _logo_for(ch, ch.epg_data, None)
+            if logo is None or logo.id == ch.logo_id:
+                continue
+            logos.setdefault(str(ch.id), ch.logo_id)
+            Channel.objects.filter(id=ch.id).update(logo=logo)
+            filled += missing
+            replaced += not missing
+            names.append(ch.name)
+        _save_state(data_dir, state)
+        msg = f"Logos: {filled} filled in, {replaced} replaced." + ("\n\n" + ", ".join(names[:200]) if names else "")
+        logger.info("Stingray Line-up: %s", msg.splitlines()[0])
+        return {"status": "ok", "message": msg}
 
     def _undo(self, context, logger):
         from django.db import transaction
@@ -296,6 +343,9 @@ class Plugin:
             restored = 0
             from apps.channels.models import ChannelOverride
 
+            for cid, logo in state.get("logos", {}).items():
+                Channel.objects.filter(id=int(cid)).update(logo_id=logo)
+                restored += 1
             for cid, rec in state.get("guides", {}).items():
                 if rec.get("override"):
                     ChannelOverride.objects.filter(channel_id=int(cid)).update(epg_data_id=rec.get("epg"))
@@ -308,7 +358,11 @@ class Plugin:
                     continue
                 ChannelStream.objects.filter(channel=ch, stream_id__in=rec.get("streams", [])).delete()
                 ch.name, ch.channel_number, ch.epg_data_id = rec["name"], rec["number"], rec["epg"]
-                ch.save(update_fields=["name", "channel_number", "epg_data"])
+                fields = ["name", "channel_number", "epg_data"]
+                if "logo" in rec:
+                    ch.logo_id = rec["logo"]
+                    fields.append("logo")
+                ch.save(update_fields=fields)
                 restored += 1
         try:
             os.remove(os.path.join(data_dir, STATE_FILE))
@@ -317,6 +371,40 @@ class Plugin:
         msg = f"Undone: {deleted} channels removed, {restored} put back as they were."
         logger.info("Stingray Line-up: %s", msg)
         return {"status": "ok", "message": msg}
+
+
+_SD_LOGO = re.compile(r"schedulesdirect\.org/.*/s(\d+)_", re.I)
+
+
+def _stale_logo(ch, epg):
+    """Whether the channel's logo was left by a guide it no longer uses: a Schedules Direct station logo for another
+    station than the guide's, when the guide has a logo of its own."""
+    if ch.logo is None or epg is None or not epg.icon_url or ch.logo.url == epg.icon_url:
+        return False
+    m = _SD_LOGO.search(ch.logo.url or "")
+    if not m:
+        return False
+    g = _SD_LOGO.search(epg.icon_url)
+    return not (g and g.group(1) == m.group(1))
+
+
+def _logo_for(ch, epg, change):
+    """The logo a channel should have: its guide's; for a West feed without one, its East channel's; else the first
+    of its streams that has one."""
+    from apps.channels.models import Channel, Logo
+
+    url = epg.icon_url if epg is not None and epg.icon_url else None
+    if url is None and ch.name.endswith(" (West)"):
+        east = Channel.objects.filter(name=ch.name[: -len(" (West)")]).select_related("logo").first()
+        if east is not None and east.logo is not None:
+            return east.logo
+    if url is None:
+        s = ch.streams.exclude(logo_url__isnull=True).exclude(logo_url="").first()
+        url = s.logo_url if s is not None else None
+    if not url:
+        return None
+    logo = Logo.objects.filter(url=url).first()
+    return logo or Logo.objects.create(name=ch.name, url=url)
 
 
 def _now_and_next(entries):

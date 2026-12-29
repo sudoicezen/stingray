@@ -25,7 +25,7 @@ public static class DispatcharrSync
     public static readonly string[] HookEvents = ["epg_refresh", "m3u_refresh"];
 
     /// <summary>One channel as far as Jellyfin's guide is concerned.</summary>
-    public sealed record Entry(string Number, string Name, string Group, bool Hidden, string Guide, string Profiles);
+    public sealed record Entry(string Number, string Name, string Group, bool Hidden, string Guide, string Profiles, string Logo = "");
 
     /// <summary>Every channel by Dispatcharr id: its number, name, group, whether it's left out, its guide entry and line-ups.</summary>
     /// <param name="channels">Dispatcharr's channels.</param>
@@ -75,7 +75,8 @@ public static class DispatcharrSync
                 Text(c, "effective_channel_group_id", "channel_group_id"),
                 c.TryGetProperty("hidden_from_output", out var h) && h.ValueKind == JsonValueKind.True,
                 Text(c, "effective_epg_data_id", "epg_data_id"),
-                inProfiles.TryGetValue(id, out var ps) ? string.Join(',', ps.Order()) : string.Empty);
+                inProfiles.TryGetValue(id, out var ps) ? string.Join(',', ps.Order()) : string.Empty,
+                Text(c, "effective_logo_id", "logo_id"));
         }
 
         return lineup;
@@ -87,7 +88,7 @@ public static class DispatcharrSync
     /// <returns>The changes.</returns>
     public static string Describe(IReadOnlyDictionary<int, Entry> before, IReadOnlyDictionary<int, Entry> after)
     {
-        int added = 0, removed = 0, renumbered = 0, renamed = 0, regrouped = 0, shown = 0, guide = 0, lineups = 0;
+        int added = 0, removed = 0, renumbered = 0, renamed = 0, regrouped = 0, shown = 0, guide = 0, lineups = 0, logos = 0;
         foreach (var (id, now) in after)
         {
             if (!before.TryGetValue(id, out var was))
@@ -102,6 +103,7 @@ public static class DispatcharrSync
             shown += was.Hidden != now.Hidden ? 1 : 0;
             guide += was.Guide != now.Guide ? 1 : 0;
             lineups += was.Profiles != now.Profiles ? 1 : 0;
+            logos += was.Logo != now.Logo ? 1 : 0;
         }
 
         removed = before.Keys.Count(k => !after.ContainsKey(k));
@@ -122,6 +124,7 @@ public static class DispatcharrSync
         Add(shown, "hidden or shown");
         Add(guide, "given another guide");
         Add(lineups, "moved between line-ups");
+        Add(logos, "given another logo");
         return string.Join(", ", parts);
     }
 
