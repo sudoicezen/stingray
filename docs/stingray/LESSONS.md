@@ -457,3 +457,11 @@ An event with a time but no date is still taken as today, so a stale name with a
 - Dispatcharr keeps programmes only for guide entries a channel uses; to see what another entry says is on, read the
   XMLTV file Dispatcharr downloaded (media/cached_epg), which only code inside Dispatcharr can do.
 - US premium networks have East and West feeds only; Central and Mountain watch East ("8/7c"). Unlabelled is East.
+
+## Group headings in a Roku side menu (0.20.77–0.20.79)
+
+Headings as list entries that the highlight "steps over" don't work on Roku: a jump made from inside the list's
+itemFocused callback is not reported back (the screen keeps the old entry's content) and races the focus
+animation, and animateToItem swallows presses that arrive while it runs (fast presses lose one per heading).
+MarkupList doesn't support ContentNode sections either (they render as entries). What works: a one-column
+MarkupGrid with rowHeights, the first entry of each group given a taller row that draws the heading above it.
