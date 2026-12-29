@@ -3,6 +3,14 @@
     "guid": "7c0c6a1e-52a4-4d0b-9a43-6f3b0d6f5c1d",
     "versions": [
       {
+        "version": "0.37.11.0",
+        "changelog": "- Changed: **Send to another TV** and **Play on my TV** reach your own TVs from anywhere, but other people's TVs only\n  from a device on the home network. Before, anyone signed in, wherever they were, could see every Stingray TV in use\n  and send something to it. The list also no longer shows what someone is watching if they've turned off \"Let others\n  see what I'm watching\".\n- New: **Stingray for Android TV 0.2.0** (github.com/sudoicezen/stingray-androidtv): guide filters as toggles, hidden\n  channels, the guide's channel menu, Play on my TV and hand-off, reminders and alerts, and Invite someone.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/sudoicezen/stingray/releases/download/v0.20.61/StingrayServer.zip",
+        "checksum": "226a92571cdfc6e44e9348df12e600d1",
+        "timestamp": "2026-12-29T12:44:48Z"
+      },
+      {
         "version": "0.37.10.0",
         "changelog": "- Fixed: Multiview's menu could be wider than the screen, hiding its last option (Exit, after Save). It now shrinks\n  to fit.\n- New: **Only at home** for Multiview (plugin page, Live TV tab). Multiview and picture in picture are then only\n  offered to devices on the server's home network (Jellyfin's LAN networks); elsewhere Stingray doesn't show them and\n  the server refuses them.\n- New: the server's owner can turn **Stingray Web** off (plugin page, Web tab). Its address then says it's turned\n  off, the phone app opens Jellyfin's own web app, and the Get Stingray page goes with it (the one-command installer's\n  download stays).\n- Changed: the plugin page has a Users tab for Wizarr and new-account settings (they showed on every tab before), and\n  Stingray Web and the Get Stingray page moved from the TVs tab to the Web tab.",
         "targetAbi": "12.0.0.0",
