@@ -203,7 +203,7 @@
     Promise.all([get('/Users/Me'), get('/Stingray/Info').catch(function () { return null; })]).then(function (r) {
       state.user = r[0]; state.info = r[1];
       shareSignIn({ User: { Id: state.userId }, AccessToken: state.token });
-      $('#who-name').textContent = state.user.Name;
+      $('#who-name').textContent = state.user.Name; $('#nav-who').textContent = state.user.Name;
       $('#app').hidden = false;
       if (!state.info) {
         clear($('#main')).appendChild(el('div', { class: 'card' }, el('h2', { text: 'Stingray Server isn\u2019t answering' }),
@@ -234,13 +234,30 @@
   function route() {
     var name = (location.hash.replace(/^#\/?/, '').split('?')[0]) || 'home';
     if (!VIEWS[name]) name = 'home';
-    Array.prototype.forEach.call(document.querySelectorAll('#nav a'), function (a) { a.classList.toggle('active', a.getAttribute('data-view') === name); });
+    Array.prototype.forEach.call(document.querySelectorAll('#nav a'), function (a) {
+      var on = a.getAttribute('data-view') === name;
+      a.classList.toggle('active', on);
+      if (on) $('#top-title').textContent = a.textContent;
+    });
     var main = clear($('#main'));
     main.appendChild(el('p', { class: 'muted', text: 'Loading\u2026' }));
     document.title = 'Stingray';
     Promise.resolve(VIEWS[name](main)).catch(function (e) { clear(main); main.appendChild(el('p', { class: 'msg', text: e.message || String(e) })); });
   }
-  window.addEventListener('hashchange', function () { if (state.token && state.user) { closeDrawer(); route(); } });
+  window.addEventListener('hashchange', function () { if (state.token && state.user) { closeDrawer(); setMenu(false); route(); } });
+
+  // ---- Menu button (narrow screens) ------------------------------------------------------------------------
+  function setMenu(open) {
+    document.body.classList.toggle('menu-open', open);
+    $('#nav-shade').hidden = !open;
+    $('#menu-btn').setAttribute('aria-expanded', open ? 'true' : 'false');
+    if (open) { var a = $('#nav a.active') || $('#nav a'); if (a) a.focus(); }
+  }
+  $('#menu-btn').addEventListener('click', function () { setMenu(!document.body.classList.contains('menu-open')); });
+  $('#nav-shade').addEventListener('click', function () { setMenu(false); $('#menu-btn').focus(); });
+  $('#nav').addEventListener('click', function (e) { if (e.target.closest('a')) setMenu(false); });
+  $('#nav-signout').addEventListener('click', function () { setMenu(false); $('#signout').click(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && document.body.classList.contains('menu-open')) { setMenu(false); $('#menu-btn').focus(); } });
 
   // ---- Drawer and shared actions ---------------------------------------------------------------------------
 

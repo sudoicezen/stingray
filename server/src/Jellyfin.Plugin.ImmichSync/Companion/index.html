@@ -36,6 +36,7 @@
 
   <div id="app" hidden>
     <header class="top">
+      <button type="button" id="menu-btn" class="menu-btn" aria-label="Menu" aria-controls="nav" aria-expanded="false"><span></span><span></span><span></span></button>
       <a class="brand" href="#/home"><img src="Companion/icon.svg?v={{v}}" alt="" class="logo"> <span class="brand-text">Stingray</span></a>
       <nav id="nav">
         <a href="#/home" data-view="home">Home</a>
@@ -46,7 +47,10 @@
         <a href="#/teams" data-view="teams">Teams &amp; locals</a>
         <a href="#/settings" data-view="settings">Settings</a>
         <a href="#/get" data-view="get" id="nav-get" hidden>Get the TV app</a>
+        <div class="nav-foot"><span id="nav-who"></span> <button id="nav-signout" type="button" class="link">Sign out</button></div>
       </nav>
+      <div id="nav-shade" class="nav-shade" hidden></div>
+      <span id="top-title" class="top-title"></span>
       <div class="who"><span id="who-name"></span> <button id="signout" type="button" class="link">Sign out</button></div>
     </header>
     <main id="main" tabindex="-1"></main>

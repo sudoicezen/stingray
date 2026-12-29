@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.20.58 / Stingray Server 0.37.8
+
+- Changed: on phones, upright tablets and narrow browser windows (including the Android phone app), Stingray Web's
+  menu no longer fills the top of the screen. A menu button at the top left slides it in down the left side; it
+  closes when you choose a page, tap outside it or press Escape. The page's name shows beside the button, and Sign
+  out sits at the bottom of the menu. Wide screens keep the menu along the top.
+
 ## 0.20.57 / Stingray Server 0.37.7
 
 - New: **Stingray for Android** phones and tablets (github.com/sudoicezen/stingray-android): Stingray Web as an app,
