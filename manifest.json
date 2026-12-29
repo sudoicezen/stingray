@@ -3,6 +3,14 @@
     "guid": "7c0c6a1e-52a4-4d0b-9a43-6f3b0d6f5c1d",
     "versions": [
       {
+        "version": "0.37.7.0",
+        "changelog": "- New: **Stingray for Android** phones and tablets (github.com/sudoicezen/stingray-android): Stingray Web as an app,\n  with Jellyfin's native player, Chromecast and downloads when you watch.\n- Changed: Stingray Web shares its sign-in with Jellyfin's web player on the same address, so **Watch in the\n  browser** no longer asks you to sign in again (and signing out of Stingray Web signs it out too). Inside the phone\n  app, watching opens in the app (\"Watch here\").",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/sudoicezen/stingray/releases/download/v0.20.57/StingrayServer.zip",
+        "checksum": "4c00d7ab251367d2d0610e07eb5f8849",
+        "timestamp": "2026-12-29T02:06:44Z"
+      },
+      {
         "version": "0.37.6.0",
         "changelog": "- New: **Invite someone** in the Roku menu for administrators (with Wizarr linked in Stingray Server): pick one\n  person for good, a month or a week, or up to 5 people; the TV shows the invitation link as a QR code to scan with a\n  phone and text to the new person. (Also in Stingray for Android TV's Settings.)\n- New: **Stingray Web installs as an app** on phones and computers: its own icon, full screen, a single swipeable\n  menu row on phones. Chrome: Install app; iPhone Safari: Add to Home Screen. Installing needs an https address.",
         "targetAbi": "12.0.0.0",
