@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.20.73 / Stingray Server 0.42.1
+
+- Changed: the plugin page's Wishlists settings have their own heading on the Live TV tab, after Series recordings.
+
 ## 0.20.72 / Stingray Server 0.42.0
 
 - New: **Wishlists** (off until the server's owner turns them on, on the plugin page). Ask for anything matching a
