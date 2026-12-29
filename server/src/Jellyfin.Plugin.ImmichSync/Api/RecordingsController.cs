@@ -14,7 +14,7 @@ namespace Jellyfin.Plugin.ImmichSync.Api;
 [ApiController]
 [Route("Stingray/Recordings")]
 [Authorize]
-public class RecordingsController(IConfigurationManager configuration, DispatcharrClient dispatcharr, MediaBrowser.Controller.IServerApplicationHost host, Updates.UpdateService updates, EpisodeGuard guard, EpisodeLookup lookup, SafeRestart safeRestart, EpisodeArrivals arrivals) : ControllerBase
+public class RecordingsController(IConfigurationManager configuration, DispatcharrClient dispatcharr, MediaBrowser.Controller.IServerApplicationHost host, Updates.UpdateService updates, EpisodeGuard guard, EpisodeLookup lookup, SafeRestart safeRestart, EpisodeArrivals arrivals, Wizarr.WizarrClient wizarr, MediaBrowser.Controller.Library.IUserManager userManager) : ControllerBase
 {
     /// <summary>Recordings holding under 80% of what that show's airings run in the guide.</summary>
     /// <returns>Item ids with the minutes recorded and expected.</returns>
@@ -102,6 +102,17 @@ public class RecordingsController(IConfigurationManager configuration, Dispatcha
             foreach (var news in arrivals.TakeFor(userId))
             {
                 notices.Add(new { Key = "ep-" + Guid.NewGuid().ToString("N"), Kind = "episode", Heading = "New episode", Hint = "In your library now", Text = EpisodeArrivals.Text(news) });
+            }
+        }
+
+        // Access ending soon (Wizarr manages it): told once a day until it's extended or ends
+        if (config?.WizarrExpiryNotices == true && wizarr.IsConfigured && Guid.TryParse(User.FindFirst("Jellyfin-UserId")?.Value, out var me) && userManager.GetUserById(me) is { } person)
+        {
+            var expires = Wizarr.WizarrClient.ExpiryFor(await wizarr.UsersAsync(HttpContext.RequestAborted).ConfigureAwait(false), person.Username);
+            var serverName = string.IsNullOrWhiteSpace(host.FriendlyName) ? "this server" : host.FriendlyName;
+            if (expires is { } e && Wizarr.WizarrClient.ExpiryText(e, DateTime.UtcNow, config.WizarrNoticeDays, serverName) is { } text)
+            {
+                notices.Add(new { Key = $"access-{e:yyyyMMdd}-{DateTime.UtcNow:yyyyMMdd}", Kind = "access", Heading = "Your access", Text = text });
             }
         }
 

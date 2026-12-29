@@ -70,6 +70,12 @@ public partial class StingrayController(LiveMultiviewService live, StreamTakeove
             features.Add("library-add");
         }
 
+        // Wizarr linked: access-ending notices (when on) and invitations from Stingray Web
+        if (!string.IsNullOrWhiteSpace(config?.WizarrUrl) && !string.IsNullOrWhiteSpace(config?.WizarrApiKey))
+        {
+            features.Add("wizarr");
+        }
+
         // Who else is watching what, to join them
         if (config?.WatchingNowEnabled != false)
         {

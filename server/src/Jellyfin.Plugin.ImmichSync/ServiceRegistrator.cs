@@ -18,6 +18,8 @@ public class ServiceRegistrator : IPluginServiceRegistrator
         serviceCollection.AddSingleton<DispatcharrClient>();
         serviceCollection.AddSingleton<Seerr.SeerrClient>();
         serviceCollection.AddSingleton<Seerr.SeerrNotices>();
+        serviceCollection.AddSingleton<Wizarr.WizarrClient>();
+        serviceCollection.AddScoped<MediaBrowser.Controller.Events.IEventConsumer<Jellyfin.Data.Events.Users.UserCreatedEventArgs>, Wizarr.NewAccountDefaults>();
         serviceCollection.AddSingleton<Remote.RemoteService>();
         serviceCollection.AddSingleton<Live.ReminderService>();
         serviceCollection.AddSingleton<Multiview.PresetService>();

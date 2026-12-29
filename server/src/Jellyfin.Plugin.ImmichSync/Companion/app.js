@@ -390,6 +390,10 @@
       clear(main);
       var channelsById = {}; r[4].forEach(function (c) { channelsById[nid(c.Id)] = c; });
       main.appendChild(el('h2', { text: 'Hello, ' + state.user.Name }));
+      // Access ending soon (the server's owner manages access with Wizarr)
+      if (has('wizarr')) get('/Stingray/Wizarr/Me').then(function (w) {
+        if (w && w.Text) main.insertBefore(el('div', { class: 'card notice', text: w.Text }), main.children[1] || null);
+      }, function () {});
 
       var watching = r[0] || [];
       main.appendChild(el('section', null, el('h3', { text: 'Watching now' }),
@@ -795,6 +799,8 @@
             } }, 'Show it again')));
         })) : el('p', { class: 'empty', text: 'You haven\u2019t hidden any channels.' })));
 
+      if (state.user.Policy && state.user.Policy.IsAdministrator && has('wizarr')) main.appendChild(inviteSection());
+
       if (state.user.Policy && state.user.Policy.IsAdministrator) {
         main.appendChild(el('section', null, el('h3', { text: 'For the server\u2019s owner' }),
           el('p', null, el('a', { href: BASE + '/web/#/configurationpage?name=' + encodeURIComponent('Stingray Server'), target: '_blank', rel: 'noopener', text: 'Stingray Server settings' }), ' · ',
@@ -804,6 +810,36 @@
       main.appendChild(el('p', { class: 'muted', style: 'margin-top:30px;font-size:13px', text: 'Stingray Server ' + (state.info.Version || '') }));
     });
   };
+
+  // ---- Invite someone (administrators, with Wizarr) -------------------------------------------------------
+
+  function inviteSection() {
+    var linkDays = el('select', { 'aria-label': 'The link works for' },
+      [['7', 'a week'], ['1', 'a day'], ['30', 'a month'], ['0', 'until used']].map(function (o) { return el('option', { value: o[0], text: o[1] }); }));
+    var access = el('select', { 'aria-label': 'Their account lasts' },
+      [['0', 'for good'], ['7', 'a week'], ['30', 'a month'], ['90', '3 months'], ['365', 'a year']].map(function (o) { return el('option', { value: o[0], text: o[1] }); }));
+    var people = el('input', { type: 'number', min: '0', max: '50', value: '1', style: 'width:80px', 'aria-label': 'How many people' });
+    var label = el('input', { placeholder: 'Who it\u2019s for (only you see this)', style: 'min-width:240px', 'aria-label': 'Who it is for' });
+    var liveTv = el('input', { type: 'checkbox', checked: true });
+    var out = el('div');
+    var button = el('button', { class: 'primary', onclick: function () {
+      button.disabled = true; clear(out).appendChild(el('p', { class: 'sub', text: 'Asking Wizarr\u2026' }));
+      post('/Stingray/Wizarr/Invite', { LinkDays: parseInt(linkDays.value, 10), AccessDays: parseInt(access.value, 10), People: parseInt(people.value, 10) || 0, Label: label.value, LiveTv: liveTv.checked })
+        .then(function (r) {
+          clear(out);
+          out.appendChild(el('div', { class: 'cmd' }, el('pre', { text: r.Link }), el('button', { onclick: function () {
+            (navigator.clipboard ? navigator.clipboard.writeText(r.Link) : Promise.reject()).then(function () { toast('Copied.'); }, function () { toast('Select the link and copy it.'); });
+          } }, 'Copy')));
+          out.appendChild(el('p', { class: 'sub', text: 'Send this link. Wizarr makes their account and then shows them how to get Stingray (if you added the Get Stingray step to its wizard).' }));
+        }, function (e) { clear(out).appendChild(el('p', { class: 'msg', text: e.message })); })
+        .then(function () { button.disabled = false; });
+    } }, 'Make the invitation');
+    return el('section', null, el('h3', { text: 'Invite someone' }),
+      el('p', { class: 'sub', text: 'Makes an invitation in Wizarr for this server: one link that creates their account.' }),
+      el('div', { class: 'row' }, el('span', { text: 'The link works for' }), linkDays, el('span', { text: 'their account lasts' }), access, el('span', { text: 'people' }), people),
+      el('div', { class: 'row', style: 'margin-top:8px' }, label, el('label', { class: 'check', style: 'margin:0' }, liveTv, el('span', { text: 'Live TV' }))),
+      el('p', null, button), out);
+  }
 
   // ---- Get the TV app (how to put Stingray on a Roku) -------------------------------------------------------
 

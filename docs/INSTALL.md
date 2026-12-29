@@ -355,6 +355,23 @@ told people is kept in `plugins/configurations/Stingray/seerr-seen.json`.
 The key stays on the server; TVs never see it. Seerr's permissions and request limits apply to each person as
 usual.
 
+### Wizarr (optional) and new accounts
+
+With [Wizarr](https://github.com/wizarrrr/wizarr) handling invitations, add its address and an API key (Wizarr:
+Settings > API Keys) in the plugin's **Wizarr** section and press **Test the Wizarr link**. Then:
+
+- **Warn people before their access ends** (off until ticked): on their TVs, once a day, and in Stingray Web, a few
+  days (you choose) before the end Wizarr has for their account.
+- **Invite someone** in Stingray Web's Settings (administrators): link lifetime, how long the account lasts, how many
+  people, Live TV; it shows the link to send. Set **Address guests open Wizarr at** if they reach Wizarr through a proxy.
+- **The "Get Stingray" step**: the plugin page shows a ready-made Markdown step with your address. Paste it into
+  Wizarr (Settings > Wizard > Jellyfin, after the invitation) and invited people land on Stingray Web's Get the TV
+  app tab once their account is made.
+
+**New accounts** (off until ticked): accounts made from then on, by Wizarr or by hand, get adult channels blocked
+(Jellyfin's Adult tag), Live TV allowed, and Watching Now sharing as you choose. Applied when the account is made and
+once more a minute later, since Wizarr sets its own permissions just after.
+
 ### On Demand to your library (optional, Radarr/Sonarr)
 
 **Dashboard > Plugins > Stingray Server > Requests > On Demand to your library**, off by default. With it on, an

@@ -205,6 +205,10 @@ were mine, which were Claude's, and what Claude got wrong: [AI transparency](doc
 
 ## Recent changes
 
+### 0.20.55 / Stingray Server 0.37.5
+
+- Wizarr: access-ending warnings, invitations from Stingray Web, a Get Stingray wizard step; defaults for new accounts.
+
 ### 0.20.54 / Stingray Server 0.37.4
 
 - Play on my TV also reaches the new Stingray for Android TV; Stingray Web never shows an old copy after updates.

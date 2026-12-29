@@ -365,6 +365,49 @@
         <input id="SeerrNoticeSeconds" type="number" min="30" max="3600" is="emby-input" label="How often TVs check (seconds)" />
         <div class="fieldDescription">At least 30. Each person can also turn notices off on their TV (Settings &gt; Stingray &gt; Request Notices).</div>
       </div>
+      <h2>Wizarr (optional)</h2>
+      <p>Link <a href="https://github.com/wizarrrr/wizarr" target="_blank" rel="noopener">Wizarr</a> (invitations and access for your users) and Stingray can warn people before their access ends, and you can make invitations from Stingray Web (Settings &gt; Invite someone). Below, a ready-made "Get Stingray" step for Wizarr's guest wizard.</p>
+      <div class="inputContainer">
+        <input id="WizarrUrl" type="text" is="emby-input" label="Wizarr address" />
+        <div class="fieldDescription">As Jellyfin reaches it. In Docker on the same network the container's name is enough (for example <code>wizarr</code>, which means http://wizarr:5690); otherwise for example http://192.168.1.10:5690.</div>
+      </div>
+      <div class="inputContainer">
+        <input id="WizarrApiKey" type="password" is="emby-input" label="Wizarr API key" autocomplete="off" />
+        <div class="fieldDescription">In Wizarr: Settings &gt; API Keys &gt; create one.</div>
+      </div>
+      <div class="inputContainer">
+        <input id="WizarrPublicUrl" type="text" is="emby-input" label="Address guests open Wizarr at (optional)" />
+        <div class="fieldDescription">For invitation links, for example https://invite.example.com. Empty means the address above.</div>
+      </div>
+      <div><button is="emby-button" type="button" id="WizarrTest" class="raised"><span>Test the Wizarr link</span></button></div>
+      <div id="WizarrResult" class="fieldDescription" style="margin:0.5em 0 1.5em;font-size:1.1em;"></div>
+      <div class="checkboxContainer checkboxContainer-withDescription">
+        <label><input id="WizarrExpiryNotices" type="checkbox" is="emby-checkbox" /><span>Warn people before their access ends</span></label>
+        <div class="fieldDescription">On their TVs (once a day) and in Stingray Web, with "ask the server's owner if you'd like it extended". Off until you tick it.</div>
+      </div>
+      <div class="inputContainer">
+        <input id="WizarrNoticeDays" type="number" min="1" max="30" is="emby-input" label="Days before it ends" />
+      </div>
+      <h3>The "Get Stingray" step for Wizarr's guest wizard</h3>
+      <div class="fieldDescription">In Wizarr: Settings &gt; Wizard &gt; Jellyfin &gt; add a step after the invitation, and paste this. Invited people then land on Stingray Web's Get the TV app tab, already signed up.</div>
+      <textarea id="WizarrStep" readonly rows="9" style="width:100%;font-family:monospace;margin:0.5em 0;"></textarea>
+      <div><button is="emby-button" type="button" id="WizarrStepCopy" class="raised"><span>Copy the step</span></button></div>
+
+      <h2>New accounts</h2>
+      <div class="checkboxContainer checkboxContainer-withDescription">
+        <label><input id="NewAccountDefaults" type="checkbox" is="emby-checkbox" /><span>Give new accounts these defaults</span></label>
+        <div class="fieldDescription">For accounts made from now on, by Wizarr's invitations or by hand. Off until you tick it. Existing accounts are left as they are.</div>
+      </div>
+      <div class="checkboxContainer">
+        <label><input id="NewAccountBlockAdult" type="checkbox" is="emby-checkbox" /><span>Block adult channels (Jellyfin's Adult tag)</span></label>
+      </div>
+      <div class="checkboxContainer">
+        <label><input id="NewAccountLiveTv" type="checkbox" is="emby-checkbox" /><span>Allow Live TV</span></label>
+      </div>
+      <div class="checkboxContainer">
+        <label><input id="NewAccountShareWatching" type="checkbox" is="emby-checkbox" /><span>Share what they watch in Watching now (they can change it)</span></label>
+      </div>
+
       <h2>On Demand to your library (optional)</h2>
       <p>Your TV service's on-demand films and episodes can become part of your own library: Stingray Server downloads the file (one at a time, only while your TV service has connections to spare, pausing when people need them), adds the title to Radarr or Sonarr if it's missing, and tells them to import it. They rename and file it like any download, and can replace it later with a better copy. Off unless you switch it on. Check your TV service's terms: some don't allow downloading.</p>
       <div class="checkboxContainer checkboxContainer-withDescription">
@@ -573,6 +616,17 @@
           field('SonarrUrl').value = config.SonarrUrl || '';
           field('SonarrApiKey').value = config.SonarrApiKey || '';
           field('SeerrApiKey').value = config.SeerrApiKey || '';
+          field('WizarrUrl').value = config.WizarrUrl || '';
+          field('WizarrApiKey').value = config.WizarrApiKey || '';
+          field('WizarrPublicUrl').value = config.WizarrPublicUrl || '';
+          field('WizarrExpiryNotices').checked = config.WizarrExpiryNotices === true;
+          field('WizarrNoticeDays').value = config.WizarrNoticeDays || 3;
+          field('NewAccountDefaults').checked = config.NewAccountDefaults === true;
+          field('NewAccountBlockAdult').checked = config.NewAccountBlockAdult !== false;
+          field('NewAccountLiveTv').checked = config.NewAccountLiveTv !== false;
+          field('NewAccountShareWatching').checked = config.NewAccountShareWatching !== false;
+          var wizBase = (config.PublicServerUrl || '').replace(/\/+$/, '') || ApiClient.serverAddress();
+          field('WizarrStep').value = '## Watch on your TV with Stingray\n\nStingray is the app for watching this server on a Roku (and soon Android TV, Google TV and Fire TV): a living-room look, a channel guide, recordings and more.\n\n1. Open ' + wizBase + '/Stingray/Get\n2. Sign in with the account you just made.\n3. Follow **Get the TV app**: turn on the Roku\u2019s developer mode once, then press **Install on my Roku**.\n\n[Get Stingray](' + wizBase + '/Stingray/Get)';
           field('SeerrNotifyReady').checked = config.SeerrNotifyReady !== false;
           field('RemoteEnabled').checked = config.RemoteEnabled !== false;
           field('HandoffEnabled').checked = config.HandoffEnabled !== false;
@@ -653,6 +707,28 @@
       }
       field('DispatcharrTest').addEventListener('click', function () { testLink('Dispatcharr', 'Stingray/Dispatcharr/Status'); });
       field('SeerrTest').addEventListener('click', function () { testLink('Seerr', 'Stingray/Seerr/Status'); });
+      field('WizarrTest').addEventListener('click', function () {
+        var box = field('WizarrResult');
+        box.textContent = 'Saving the address and key, then checking...';
+        ApiClient.getPluginConfiguration(id).then(function (config) {
+          config.WizarrUrl = field('WizarrUrl').value.trim();
+          config.WizarrApiKey = field('WizarrApiKey').value.trim();
+          config.WizarrPublicUrl = field('WizarrPublicUrl').value.trim();
+          return ApiClient.updatePluginConfiguration(id, config);
+        }).then(function () {
+          return ApiClient.getJSON(ApiClient.getUrl('Stingray/Wizarr/Status'));
+        }).then(function (s) {
+          if (!s.Configured || !s.Ok) { box.textContent = '\u2717 ' + (s.Message || 'Wizarr did not answer.'); return; }
+          var jf = (s.Servers || []).filter(function (x) { return (x.Type || '').toLowerCase() === 'jellyfin'; });
+          box.textContent = '\u2713 Wizarr answered: ' + (s.Servers || []).length + ' server(s)' + (jf.length ? ', Jellyfin: ' + jf.map(function (x) { return x.Name; }).join(', ') : ', but no Jellyfin server') + '.';
+        }, function (err) {
+          box.textContent = '\u2717 The check failed (' + ((err && err.status) || 'no answer') + ').';
+        });
+      });
+      field('WizarrStepCopy').addEventListener('click', function () {
+        var t = field('WizarrStep'); t.select();
+        (navigator.clipboard ? navigator.clipboard.writeText(t.value) : Promise.reject()).then(function () { Dashboard.alert('Copied.'); }, function () { document.execCommand('copy'); });
+      });
       // ---- Updates and Rokus ----
       function esc(text) { return String(text == null ? '' : text).replace(/&/g, '&amp;').replace(/</g, '&lt;'); }
       function post(path, body, type) {
@@ -901,6 +977,15 @@
           config.SonarrUrl = field('SonarrUrl').value.trim();
           config.SonarrApiKey = field('SonarrApiKey').value.trim();
           config.SeerrApiKey = field('SeerrApiKey').value.trim();
+          config.WizarrUrl = field('WizarrUrl').value.trim();
+          config.WizarrApiKey = field('WizarrApiKey').value.trim();
+          config.WizarrPublicUrl = field('WizarrPublicUrl').value.trim();
+          config.WizarrExpiryNotices = field('WizarrExpiryNotices').checked;
+          config.WizarrNoticeDays = Math.min(30, Math.max(1, parseInt(field('WizarrNoticeDays').value, 10) || 3));
+          config.NewAccountDefaults = field('NewAccountDefaults').checked;
+          config.NewAccountBlockAdult = field('NewAccountBlockAdult').checked;
+          config.NewAccountLiveTv = field('NewAccountLiveTv').checked;
+          config.NewAccountShareWatching = field('NewAccountShareWatching').checked;
           config.SeerrNotifyReady = field('SeerrNotifyReady').checked;
           config.RemoteEnabled = field('RemoteEnabled').checked;
           config.HandoffEnabled = field('HandoffEnabled').checked;

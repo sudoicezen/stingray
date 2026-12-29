@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.20.55 / Stingray Server 0.37.5
+
+- New (optional): **Wizarr** link on the plugin page (address, API key, test). With it:
+  - **Warn people before their access ends** (off until ticked): a notice on their TVs once a day and in Stingray Web,
+    a set number of days before Wizarr ends their access.
+  - **Invite someone** in Stingray Web's Settings for administrators: makes a Wizarr invitation and shows the link.
+  - A ready-made **"Get Stingray" step** to paste into Wizarr's guest wizard, so invited people land on Get the TV app.
+- New (optional): **New accounts** get your defaults (off until ticked): adult channels blocked, Live TV allowed,
+  Watching Now sharing on or off. For accounts made by Wizarr or by hand from then on.
+
 ## 0.20.54 / Stingray Server 0.37.4
 
 - New: **Play on my TV** (Stingray Web) and hand-off between TVs also reach **Stingray for Android TV**, the new

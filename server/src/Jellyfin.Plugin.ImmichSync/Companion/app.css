@@ -91,6 +91,7 @@ section + section { margin-top: 26px; }
 .drawer .actions { display: flex; gap: 8px; flex-wrap: wrap; margin: 16px 0; }
 .drawer .overview { color: #d8dde3; }
 
+.notice { border-color: var(--warn); color: #f3d38a; margin-bottom: 14px; }
 .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--panel2); border: 1px solid var(--accent); padding: 10px 16px; border-radius: 8px; z-index: 20; max-width: 90vw; }
 
 /* Teams */

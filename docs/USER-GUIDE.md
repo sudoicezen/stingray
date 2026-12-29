@@ -512,6 +512,8 @@ On a computer, tablet or phone, open your server's address followed by **/Stingr
 - **Requests**: search and request films and shows (when your server has Seerr).
 - **Settings**: Watching Now sharing, other areas' local channels, channel groups and hidden channels. They follow
   you to your TVs.
+- If the server's owner uses Wizarr and has the warning on, Home tells you a few days before your access ends (your
+  TV says so too, once a day). Administrators get **Invite someone** in Settings.
 - **Get the TV app**: how to put Stingray on a Roku (when your server's owner offers it). After turning on developer
   mode, the easy way is **Install on my Roku**: on a phone or computer on the same Wi-Fi as the Roku, type the
   address the Roku shows and press it; the Roku asks for its developer login (`rokudev` and the password chosen) in

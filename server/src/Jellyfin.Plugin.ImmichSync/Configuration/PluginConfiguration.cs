@@ -109,6 +109,33 @@ public class PluginConfiguration : BasePluginConfiguration
     /// <summary>Gets or sets Sonarr's API key, when not taken from Seerr.</summary>
     public string SonarrApiKey { get; set; } = string.Empty;
 
+    /// <summary>Gets or sets Wizarr's address (optional), e.g. http://wizarr:5690 or a container name.</summary>
+    public string WizarrUrl { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets a Wizarr API key (Wizarr: Settings > API keys).</summary>
+    public string WizarrApiKey { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets the address guests open Wizarr at, for invitation links (empty means <see cref="WizarrUrl"/>).</summary>
+    public string WizarrPublicUrl { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets a value indicating whether people are told on their TVs and in Stingray Web when their Wizarr access is about to end. Off by default.</summary>
+    public bool WizarrExpiryNotices { get; set; }
+
+    /// <summary>Gets or sets how many days before access ends people are told.</summary>
+    public int WizarrNoticeDays { get; set; } = 3;
+
+    /// <summary>Gets or sets a value indicating whether new Jellyfin accounts (made by Wizarr or anyone) get the defaults below. Off by default.</summary>
+    public bool NewAccountDefaults { get; set; }
+
+    /// <summary>Gets or sets a value indicating whether new accounts are blocked from adult channels (Jellyfin's Adult tag).</summary>
+    public bool NewAccountBlockAdult { get; set; } = true;
+
+    /// <summary>Gets or sets a value indicating whether new accounts start with Watching Now sharing on.</summary>
+    public bool NewAccountShareWatching { get; set; } = true;
+
+    /// <summary>Gets or sets a value indicating whether new accounts may use Live TV.</summary>
+    public bool NewAccountLiveTv { get; set; } = true;
+
     /// <summary>Gets or sets Seerr's address (optional), e.g. http://host:5055 or a container name.</summary>
     public string SeerrUrl { get; set; } = string.Empty;
 
