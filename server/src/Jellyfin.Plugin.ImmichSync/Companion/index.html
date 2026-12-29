@@ -5,13 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="same-origin">
   <title>Stingray</title>
-  <link rel="icon" href="Companion/icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="Companion/app.css">
+  <link rel="icon" href="Companion/icon.svg?v={{v}}" type="image/svg+xml">
+  <link rel="stylesheet" href="Companion/app.css?v={{v}}">
 </head>
 <body>
   <div id="signin" class="signin" hidden>
     <div class="card signin-card">
-      <h1><img src="Companion/icon.svg" alt="" class="logo"> Stingray</h1>
+      <h1><img src="Companion/icon.svg?v={{v}}" alt="" class="logo"> Stingray</h1>
       <p class="sub">Sign in with your Jellyfin account.</p>
       <form id="signin-form" autocomplete="on">
         <label>User name <input id="signin-user" name="username" autocomplete="username" required></label>
@@ -29,7 +29,7 @@
 
   <div id="app" hidden>
     <header class="top">
-      <a class="brand" href="#/home"><img src="Companion/icon.svg" alt="" class="logo"> Stingray</a>
+      <a class="brand" href="#/home"><img src="Companion/icon.svg?v={{v}}" alt="" class="logo"> Stingray</a>
       <nav id="nav">
         <a href="#/home" data-view="home">Home</a>
         <a href="#/guide" data-view="guide">Guide</a>
@@ -52,6 +52,6 @@
     </div>
   </div>
   <div id="toast" class="toast" role="status" hidden></div>
-  <script src="Companion/app.js"></script>
+  <script src="Companion/app.js?v={{v}}"></script>
 </body>
 </html>

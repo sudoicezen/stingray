@@ -205,6 +205,10 @@ were mine, which were Claude's, and what Claude got wrong: [AI transparency](doc
 
 ## Recent changes
 
+### 0.20.54 / Stingray Server 0.37.4
+
+- Play on my TV also reaches the new Stingray for Android TV; Stingray Web never shows an old copy after updates.
+
 ### 0.20.53 / Stingray Server 0.37.3
 
 - Install on my Roku: put Stingray on a Roku from a phone or computer on the same Wi-Fi, no file handling.

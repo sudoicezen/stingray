@@ -72,6 +72,13 @@ public class CompanionController : ControllerBase
             Response.Headers["X-Frame-Options"] = "DENY";
         }
 
-        return Content(reader.ReadToEnd(), type);
+        var text = reader.ReadToEnd();
+        if (file == "index.html")
+        {
+            // The page asks for its files with this version in their address, so an update never shows an old copy
+            text = text.Replace("{{v}}", typeof(Plugin).Assembly.GetName().Version?.ToString() ?? "0", StringComparison.Ordinal);
+        }
+
+        return Content(text, type);
     }
 }

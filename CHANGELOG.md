@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.20.54 / Stingray Server 0.37.4
+
+- New: **Play on my TV** (Stingray Web) and hand-off between TVs also reach **Stingray for Android TV**, the new
+  Google TV / Android TV / Fire TV app (github.com/sudoicezen/stingray-androidtv).
+- Fixed: after an update, Stingray Web could show the previous version's page until the browser was refreshed by
+  hand. Its files now carry the version in their address.
+
 ## 0.20.53 / Stingray Server 0.37.3
 
 - New: **Install on my Roku** in Stingray Web's Get the TV app tab. On a phone or computer on the same Wi-Fi as the

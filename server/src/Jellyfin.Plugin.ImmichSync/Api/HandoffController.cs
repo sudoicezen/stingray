@@ -17,6 +17,13 @@ namespace Jellyfin.Plugin.ImmichSync.Api;
 [Authorize]
 public class HandoffController(RemoteService remote, ISessionManager sessions, IUserManager users, ILibraryManager library) : ControllerBase
 {
+    /// <summary>Whether a Jellyfin client is a Stingray TV app that collects hand-offs: Stingray for Roku ("Stingray")
+    /// or Stingray for Android TV ("Stingray Android TV", with " (debug)" on test builds). Not Stingray Web.</summary>
+    /// <param name="client">The session's client name.</param>
+    /// <returns>Whether it is.</returns>
+    public static bool IsStingrayTv(string? client) =>
+        client == "Stingray" || (client?.StartsWith("Stingray Android TV", StringComparison.Ordinal) ?? false);
+
     /// <summary>The other Stingray TVs in use in the last 10 minutes.</summary>
     /// <returns>TVs: device id, name, who is signed in, what's playing.</returns>
     [HttpGet("Targets")]
@@ -25,7 +32,7 @@ public class HandoffController(RemoteService remote, ISessionManager sessions, I
         var me = User.FindFirst("Jellyfin-DeviceId")?.Value;
         var now = DateTime.UtcNow;
         return Ok(sessions.Sessions
-            .Where(s => s.Client == "Stingray" && s.DeviceId != me && now - s.LastActivityDate < TimeSpan.FromMinutes(10))
+            .Where(s => IsStingrayTv(s.Client) && s.DeviceId != me && now - s.LastActivityDate < TimeSpan.FromMinutes(10))
             .GroupBy(s => s.DeviceId)
             .Select(g => g.OrderByDescending(s => s.LastActivityDate).First())
             .OrderBy(s => s.DeviceName)
@@ -42,7 +49,7 @@ public class HandoffController(RemoteService remote, ISessionManager sessions, I
             return StatusCode(403, new { Message = "Hand-off is turned off in Stingray Server's settings." });
         }
 
-        var session = sessions.Sessions.FirstOrDefault(s => s.Client == "Stingray" && s.DeviceId == target);
+        var session = sessions.Sessions.FirstOrDefault(s => IsStingrayTv(s.Client) && s.DeviceId == target);
         if (session is null)
         {
             return NotFound(new { Message = "That TV isn't using Stingray right now." });
