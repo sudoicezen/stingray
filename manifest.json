@@ -3,6 +3,14 @@
     "guid": "7c0c6a1e-52a4-4d0b-9a43-6f3b0d6f5c1d",
     "versions": [
       {
+        "version": "0.37.8.0",
+        "changelog": "- Changed: on phones, upright tablets and narrow browser windows (including the Android phone app), Stingray Web's\n  menu no longer fills the top of the screen. A menu button at the top left slides it in down the left side; it\n  closes when you choose a page, tap outside it or press Escape. The page's name shows beside the button, and Sign\n  out sits at the bottom of the menu. Wide screens keep the menu along the top.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/sudoicezen/stingray/releases/download/v0.20.58/StingrayServer.zip",
+        "checksum": "04435fe82b8bf0cb58c1e89856480da7",
+        "timestamp": "2026-12-29T11:09:33Z"
+      },
+      {
         "version": "0.37.7.0",
         "changelog": "- New: **Stingray for Android** phones and tablets (github.com/sudoicezen/stingray-android): Stingray Web as an app,\n  with Jellyfin's native player, Chromecast and downloads when you watch.\n- Changed: Stingray Web shares its sign-in with Jellyfin's web player on the same address, so **Watch in the\n  browser** no longer asks you to sign in again (and signing out of Stingray Web signs it out too). Inside the phone\n  app, watching opens in the app (\"Watch here\").",
         "targetAbi": "12.0.0.0",
