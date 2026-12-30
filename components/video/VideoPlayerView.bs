@@ -3041,8 +3041,21 @@ sub rememberChannel(channelId as string)
     if isValidAndNotEmpty(m.global.stingrayChannel) then m.global.stingrayLastChannel = m.global.stingrayChannel
     m.global.stingrayChannel = channelId
     ' Kept on this Roku too, for "Start on Live TV"
+    userId = chainLookupReturn(m.global, "session.user.id", "") ?? ""
     section = CreateObject("roRegistrySection", "stingray")
-    section.Write("lastChannel." + (chainLookupReturn(m.global, "session.user.id", "") ?? ""), channelId)
+    section.Write("lastChannel." + userId, channelId)
+    ' Stingray: a short per-person history of channels, newest first, for the home row
+    recent = []
+    raw = section.Read("recentChannels." + userId)
+    if isValidAndNotEmpty(raw)
+        parsed = ParseJson(raw)
+        if type(parsed) = "roArray" then recent = parsed
+    end if
+    newList = [channelId]
+    for each c in recent
+        if not isStringEqual(c, channelId) and newList.count() < 15 then newList.push(c)
+    end for
+    section.Write("recentChannels." + userId, FormatJson(newList))
     section.Flush()
 end sub
 

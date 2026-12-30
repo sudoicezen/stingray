@@ -52,6 +52,8 @@ sub init()
     m.LoadTunedInTask.itemsToLoad = "tunedIn"
     m.LoadWatchingNowTask = createObject("roSGNode", "LoadItemsTask")
     m.LoadWatchingNowTask.itemsToLoad = "watchingNow"
+    m.LoadRecentChannelsTask = createObject("roSGNode", "LoadItemsTask")
+    m.LoadRecentChannelsTask.itemsToLoad = "recentChannels"
 
     ' Stingray: On This Day photos from the shared Immich albums
     m.LoadOnThisDayTask = createObject("roSGNode", "LoadItemsTask")
@@ -142,6 +144,8 @@ sub processUserSections()
     end for
     ' ...and the channels already open on the server, when Stingray Server shares them
     m.expectedRowCount++
+    ' ...and the channels this person watched most recently on this TV
+    m.expectedRowCount++
     ' ...and On This Day photos, when Stingray Server has Immich albums
     m.expectedRowCount++
     ' ...and Game Day (sports), Pay-per-view, saved Multiview line-ups, and Recently Watched
@@ -178,6 +182,7 @@ sub processUserSections()
     end for
     createTunedInRow()
     createOnThisDayRow()
+    createStingrayRow(m.LoadRecentChannelsTask, "updateRecentChannelsItems")
     createStingrayRow(m.LoadGameDayTask, "updateGameDayItems")
     createStingrayRow(m.LoadPayPerViewTask, "updatePayPerViewItems")
     createStingrayRow(m.LoadPresetsTask, "updatePresetItems")
@@ -527,7 +532,7 @@ end function
 '
 ' Stingray: rows of programme tiles, each sized to its picture
 function isProgramRow(title as dynamic) as boolean
-    return isStringEqual(title, tr("On Now")) or isStringEqual(title, tr("Tuned In"))
+    return isStringEqual(title, tr("On Now")) or isStringEqual(title, tr("Tuned In")) or isStringEqual(title, tr("Recent Channels"))
 end function
 
 ' Stingray: the channels already open on the server; the row only appears when there are some
@@ -535,6 +540,11 @@ sub createTunedInRow()
     m.LoadTunedInTask.observeField("content", "updateTunedInItems")
     m.LoadTunedInTask.control = "RUN"
     createWatchingNowRow()
+end sub
+
+' Stingray: the channels this person watched most recently on this TV, after Tuned In; hides itself when there's no history
+sub updateRecentChannelsItems()
+    placeStingrayRow(m.LoadRecentChannelsTask, "updateRecentChannelsItems", tr("Recent Channels"), true, [tr("Tuned In"), tr("Continue Watching"), tr("On Now")])
 end sub
 
 ' Stingray: Watching now: what other people are watching (Stingray Server), refreshed with Tuned In
@@ -612,7 +622,8 @@ end sub
 sub refreshStingrayRows()
     if not isValid(m.LoadPresetsTask) or not isValid(m.top.content) then return
     ' The row count was settled at the first load; these replace their rows in place
-    m.processedRowCount -= 3
+    m.processedRowCount -= 4
+    createStingrayRow(m.LoadRecentChannelsTask, "updateRecentChannelsItems")
     createStingrayRow(m.LoadGameDayTask, "updateGameDayItems")
     createStingrayRow(m.LoadPayPerViewTask, "updatePayPerViewItems")
     createStingrayRow(m.LoadPresetsTask, "updatePresetItems")

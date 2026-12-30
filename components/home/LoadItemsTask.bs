@@ -705,6 +705,55 @@ function loadTunedIn() as object
     return results
 end function
 
+' Stingray: the channels this person watched most recently on this TV (kept in the registry), newest first, with what's
+' on each now. The row hides itself when there's no history yet.
+function loadRecentChannels() as object
+    results = []
+    userId = chainLookupReturn(m.global, "session.user.id", "")
+    if not isValidAndNotEmpty(userId) then return results
+    section = CreateObject("roRegistrySection", "stingray")
+    raw = section.Read("recentChannels." + userId)
+    if not isValidAndNotEmpty(raw) then return results
+    ids = ParseJson(raw)
+    if type(ids) <> "roArray" or ids.count() = 0 then return results
+
+    pick = []
+    for each id in ids
+        if isValidAndNotEmpty(id) and pick.count() < 10 then pick.push(id)
+    end for
+    if pick.count() = 0 then return results
+
+    data = api.liveTV.GetPrograms({
+        userId: userId,
+        channelIds: pick.join(","),
+        isAiring: true,
+        imageTypeLimit: 1,
+        enableImageTypes: `${ImageType.PRIMARY}, ${ImageType.BACKDROP}, ${ImageType.THUMB}`,
+        enableTotalRecordCount: false,
+        fields: "ChannelInfo,ChannelImage,PrimaryImageAspectRatio"
+    })
+    programs = {}
+    if isChainValid(data, "Items")
+        for each item in data.Items
+            channelId = LCase((item.LookupCI("ChannelId") ?? "").Replace("-", ""))
+            if channelId <> "" and not programs.DoesExist(channelId) then programs[channelId] = item
+        end for
+    end if
+
+    ' Keep the person's own order (newest first)
+    for each id in pick
+        program = programs[LCase(id.Replace("-", ""))]
+        if isValid(program)
+            tile = programHomeData(program)
+            json = tile.json
+            json.AddReplace("StingrayTunedIn", program.LookupCI("ChannelName") ?? "")
+            tile.json = json
+            results.push(tile)
+        end if
+    end for
+    return results
+end function
+
 ' Stingray: what other people in the house are watching (Stingray Server), to join them
 function loadWatchingNow() as object
     results = []
@@ -1420,6 +1469,11 @@ sub loadItems()
 
     if isStringEqual(which, "tunedIn")
         m.top.content = loadTunedIn()
+        return
+    end if
+
+    if isStringEqual(which, "recentChannels")
+        m.top.content = loadRecentChannels()
         return
     end if
 
