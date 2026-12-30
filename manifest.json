@@ -3,6 +3,14 @@
     "guid": "7c0c6a1e-52a4-4d0b-9a43-6f3b0d6f5c1d",
     "versions": [
       {
+        "version": "0.45.1.0",
+        "changelog": "- Fixed: the control room no longer reports Dispatcharr's own built-in \"custom\" playlist (where streams added by\n  hand go, with nothing to fetch) as failing.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/sudoicezen/stingray/releases/download/v0.20.82/StingrayServer.zip",
+        "checksum": "02bb77f6f6f493839f860a69bf63d9a9",
+        "timestamp": "2026-12-30T01:28:21Z"
+      },
+      {
         "version": "0.45.0.0",
         "changelog": "- New: the **control room** in Stingray Web (administrators). Every part of the TV system on one page, each as a\n  tile that's green, amber or red: Jellyfin and the recordings folder; Stingray Server, guide sync, Wrong guide?\n  reports, alerts, Wishlists and the episode guard; Dispatcharr and its streams in use; each provider playlist\n  (with when its subscription ends, amber three weeks ahead); every guide source; the Dispatcharr plugins (Stingray\n  Line-up and Events, IPTV Checker, EPG Janitor, Guide Watchdog, Stream Guard, Title Swapper, reservoarr, Underfed\n  and others) with their own status; Seerr and Wizarr. A \"Needs you\" list at the top, and actions on the tiles:\n  refresh the guide, preview Line-up, sort copies, check Stream Guard or Guide Watchdog now, IPTV Checker's last\n  results. Refreshes every minute.\n- Fixed: in Stingray Web, a page still loading when you opened another could draw over the new page.",
         "targetAbi": "12.0.0.0",
