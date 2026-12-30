@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.20.86
+
+- Faster home screen. Continue Watching appears about 4 seconds after starting Stingray instead of 15, and the
+  screen freezes less while rows load and while scrolling them:
+  - Each tile draws in less than half the time: it reads your settings and the item's details once instead of up
+    to sixteen times.
+  - The home rows' items are prepared without waiting for the screen, so a busy screen no longer holds up the
+    rows (this also stops rows occasionally going missing at start-up).
+  - Every request to the server does less work to build its address and sign-in details.
+  - The guide's channel list no longer checks the "favourites at the top" setting once per channel.
+- Changed: Continue Watching shows the 40 most recent titles (it had no limit; a long list took half a second to
+  draw).
+
 ## 0.20.85
 
 - Changed back: the TV guide loads its programmes the way it did in 0.20.83. Measured on a TV, 0.20.84's compact

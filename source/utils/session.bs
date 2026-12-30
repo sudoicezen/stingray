@@ -19,7 +19,10 @@ namespace session
                     settings: {},
                     lastRunVersion: invalid
                 }
-            }
+            },
+            ' Stingray: the server's address on its own: reading m.global.session copies the whole session (0.5 ms on a
+            ' Roku Premiere, and from a task a wait for the screen's thread), and every request and image address needs it
+            stingrayServerUrl: ""
         })
         session.user.settings.SaveDefaults()
     end sub
@@ -42,7 +45,8 @@ namespace session
         ' update the temp session array
         tmpSession.AddReplace(key, value)
         ' use the temp session array to update the global node
-        m.global.setFields({ session: tmpSession })
+        serverUrl = chainLookupReturn(tmpSession, "server.url", "") ?? ""
+        m.global.setFields({ session: tmpSession, stingrayServerUrl: serverUrl })
     end sub
 
     namespace server

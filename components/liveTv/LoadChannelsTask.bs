@@ -90,6 +90,8 @@ sub loadChannels()
     numberAndName = isStringEqual(titleFormat, LiveTVChannelTitle.NUMBERANDNAME)
     numberOnly = isStringEqual(titleFormat, LiveTVChannelTitle.NUMBER)
     ch = tr("CH")
+    ' Stingray: once, not per channel (each read of the task's own field waits for the screen's thread)
+    favoritesAtTop = m.top.favoritesAtTop
     for each item in data.Items
         if stingrayIsHidden(hidden, item.LookupCI("Id")) then continue for
         if isValid(wanted) and not stingrayIsHidden(wanted, item.LookupCI("Id")) then continue for
@@ -108,7 +110,7 @@ sub loadChannels()
             channel.favorite = true
         end if
 
-        if m.top.favoritesAtTop and channel.favorite
+        if favoritesAtTop and channel.favorite
             favoriteResults.push(channel)
         else
             standardResults.push(channel)

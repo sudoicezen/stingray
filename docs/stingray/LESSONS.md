@@ -483,3 +483,31 @@ LiveTv/Programs for the same channels. Timed on a Roku Premiere+, alternating ru
 JSON natively and quickly, and the server took longer to build the feed than Jellyfin's own reply. The time goes on
 creating the guide's nodes, not on the download. The Roku app went back to LiveTv/Programs in 0.20.85; the endpoint
 stays on the server, unused. Measure before building a speed-up.
+
+## Where a Roku's time goes (home screen, 2026-12-29)
+
+Measured on a Roku Premiere+ with temporary timing lines and a "freeze detector" (a 50 ms Timer that logs when it
+fired late). What cost the time, and what fixed it (0.20.86):
+
+- **Reading `m.global.session` copies the whole session** (about 9 KB, half a millisecond). Home tiles read it six
+  times per redraw for their colours: half of each tile's drawing time. Read it once, and touch a node only when a
+  value changed.
+- **Reading a node's `json` field copies the record.** A tile read `itemData.json` up to ten times per redraw. Read it
+  once into `m`.
+- **A task waits for the screen's thread whenever it reads `m.global`, reads its own `m.top` fields, or sets a field
+  that has an `onChange` handler** (the handler runs on the screen's thread). While the home screen is busy laying out
+  rows, each wait can take hundreds of milliseconds, and the Roku aborts some ("Rendezvous aborted", after which the
+  value is invalid and a row can silently go missing). Examples fixed: the home task read `m.top.itemsToLoad` up to 31
+  times to choose its loader; the guide's channel task read `m.top.favoritesAtTop` once per channel; every request
+  read `m.global` about 14 times for its address and sign-in header; and each home item's `json` (with `setData` as
+  its handler) was set from the task, which made Continue Watching take 8 seconds. Home items are now built as plain
+  data in the task and become nodes on the screen's thread (`homeStub` / `homeNodes`); the server address has its own
+  small global field (`stingrayServerUrl`, kept by `session.Update`).
+- **The network is not the problem.** Requests the server answers in 30 ms took the same 30–300 ms on the TV; a
+  smaller download (0.20.84's compact guide feed) changed nothing.
+- **Fixed-focus rows redraw every visible tile on each press**, so tile cost matters more than tile count.
+- Still slow and left alone: the menu's first layout (about 0.6 s, mostly inside the Roku) and laying out the home
+  list each time a row arrives (300–600 ms per row).
+
+Results (Continue Watching on screen after starting the app): 15.0 s before, 4.0 s after; screen frozen 9.9 s of the
+first 15 s before, 7.3–8.9 s after; scrolling 25 presses froze the screen 12.0 s before, 5–8 s after.

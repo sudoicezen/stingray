@@ -206,7 +206,7 @@ end sub
 '
 sub onLibrariesLoaded()
     ' save data for other functions
-    m.libraryData = m.LoadLibrariesTask.content
+    m.libraryData = homeNodes(m.LoadLibrariesTask.content)
     m.LoadLibrariesTask.unobserveField("content")
     m.LoadLibrariesTask.content = []
 
@@ -289,8 +289,13 @@ sub setRowItemSize()
         variableWidthArray[i] = isProgramRow(homeSections[i].title)
     end for
 
-    m.top.rowItemSize = newSizeArray
-    m.top.variableWidthItems = variableWidthArray
+    ' Stingray: only when they changed (setting them lays the list out again)
+    sizeStamp = FormatJson(newSizeArray) + FormatJson(variableWidthArray)
+    if sizeStamp <> m.sizeStamp
+        m.sizeStamp = sizeStamp
+        m.top.rowItemSize = newSizeArray
+        m.top.variableWidthItems = variableWidthArray
+    end if
 
     restoreFavoriteFocusForRefresh()
 
@@ -655,7 +660,7 @@ end sub
 ' Puts a Stingray row after the first of "after" that exists (or at the end); programmes get On Now's tiles
 sub placeStingrayRow(task as object, handler as string, sectionName as string, programs as boolean, after as object)
     m.processedRowCount++
-    itemData = task.content
+    itemData = homeNodes(task.content)
     task.unobserveField("content")
     task.content = []
     if not isValidAndNotEmpty(itemData)
@@ -908,6 +913,11 @@ sub updateFavoritesItems()
     if not standaloneReload then m.processedRowCount++
 
     favoriteRows = m.LoadFavoritesTask.content
+    if type(favoriteRows) = "roArray"
+        for each favoriteRow in favoriteRows
+            if type(favoriteRow) = "roAssociativeArray" then favoriteRow.items = homeNodes(favoriteRow.items)
+        end for
+    end if
     m.LoadFavoritesTask.unobserveField("content")
     m.LoadFavoritesTask.content = []
 
@@ -1245,7 +1255,7 @@ end sub
 '
 sub updateMyListItems()
     m.processedRowCount++
-    itemData = m.LoadMyListTask.content
+    itemData = homeNodes(m.LoadMyListTask.content)
     m.LoadMyListTask.unobserveField("content")
     m.LoadMyListTask.content = []
 
@@ -1288,7 +1298,7 @@ end sub
 '
 sub updateContinueWatchingItems()
     m.processedRowCount++
-    itemData = m.LoadContinueWatchingTask.content
+    itemData = homeNodes(m.LoadContinueWatchingTask.content)
     m.LoadContinueWatchingTask.unobserveField("content")
     m.LoadContinueWatchingTask.content = []
 
@@ -1331,7 +1341,7 @@ end sub
 '
 sub updateContinueListeningItems()
     m.processedRowCount++
-    itemData = m.LoadContinueListeningTask.content
+    itemData = homeNodes(m.LoadContinueListeningTask.content)
     m.LoadContinueListeningTask.unobserveField("content")
     m.LoadContinueListeningTask.content = []
 
@@ -1374,7 +1384,7 @@ end sub
 '
 sub updateNextUpItems()
     m.processedRowCount++
-    itemData = m.LoadNextUpTask.content
+    itemData = homeNodes(m.LoadNextUpTask.content)
     m.LoadNextUpTask.unobserveField("content")
     m.LoadNextUpTask.content = []
     m.LoadNextUpTask.control = "STOP"
@@ -1415,7 +1425,7 @@ end sub
 ' @param {dynamic} msg - LoadItemsTask
 sub updateLatestItems(msg)
     m.processedRowCount++
-    itemData = msg.GetData()
+    itemData = homeNodes(msg.GetData())
 
     node = msg.getRoSGNode()
     node.unobserveField("content")
@@ -1565,4 +1575,26 @@ function filterNodeArray(nodeArray as object, nodeKey as string, excludeArray as
         end if
     end for
     return newNodeArray
+end function
+
+' Stingray: the home loaders' plain items (homeStub in LoadItemsTask) as HomeData nodes, made here on the screen's
+' thread: their other fields first, then json, the order the loaders set them in. Nodes pass through unchanged.
+function homeNodes(list as dynamic) as dynamic
+    if type(list) <> "roArray" then return list
+    out = []
+    for each entry in list
+        if type(entry) = "roAssociativeArray" and entry.stingrayHomeStub = true
+            node = CreateObject("roSGNode", "HomeData")
+            fields = {}
+            for each key in entry
+                if key <> "json" and key <> "stingrayhomestub" then fields[key] = entry[key]
+            end for
+            if fields.count() > 0 then node.setFields(fields)
+            if isValid(entry.json) then node.json = entry.json
+            out.push(node)
+        else
+            out.push(entry)
+        end if
+    end for
+    return out
 end function

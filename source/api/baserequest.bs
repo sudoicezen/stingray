@@ -84,7 +84,7 @@ function APIRequest(url as string, params = {} as object) as dynamic
     full_url = buildURL(url, params)
     if full_url = invalid then return invalid
 
-    serverURL = m.global.session.server.url
+    serverURL = get_url()
     if serverURL = invalid then return invalid
 
     req = createObject("roUrlTransfer")
@@ -213,7 +213,9 @@ function deleteVoid(req)
 end function
 
 function get_url()
-    serverURL = m.global.session.server.url
+    ' Stingray: the address on its own (session.Update keeps it): a read of m.global.session copies the whole session
+    serverURL = m.global.stingrayServerUrl
+    if not isValidAndNotEmpty(serverURL) then serverURL = chainLookupReturn(m.global.session, "server.url", invalid)
     if serverURL <> invalid
         if serverURL.right(1) = "/"
             serverURL = serverURL.left(serverURL.len() - 1)
@@ -262,23 +264,27 @@ end function
 ' Returns a string containing the "Authorization" header payload
 function buildAuthHeader() as string
     QUOTE = Chr(34)
+    ' Stingray: each m.global read from a task waits for the screen's thread (and a session read copies the whole
+    ' session): one read each of device, app and user instead of eleven
+    device = m.global.device
+    user = chainLookupReturn(m.global.session, "user", {}) ?? {}
     auth = "MediaBrowser" + " Client=" + QUOTE + "Stingray" + QUOTE
     ' Stingray: the name given to this Roku in its settings ("Living room"), so Jellyfin's dashboard and a stream
     ' takeover say which TV it is; the model when no name was given (Roku's default starts with the model)
-    deviceName = m.global.device.name + " (" + m.global.device.model + ")"
-    friendly = m.global.device.friendlyName
-    if isValidAndNotEmpty(friendly) and Left(friendly, Len(m.global.device.name)) <> m.global.device.name then deviceName = friendly.Trim()
+    deviceName = device.name + " (" + device.model + ")"
+    friendly = device.friendlyName
+    if isValidAndNotEmpty(friendly) and Left(friendly, Len(device.name)) <> device.name then deviceName = friendly.Trim()
     auth = auth + ", Device=" + QUOTE + deviceName + QUOTE
     auth = auth + ", Version=" + QUOTE + m.global.app.version + QUOTE
 
-    if m.global.session.user.id <> invalid
-        auth = auth + ", UserId=" + QUOTE + m.global.session.user.id + QUOTE
+    if user.id <> invalid
+        auth = auth + ", UserId=" + QUOTE + user.id + QUOTE
     end if
 
-    auth = auth + ", DeviceId=" + QUOTE + m.global.device.serverDeviceName + QUOTE
+    auth = auth + ", DeviceId=" + QUOTE + device.serverDeviceName + QUOTE
 
-    if m.global.session.user.authToken <> invalid
-        auth = auth + ", Token=" + QUOTE + m.global.session.user.authToken + QUOTE
+    if user.authToken <> invalid
+        auth = auth + ", Token=" + QUOTE + user.authToken + QUOTE
     end if
 
     return auth

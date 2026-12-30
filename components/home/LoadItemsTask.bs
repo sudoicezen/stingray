@@ -35,7 +35,7 @@ function loadLibraries() as object
     end if
 
     for each item in data.LookupCI("items")
-        tmp = CreateObject("roSGNode", "HomeData")
+        tmp = homeStub()
         json = {
             id: item.LookupCI("Id"),
             name: item.LookupCI("name"),
@@ -67,10 +67,12 @@ function loadLatestMedia() as object
     data = api.items.GetLatest(params)
 
     if not isValidAndNotEmpty(data) then return results
+    ' Stingray: once, not per item (a task reading its own field waits for the screen's thread)
+    libraryId = m.top.itemId
 
     for each item in data
         if not isStringEqual(item.Type, ItemType.BOOK)
-            tmp = CreateObject("roSGNode", "HomeData")
+            tmp = homeStub()
 
             json = {
                 id: item.LookupCI("Id"),
@@ -96,7 +98,7 @@ function loadLatestMedia() as object
                 Genre: isValidAndNotEmpty(item.GenreItems) ? item.GenreItems : invalid,
                 Status: item.LookupCI("Status"),
                 UserData: item.LookupCI("UserData"),
-                LibraryId: m.top.itemId
+                LibraryId: libraryId
             }
             json.Append(ItemImageFields(item))
             tmp.json = json
@@ -117,14 +119,16 @@ function loadContinueWatching() as object
         Filters: "IsResumable",
         MediaTypes: ItemType.VIDEO,
         excludeItemTypes: ItemType.BOOK,
-        EnableTotalRecordCount: false
+        EnableTotalRecordCount: false,
+        ' Stingray: Jellyfin's list has no end by default (one profile had 122, which took half a second to draw)
+        Limit: 40
     }
     data = api.useritems.GetResumeItems(params)
 
     if not isChainValid(data, "Items") then return results
 
     for each item in data.Items
-        tmp = CreateObject("roSGNode", "HomeData")
+        tmp = homeStub()
         tmp.Id = item.LookupCI("Id")
         tmp.name = item.LookupCI("name")
         tmp.type = item.LookupCI("Type")
@@ -163,7 +167,7 @@ function loadRecentlyWatched() as object
     }))
     if not isChainValid(data, "Items") then return results
     for each item in data.Items
-        tmp = CreateObject("roSGNode", "HomeData")
+        tmp = homeStub()
         json = {
             Id: item.LookupCI("Id"),
             name: item.LookupCI("name"),
@@ -186,7 +190,7 @@ end function
 
 ' Stingray: one tile for the "Because you watched" rows
 function stingrayHomeItem(item as object) as object
-    tmp = CreateObject("roSGNode", "HomeData")
+    tmp = homeStub()
     json = {
         Id: item.LookupCI("Id"),
         name: item.LookupCI("name"),
@@ -297,7 +301,7 @@ function loadContinueListening() as object
     if not isChainValid(data, "Items") then return results
 
     for each item in data.Items
-        tmp = CreateObject("roSGNode", "HomeData")
+        tmp = homeStub()
         tmp.Id = item.LookupCI("Id")
         tmp.name = item.LookupCI("name")
         tmp.type = item.LookupCI("Type")
@@ -863,7 +867,7 @@ function loadNextUp() as object
 
     if isChainValid(data, "Items")
         for each item in data.Items
-            tmp = CreateObject("roSGNode", "HomeData")
+            tmp = homeStub()
             tmp.json = item
             results.push(tmp)
             count++
@@ -875,7 +879,7 @@ function loadNextUp() as object
     end if
 
     if addViewAll
-        tmp = CreateObject("roSGNode", "HomeData")
+        tmp = homeStub()
         tmp.type = ItemType.COLLECTIONFOLDER
         tmp.usePoster = false
         tmp.json = {
@@ -926,7 +930,7 @@ function getFavoriteQueryParams(sortField as string, sortOrder as string) as obj
 end function
 
 function createFavoriteHomeData(item as object) as object
-    tmp = CreateObject("roSGNode", "HomeData")
+    tmp = homeStub()
 
     tmp.posterURL = ItemImageURL(item, ImageType.PRIMARY, imageSizes.HOME_TILE)
     json = {
@@ -957,7 +961,7 @@ function createFavoriteHomeData(item as object) as object
 end function
 
 function createFavoriteViewAllHomeData(favoriteRow as object, sortField as string, sortOrder as string) as object
-    tmp = CreateObject("roSGNode", "HomeData")
+    tmp = homeStub()
     iconUrl = "pkg:/images/icons/gridView.png"
     rowKey = favoriteRow.LookupCI("rowKey")
 
@@ -1046,8 +1050,9 @@ function loadIsInMyList() as object
 
     listData = loadMyList()
 
+    wantedId = m.top.itemId
     for each item in listData
-        if isStringEqual(m.top.itemId, item.LookupCI("id"))
+        if isStringEqual(wantedId, item.LookupCI("id"))
             results = [true]
             exit for
         end if
@@ -1146,7 +1151,7 @@ function loadMyList() as object
     for each item in myListData.Items
         if inArray([ItemType.BOOK, ItemType.AUDIO], item.type) then continue for
 
-        tmp = CreateObject("roSGNode", "HomeData")
+        tmp = homeStub()
 
         tmp.posterURL = ItemImageURL(item, ImageType.PRIMARY, imageSizes.HOME_TILE)
         json = {
@@ -1176,7 +1181,7 @@ function loadMyList() as object
     results.Append(wishes)
 
     if myListData.Items.count() > 3
-        tmp = CreateObject("roSGNode", "HomeData")
+        tmp = homeStub()
         tmp.id = playlistID
         tmp.type = ItemType.COLLECTIONFOLDER
         tmp.usePoster = false
@@ -1291,32 +1296,35 @@ function loadPeople() as object
 end function
 
 sub loadItems()
+    ' Stingray: read once: a task reading its own fields waits for the screen's thread each time, and this chose the
+    ' loader by reading it up to 31 times (while the home screen was busy, enough waits for the Roku to abort some)
+    which = m.top.itemsToLoad
     if not isValidAndNotEmpty(m.global.session.user.id)
         m.top.content = []
         return
     end if
 
-    if isStringEqual(m.top.itemsToLoad, "libraries")
+    if isStringEqual(which, "libraries")
         m.top.content = loadLibraries()
         return
     end if
 
-    if isStringEqual(m.top.itemsToLoad, "latest")
+    if isStringEqual(which, "latest")
         m.top.content = loadLatestMedia()
         return
     end if
 
-    if isStringEqual(m.top.itemsToLoad, "continue")
+    if isStringEqual(which, "continue")
         m.top.content = loadContinueWatching()
         return
     end if
 
-    if isStringEqual(m.top.itemsToLoad, "nextUp")
+    if isStringEqual(which, "nextUp")
         m.top.content = loadNextUp()
         return
     end if
 
-    if isStringEqual(m.top.itemsToLoad, "seasonOfEpisodes")
+    if isStringEqual(which, "seasonOfEpisodes")
         try
             m.top.content = loadSeasonOfEpisodes()
         catch e
@@ -1325,130 +1333,138 @@ sub loadItems()
         return
     end if
 
-    if isStringEqual(m.top.itemsToLoad, "favorites")
+    if isStringEqual(which, "favorites")
         m.top.content = loadFavorites()
         return
     end if
 
-    if isStringEqual(m.top.itemsToLoad, "mylist")
+    if isStringEqual(which, "mylist")
         m.top.content = loadMyList()
         return
     end if
 
-    if isStringEqual(m.top.itemsToLoad, "playlists")
+    if isStringEqual(which, "playlists")
         m.top.content = loadPlaylists()
         return
     end if
 
-    if isStringEqual(m.top.itemsToLoad, "isInMyList")
+    if isStringEqual(which, "isInMyList")
         m.top.content = loadIsInMyList()
         return
     end if
 
-    if isStringEqual(m.top.itemsToLoad, "backdropImage")
+    if isStringEqual(which, "backdropImage")
         m.top.content = [BackdropImage(m.top.itemId)]
         return
     end if
 
-    if isStringEqual(m.top.itemsToLoad, "audioStream")
+    if isStringEqual(which, "audioStream")
         m.top.content = [AudioStream(m.top.itemId)]
         return
     end if
 
-    if isStringEqual(m.top.itemsToLoad, "metaData")
+    if isStringEqual(which, "metaData")
         m.top.content = [ItemMetaData(m.top.itemId)]
         return
     end if
 
-    if isStringEqual(m.top.itemsToLoad, "personSeries")
+    if isStringEqual(which, "personSeries")
         m.top.content = loadItemsByPerson(ItemType.SERIES)
         return
     end if
 
-    if isStringEqual(m.top.itemsToLoad, "personTVShows")
+    if isStringEqual(which, "personTVShows")
         m.top.content = loadItemsByPerson(ItemType.EPISODE)
         return
     end if
 
-    if isStringEqual(m.top.itemsToLoad, "personMovies")
+    if isStringEqual(which, "personMovies")
         m.top.content = loadItemsByPerson(ItemType.MOVIE)
         return
     end if
 
-    if isStringEqual(m.top.itemsToLoad, "people")
+    if isStringEqual(which, "people")
         m.top.content = loadPeople()
         return
     end if
 
-    if isStringEqual(m.top.itemsToLoad, "likethis")
+    if isStringEqual(which, "likethis")
         m.top.content = loadMoreLikeThis()
         return
     end if
 
-    if isStringEqual(m.top.itemsToLoad, "similarartists")
+    if isStringEqual(which, "similarartists")
         m.top.content = loadSimilarArtists()
         return
     end if
 
-    if isStringEqual(m.top.itemsToLoad, "specialfeatures")
+    if isStringEqual(which, "specialfeatures")
         m.top.content = loadSpecialFeatures()
         return
     end if
 
-    if isStringEqual(m.top.itemsToLoad, "continueListening")
+    if isStringEqual(which, "continueListening")
         m.top.content = loadContinueListening()
         return
     end if
 
-    if isStringEqual(m.top.itemsToLoad, "onNow")
+    if isStringEqual(which, "onNow")
         m.top.content = loadLiveTVOnNow()
         return
     end if
 
-    if isStringEqual(m.top.itemsToLoad, "tunedIn")
+    if isStringEqual(which, "tunedIn")
         m.top.content = loadTunedIn()
         return
     end if
 
-    if isStringEqual(m.top.itemsToLoad, "watchingNow")
+    if isStringEqual(which, "watchingNow")
         m.top.content = loadWatchingNow()
         return
     end if
 
-    if isStringEqual(m.top.itemsToLoad, "onThisDay")
+    if isStringEqual(which, "onThisDay")
         m.top.content = loadOnThisDay()
         return
     end if
 
-    if isStringEqual(m.top.itemsToLoad, "gameDay")
+    if isStringEqual(which, "gameDay")
         m.top.content = loadGameDay()
         return
     end if
 
-    if isStringEqual(m.top.itemsToLoad, "payPerView")
+    if isStringEqual(which, "payPerView")
         m.top.content = loadPayPerView()
         return
     end if
 
-    if isStringEqual(m.top.itemsToLoad, "presets")
+    if isStringEqual(which, "presets")
         m.top.content = loadPresets()
         return
     end if
 
-    if isStringEqual(m.top.itemsToLoad, "recentlyWatched")
+    if isStringEqual(which, "recentlyWatched")
         m.top.content = loadRecentlyWatched()
         return
     end if
 
-    if isStringEqual(m.top.itemsToLoad, "becauseMovie")
+    if isStringEqual(which, "becauseMovie")
         m.top.content = loadBecauseMovie()
         return
     end if
 
-    if isStringEqual(m.top.itemsToLoad, "becauseShow")
+    if isStringEqual(which, "becauseShow")
         m.top.content = loadBecauseShow()
         return
     end if
 
     m.top.content = []
 end sub
+
+' Stingray: a home item as plain data. Built here, it becomes a HomeData node on the screen's thread (homeNodes in
+' HomeRows): setting a HomeData's json from a task makes the task wait for the screen's thread (its setData handler
+' runs there), and while the home screen is busy that wait made Continue Watching take 8 seconds. Only for items
+' whose fields are all set before json (homeNodes sets them first, then json).
+function homeStub() as object
+    return { stingrayHomeStub: true }
+end function

@@ -205,6 +205,10 @@ were mine, which were Claude's, and what Claude got wrong: [AI transparency](doc
 
 ## Recent changes
 
+### 0.20.86
+
+- Faster home screen: Continue Watching appears in about 4 seconds instead of 15, and scrolling freezes less.
+
 ### 0.20.85
 
 - The guide's programmes load as in 0.20.83 again (the compact feed measured no faster).
