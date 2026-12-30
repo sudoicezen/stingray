@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.20.80
+
+- Faster TV guide. Measured on a Roku Premiere+ with about 300 channels: the guide appears in about 1.9 s (was
+  2.4 s), every channel's next six hours are in by about 5 s (twelve hours took about 9 s), and it no longer
+  freezes for a moment every second or two while it loads, so scrolling stays smooth. Programmes are made about
+  twice as fast, go into the guide a few hundred at a time between frames, the guide fills further ahead only
+  while you pause, and the hidden-channel check runs while the channel list downloads.
+
 ## 0.20.79
 
 - Fixed: moving up or down the side menu could take extra presses at a group heading (Live TV, Library, On

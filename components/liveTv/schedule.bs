@@ -9,6 +9,9 @@ import "pkg:/source/utils/stingrayPin.bs"
 
 sub init()
     m.state = TaskControl.RUN
+    m.applyQueue = []
+    m.applyPos = 0
+    m.lastMove = CreateObject("roTimespan")
 
     ' All channel rows are built up front (cheaply - logos deferred) so wrap-around
     ' navigation is stable, then schedules load in batches over that list: a small
@@ -26,7 +29,7 @@ sub init()
     ' Progressive load tuning:
     ' Paint a narrow window first so the grid appears quickly, then expand the
     ' loaded time range in the background up to the full horizon.
-    m.initialWindowHours = 12
+    m.initialWindowHours = 6
     m.backgroundWindowHours = 24
     m.backgroundExpandStep = 3
     m.allChannelsLoaded = false
@@ -223,6 +226,7 @@ sub onChannelListLoaded()
     m.channelHasPlaceholder = {}
     m.channelIdList = []
     m.channelIndex = {}
+    clearScheduleApply()
     m.gridData.removeChildren(m.gridData.getChildren(-1, 0))
     counter = 0
 
@@ -334,7 +338,13 @@ sub onScheduleLoaded()
         populateChannelPosters(m.channelBatchOffset, m.currentBatchSize)
     end if
 
-    applyScheduleResults(m.LoadScheduleTask.schedule)
+    ' Stingray: the first slice goes in at once (the guide appears); later ones a few hundred programmes per frame,
+    ' so merging never freezes the guide while it's being scrolled, and the next fetch runs meanwhile
+    if isFirstPaint
+        applyScheduleResults(m.LoadScheduleTask.schedule)
+    else
+        queueScheduleApply(m.LoadScheduleTask.schedule)
+    end if
 
     m.scheduleGrid.showLoadingDataFeedback = false
 
@@ -411,6 +421,51 @@ sub applyScheduleResults(schedule)
     end for
 end sub
 
+' Stingray: programmes waiting to go into the grid, merged a slice per frame (see onApplyTick)
+const SCHEDULE_APPLY_PER_TICK = 120
+
+sub queueScheduleApply(schedule)
+    if not isValidAndNotEmpty(schedule) then return
+    m.applyQueue.push(schedule)
+    if not isValid(m.applyTimer)
+        m.applyTimer = CreateObject("roSGNode", "Timer")
+        m.applyTimer.duration = 0.03
+        m.applyTimer.repeat = true
+        m.applyTimer.observeField("fire", "onApplyTick")
+    end if
+    m.applyTimer.control = "start"
+end sub
+
+sub onApplyTick()
+    if not isStringEqual(m.state, TaskControl.RUN)
+        clearScheduleApply()
+        return
+    end if
+    budget = SCHEDULE_APPLY_PER_TICK
+    while budget > 0 and m.applyQueue.count() > 0
+        batch = m.applyQueue[0]
+        take = batch.count() - m.applyPos
+        if take > budget then take = budget
+        applyScheduleResults(batch.slice(m.applyPos, m.applyPos + take))
+        m.applyPos += take
+        budget -= take
+        if m.applyPos >= batch.count()
+            m.applyQueue.shift()
+            m.applyPos = 0
+        end if
+    end while
+    if m.applyQueue.count() = 0
+        m.applyTimer.control = "stop"
+    end if
+end sub
+
+' Forget programmes still waiting (the channel list was rebuilt: they'd land on the wrong rows)
+sub clearScheduleApply()
+    m.applyQueue = []
+    m.applyPos = 0
+    if isValid(m.applyTimer) then m.applyTimer.control = "stop"
+end sub
+
 ' Begin filling the rest of the day in the background, off the first-paint critical path.
 sub startBackgroundExpansion()
     if m.gridEndDate.AsSeconds() >= m.gridStartDate.AsSeconds() + (m.backgroundWindowHours * 60 * 60)
@@ -434,6 +489,8 @@ sub onBgExpandTimerFire()
 
     ' Yield to in-flight loads (scroll expansion shares the same task node).
     if isStringEqual(chainLookup(m.LoadScheduleTask, "state"), TaskControl.RUN) then return
+    ' Stingray: and to the viewer: only fill ahead while the guide is still for a moment and nothing waits to merge
+    if m.lastMove.TotalMilliseconds() < 2500 or m.applyQueue.count() > 0 then return
 
     expandScheduleWindow(m.backgroundExpandStep)
 end sub
@@ -450,6 +507,7 @@ sub expandScheduleWindow(stepHours)
 end sub
 
 sub onProgramFocused()
+    m.lastMove.Mark()
     m.top.watchChannel = invalid
 
     ' Make sure we have channels (i.e. filter set to favorite yet there are none)
@@ -630,6 +688,7 @@ end sub
 ' from leaking across open/close cycles (see issue #598).
 sub dispose()
     m.state = TaskControl.STOP
+    clearScheduleApply()
 
     if isValid(m.bgExpandTimer)
         m.bgExpandTimer.control = "stop"

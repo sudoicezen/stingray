@@ -262,11 +262,15 @@ sub programUpdated()
         end if
     end if
 
-    m.image.uri = ItemImageURL(prog.json, ImageType.PRIMARY, imageSizes.GRID_POSTER, false)
+    ' Stingray: guide entries carry a trimmed record (liteJson) until the full programme is fetched
+    pj = prog.json
+    if not isValidAndNotEmpty(pj) and prog.hasField("liteJson") then pj = prog.liteJson
+    if not isValid(pj) then pj = {}
+    m.image.uri = ItemImageURL(pj, ImageType.PRIMARY, imageSizes.GRID_POSTER, false)
 
     ' If currently being recorded, change button to "Stop Recording"
-    if prog.json.TimerId <> invalid
-        if prog.json.SeriesTimerId <> invalid
+    if pj.TimerId <> invalid
+        if pj.SeriesTimerId <> invalid
             updateLabels("Cancel Recording", "Cancel Series Recording")
         else
             updateLabels("Cancel Recording", "Record Series")
@@ -276,13 +280,13 @@ sub programUpdated()
     end if
 
     ' If not a series, hide Record Series button
-    if prog.json.isSeries <> true ' could be invalid or false
+    if pj.isSeries <> true ' could be invalid or false
         m.recordSeriesButton.visible = false
     else
         m.recordSeriesButton.visible = true
     end if
 
-    m.remindButton.visible = startsLater(prog.json) and inArray(m.global.stingrayFeatures ?? [], "reminders")
+    m.remindButton.visible = startsLater(pj) and inArray(m.global.stingrayFeatures ?? [], "reminders")
     ' Filled in when the programme's buttons open (schedule.bs asks Stingray Server)
     m.airingsButton.visible = false
     m.episodeNote.visible = false

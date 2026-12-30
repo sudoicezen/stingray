@@ -4,6 +4,7 @@ import "pkg:/source/enums/LiveTVChannelTitle.bs"
 import "pkg:/source/utils/config.bs"
 
 sub setFields()
+    if m.top.precomputed then return
     ' Callers building many rows at once can pass the title setting in to avoid each
     ' row re-reading it from m.global (which allocates a regex per call).
     if not isStringEqual(m.top.titleFormat, string.EMPTY)

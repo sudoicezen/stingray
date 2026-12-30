@@ -3,6 +3,7 @@ import "pkg:/source/api/Image.bs"
 import "pkg:/source/utils/config.bs"
 
 sub setFields()
+    if m.top.lite then return
     json = m.top.json
 
     if isChainValid(json, "StartDate")

@@ -2,6 +2,12 @@
 <component name="ScheduleProgramData" extends="JFContentItem">
   <interface>
     <field id="fullyLoaded" type="boolean" value="false" />
+    <!-- Stingray: the guide grid's entries are made with their fields already set and a trimmed json (lite), so
+         setFields has nothing to do; LoadProgramDetailsTask replaces an entry with a full one when it's focused -->
+    <field id="lite" type="boolean" value="false" />
+    <!-- the trimmed programme (Id, times, TimerId, IsSeries...): not json, whose change handler runs on the render
+         thread and made every guide entry cost about half a millisecond -->
+    <field id="liteJson" type="assocarray" />
     <field id="channelIndex" type="integer" />
     <field id="programIndex" type="integer" />
     <field id="episodeTitle" type="string" />

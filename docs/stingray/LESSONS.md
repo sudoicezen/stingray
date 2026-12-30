@@ -465,3 +465,12 @@ itemFocused callback is not reported back (the screen keeps the old entry's cont
 animation, and animateToItem swallows presses that arrive while it runs (fast presses lose one per heading).
 MarkupList doesn't support ContentNode sections either (they render as entries). What works: a one-column
 MarkupGrid with rowHeights, the first entry of each group given a taller row that draws the heading above it.
+
+## TV guide speed (0.20.80)
+
+Measured on a Premiere+ with ~300 channels: the server answers every guide request in under 0.1 s; the time is all
+on the Roku. Setting a ContentNode field that has an onChange handler (JFContentItem's `json` → setFields) from a
+Task costs a render-thread rendezvous: ~0.5 ms per node, so thousands of programmes took seconds. Set the fields
+directly with one setFields() and keep the record in a field without a handler (ScheduleProgramData.liteJson), or
+set a flag the handler checks first (ChannelData.precomputed). And never append ~1,000 nodes to a TimeGrid in one
+render-thread callback (70–300 ms freezes): queue them and merge ~120 per 30 ms Timer tick.

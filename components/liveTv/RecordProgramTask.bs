@@ -11,8 +11,12 @@ sub RecordOrCancelProgram()
     if m.top.programDetails <> invalid
         ' Are we setting up a recording or canceling one?
         TimerId = invalid
-        if m.top.programDetails.json.TimerId <> invalid and m.top.programDetails.json.TimerId <> ""
-            TimerId = m.top.programDetails.json.TimerId
+        ' Stingray: a guide entry carries a trimmed record (liteJson) until its full programme is fetched
+        pj = m.top.programDetails.json
+        if not isValidAndNotEmpty(pj) and m.top.programDetails.hasField("liteJson") then pj = m.top.programDetails.liteJson
+        if not isValid(pj) then pj = {}
+        if pj.TimerId <> invalid and pj.TimerId <> ""
+            TimerId = pj.TimerId
         end if
 
         if TimerId = invalid
@@ -49,7 +53,7 @@ sub RecordOrCancelProgram()
         else
             ' Cancelling a recording...
             if m.top.recordSeries = true
-                TimerId = m.top.programDetails.json.SeriesTimerId
+                TimerId = pj.SeriesTimerId
                 url = Substitute("LiveTv/SeriesTimers/{0}", TimerId)
             else
                 ' Stingray: a single airing, saved again after cancelling (stingraySeries.bs)

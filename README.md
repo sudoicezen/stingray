@@ -205,6 +205,10 @@ were mine, which were Claude's, and what Claude got wrong: [AI transparency](doc
 
 ## Recent changes
 
+### 0.20.80
+
+- The TV guide opens faster and scrolls smoothly while it loads.
+
 ### 0.20.79
 
 - The side menu moves one entry per press again, headings and all.

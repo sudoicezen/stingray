@@ -1,5 +1,6 @@
 import "pkg:/source/api/baserequest.bs"
 import "pkg:/source/utils/config.bs"
+import "pkg:/source/utils/misc.bs"
 
 sub init()
     m.top.functionName = "loadSchedule"
@@ -30,15 +31,35 @@ sub loadSchedule()
         return
     end if
 
+    ' Stingray: each entry made in one step with only what the grid and the details pane read (the full programme is
+    ' fetched when it's focused). Setting the whole programme as json made each entry cost about a millisecond.
+    starts = CreateObject("roDateTime")
+    ends = CreateObject("roDateTime")
     for each item in data.Items
         program = createObject("roSGNode", "ScheduleProgramData")
-        program.json = item
-        ' Are we currently recording this program?
-        if program.json.TimerId <> invalid and program.json.TimerId <> ""
-            program.hdSmallIconUrl = "pkg:/images/red.png"
-        else
-            program.hdSmallIconUrl = invalid
+        startIso = item.LookupCI("StartDate") ?? ""
+        endIso = item.LookupCI("EndDate") ?? ""
+        starts.FromISO8601String(startIso)
+        ends.FromISO8601String(endIso)
+        lite = {
+            Id: item.LookupCI("Id"), Name: item.LookupCI("Name"), StartDate: startIso, EndDate: endIso,
+            ChannelId: item.LookupCI("ChannelId"), TimerId: item.LookupCI("TimerId"), SeriesTimerId: item.LookupCI("SeriesTimerId"),
+            IsSeries: item.LookupCI("IsSeries"), IsLive: item.LookupCI("IsLive"), IsRepeat: item.LookupCI("IsRepeat"),
+            EpisodeTitle: item.LookupCI("EpisodeTitle"), Type: item.LookupCI("Type"), ImageTags: item.LookupCI("ImageTags")
+        }
+        fields = {
+            lite: true,
+            Title: lite.Name ?? "", Id: lite.Id ?? "", PlayStart: starts.AsSeconds(), PlayDuration: ends.AsSeconds() - starts.AsSeconds(),
+            EpisodeTitle: lite.EpisodeTitle ?? "", isLive: lite.IsLive = true, isRepeat: lite.IsRepeat = true,
+            startDate: startIso, endDate: endIso, channelId: lite.ChannelId ?? "", liteJson: lite
+        }
+        if lite.IsSeries = true
+            if isValid(item.LookupCI("IndexNumber")) then fields.episodeNumber = item.IndexNumber
+            if isValid(item.LookupCI("ParentIndexNumber")) then fields.seasonNumber = item.ParentIndexNumber
         end if
+        ' Are we currently recording this program?
+        if isValidAndNotEmpty(lite.TimerId) then fields.hdSmallIconUrl = "pkg:/images/red.png"
+        program.setFields(fields)
         results.push(program)
     end for
 

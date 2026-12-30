@@ -58,7 +58,21 @@ sub loadChannels()
     ' of them. Worked out here rather than by the server, which can't combine them that way.
     wanted = stingrayFilterChannelSet(m.top.filter)
 
-    data = api.items.Get(params)
+    ' Stingray: start the download, work out the hidden channels while it comes, then read it
+    req = APIRequest("/items/", params)
+    port = CreateObject("roMessagePort")
+    started = false
+    if isValid(req)
+        req.SetMessagePort(port)
+        started = req.AsyncGetToString()
+    end if
+    hidden = stingrayHiddenForFilter(m.top.filter)
+    data = invalid
+    if started
+        msg = wait(60000, port)
+        if type(msg) = "roUrlEvent" and msg.GetResponseCode() = 200 then data = ParseJson(msg.GetString())
+    end if
+    if not isValid(data) then data = {}
 
     if data.TotalRecordCount = invalid
         m.top.channels = results
@@ -73,13 +87,21 @@ sub loadChannels()
     titleFormat = chainLookupReturn(m.global.session, "user.settings.tvChannelTitleInfo", LiveTVChannelTitle.NUMBERANDNAME)
 
     ' Stingray: channels this person has hidden stay out of the guide and channel surfing
-    hidden = stingrayHiddenForFilter(m.top.filter)
+    numberAndName = isStringEqual(titleFormat, LiveTVChannelTitle.NUMBERANDNAME)
+    numberOnly = isStringEqual(titleFormat, LiveTVChannelTitle.NUMBER)
+    ch = tr("CH")
     for each item in data.Items
         if stingrayIsHidden(hidden, item.LookupCI("Id")) then continue for
         if isValid(wanted) and not stingrayIsHidden(wanted, item.LookupCI("Id")) then continue for
         channel = createObject("roSGNode", "ChannelData")
-        channel.titleFormat = titleFormat
-        channel.deferPoster = true
+        ' Everything setFields would work out, set at once; then json, whose handler now returns straight away
+        id = item.LookupCI("Id") ?? ""
+        number = item.LookupCI("Number")
+        name = item.LookupCI("Name") ?? ""
+        title = name
+        if isValid(number) and numberAndName then title = `${ch} ${number} ${name}`
+        if isValid(number) and numberOnly then title = `${ch} ${number}`
+        channel.setFields({ precomputed: true, titleFormat: titleFormat, deferPoster: true, id: id, favoriteChannelId: item.LookupCI("ChannelId") ?? id, title: title, live: true, Type: "TvChannel" })
         channel.json = item
 
         if chainLookupReturn(item, "UserData.IsFavorite", false)

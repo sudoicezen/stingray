@@ -12,6 +12,9 @@
          the original behaviour so other callers are unaffected. -->
     <field id="titleFormat" type="string" value="" />
     <field id="deferPoster" type="boolean" value="false" />
+    <!-- Stingray: the guide's loader works out id, title and the rest itself and sets precomputed before json, so
+         setFields (which runs on the render thread, for every row) has nothing to do -->
+    <field id="precomputed" type="boolean" value="false" />
     <function name="populatePoster" />
   </interface>
 </component>
