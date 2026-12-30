@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.20.90
+
+- New: a **Recent Channels** row on the Home screen — the live channels you watched most recently on this TV, newest
+  first, each showing what's on it now. One press jumps straight back to a channel. The row is kept on each TV (like
+  the last-channel button), and hides itself until you've watched a channel. This pairs with the Favourites filter in
+  the guide and the last-channel button already in the player.
+
 ## 0.20.89
 
 - Changed: reminders, keyword alerts and your teams' game alerts no longer open a box in the middle of the screen that
