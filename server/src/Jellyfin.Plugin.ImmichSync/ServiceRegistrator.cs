@@ -22,6 +22,7 @@ public class ServiceRegistrator : IPluginServiceRegistrator
         serviceCollection.AddScoped<MediaBrowser.Controller.Events.IEventConsumer<Jellyfin.Data.Events.Users.UserCreatedEventArgs>, Wizarr.NewAccountDefaults>();
         serviceCollection.AddSingleton<Remote.RemoteService>();
         serviceCollection.AddSingleton<Live.ReminderService>();
+        serviceCollection.AddSingleton<Live.EspnScores>();
         serviceCollection.AddSingleton<Multiview.PresetService>();
         serviceCollection.AddSingleton<Playback.TrackPrefService>();
         serviceCollection.AddSingleton<Playback.UserPrefService>();

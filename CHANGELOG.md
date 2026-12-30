@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.20.97
+
+- New: **Live scores on the Sports screen**. A game that's on now shows its running score and the clock (for example
+  **Halftime · LOU 17 · AUB 24**), and a finished one shows the final. Scores come from a public sports scoreboard, so
+  no sign-in and none of your data leaves. If you're catching up and don't want it spoiled, turn on **Hide scores (no
+  spoilers)** (Settings > Live TV) to show only LIVE — for you, on every TV. The server owner can turn scores off for
+  everyone (Stingray Server > Live TV). Covers the NFL, NBA, NHL, MLB, and college football and basketball.
+- Needs Stingray Server 0.52.0, which fetches the scores and matches them to the games in your guide.
+
 ## 0.20.96
 
 - New: **Sports**. A screen in the menu (under Live TV) that gathers the games worth watching: your teams' games **on

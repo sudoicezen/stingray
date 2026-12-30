@@ -20,7 +20,7 @@ namespace Jellyfin.Plugin.ImmichSync.Api;
 [ApiController]
 [Route("Stingray/Teams")]
 [Authorize]
-public class TeamsController(ReminderService reminders, ILibraryManager library, IUserManager users, LocalChannels locals, TeamStations teamStations) : ControllerBase
+public class TeamsController(ReminderService reminders, ILibraryManager library, IUserManager users, LocalChannels locals, TeamStations teamStations, EspnScores espn) : ControllerBase
 {
     /// <summary>What a person saves.</summary>
     /// <param name="Teams">Their teams.</param>
@@ -132,7 +132,7 @@ public class TeamsController(ReminderService reminders, ILibraryManager library,
     /// <param name="hours">How far ahead the "coming up" games reach (1 to 72).</param>
     /// <returns>HasTeams, OnNow, Upcoming, LiveNow.</returns>
     [HttpGet("Sports")]
-    public ActionResult Sports([FromQuery] int hours = 72)
+    public async Task<ActionResult> Sports([FromQuery] int hours = 72)
     {
         if (users.GetUserById(UserId) is not { } user)
         {
@@ -140,6 +140,11 @@ public class TeamsController(ReminderService reminders, ILibraryManager library,
         }
 
         var now = DateTime.UtcNow;
+        var scores = Plugin.Instance?.Configuration.EspnScoresEnabled != false;
+        if (scores)
+        {
+            await espn.EnsureAsync(HttpContext.RequestAborted).ConfigureAwait(false);
+        }
         var teams = reminders.Teams(UserId);
         var reminded = reminders.Reminders(UserId).Select(r => r.ProgramId).ToHashSet(StringComparer.OrdinalIgnoreCase);
 
@@ -167,6 +172,14 @@ public class TeamsController(ReminderService reminders, ILibraryManager library,
         object Tile(LiveTvProgram p, string? team)
         {
             var ch = ChannelOf(p.ChannelId);
+            string? score = null;
+            string? gameStatus = null;
+            if (scores && p.StartDate <= now && espn.Lookup(p.Name) is { } live)
+            {
+                score = live.Score;
+                gameStatus = live.Status;
+            }
+
             return new
             {
                 ProgramId = p.Id.ToString("N"),
@@ -179,7 +192,9 @@ public class TeamsController(ReminderService reminders, ILibraryManager library,
                 Team = team,
                 League = team is null ? null : Teams.Known.FirstOrDefault(t => string.Equals(t.Name, team, StringComparison.OrdinalIgnoreCase))?.League,
                 Live = p.StartDate <= now,
-                Reminder = reminded.Contains(p.Id.ToString("N"))
+                Reminder = reminded.Contains(p.Id.ToString("N")),
+                Score = score,
+                GameStatus = gameStatus
             };
         }
 

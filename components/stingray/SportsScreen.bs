@@ -102,6 +102,10 @@ sub onFocused()
     if isValidAndNotEmpty(g.channelNumber) then parts.push(g.channelNumber)
     if isValid(g.channelName) and g.channelName <> "" then parts.push(g.channelName)
     if isValid(g.team) and g.team <> "" then parts.push(g.team)
+    hideScores = chainLookupReturn(m.global.session, "user.settings.`stingray.hideScores`", false) = true
+    if g.live = true and not hideScores and isValidAndNotEmpty(g.score)
+        parts.push((isValidAndNotEmpty(g.gameStatus) ? g.gameStatus + " " : "") + g.score)
+    end if
     label = parts.join("   •   ")
     if g.live = true
         m.info.text = label + "        " + tr("OK: Watch")

@@ -1838,6 +1838,13 @@
             "settingName": "stingray.guidePreview",
             "type": "bool",
             "default": "true"
+          },
+          {
+            "title": "Hide scores (no spoilers)",
+            "description": "On the Sports screen, hide live scores and the game clock, showing only LIVE. For you, on every TV, so a game you're catching up on isn't spoiled.",
+            "settingName": "stingray.hideScores",
+            "type": "bool",
+            "default": "false"
           }
         ],
         "description": "How channels play and change."

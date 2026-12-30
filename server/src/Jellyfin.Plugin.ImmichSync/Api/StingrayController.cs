@@ -89,6 +89,12 @@ public partial class StingrayController(LiveMultiviewService live, StreamTakeove
         // Sports hub: your teams' games on now and coming up, plus every sport on now (Stingray/Teams/Sports)
         features.Add("sports");
 
+        // Live scores on the Sports screen (ESPN public scoreboard), when the owner leaves them on
+        if (config?.EspnScoresEnabled != false)
+        {
+            features.Add("scores");
+        }
+
         // My Local Channels: stations near a ZIP code, favourites, Local filter
         features.Add("locals");
         features.Add("locals-hidden");

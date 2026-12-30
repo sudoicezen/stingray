@@ -26,7 +26,7 @@ sub onContent()
     cn = isValid(g.channelName) ? g.channelName : ""
     m.channel.text = num + cn
     if g.live = true
-        m.status.text = tr("LIVE")
+        m.status.text = liveStatus(g)
         m.status.color = m.accent
     else
         m.status.text = startLabel(g.start)
@@ -50,6 +50,15 @@ function startLabel(iso as dynamic) as string
         return UCase(Left(label, 1)) + Mid(label, 2) + " " + formatTime(local)
     end if
     return local.GetWeekday() + " " + formatTime(local)
+end function
+
+' The top line for a game on now: the score (the full clock+score goes on the screen's info line), or LIVE when there's
+' no score or no-spoilers is on
+function liveStatus(g as object) as string
+    if chainLookupReturn(m.global.session, "user.settings.`stingray.hideScores`", false) = true then return tr("LIVE")
+    if isValidAndNotEmpty(g.score) then return g.score
+    if isValidAndNotEmpty(g.gameStatus) then return g.gameStatus
+    return tr("LIVE")
 end function
 
 sub onFocus()

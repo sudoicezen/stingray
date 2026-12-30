@@ -46,6 +46,9 @@ public class PluginConfiguration : BasePluginConfiguration
     /// <summary>Gets or sets a value indicating whether, when restarting a channel's copy keeps failing (its source is dead), the server asks the TV service to switch the channel to a backup feed.</summary>
     public bool LiveFailoverStreams { get; set; } = true;
 
+    /// <summary>Gets or sets a value indicating whether the Sports screen shows live scores from ESPN's public scoreboard (public game data only; none of the user's data is sent).</summary>
+    public bool EspnScoresEnabled { get; set; } = true;
+
     /// <summary>Gets or sets a value indicating whether the next channel is opened ahead of time for faster surfing (needs Dispatcharr and two free streams).</summary>
     public bool LivePrewarm { get; set; } = true;
 

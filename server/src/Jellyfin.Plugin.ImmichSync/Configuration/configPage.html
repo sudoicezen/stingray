@@ -75,6 +75,7 @@
       <div class="checkboxContainer checkboxContainer-withDescription">
         <label><input id="LiveRepairStreams" type="checkbox" is="emby-checkbox" /><span>Repair channels that stall or lose frames</span></label>
         <label><input id="LiveFailoverStreams" type="checkbox" is="emby-checkbox" /><span>Switch a channel to a backup feed when repairs keep failing (its source is dead)</span></label>
+        <label><input id="EspnScoresEnabled" type="checkbox" is="emby-checkbox" /><span>Show live scores on the Sports screen (from ESPN's public scoreboard)</span></label>
         <div class="fieldDescription">When the TV service switches a channel to a backup feed, or its picture starts losing frames or stops, Stingray Server restarts its copy of the channel. Viewers see a short blip instead of a choppy picture.</div>
       </div>
       <div class="inputContainer">
@@ -649,6 +650,7 @@
           field('GuidePreviewEnabled').checked = config.GuidePreviewEnabled !== false;
           field('LiveRepairStreams').checked = config.LiveRepairStreams !== false;
           field('LiveFailoverStreams').checked = config.LiveFailoverStreams !== false;
+          field('EspnScoresEnabled').checked = config.EspnScoresEnabled !== false;
           field('LivePrewarm').checked = config.LivePrewarm !== false;
           field('LiveKeep').value = config.LiveKeepOpenMinutes == null ? 5 : config.LiveKeepOpenMinutes;
           field('LiveMaxIdle').value = config.LiveMaxIdleChannels == null ? 4 : config.LiveMaxIdleChannels;
@@ -1023,6 +1025,7 @@
           config.LiveKeepOpenMinutes = isNaN(keep) ? 5 : keep;
           config.LiveRepairStreams = field('LiveRepairStreams').checked;
           config.LiveFailoverStreams = field('LiveFailoverStreams').checked;
+          config.EspnScoresEnabled = field('EspnScoresEnabled').checked;
           config.LivePrewarm = field('LivePrewarm').checked;
           var idle = parseInt(field('LiveMaxIdle').value, 10);
           config.LiveMaxIdleChannels = isNaN(idle) ? 4 : idle;
