@@ -550,6 +550,24 @@ What was measured, and what fixed it (0.20.86):
   has rested 0.3 s: rendezvous waiting while scrolling fell from 3.8–3.9 s to 2.1–2.2 s, but frame rate (about 35 fps)
   and freezes did not change. What limits scrolling now is the spotlight redrawing itself about six times per press
   (about 58 ms per press, against the 16 ms frame budget).
+- **[measured]** Per press while scrolling, the spotlight runs once (`showItem`, about 10 ms on the render thread) and
+  once more when the plot arrives after the highlight rests. An earlier claim that it redraws "about six times per
+  press" divided a count of all its function calls by the presses, and was **wrong**. Keeping the backdrop still while
+  scrolling did not change the frame rate either (34–36 fps without, 35.5–37.5 with): neither the spotlight's code nor
+  its backdrop is what holds scrolling near 35 fps. What does is **unknown**.
+- **[community, unconfirmed]** A developer reports (Roku forum thread 11684, Oct 2026, Roku OS 16.0.4, no staff reply,
+  no timings) that `appendChildren` or `replaceChild` on the focused RowList row lays the row out again and gives every
+  visible item component new content (images reload, the row flashes, a held scroll stops); setting fields on items
+  already in the row rebinds only those items. Their workaround, after SGDEX's pagination: fill rows with placeholder
+  items and update them by setting fields. The home screen replaces whole rows on every refresh (Tuned In every 30 s,
+  Watching Now, returning home); not yet measured here.
+- **Where the platform comes from:** BrightScript began at BrightSign (Roku's former signage sister company); it is
+  BASIC-derived with objects (Roku compares it to Python, BASIC, Ruby and Lua), compiled to bytecode on each load and
+  interpreted, with no JIT. Roku OS, SceneGraph and the interpreter are proprietary and unpublished (Roku's only open
+  OS, Roku LT, runs in remotes); `brs` and the BrightScript Simulation Engine are independent re-implementations. So
+  the sources are Roku's docs (rokudev/dev-doc), the RokuCommunity guide (rokucommunity.github.io/roku-guide; e.g.
+  task threads run about 6:1 slower than the render thread in the author's own benchmark), developers' forum
+  reports, and measurement on the TV.
 - **[docs]** Tools that work: `POST :8060/sgrendezvous/track`, `GET :8060/query/sgrendezvous` (every second: it keeps
   1,000 events), `POST :8060/sgrendezvous/untrack` (the docs' example path `/query/sgrendezvous/track` returns 404;
   the table's `/sgrendezvous/track` works), and `GET :8060/query/graphics-frame-rate` (Roku OS 12+; 0 fps when nothing
