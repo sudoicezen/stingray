@@ -3,6 +3,14 @@
     "guid": "7c0c6a1e-52a4-4d0b-9a43-6f3b0d6f5c1d",
     "versions": [
       {
+        "version": "0.46.0.0",
+        "changelog": "- New: the **night plan** (off until the server's owner ticks it, on the plugin page under Dispatcharr). With IPTV\n  Checker in Dispatcharr: while its nightly copy check runs, Stingray Server stops it if viewers and recordings\n  leave no spare provider line (it carries on the next night); when the check ends, Stingray Line-up sorts each\n  channel's copies by the fresh results and Jellyfin's guide is refreshed.\n- New: the **morning summary**: what the night did (copies checked, working and dead, channels re-sorted, guide\n  refreshed, anything Stream Guard flagged), as a tile in the control room and a notice on administrators' TVs.\n- New: **How it all fits** (docs/stingray/HOW-IT-FITS.md): a map of the pieces and how they connect, linked from the\n  control room.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/sudoicezen/stingray/releases/download/v0.20.83/StingrayServer.zip",
+        "checksum": "110abc87fa9bc707cdb246f9e7b0fcdb",
+        "timestamp": "2026-12-30T01:33:42Z"
+      },
+      {
         "version": "0.45.1.0",
         "changelog": "- Fixed: the control room no longer reports Dispatcharr's own built-in \"custom\" playlist (where streams added by\n  hand go, with nothing to fetch) as failing.",
         "targetAbi": "12.0.0.0",
