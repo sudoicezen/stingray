@@ -86,6 +86,9 @@ sub init()
     m.previewTimer.observeField("fire", "onPreviewDwell")
     m.previewChannelId = ""
     m.previewTask = invalid
+    m.watchHandoffTimer = m.top.findNode("watchHandoffTimer")
+    m.watchHandoffTimer.observeField("fire", "onWatchHandoff")
+    m.pendingWatchChannel = invalid
 
     m.LoadChannelsTask = createObject("roSGNode", "LoadChannelsTask")
     m.LoadChannelsTask.observeField("channels", "onChannelListLoaded")
@@ -698,13 +701,49 @@ sub stopPreview()
 end sub
 
 sub onWatchChannelSelected()
-    stopPreview()
     if m.detailsPane.watchSelectedChannel = false then return
 
     ' Set focus back to grid before showing channel, to ensure grid has focus when we return
     focusProgramDetails(false)
 
-    m.top.watchChannel = m.detailsPane.channel
+    channel = m.detailsPane.channel
+    ' A live preview was playing: let it fully release the video plane before the full player takes it, or some TVs
+    ' shrink the full-screen player into a corner. Wait for the preview's video to stop (with a short safety net).
+    wasPreviewing = isValidAndNotEmpty(m.previewChannelId)
+    if wasPreviewing
+        m.pendingWatchChannel = channel
+        m.previewVideo.observeField("state", "onPreviewReleased")
+        stopPreview()
+        m.watchHandoffTimer.control = "stop"
+        m.watchHandoffTimer.control = "start"
+        onPreviewReleased()
+    else
+        stopPreview()
+        m.top.watchChannel = channel
+    end if
+end sub
+
+' The preview's video has (or may have) let go of the plane: now it's safe to open the full player
+sub onPreviewReleased()
+    if not isValid(m.pendingWatchChannel) then return
+    state = LCase(m.previewVideo.state)
+    if state = "stopped" or state = "finished" or state = "none" or state = "error" or state = ""
+        doPendingWatch()
+    end if
+end sub
+
+sub onWatchHandoff()
+    doPendingWatch()
+end sub
+
+sub doPendingWatch()
+    if isValid(m.previewVideo) then m.previewVideo.unobserveField("state")
+    if isValid(m.watchHandoffTimer) then m.watchHandoffTimer.control = "stop"
+    if isValid(m.pendingWatchChannel)
+        channel = m.pendingWatchChannel
+        m.pendingWatchChannel = invalid
+        m.top.watchChannel = channel
+    end if
 end sub
 
 ' As user scrolls grid, check if more data requires to be loaded

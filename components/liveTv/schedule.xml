@@ -29,6 +29,8 @@
       <Label id="previewLabel" translation="[12, 262]" width="504" color="0xFFFFFFFF" font="font:SmallestBoldSystemFont" />
     </Group>
     <Timer id="previewTimer" repeat="false" duration="1.5" />
+    <!-- Stingray: safety net - watch the channel even if the preview is slow to let go of the video plane -->
+    <Timer id="watchHandoffTimer" repeat="false" duration="1.5" />
   </children>
   <interface>
     <function name="dispose" />

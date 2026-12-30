@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.20.92
+
+- Fixed: tuning a channel straight from its guide preview could, on some TVs, open full screen for a moment and then
+  shrink the picture into a corner with no sound. The guide now waits for the preview to let go of the video before the
+  full player takes over, so the channel opens full screen and stays there.
+
 ## 0.20.91
 
 - New: **Guide preview**. Resting on a channel in the guide for a moment plays it, **muted, in a small corner
