@@ -3,6 +3,14 @@
     "guid": "7c0c6a1e-52a4-4d0b-9a43-6f3b0d6f5c1d",
     "versions": [
       {
+        "version": "0.52.0.0",
+        "changelog": "- New: **Live scores on the Sports screen**. A game that's on now shows its running score and the clock (for example\n  **Halftime \u00b7 LOU 17 \u00b7 AUB 24**), and a finished one shows the final. Scores come from a public sports scoreboard, so\n  no sign-in and none of your data leaves. If you're catching up and don't want it spoiled, turn on **Hide scores (no\n  spoilers)** (Settings > Live TV) to show only LIVE \u2014 for you, on every TV. The server owner can turn scores off for\n  everyone (Stingray Server > Live TV). Covers the NFL, NBA, NHL, MLB, and college football and basketball.\n- Needs Stingray Server 0.52.0, which fetches the scores and matches them to the games in your guide.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/sudoicezen/stingray/releases/download/v0.20.97/StingrayServer.zip",
+        "checksum": "7676089e16fdc32f062e3bbfc9206553",
+        "timestamp": "2026-12-30T18:30:05Z"
+      },
+      {
         "version": "0.51.0.0",
         "changelog": "- New: **Sports**. A screen in the menu (under Live TV) that gathers the games worth watching: your teams' games **on\n  now** and **coming up**, and **every sport on now** across your channels. Each game shows its channel and whether it's\n  live; OK watches a live game, or sets a reminder for one still to come. Games mirrored on regional feeds or re-aired\n  later collapse to a single tile, and real games come before studio shows. Add your teams in Settings > Live TV > My\n  Teams to see the first two rows.\n- Needs Stingray Server 0.51.0, which gathers the games and offers the Sports screen to TVs.",
         "targetAbi": "12.0.0.0",
