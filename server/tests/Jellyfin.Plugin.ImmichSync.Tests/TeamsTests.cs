@@ -126,4 +126,19 @@ public class TeamsTests
         Assert.False(TeamStations.IsGame("Dallas Cowboys", "Ride in the Whirlwind | Cowboys Wes and Vern"));
         Assert.False(TeamStations.IsGame("New Orleans Saints", "WWL Louisiana Sports Special: Saints vs. Carolina Panthers Show | Football preview"));
     }
+
+    [Theory]
+    [InlineData("Houston Rockets at Los Angeles Lakers", true)]
+    [InlineData("Louisville vs. Auburn", true)]
+    [InlineData("Toledo at Michigan", true)]
+    [InlineData("Lakers @ Celtics", true)]
+    [InlineData("Access SportsNet: Lakers", false)]
+    [InlineData("Backstage: Lakers", false)]
+    [InlineData("NFL Total Access", false)]
+    [InlineData("Just Football", false)]
+    [InlineData("", false)]
+    public void MatchupLooksLikeAGame(string name, bool expected)
+    {
+        Assert.Equal(expected, Teams.IsMatchup(name));
+    }
 }

@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Stingray: Sports. Your teams' games on now and coming up, and every sport on now. OK watches a live game, or sets
+     a reminder for one still to come. -->
+<component name="SportsScreen" extends="JFScreen">
+  <children>
+    <Rectangle id="background" width="1920" height="1080" color="0x000000FF" />
+    <Label id="heading" text="Sports" font="font:MediumBoldSystemFont" translation="[100, 50]" />
+    <Label id="title" translation="[100, 110]" width="1700" font="font:LargeBoldSystemFont" />
+    <Label id="info" translation="[100, 192]" width="1700" font="font:SmallSystemFont" />
+    <RowList
+      id="rows"
+      translation="[100, 270]"
+      itemComponentName="SportsTile"
+      itemSize="[1820, 240]"
+      rowItemSize="[[340, 156]]"
+      rowItemSpacing="[[22, 0]]"
+      itemSpacing="[0, 42]"
+      numRows="3"
+      showRowLabel="[true]"
+      showRowCounter="[true]"
+      rowLabelOffset="[[0, 16]]"
+      vertFocusAnimationStyle="fixedFocus"
+      rowFocusAnimationStyle="floatingFocus" />
+    <Label id="message" translation="[100, 560]" width="1600" font="font:MediumSystemFont" wrap="true" />
+  </children>
+</component>

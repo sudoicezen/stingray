@@ -1,0 +1,57 @@
+import "pkg:/source/utils/misc.bs"
+import "pkg:/source/utils/stingrayTheme.bs"
+
+sub init()
+    t = stingrayTheme()
+    m.top.findNode("panel").color = stingrayColor(t.panel)
+    m.top.findNode("stripe").color = stingrayColor(t.accent)
+    m.matchup = m.top.findNode("matchup")
+    m.channel = m.top.findNode("channel")
+    m.status = m.top.findNode("status")
+    m.bell = m.top.findNode("bell")
+    m.channel.color = stingrayColor(t.subText)
+    m.bell.color = stingrayColor(t.accent)
+    m.accent = stingrayColor(t.accent)
+    m.text = stingrayColor(t.text)
+    m.sub = stingrayColor(t.subText)
+    m.matchup.color = m.text
+end sub
+
+sub onContent()
+    item = m.top.itemContent
+    if not isValid(item) or not item.hasField("game") then return
+    g = item.game
+    m.matchup.text = g.name
+    num = isValidAndNotEmpty(g.channelNumber) ? g.channelNumber + "   " : ""
+    cn = isValid(g.channelName) ? g.channelName : ""
+    m.channel.text = num + cn
+    if g.live = true
+        m.status.text = tr("LIVE")
+        m.status.color = m.accent
+    else
+        m.status.text = startLabel(g.start)
+        m.status.color = m.sub
+    end if
+    m.bell.text = (g.reminder = true) ? "●" : ""
+end sub
+
+' "7:30 PM" for today, else "Tomorrow 7:30 PM" / "Monday 7:30 PM"
+function startLabel(iso as dynamic) as string
+    if not isValidAndNotEmpty(iso) then return ""
+    local = createObject("roDateTime")
+    local.FromISO8601String(iso)
+    local.ToLocalTime()
+    now = createObject("roDateTime")
+    now.ToLocalTime()
+    dayDiff = (local.AsSeconds() \ 86400) - (now.AsSeconds() \ 86400)
+    if dayDiff = 0 then return formatTime(local)
+    if dayDiff = 1
+        label = tr("tomorrow")
+        return UCase(Left(label, 1)) + Mid(label, 2) + " " + formatTime(local)
+    end if
+    return local.GetWeekday() + " " + formatTime(local)
+end function
+
+sub onFocus()
+    m.matchup.color = m.top.focusPercent > 0.5 ? m.accent : m.text
+end sub

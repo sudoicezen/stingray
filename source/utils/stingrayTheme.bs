@@ -198,6 +198,7 @@ function stingrayMenuExtras() as object
         { key: "picker", title: tr("What should I watch?") },
         { key: "requests", title: tr("Requests") },
         { key: "dvr", title: tr("Recordings") },
+        { key: "sports", title: tr("Sports") },
         { key: "networks", title: tr("Networks") },
         { key: "stats", title: tr("My Stats") },
         { key: "multiview", title: tr("Multiview") },

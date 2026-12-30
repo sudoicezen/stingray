@@ -122,6 +122,20 @@ public static partial class Teams
     public static bool IsAroundEvent(string name) =>
         name.StartsWith("Coming up:", StringComparison.OrdinalIgnoreCase) || name.StartsWith("Ended:", StringComparison.OrdinalIgnoreCase);
 
+    /// <summary>Whether a programme name reads like a game: two sides with a matchup word between them (at / vs / v. / @), not a team studio show.</summary>
+    /// <param name="name">The programme's name.</param>
+    /// <returns>Whether it looks like a game.</returns>
+    public static bool IsMatchup(string? name)
+    {
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            return false;
+        }
+
+        var n = " " + name.ToLowerInvariant() + " ";
+        return n.Contains(" at ") || n.Contains(" vs ") || n.Contains(" vs. ") || n.Contains(" v. ") || n.Contains(" @ ");
+    }
+
     private static bool Matches(string team, string?[] texts)
     {
         var known = Known.FirstOrDefault(t => string.Equals(t.Name, team.Trim(), StringComparison.OrdinalIgnoreCase));

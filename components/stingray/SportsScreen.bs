@@ -1,0 +1,154 @@
+import "pkg:/source/utils/misc.bs"
+import "pkg:/source/utils/stingrayTheme.bs"
+
+sub init()
+    m.top.optionsAvailable = false
+    m.top.overhangVisible = false
+    t = stingrayTheme()
+    m.top.findNode("background").color = stingrayColor(t.background)
+    m.top.findNode("heading").color = stingrayColor(t.accent)
+    m.top.findNode("heading").text = tr("Sports")
+    m.title = m.top.findNode("title")
+    m.title.color = stingrayColor(t.text)
+    m.info = m.top.findNode("info")
+    m.info.color = stingrayColor(t.subText)
+    m.message = m.top.findNode("message")
+    m.message.color = stingrayColor(t.subText)
+    m.rows = m.top.findNode("rows")
+    m.rows.observeField("rowItemFocused", "onFocused")
+    m.rows.observeField("rowItemSelected", "onSelected")
+    load()
+end sub
+
+sub load()
+    if not inArray(m.global.stingrayFeatures ?? [], "sports")
+        showMessage(tr("Sports needs a newer Stingray Server."))
+        return
+    end if
+    showMessage(tr("Loading") + "...")
+    m.task = CreateObject("roSGNode", "StingrayGetTask")
+    m.task.path = "/Stingray/Teams/Sports"
+    m.task.observeField("done", "onLoaded")
+    m.task.control = "RUN"
+end sub
+
+' Refresh when coming back (a game may have started or ended, a reminder changed)
+sub OnScreenShown()
+    if isValid(m.lastData) then load()
+end sub
+
+sub onLoaded()
+    data = m.task.result
+    if not isValid(data) then data = {}
+    m.lastData = data
+    buildContent(invalid)
+end sub
+
+sub buildContent(restore as dynamic)
+    data = m.lastData
+    hasTeams = (data.HasTeams = true)
+    content = CreateObject("roSGNode", "ContentNode")
+    added = 0
+    added += addRow(content, tr("On now"), data.OnNow)
+    added += addRow(content, tr("Coming up"), data.Upcoming)
+    added += addRow(content, tr("Live sports now"), data.LiveNow)
+
+    if added = 0
+        if hasTeams
+            showMessage(tr("Nothing on now, and no upcoming games for your teams. Check back nearer game time."))
+        else
+            showMessage(tr("No live sport on right now. Add your teams in Settings > Live TV > My Teams to follow their games here."))
+        end if
+        m.rows.content = invalid
+        return
+    end if
+
+    m.message.visible = false
+    m.rows.content = content
+    if isValidAndNotEmpty(restore)
+        m.rows.jumpToRowItem = restore
+    else
+        m.rows.setFocus(true)
+    end if
+    onFocused()
+end sub
+
+function addRow(content as object, title as string, games as dynamic) as integer
+    if not isValid(games) or games.count() = 0 then return 0
+    row = content.createChild("ContentNode")
+    row.title = title
+    for each g in games
+        tile = row.createChild("ContentNode")
+        tile.addFields({ game: g })
+    end for
+    return 1
+end function
+
+function focusedGame() as dynamic
+    focused = m.rows.rowItemFocused
+    if not isValidAndNotEmpty(focused) or not isValid(m.rows.content) then return invalid
+    row = m.rows.content.getChild(focused[0])
+    if not isValid(row) then return invalid
+    tile = row.getChild(focused[1])
+    if not isValid(tile) then return invalid
+    return tile.game
+end function
+
+sub onFocused()
+    g = focusedGame()
+    if not isValid(g) then return
+    m.title.text = g.name
+    parts = []
+    if isValidAndNotEmpty(g.channelNumber) then parts.push(g.channelNumber)
+    if isValid(g.channelName) and g.channelName <> "" then parts.push(g.channelName)
+    if isValid(g.team) and g.team <> "" then parts.push(g.team)
+    label = parts.join("   •   ")
+    if g.live = true
+        m.info.text = label + "        " + tr("OK: Watch")
+    else
+        m.info.text = label + "        " + iif(g.reminder = true, tr("OK: Cancel reminder"), tr("OK: Remind me"))
+    end if
+end sub
+
+sub onSelected()
+    g = focusedGame()
+    if not isValid(g) then return
+    if g.live = true
+        if isValidAndNotEmpty(g.channelId)
+            m.top.getScene().jumpTo = { selectionType: "remotePlay", contentId: g.channelId, mediaType: "TvChannel", startTicks: 0, from: "" }
+        end if
+        return
+    end if
+
+    ' Upcoming game: toggle a reminder
+    if not isValidAndNotEmpty(g.programId) then return
+    want = not (g.reminder = true)
+    task = CreateObject("roSGNode", "ReminderTask")
+    task.programId = g.programId
+    task.action = iif(want, "remind", "unremind")
+    task.control = "RUN"
+    ' Instant feedback: flip it in our copy and rebuild, keeping the focus where it was
+    flipReminder(g.programId, want)
+    buildContent(m.rows.rowItemFocused)
+end sub
+
+sub flipReminder(programId as string, value as boolean)
+    for each key in ["OnNow", "Upcoming", "LiveNow"]
+        list = m.lastData.LookupCI(key)
+        if isValid(list)
+            for each g in list
+                if isValid(g) and g.programId = programId then g.reminder = value
+            end for
+        end if
+    end for
+end sub
+
+sub showMessage(text as string)
+    m.message.text = text
+    m.message.visible = true
+end sub
+
+function iif(c as boolean, a as dynamic, b as dynamic) as dynamic
+    if c then return a
+    return b
+end function

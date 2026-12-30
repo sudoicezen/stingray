@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.20.96
+
+- New: **Sports**. A screen in the menu (under Live TV) that gathers the games worth watching: your teams' games **on
+  now** and **coming up**, and **every sport on now** across your channels. Each game shows its channel and whether it's
+  live; OK watches a live game, or sets a reminder for one still to come. Games mirrored on regional feeds or re-aired
+  later collapse to a single tile, and real games come before studio shows. Add your teams in Settings > Live TV > My
+  Teams to see the first two rows.
+- Needs Stingray Server 0.51.0, which gathers the games and offers the Sports screen to TVs.
+
 ## 0.20.95
 
 - New: **Backup feeds**. When a live channel's picture keeps breaking up or stops and restarting it doesn't bring it

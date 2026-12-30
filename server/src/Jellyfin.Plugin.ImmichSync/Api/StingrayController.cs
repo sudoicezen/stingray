@@ -86,6 +86,9 @@ public partial class StingrayController(LiveMultiviewService live, StreamTakeove
         // My Teams: teams per person, their games first, notices, recording
         features.Add("teams");
 
+        // Sports hub: your teams' games on now and coming up, plus every sport on now (Stingray/Teams/Sports)
+        features.Add("sports");
+
         // My Local Channels: stations near a ZIP code, favourites, Local filter
         features.Add("locals");
         features.Add("locals-hidden");
