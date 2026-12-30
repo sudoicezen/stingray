@@ -3,6 +3,14 @@
     "guid": "7c0c6a1e-52a4-4d0b-9a43-6f3b0d6f5c1d",
     "versions": [
       {
+        "version": "0.51.0.0",
+        "changelog": "- New: **Sports**. A screen in the menu (under Live TV) that gathers the games worth watching: your teams' games **on\n  now** and **coming up**, and **every sport on now** across your channels. Each game shows its channel and whether it's\n  live; OK watches a live game, or sets a reminder for one still to come. Games mirrored on regional feeds or re-aired\n  later collapse to a single tile, and real games come before studio shows. Add your teams in Settings > Live TV > My\n  Teams to see the first two rows.\n- Needs Stingray Server 0.51.0, which gathers the games and offers the Sports screen to TVs.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/sudoicezen/stingray/releases/download/v0.20.96/StingrayServer.zip",
+        "checksum": "6e9d8f5bd28f51a295e1248fb01d7c96",
+        "timestamp": "2026-12-30T18:09:03Z"
+      },
+      {
         "version": "0.50.0.0",
         "changelog": "- New: **Backup feeds**. When a live channel's picture keeps breaking up or stops and restarting it doesn't bring it\n  back, its source has died \u2014 so Stingray Server now asks your TV service to switch that channel to a backup feed and\n  carries on, with no one watching having to lift a finger. It waits for a couple of failed restarts first, so a passing\n  blip never sets it off, and never switches one channel more than once every 45 seconds. The household check (Stingray\n  Server > Check) flags any channel that keeps falling back on a backup, so you can reorder or replace its sources. The\n  server owner can turn it off under Stingray Server > Live TV.\n- Needs Stingray Server 0.50.0, which switches a dead channel to a backup feed on its own.",
         "targetAbi": "12.0.0.0",
