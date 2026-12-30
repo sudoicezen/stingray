@@ -3,6 +3,14 @@
     "guid": "7c0c6a1e-52a4-4d0b-9a43-6f3b0d6f5c1d",
     "versions": [
       {
+        "version": "0.49.0.0",
+        "changelog": "- New: **Guide preview**. Resting on a channel in the guide for a moment plays it, **muted, in a small corner\n  window**, so you can see what's on before you tune. It opens a stream each time, so it waits for the highlight to\n  settle (about a second and a half) before starting, shows only one at a time, and never runs while you're picking a\n  channel for Multiview or watching one with the guide over it. Each person has a **Guide Preview** switch (Settings >\n  Live TV), and the server owner can turn it off for everyone (Stingray Server > Live TV). On by default.\n- Needs Stingray Server 0.49.0, which offers the preview to TVs and lets the owner turn it off for the household.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/sudoicezen/stingray/releases/download/v0.20.91/StingrayServer.zip",
+        "checksum": "f6018029a3dd74976704da6170731c18",
+        "timestamp": "2026-12-30T15:25:59Z"
+      },
+      {
         "version": "0.48.0.0",
         "changelog": "- Changed: reminders, keyword alerts and your teams' game alerts no longer open a box in the middle of the screen that\n  stays until you clear it. They now appear as a small card in the top corner, like the other notices, and clear\n  themselves after 15 seconds. Press OK on one to open it and read it in full, then Watch now or Clear. They come one at\n  a time, and each card's 15 seconds only starts once it reaches the screen. During full-screen video the card stays out\n  of the way and never takes the remote.\n- New: each kind of alert has its own on/off switch, per person, under Settings > Profile & Notices \u2014 Team Alerts,\n  Keyword Alerts and Reminders, alongside the existing Server and Request notices.\n- Needs Stingray Server 0.48.0, which tells the TV a team's game alert apart from a keyword alert so the two can be\n  turned on and off on their own.",
         "targetAbi": "12.0.0.0",
