@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.20.85
+
+- Changed back: the TV guide loads its programmes the way it did in 0.20.83. Measured on a TV, 0.20.84's compact
+  feed was no faster (the time goes on building the guide, not the download).
+
 ## 0.20.84 / Stingray Server 0.47.0
 
 - Faster TV guide again (with Stingray Server 0.47.0): the guide's programmes come from Stingray Server as compact

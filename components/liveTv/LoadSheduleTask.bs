@@ -21,21 +21,10 @@ sub loadSchedule()
         MinEndDate: m.top.startTime
     }
 
-    ' Stingray: Stingray Server's compact feed (field names once, then rows) when it has it: far less to read than
-    ' LiveTv/Programs' full records. Rows become the same items the loop below reads.
-    data = invalid
-    if inArray(m.global.stingrayFeatures ?? [], "guide-feed")
-        feed = postJson(APIRequest("/Stingray/Guide/Programs"), FormatJson({ ChannelIds: m.top.channelIds, MinEndDate: m.top.startTime, MaxStartDate: m.top.endTime }))
-        if isValid(feed) and type(feed.LookupCI("Rows")) = "roArray" and type(feed.LookupCI("Fields")) = "roArray"
-            data = { Items: feedItems(feed.Fields, feed.Rows) }
-        end if
-    end if
+    url = "LiveTv/Programs"
 
-    if not isValid(data)
-        url = "LiveTv/Programs"
-        resp = APIRequest(url)
-        data = postJson(resp, FormatJson(params))
-    end if
+    resp = APIRequest(url)
+    data = postJson(resp, FormatJson(params))
 
     if data = invalid
         m.top.schedule = results
@@ -77,25 +66,3 @@ sub loadSchedule()
     m.top.schedule = results
 
 end sub
-
-' The compact feed's rows as items with the same keys LiveTv/Programs uses (PrimaryImageTag becomes ImageTags.Primary)
-function feedItems(fields as object, rows as object) as object
-    at = {}
-    for i = 0 to fields.count() - 1
-        at[fields[i]] = i
-    end for
-    tagAt = at["PrimaryImageTag"]
-    items = []
-    for each row in rows
-        item = {}
-        for each name in at
-            if name <> "PrimaryImageTag"
-                value = row[at[name]]
-                if isValid(value) then item[name] = value
-            end if
-        end for
-        if isValid(tagAt) and isValid(row[tagAt]) then item.ImageTags = { Primary: row[tagAt] }
-        items.push(item)
-    end for
-    return items
-end function

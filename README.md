@@ -205,6 +205,10 @@ were mine, which were Claude's, and what Claude got wrong: [AI transparency](doc
 
 ## Recent changes
 
+### 0.20.85
+
+- The guide's programmes load as in 0.20.83 again (the compact feed measured no faster).
+
 ### 0.20.84 / Stingray Server 0.47.0
 
 - The guide loads from a compact feed; Line-up sorts copies more carefully; the user guide is up to date.

@@ -474,3 +474,12 @@ Task costs a render-thread rendezvous: ~0.5 ms per node, so thousands of program
 directly with one setFields() and keep the record in a field without a handler (ScheduleProgramData.liteJson), or
 set a flag the handler checks first (ChannelData.precomputed). And never append ~1,000 nodes to a TimeGrid in one
 render-thread callback (70–300 ms freezes): queue them and merge ~120 per 30 ms Timer tick.
+
+## A smaller guide download didn't make the Roku guide faster (2026-12-29)
+
+Stingray Server 0.47.0 added a compact programme feed (field names once, then rows): half the bytes of Jellyfin's
+LiveTv/Programs for the same channels. Timed on a Roku Premiere+, alternating runs, it was no faster (first paint
+2.07 s against 1.92–1.95 s; download and read per 60-channel batch 100–270 ms against 60–260 ms). The Roku parses
+JSON natively and quickly, and the server took longer to build the feed than Jellyfin's own reply. The time goes on
+creating the guide's nodes, not on the download. The Roku app went back to LiveTv/Programs in 0.20.85; the endpoint
+stays on the server, unused. Measure before building a speed-up.
