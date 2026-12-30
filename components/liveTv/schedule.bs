@@ -78,6 +78,15 @@ sub init()
     m.bgExpandTimer = m.top.findNode("bgExpandTimer")
     m.bgExpandTimer.observeField("fire", "onBgExpandTimerFire")
 
+    ' Stingray: live mini-preview (hover a channel to watch it muted in a corner)
+    m.previewGroup = m.top.findNode("previewGroup")
+    m.previewVideo = m.top.findNode("previewVideo")
+    m.previewLabel = m.top.findNode("previewLabel")
+    m.previewTimer = m.top.findNode("previewTimer")
+    m.previewTimer.observeField("fire", "onPreviewDwell")
+    m.previewChannelId = ""
+    m.previewTask = invalid
+
     m.LoadChannelsTask = createObject("roSGNode", "LoadChannelsTask")
     m.LoadChannelsTask.observeField("channels", "onChannelListLoaded")
 
@@ -520,6 +529,9 @@ sub onProgramFocused()
     m.detailsPane.channel = channel
     m.top.focusedChannel = channel
 
+    ' Stingray: start/refresh the live mini-preview for the channel now under the highlight
+    nudgePreview()
+
     ' Exit if Channels not yet loaded
 
     channelId = m.channelIdList[m.scheduleGrid.programFocusedDetails.focusChannelIndex]
@@ -569,6 +581,7 @@ sub onProgramDetailsLoaded()
 end sub
 
 sub onProgramSelected()
+    stopPreview()
     ' If there is no program data - view the channel.
     ' Stingray: in the overlay, picking anything in a row switches to that channel.
     if m.top.overlayMode or m.detailsPane.programDetails = invalid
@@ -608,7 +621,84 @@ sub focusProgramDetails(setFocused)
 end sub
 
 ' Handle user selecting "Watch Channel" from Program Details
+' ---- Stingray: live mini-preview ----
+
+' On for this person (Settings) and allowed by the server; never while picking a channel or over a playing one
+function previewWanted() as boolean
+    if m.top.pickMode = true or m.top.overlayMode = true then return false
+    if not inArray(m.global.stingrayFeatures ?? [], "guide-preview") then return false
+    return chainLookupReturn(m.global.session, "user.settings.`stingray.guidePreview`", true) <> false
+end function
+
+' The highlight moved: drop the old preview and wait for it to settle before opening the new channel
+sub nudgePreview()
+    if not previewWanted()
+        stopPreview()
+        return
+    end if
+    channelId = ""
+    if isValid(m.top.focusedChannel) then channelId = m.top.focusedChannel.id
+    if isStringEqual(channelId, m.previewChannelId) then return
+    hidePreview()
+    m.previewTimer.control = "stop"
+    if isValidAndNotEmpty(channelId) then m.previewTimer.control = "start"
+end sub
+
+' The highlight has rested for the dwell time: ask the server to open the channel
+sub onPreviewDwell()
+    if not previewWanted() then return
+    channel = m.top.focusedChannel
+    if not isValid(channel) or not isValidAndNotEmpty(channel.id) then return
+    m.previewChannelId = channel.id
+    m.previewLabel.text = channel.title
+    if isValid(m.previewTask) then m.previewTask.control = "stop"
+    m.previewTask = CreateObject("roSGNode", "GuidePreviewTask")
+    m.previewTask.channelId = channel.id
+    m.previewTask.observeField("done", "onPreviewReady")
+    m.previewTask.control = "RUN"
+end sub
+
+' The channel is open: play it muted, unless the highlight has moved on meanwhile
+sub onPreviewReady()
+    if not isValid(m.previewTask) then return
+    url = m.previewTask.url
+    m.previewTask = invalid
+    if not previewWanted() then return
+    focused = m.top.focusedChannel
+    if not isValid(focused) or not isStringEqual(focused.id, m.previewChannelId) then return
+    if not isValidAndNotEmpty(url) then return
+    content = CreateObject("roSGNode", "ContentNode")
+    content.url = url
+    content.streamFormat = "hls"
+    content.live = true
+    m.previewVideo.content = content
+    m.previewVideo.control = "play"
+    m.previewGroup.visible = true
+end sub
+
+' Hide the preview window and stop its stream, but don't cancel a pending open
+sub hidePreview()
+    if isValid(m.previewVideo)
+        m.previewVideo.control = "stop"
+        m.previewVideo.content = invalid
+    end if
+    if isValid(m.previewGroup) then m.previewGroup.visible = false
+end sub
+
+' Fully stop the preview: hide it, cancel any pending open, and forget the channel
+sub stopPreview()
+    hidePreview()
+    if isValid(m.previewTimer) then m.previewTimer.control = "stop"
+    if isValid(m.previewTask)
+        m.previewTask.unobserveField("done")
+        m.previewTask.control = "stop"
+        m.previewTask = invalid
+    end if
+    m.previewChannelId = ""
+end sub
+
 sub onWatchChannelSelected()
+    stopPreview()
     if m.detailsPane.watchSelectedChannel = false then return
 
     ' Set focus back to grid before showing channel, to ensure grid has focus when we return
@@ -688,6 +778,7 @@ end sub
 ' from leaking across open/close cycles (see issue #598).
 sub dispose()
     m.state = TaskControl.STOP
+    stopPreview()
     clearScheduleApply()
 
     if isValid(m.bgExpandTimer)
@@ -782,6 +873,7 @@ end function
 
 ' Stingray: overlay layout. The grid takes the bottom of the screen; the channel keeps playing above.
 sub onOverlayModeChanged()
+    stopPreview()
     if not m.top.overlayMode then return
     t = stingrayTheme()
     background = m.top.findNode("guideBackground")

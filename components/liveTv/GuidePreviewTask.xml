@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Stingray: asks Stingray Server for a muted preview stream of one channel (the guide's live mini-preview). -->
+<component name="GuidePreviewTask" extends="Task">
+  <interface>
+    <field id="channelId" type="string" />
+    <field id="url" type="string" />
+    <field id="done" type="boolean" alwaysNotify="true" />
+  </interface>
+</component>

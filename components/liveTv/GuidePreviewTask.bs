@@ -1,0 +1,29 @@
+import "pkg:/source/api/baserequest.bs"
+import "pkg:/source/utils/misc.bs"
+
+sub init()
+    m.top.functionName = "runTask"
+end sub
+
+sub runTask()
+    m.top.url = ""
+    channelId = m.top.channelId
+    if not isValidAndNotEmpty(channelId) then m.top.done = true : return
+
+    req = APIRequest("/Stingray/Live/Watch", { channel: channelId, keep: "0" })
+    if not isValid(req) then m.top.done = true : return
+    port = CreateObject("roMessagePort")
+    req.SetMessagePort(port)
+    req.RetainBodyOnError(true)
+    req.AddHeader("Content-Type", "application/json")
+    req.AsyncPostFromString("")
+    ' Previews shouldn't hang on a cold channel: give up after half a minute and show nothing
+    msg = wait(30000, port)
+    if type(msg) = "roUrlEvent" and msg.GetResponseCode() = 200
+        body = ParseJson(msg.GetString() ?? "")
+        if type(body) = "roAssociativeArray" and isValidAndNotEmpty(body.LookupCI("Url"))
+            m.top.url = get_url() + body.LookupCI("Url")
+        end if
+    end if
+    m.top.done = true
+end sub

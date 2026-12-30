@@ -69,6 +69,10 @@
         <div class="fieldDescription">When someone tunes a channel, the one after it starts quietly for a minute and a half, so Channel Up is instant. Only with Dispatcharr linked and at least two streams free, so it never takes the last stream.</div>
       </div>
       <div class="checkboxContainer checkboxContainer-withDescription">
+        <label><input id="GuidePreviewEnabled" type="checkbox" is="emby-checkbox" /><span>Guide preview: hover a channel to watch it in a corner</span></label>
+        <div class="fieldDescription">In the guide, resting on a channel for a moment plays it, muted, in a small corner window. It opens a stream each time, so turn it off here if it strains your streams. Each person also has their own switch on the TV.</div>
+      </div>
+      <div class="checkboxContainer checkboxContainer-withDescription">
         <label><input id="LiveRepairStreams" type="checkbox" is="emby-checkbox" /><span>Repair channels that stall or lose frames</span></label>
         <div class="fieldDescription">When the TV service switches a channel to a backup feed, or its picture starts losing frames or stops, Stingray Server restarts its copy of the channel. Viewers see a short blip instead of a choppy picture.</div>
       </div>
@@ -641,6 +645,7 @@
           field('MultiviewCopyVideo').checked = config.MultiviewCopyVideo !== false;
           field('MultiviewHomeOnly').checked = config.MultiviewHomeOnly === true;
           field('LiveShared').checked = config.LiveSharedChannels !== false;
+          field('GuidePreviewEnabled').checked = config.GuidePreviewEnabled !== false;
           field('LiveRepairStreams').checked = config.LiveRepairStreams !== false;
           field('LivePrewarm').checked = config.LivePrewarm !== false;
           field('LiveKeep').value = config.LiveKeepOpenMinutes == null ? 5 : config.LiveKeepOpenMinutes;
@@ -1011,6 +1016,7 @@
           config.MultiviewCopyVideo = field('MultiviewCopyVideo').checked;
           config.MultiviewHomeOnly = field('MultiviewHomeOnly').checked;
           config.LiveSharedChannels = field('LiveShared').checked;
+          config.GuidePreviewEnabled = field('GuidePreviewEnabled').checked;
           var keep = parseInt(field('LiveKeep').value, 10);
           config.LiveKeepOpenMinutes = isNaN(keep) ? 5 : keep;
           config.LiveRepairStreams = field('LiveRepairStreams').checked;

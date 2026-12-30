@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.20.91
+
+- New: **Guide preview**. Resting on a channel in the guide for a moment plays it, **muted, in a small corner
+  window**, so you can see what's on before you tune. It opens a stream each time, so it waits for the highlight to
+  settle (about a second and a half) before starting, shows only one at a time, and never runs while you're picking a
+  channel for Multiview or watching one with the guide over it. Each person has a **Guide Preview** switch (Settings >
+  Live TV), and the server owner can turn it off for everyone (Stingray Server > Live TV). On by default.
+- Needs Stingray Server 0.49.0, which offers the preview to TVs and lets the owner turn it off for the household.
+
 ## 0.20.90
 
 - New: a **Recent Channels** row on the Home screen — the live channels you watched most recently on this TV, newest

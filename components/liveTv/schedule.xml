@@ -20,6 +20,15 @@
     </Animation>
     <!-- Drives background expansion of the loaded EPG time window after first paint -->
     <Timer id="bgExpandTimer" repeat="true" duration="0.5" />
+
+    <!-- Stingray: live mini-preview. Resting on a channel plays it muted in this corner window. -->
+    <Group id="previewGroup" translation="[1346, 168]" visible="false">
+      <Rectangle width="528" height="297" color="0x000000FF" />
+      <Video id="previewVideo" width="528" height="297" mute="true" enableUI="false" disableScreenSaver="true" />
+      <Rectangle width="528" height="4" translation="[0, 293]" color="0x12A6DCFF" />
+      <Label id="previewLabel" translation="[12, 262]" width="504" color="0xFFFFFFFF" font="font:SmallestBoldSystemFont" />
+    </Group>
+    <Timer id="previewTimer" repeat="false" duration="1.5" />
   </children>
   <interface>
     <function name="dispose" />

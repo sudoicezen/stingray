@@ -33,6 +33,12 @@ public partial class StingrayController(LiveMultiviewService live, StreamTakeove
         if (config?.LiveSharedChannels != false)
         {
             features.AddRange(["live-shared", "live-open", "bad-channel"]);
+            // The guide's live mini-preview (hover a channel to watch it in a corner). The administrator can turn
+            // this off for everyone here; each person also has their own switch on the TV.
+            if (config?.GuidePreviewEnabled != false)
+            {
+                features.Add("guide-preview");
+            }
         }
 
         // Networks page and Wishlists: the guide grouped into shows (Stingray/Shows)

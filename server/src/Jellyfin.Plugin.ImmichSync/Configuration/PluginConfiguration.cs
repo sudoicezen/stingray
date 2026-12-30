@@ -34,6 +34,9 @@ public class PluginConfiguration : BasePluginConfiguration
     /// <summary>Gets or sets a value indicating whether Stingray TVs share live channels through Stingray Server.</summary>
     public bool LiveSharedChannels { get; set; } = true;
 
+    /// <summary>Gets or sets a value indicating whether TVs may show the guide's live mini-preview (hover a channel to watch it in a corner). Off here turns it off for everyone; each person also has their own switch.</summary>
+    public bool GuidePreviewEnabled { get; set; } = true;
+
     /// <summary>Gets or sets how long a live channel stays open after its last viewer leaves (a TV may ask for its own time).</summary>
     public int LiveKeepOpenMinutes { get; set; } = 5;
 

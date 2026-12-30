@@ -1831,6 +1831,13 @@
             "settingName": "stingray.liveShared",
             "type": "bool",
             "default": "true"
+          },
+          {
+            "title": "Guide Preview",
+            "description": "In the guide, resting on a channel for a moment plays it, muted, in a small corner window, so you can see what's on before you tune. It opens a stream each time, so turn it off if your TV struggles or you want to save streams. Needs Stingray Server, and the server owner can turn it off for everyone.",
+            "settingName": "stingray.guidePreview",
+            "type": "bool",
+            "default": "true"
           }
         ],
         "description": "How channels play and change."
