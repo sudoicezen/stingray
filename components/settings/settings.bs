@@ -741,7 +741,7 @@ function onKeyEvent(key as string, press as boolean) as boolean
     return false
 end function
 
-' ---- Stingray: profile PIN (Settings > Stingray > Profile PIN) ----
+' ---- Stingray: profile PIN (Settings > Profile & Notices > PIN) ----
 
 sub askForPin()
     dialog = CreateObject("roSGNode", "StandardPinPadDialog")

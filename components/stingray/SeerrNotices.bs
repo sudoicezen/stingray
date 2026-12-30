@@ -2,7 +2,7 @@ import "pkg:/source/utils/misc.bs"
 import "pkg:/source/utils/stingrayTheme.bs"
 
 ' Asks Stingray Server every few minutes (the server says how often) while Seerr is linked and the person hasn't
-' turned notices off (Settings > Stingray > Request Notices). Shows each notice for 10 seconds, one after another.
+' turned notices off (Settings > Profile & Notices > Request Notices). Shows each notice for 10 seconds, one after another.
 sub init()
     m.queue = []
     m.task = invalid

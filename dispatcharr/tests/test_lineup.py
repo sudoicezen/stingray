@@ -146,3 +146,23 @@ class SortCopiesTests(unittest.TestCase):
         self.assertFalse(L.stats_dead(None))
         self.assertFalse(L.stats_dead({"resolution": "960x540"}))
         self.assertEqual(540, L.stats_height({"resolution": "960x540"}))
+
+
+class SmarterSortTests(unittest.TestCase):
+    def test_placeholder_slates_drop_below_real_pictures(self):
+        copies = [(1, {"width": 1920, "height": 1080, "video_bitrate": 120}), (2, {"width": 1280, "height": 720, "video_bitrate": 3000})]
+        self.assertTrue(L.is_placeholder(copies[0][1]))
+        self.assertEqual([2, 1], L.sorted_copies(copies))
+
+    def test_the_current_first_copy_stays_unless_clearly_beaten(self):
+        same = [(1, {"resolution": "1920x1080", "source_fps": 30, "video_bitrate": 5000}), (2, {"resolution": "1920x1080", "source_fps": 30, "video_bitrate": 5600})]
+        self.assertEqual([1, 2], L.sorted_copies(same))  # 12% more bitrate: not enough to move
+        richer = [(1, {"resolution": "1920x1080", "source_fps": 30, "video_bitrate": 5000}), (2, {"resolution": "1920x1080", "source_fps": 30, "video_bitrate": 6500})]
+        self.assertEqual([2, 1], L.sorted_copies(richer))
+        sharper = [(1, {"resolution": "1280x720", "source_fps": 30, "video_bitrate": 5000}), (2, {"resolution": "1920x1080", "source_fps": 30, "video_bitrate": 4000})]
+        self.assertEqual([2, 1], L.sorted_copies(sharper))
+        smoother = [(1, {"resolution": "1280x720", "source_fps": 30}), (2, {"resolution": "1280x720", "source_fps": 59.94})]
+        self.assertEqual([2, 1], L.sorted_copies(smoother))
+
+    def test_a_dead_first_copy_always_moves(self):
+        self.assertEqual([2, 1], L.sorted_copies([(1, {}), (2, {"resolution": "1280x720"})]))

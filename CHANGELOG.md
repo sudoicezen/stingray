@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.20.84 / Stingray Server 0.47.0
+
+- Faster TV guide again (with Stingray Server 0.47.0): the guide's programmes come from Stingray Server as compact
+  rows (field names once, then values) instead of one full record each, so there's much less for the TV to read.
+  Older servers keep working as before.
+- Changed: Stingray Line-up 0.4.1 sorts copies more carefully: a copy that claims HD but carries almost no picture (a
+  still card) goes below real copies, and the copy a channel starts on only changes when another is clearly better
+  (a sharper picture, smoother motion, or over 20% more bitrate), so channels don't reshuffle over small differences.
+- Docs: the user guide covers the grouped menu, Networks, Wishlists, the control room, Guide check and the
+  administrators' notices.
+
 ## 0.20.83 / Stingray Server 0.46.0
 
 - New: the **night plan** (off until the server's owner ticks it, on the plugin page under Dispatcharr). With IPTV

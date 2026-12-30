@@ -205,6 +205,10 @@ were mine, which were Claude's, and what Claude got wrong: [AI transparency](doc
 
 ## Recent changes
 
+### 0.20.84 / Stingray Server 0.47.0
+
+- The guide loads from a compact feed; Line-up sorts copies more carefully; the user guide is up to date.
+
 ### 0.20.83 / Stingray Server 0.46.0
 
 - The night plan and its morning summary; a map of how the pieces fit ([docs/stingray/HOW-IT-FITS.md](docs/stingray/HOW-IT-FITS.md)).

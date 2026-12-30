@@ -506,16 +506,30 @@ def stats_bitrate(stats) -> int:
     return 0
 
 
+# A copy claiming HD or better but carrying less video than this is a still slate ("back soon"), not a picture
+PLACEHOLDER_KBPS = 300
+# The copy now first keeps its place unless another beats its bitrate by more than this (same picture otherwise)
+CLEAR_BITRATE_GAIN = 0.20
+
+
+def is_placeholder(stats) -> bool:
+    """A copy that reports 720p or more but carries almost no video: a looping card, not the channel."""
+    if not isinstance(stats, dict):
+        return False
+    bitrate = stats_bitrate(stats)
+    return stats_height(stats) >= 720 and 0 < bitrate < PLACEHOLDER_KBPS
+
+
 def copy_rank(stats, position: int) -> tuple:
     """Sort key for one copy (lower first): working copies with a known picture by height, frame rate and bitrate (in
     steps of 500 kbps, so small differences don't shuffle copies), then untested copies in their current order, then
-    copies with stats but no picture size, then dead copies. Ties keep the current order."""
+    copies with stats but no picture size and placeholder slates, then dead copies. Ties keep the current order."""
     if stats_dead(stats):
         return (3, 0, 0, 0, position)
     if not isinstance(stats, dict):
         return (1, 0, 0, 0, position)
     height = stats_height(stats)
-    if height <= 0:
+    if height <= 0 or is_placeholder(stats):
         return (2, 0, 0, 0, position)
     fps = round(float(stats.get("source_fps") or 0))
     # 50 and 60 fps beat 25 and 30; the exact number matters less than the picture
@@ -523,10 +537,31 @@ def copy_rank(stats, position: int) -> tuple:
     return (0, -height, -fps_band, -(stats_bitrate(stats) // 500), position)
 
 
+def clearly_better(new, old) -> bool:
+    """Whether copy stats `new` clearly beat `old`: a taller picture, a smoother frame rate, or over 20% more bitrate
+    with the same picture. Small differences don't move the copy people are used to."""
+    rank_new, rank_old = copy_rank(new, 0), copy_rank(old, 0)
+    if rank_new[0] != rank_old[0]:
+        return rank_new[0] < rank_old[0]
+    if rank_new[0] != 0:
+        return False
+    if rank_new[1] != rank_old[1] or rank_new[2] != rank_old[2]:
+        return rank_new[1:3] < rank_old[1:3]
+    old_rate = stats_bitrate(old)
+    return old_rate > 0 and stats_bitrate(new) > old_rate * (1 + CLEAR_BITRATE_GAIN)
+
+
 def sorted_copies(copies: List[Tuple[int, object]]) -> List[int]:
     """Copies [(stream id, stats)] in their current order, as the order they should be in. Until every copy of the
-    channel has been measured, only dead copies move (to the end): an untested copy may be the best one."""
+    channel has been measured, only dead copies move (to the end): an untested copy may be the best one. The copy now
+    first stays first unless the best one is clearly better (see clearly_better)."""
     if any(not isinstance(stats, dict) for _, stats in copies):
         return [sid for sid, st in copies if not stats_dead(st)] + [sid for sid, st in copies if stats_dead(st)]
-    ranked = sorted(((copy_rank(stats, i), sid) for i, (sid, stats) in enumerate(copies)), key=lambda x: x[0])
-    return [sid for _, sid in ranked]
+    ranked = sorted(((copy_rank(stats, i), sid, stats) for i, (sid, stats) in enumerate(copies)), key=lambda x: x[0])
+    order = [sid for _, sid, _ in ranked]
+    first_id, first_stats = copies[0]
+    best_id, best_stats = ranked[0][1], ranked[0][2]
+    if best_id != first_id and copy_rank(first_stats, 0)[0] == 0 and not clearly_better(best_stats, first_stats):
+        order.remove(first_id)
+        order.insert(0, first_id)
+    return order

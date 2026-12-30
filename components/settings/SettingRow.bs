@@ -13,7 +13,7 @@ end sub
 sub showContent()
     item = m.top.itemContent
     if not isValid(item) then return
-    ' The theme may have just changed (Settings > Stingray > Theme): take its colours again
+    ' The theme may have just changed (Settings > Look > Theme): take its colours again
     m.theme = stingrayTheme()
     m.highlight.blendColor = stingrayColor(m.theme.accent)
     m.name.text = item.title

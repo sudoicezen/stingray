@@ -4,8 +4,13 @@ How to use Stingray with a Roku remote. For installing, see [INSTALL.md](INSTALL
 
 ## The home screen
 
-The menu lists Home, your libraries, and Stingray's own entries: Photos, What should I watch?,
-Multiview (after you've used it), Watch Together, Search, Switch User and Settings.
+The menu is in groups. At the top: **Home** and **Search** (and **Now Playing** while something plays behind the
+menus). Then **Live TV** (the guide, Recordings, Networks, and Multiview once you've used it), **Library** (your films,
+shows, collections, playlists, My List and Photos) and **On Demand** (your TV service's on-demand films and shows as
+one entry, and Requests). At the bottom, **More** opens the extras you use now and then (Apps, What should I watch?,
+My Stats, Watch Together, Phone Remote, Invite someone, Switch User), then **Settings**. Entries that hold several
+(On Demand, Photos, More) open a short list. Settings > Home > Customise Menu orders and hides entries within their
+groups. (The top-bar layouts have the same groups without the headings.)
 
 | Button | What it does |
 |---|---|
@@ -292,6 +297,21 @@ whole word. For this profile, on every TV.
   restarts its copy; everyone watching that channel carries on with the new feed. Without a backup feed, it just
   restarts the channel.
 
+### Networks (with Stingray Server)
+
+**Networks** in the menu (Live TV group) shows what each channel airs. Pick a channel to see every show it airs in
+the next two weeks, as posters, with genres, the next airing, **NEW** for first runs and **REC** for what's being
+recorded; or pick a genre (Anime, Comedy, Documentary...) to see it across all your channels. OK on a show: **Watch
+now** (if it's on), **Record new episodes**, **Record episodes I don't have** (any channel), **Record the next one**
+or **Remind me**. Stingray Web has the same page, with a search box for any channel.
+
+### Wishlists (when your server's owner turns them on)
+
+A Wishlist records anything matching a genre or some words, on one channel or all of them: for example *new Anime*,
+or anything with *Dragon Ball* in it. On the TV, open a genre in Networks and press Options (\*). In Stingray Web,
+pick a genre or search in Networks and choose **Record these automatically**; your Wishlists are listed (and
+removed) under Recordings. The server checks the guide every half hour and records each episode once.
+
 ### Multiview (two to four channels)
 
 Start it with the **Multiview** button in the playback controls of a live channel (or Play in the guide).
@@ -417,6 +437,10 @@ for an update. Settings > Profile & Notices > Server Notices turns them off.
 recorded or on demand), a notice says so, once, on the first of your TVs to hear: "New episode of Friends: S10E9 The
 Last One", or "3 new episodes of ...". The administrator can turn these off on the plugin page.
 
+**For administrators** (when turned on on the plugin page): alerts from Dispatcharr's Guide Watchdog and Stream Guard
+(a guide source gone stale, a channel quietly playing different content), and with the night plan an **Overnight**
+summary each morning (copies checked, channels re-sorted, guide refreshed).
+
 ## Apps
 
 **Apps** in the menu shows the other apps on this Roku (Netflix, YouTube and so on) and, on a Roku TV, its
@@ -525,6 +549,15 @@ On a computer, tablet or phone, open your server's address followed by **/Stingr
   a new tab and installs. The browser may warn that the Roku's page isn't secure (Rokus only speak plain http):
   continue. The download-and-upload steps and the one-command installers are still there. Send people
   `<your server>/Stingray/Get`: they sign in and land here.
+
+- **Networks**: every show a channel airs, or a genre or search across every channel (see Networks above).
+- **Control room** (administrators): every part of the TV system on one page, each green, amber or red: Jellyfin
+  and the recordings folder, Stingray Server's parts, Dispatcharr with each provider playlist (and when its
+  subscription ends) and guide source, the Dispatcharr plugins, Seerr and Wizarr. **Needs you** at the top lists what
+  wants attention, and the tiles have actions (refresh the guide, sort copies, check Stream Guard now...). With the
+  night plan on, the **Night plan** tile has the morning summary. *How it all fits* links to a map of the pieces.
+- **Guide check** (administrators): channels viewers reported with **Wrong guide?**; compare a still from the stream
+  with what each guide says is on, and pick the right one. **Dismiss** clears a report.
 
 **Play on my TV** sends to a TV signed in as you that has had Stingray open in the last ten minutes. Watching in the
 browser opens Jellyfin's own web player. Adult channels show only if you've turned them on on your TV, where the PIN

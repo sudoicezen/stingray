@@ -94,7 +94,7 @@ sub buildMenu()
     if isValid(focusedEntry) then focusedTitle = focusedEntry.title
 
     content = CreateObject("roSGNode", "ContentNode")
-    ' The entries, each with a key; Settings > Stingray > Customise Menu orders and hides them
+    ' The entries, each with a key; Settings > Home > Customise Menu orders and hides them
     entries = []
     entries.push({ key: "home", title: tr("Home"), fields: { stingrayHome: true } })
     ' The DVR screen (Recorded, Coming Up, Series, History) is the menu's "Recordings": Jellyfin's own recordings
@@ -122,7 +122,7 @@ sub buildMenu()
             entries.push({ key: extra.key, title: extra.title, fields: { stingrayAction: extra.key } })
         end if
     end for
-    ' Every entry, hidden or not, for the menu editor (Settings > Stingray > Customise Menu)
+    ' Every entry, hidden or not, for the menu editor (Settings > Home > Customise Menu)
     all = []
     for each entry in entries
         all.push({ key: entry.key, title: entry.title, type: entry.type ?? "" })

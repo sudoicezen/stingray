@@ -607,7 +607,7 @@ function onKeyEvent(key as string, press as boolean) as boolean
         moveSelection(key)
         return true
     end if
-    ' Settings > Stingray > Live TV > Multiview Controls: remote shortcuts act on the selected channel
+    ' Settings > Live TV > Multiview > Multiview Controls: remote shortcuts act on the selected channel
     if chainLookupReturn(m.global.session, "user.settings.`stingray.multiviewControls`", "menu") = "shortcuts"
         channels = m.top.channels
         if key = KeyCode.OK

@@ -39,6 +39,8 @@ public partial class StingrayController(LiveMultiviewService live, StreamTakeove
         features.Add("shows");
         // The control room in Stingray Web (administrators)
         features.Add("control-room");
+        // The guide's compact programme feed (Stingray/Guide/Programs)
+        features.Add("guide-feed");
         if (config?.WishlistsEnabled == true)
         {
             features.Add("record-wishlists");
