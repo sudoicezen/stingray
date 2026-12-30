@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.20.89
+
+- Changed: reminders, keyword alerts and your teams' game alerts no longer open a box in the middle of the screen that
+  stays until you clear it. They now appear as a small card in the top corner, like the other notices, and clear
+  themselves after 15 seconds. Press OK on one to open it and read it in full, then Watch now or Clear. They come one at
+  a time, and each card's 15 seconds only starts once it reaches the screen. During full-screen video the card stays out
+  of the way and never takes the remote.
+- New: each kind of alert has its own on/off switch, per person, under Settings > Profile & Notices — Team Alerts,
+  Keyword Alerts and Reminders, alongside the existing Server and Request notices.
+- Needs Stingray Server 0.48.0, which tells the TV a team's game alert apart from a keyword alert so the two can be
+  turned on and off on their own.
+
 ## 0.20.88
 
 - Smoother home-screen scrolling: the spotlight darkens its backdrop by tinting the image itself instead of drawing a

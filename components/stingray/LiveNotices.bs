@@ -1,9 +1,10 @@
 import "pkg:/source/utils/misc.bs"
 
+' Stingray: programme reminders, keyword alerts and team alerts. Asks Stingray Server every minute and hands each one
+' to the corner notice card (SeerrNotices) as a non-blocking card the person can press OK on to watch or clear. Each
+' type has its own on/off switch (Settings > Profile & Notices). Lives for the whole app.
 sub init()
-    m.queue = []
     m.task = invalid
-    m.dialog = invalid
     m.tick = m.top.findNode("tick")
     m.tick.observeField("fire", "check")
     m.global.observeField("stingrayFeatures", "onFeatures")
@@ -35,49 +36,39 @@ sub check()
     m.task.control = "RUN"
 end sub
 
+' This type of alert is turned on for this person (each has its own switch in Profile & Notices, all on by default)
+function typeWanted(kind as string) as boolean
+    key = "reminderAlerts"
+    if kind = "alert" then key = "keywordAlerts"
+    if kind = "team" then key = "teamAlerts"
+    return chainLookupReturn(m.global.session, "user.settings.`stingray." + key + "`", true) <> false
+end function
+
 sub onNotices()
     found = m.task.items
     m.task = invalid
     ' Nothing back (no server answer): nothing to show
     if type(found) <> "roArray" then return
+    card = m.top.getScene().findNode("seerrNotices")
+    if not isValid(card) then return
     for each notice in found
-        m.queue.push(notice)
+        kind = lcase(notice.LookupCI("Kind") ?? "")
+        if not typeWanted(kind) then continue for
+        if kind = "alert"
+            heading = tr("Alert") + ": " + (notice.LookupCI("Keyword") ?? "")
+        else if kind = "team"
+            heading = tr("Your team") + ": " + (notice.LookupCI("Keyword") ?? "")
+        else
+            heading = tr("Reminder")
+        end if
+        card.callFunc("addNotice", {
+            heading: heading,
+            text: notice.LookupCI("Text") ?? "",
+            hint: tr("Press OK to watch · clears itself"),
+            live: true,
+            seconds: 15,
+            channelId: notice.LookupCI("ChannelId") ?? "",
+            title: notice.LookupCI("Title") ?? (notice.LookupCI("Text") ?? "")
+        })
     end for
-    showNext()
-end sub
-
-sub showNext()
-    if isValid(m.dialog) or m.queue.count() = 0 then return
-    scene = m.top.getScene()
-    ' Wait for another box (a sign-in, an error) to close first
-    if isValid(scene.dialog) then return
-    notice = m.queue.shift()
-    m.notice = notice
-    dialog = CreateObject("roSGNode", "StandardMessageDialog")
-    if notice.LookupCI("Kind") = "alert"
-        dialog.title = tr("Alert") + ": " + (notice.LookupCI("Keyword") ?? "")
-    else
-        dialog.title = tr("Reminder")
-    end if
-    dialog.message = [notice.LookupCI("Text") ?? ""]
-    dialog.buttons = [tr("Watch now"), tr("Dismiss")]
-    dialog.observeField("buttonSelected", "onButton")
-    dialog.observeField("wasClosed", "onClosed")
-    m.dialog = dialog
-    scene.dialog = dialog
-end sub
-
-sub onButton()
-    if not isValid(m.dialog) then return
-    watch = m.dialog.buttonSelected = 0
-    m.dialog.close = true
-    if watch and isValid(m.notice)
-        ' The same path the phone remote uses to start a channel
-        m.global.jumpTo = { selectionType: "remotePlay", contentId: m.notice.LookupCI("ChannelId"), mediaType: "TvChannel" }
-    end if
-end sub
-
-sub onClosed()
-    m.dialog = invalid
-    showNext()
 end sub

@@ -185,7 +185,7 @@ public class ReminderController(ReminderService reminders, ILibraryManager libra
 
                 var channelName = library.GetItemById(program.ChannelId)?.Name ?? string.Empty;
                 var minutes = (int)Math.Ceiling((start - now).TotalMinutes);
-                notices.Add(new LiveNotice("alert", program.Id.ToString("N"), program.ChannelId.ToString("N"), channelName, program.Name, StartsText(program.Name, channelName, minutes), team, minutes));
+                notices.Add(new LiveNotice("team", program.Id.ToString("N"), program.ChannelId.ToString("N"), channelName, program.Name, StartsText(program.Name, channelName, minutes), team, minutes));
             }
         }
 

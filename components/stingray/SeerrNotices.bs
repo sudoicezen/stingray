@@ -2,13 +2,19 @@ import "pkg:/source/utils/misc.bs"
 import "pkg:/source/utils/stingrayTheme.bs"
 
 ' Asks Stingray Server every few minutes (the server says how often) while Seerr is linked and the person hasn't
-' turned notices off (Settings > Profile & Notices > Request Notices). Shows each notice for 10 seconds, one after another.
+' turned notices off (Settings > Profile & Notices > Request Notices). Also shows server notices and live alerts
+' (reminders, keyword alerts, team alerts) handed in by other components. One card at a time; the next one's timer
+' starts only when it reaches the screen. A live alert takes the focus (except over full-screen video) so OK opens it.
 sub init()
     m.queue = []
     m.task = invalid
+    m.current = invalid
+    m.detail = invalid
+    m.returnTo = invalid
+    m.focused = false
     m.card = m.top.findNode("card")
     m.cardTimer = m.top.findNode("cardTimer")
-    m.cardTimer.observeField("fire", "showNext")
+    m.cardTimer.observeField("fire", "onCardFired")
     m.checkTimer = m.top.findNode("checkTimer")
     m.checkTimer.observeField("fire", "check")
     m.global.observeField("stingrayFeatures", "onFeatures")
@@ -58,7 +64,7 @@ sub onChecked()
     if not m.card.visible then showNext()
 end sub
 
-' A notice from elsewhere (server notices), shown on the same card
+' A notice from elsewhere (server notices, live alerts), shown on the same card
 sub addNotice(notice as object)
     m.queue.push(notice)
     if not m.card.visible then showNext()
@@ -70,41 +76,133 @@ sub showNext()
         return
     end if
     notice = m.queue.shift()
-    if isValid(notice.LookupCI("heading"))
-        t = stingrayTheme()
-        m.top.findNode("cardStripe").color = stingrayColor(t.accent)
-        m.top.findNode("cardHeading").color = stingrayColor(t.accent)
-        m.top.findNode("cardHeading").text = notice.LookupCI("heading")
-        m.top.findNode("cardText").text = notice.LookupCI("text") ?? ""
-        m.top.findNode("cardHint").text = notice.LookupCI("hint") ?? ""
-        m.top.findNode("cardPoster").uri = notice.LookupCI("poster") ?? "pkg:/images/icons/stingray-guide.png"
-        m.card.visible = true
-        m.cardTimer.control = "stop"
-        m.cardTimer.control = "start"
-        return
-    end if
+    m.current = notice
     t = stingrayTheme()
     accent = stingrayColor(t.accent)
     m.top.findNode("cardStripe").color = accent
+    m.top.findNode("cardFocusRing").color = accent
     heading = m.top.findNode("cardHeading")
     heading.color = accent
-    kind = notice.LookupCI("Kind") ?? ""
-    hint = tr("Requests > My Requests")
-    if kind = "ready"
-        heading.text = tr("Ready to watch")
-        hint = tr("In your library now")
-    else if kind = "partly"
-        heading.text = tr("Partly here")
-    else if kind = "declined"
-        heading.text = tr("Request declined")
+
+    if isValid(notice.LookupCI("heading"))
+        ' Server notice or live alert: both carry an explicit heading/text/hint
+        heading.text = notice.LookupCI("heading")
+        m.top.findNode("cardText").text = notice.LookupCI("text") ?? ""
+        m.top.findNode("cardHint").text = notice.LookupCI("hint") ?? ""
+        m.top.findNode("cardPoster").uri = notice.LookupCI("poster") ?? "pkg:/images/icons/stingray-guide.png"
     else
-        heading.text = tr("New request")
-        hint = tr("Requests > Waiting for Approval")
+        ' Seerr request notice: heading from its kind
+        kind = notice.LookupCI("Kind") ?? ""
+        hint = tr("Requests > My Requests")
+        if kind = "ready"
+            heading.text = tr("Ready to watch")
+            hint = tr("In your library now")
+        else if kind = "partly"
+            heading.text = tr("Partly here")
+        else if kind = "declined"
+            heading.text = tr("Request declined")
+        else
+            heading.text = tr("New request")
+            hint = tr("Requests > Waiting for Approval")
+        end if
+        m.top.findNode("cardHint").text = hint
+        m.top.findNode("cardText").text = notice.LookupCI("Text") ?? ""
+        m.top.findNode("cardPoster").uri = notice.LookupCI("Poster") ?? ""
     end if
-    m.top.findNode("cardHint").text = hint
-    m.top.findNode("cardText").text = notice.LookupCI("Text") ?? ""
-    m.top.findNode("cardPoster").uri = notice.LookupCI("Poster") ?? ""
+
+    seconds = notice.LookupCI("seconds")
+    if not isValid(seconds) then seconds = 10
+    if seconds > 15 then seconds = 15
+
+    ' A live alert takes focus so OK opens it - but never over full-screen video (don't block what's playing)
+    canFocus = (notice.LookupCI("live") = true) and not isPlaying()
+    m.top.findNode("cardFocusRing").visible = canFocus
     m.card.visible = true
+    if canFocus
+        m.returnTo = m.global.sceneManager.callFunc("getActiveScene")
+        m.focused = true
+        m.top.setFocus(true)
+    end if
+    m.cardTimer.duration = seconds
     m.cardTimer.control = "stop"
     m.cardTimer.control = "start"
 end sub
+
+' The card's own timer ran out: clear this one and move to the next
+sub onCardFired()
+    dismissCurrent()
+end sub
+
+function onKeyEvent(key as string, press as boolean) as boolean
+    if not press then return false
+    if not m.focused then return false
+    if key = "OK"
+        openDetail()
+        return true
+    end if
+    ' Any other key clears the card and gets out of the way
+    dismissCurrent()
+    return true
+end function
+
+' OK on a live alert: open it to read in full and act on it
+sub openDetail()
+    m.cardTimer.control = "stop"
+    notice = m.current
+    if not isValid(notice) then return
+    dialog = CreateObject("roSGNode", "StandardMessageDialog")
+    dialog.title = notice.LookupCI("heading") ?? tr("Alert")
+    dialog.message = [notice.LookupCI("text") ?? ""]
+    if isValidAndNotEmpty(notice.LookupCI("channelId"))
+        dialog.buttons = [tr("Watch now"), tr("Clear")]
+    else
+        dialog.buttons = [tr("Clear")]
+    end if
+    dialog.palette = stingrayDialogPalette()
+    dialog.observeField("buttonSelected", "onDetailButton")
+    dialog.observeField("wasClosed", "onDetailClosed")
+    m.detail = dialog
+    m.top.getScene().dialog = dialog
+end sub
+
+sub onDetailButton()
+    if not isValid(m.detail) then return
+    watch = isValidAndNotEmpty(m.current.LookupCI("channelId")) and m.detail.buttonSelected = 0
+    m.detail.close = true
+    if watch
+        ' The same path the phone remote uses to start a channel
+        m.top.getScene().jumpTo = { selectionType: "remotePlay", contentId: m.current.LookupCI("channelId"), mediaType: "TvChannel" }
+    end if
+end sub
+
+sub onDetailClosed()
+    m.detail = invalid
+    m.current = invalid
+    restoreFocus()
+    showNext()
+end sub
+
+' The card cleared itself (timer) or the person pressed a key: move on
+sub dismissCurrent()
+    m.cardTimer.control = "stop"
+    m.current = invalid
+    restoreFocus()
+    showNext()
+end sub
+
+sub restoreFocus()
+    if not m.focused then return
+    m.focused = false
+    m.top.findNode("cardFocusRing").visible = false
+    if isValid(m.returnTo) then m.returnTo.setFocus(true)
+    m.returnTo = invalid
+end sub
+
+' Full-screen video (or a video playing behind the menus): don't steal focus
+function isPlaying() as boolean
+    scene = m.top.getScene()
+    if isValid(scene) and scene.backgroundVideoActive = true then return true
+    active = m.global.sceneManager.callFunc("getActiveScene")
+    if not isValid(active) then return false
+    return active.isSubType("VideoPlayerView") or active.isSubType("MultiviewScreen")
+end function
