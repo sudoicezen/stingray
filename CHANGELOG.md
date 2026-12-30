@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.20.82 / Stingray Server 0.45.1
+
+- Fixed: the control room no longer reports Dispatcharr's own built-in "custom" playlist (where streams added by
+  hand go, with nothing to fetch) as failing.
+
 ## 0.20.81 / Stingray Server 0.45.0
 
 - New: the **control room** in Stingray Web (administrators). Every part of the TV system on one page, each as a

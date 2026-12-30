@@ -261,7 +261,9 @@ public sealed class ControlRoom(
             foreach (var a in await dispatcharr.GetAllAsync("/api/m3u/accounts/", ct).ConfigureAwait(false))
             {
                 var active = a.TryGetProperty("is_active", out var ia) && ia.ValueKind == JsonValueKind.True;
-                if (!active)
+                // Dispatcharr's own locked "custom" account holds streams added by hand and has no playlist to fetch
+                var builtIn = a.TryGetProperty("locked", out var lk) && lk.ValueKind == JsonValueKind.True;
+                if (!active || builtIn)
                 {
                     continue;
                 }
