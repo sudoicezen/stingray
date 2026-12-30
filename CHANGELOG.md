@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.20.81 / Stingray Server 0.45.0
+
+- New: the **control room** in Stingray Web (administrators). Every part of the TV system on one page, each as a
+  tile that's green, amber or red: Jellyfin and the recordings folder; Stingray Server, guide sync, Wrong guide?
+  reports, alerts, Wishlists and the episode guard; Dispatcharr and its streams in use; each provider playlist
+  (with when its subscription ends, amber three weeks ahead); every guide source; the Dispatcharr plugins (Stingray
+  Line-up and Events, IPTV Checker, EPG Janitor, Guide Watchdog, Stream Guard, Title Swapper, reservoarr, Underfed
+  and others) with their own status; Seerr and Wizarr. A "Needs you" list at the top, and actions on the tiles:
+  refresh the guide, preview Line-up, sort copies, check Stream Guard or Guide Watchdog now, IPTV Checker's last
+  results. Refreshes every minute.
+- Fixed: in Stingray Web, a page still loading when you opened another could draw over the new page.
+
 ## 0.20.80
 
 - Faster TV guide. Measured on a Roku Premiere+ with about 300 channels: the guide appears in about 1.9 s (was

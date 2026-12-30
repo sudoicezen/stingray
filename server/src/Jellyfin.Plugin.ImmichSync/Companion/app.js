@@ -213,6 +213,7 @@
       $('#nav-requests').hidden = !has('seerr');
       $('#nav-networks').hidden = !has('shows');
       $('#nav-guidecheck').hidden = !(has('guide-check') && state.user.Policy && state.user.Policy.IsAdministrator);
+      $('#nav-control').hidden = !(has('control-room') && state.user.Policy && state.user.Policy.IsAdministrator);
       get('/Stingray/Get/Info').then(function (g) { state.getInfo = g; $('#nav-get').hidden = !(g && g.Enabled); }, function () { $('#nav-get').hidden = true; });
       return loadSettings().then(route);
     }).catch(function (e) { if (e.message !== 'Signed out') signOut(e.message); });
@@ -241,7 +242,10 @@
       a.classList.toggle('active', on);
       if (on) $('#top-title').textContent = a.textContent;
     });
-    var main = clear($('#main'));
+    // Each visit draws into its own area: a page still loading when another is opened then fills an area that's no
+    // longer on screen, instead of drawing over the new page
+    var main = el('div', { class: 'view' });
+    clear($('#main')).appendChild(main);
     main.appendChild(el('p', { class: 'muted', text: 'Loading\u2026' }));
     document.title = 'Stingray';
     Promise.resolve(VIEWS[name](main)).catch(function (e) { clear(main); main.appendChild(el('p', { class: 'msg', text: e.message || String(e) })); });
@@ -1072,6 +1076,70 @@
   // ---- Get the TV app (how to put Stingray on a Roku) -------------------------------------------------------
 
   // ---- Guide check (administrators): reported channels, a still from the stream, and each candidate guide's "on now"
+
+
+  // ---- Control room: every part of the TV system at a glance (administrators) --------------------------------
+
+  var CONTROL_ACTIONS = {
+    'refresh-guide': 'Refresh guide now', 'sort-copies': 'Sort copies', 'lineup-preview': 'Preview Line-up',
+    'streamguard-check': 'Check now', 'watchdog-check': 'Check now', 'iptv-results': 'Last results', 'underfed-status': 'Status'
+  };
+  var CONTROL_GROUPS = ['Home server', 'Stingray', 'TV service', 'Guide sources', 'Dispatcharr plugins', 'Linked services'];
+  var LEVEL_WORDS = { ok: 'All good', warn: 'Worth a look', problem: 'Needs attention', off: 'Off' };
+  var controlTimer = null;
+
+  VIEWS.control = function (main) {
+    if (!(state.user.Policy && state.user.Policy.IsAdministrator)) { clear(main); main.appendChild(el('p', { class: 'msg', text: 'Only the server\u2019s administrators can open the control room.' })); return; }
+    document.title = 'Control room \u00b7 Stingray';
+    clearInterval(controlTimer);
+    // Refresh every minute while the page is open
+    controlTimer = setInterval(function () {
+      if (location.hash.indexOf('#/control') !== 0) { clearInterval(controlTimer); return; }
+      get('/Stingray/ControlRoom').then(function (d) { drawControl(main, d); }, function () {});
+    }, 60000);
+    return get('/Stingray/ControlRoom').then(function (d) { drawControl(main, d); });
+  };
+
+  function drawControl(main, d) {
+    clear(main);
+    var overall = d.Overall || 'ok';
+    add(main, [
+      el('h1', null, el('span', { class: 'cr-dot cr-' + overall, title: LEVEL_WORDS[overall] }), ' Control room'),
+      el('p', { class: 'sub', text: 'Every part of the TV system at a glance. Updated ' + time(d.Time) + '; refreshes every minute.' })
+    ]);
+    var attention = d.Attention || [];
+    var box = el('div', { class: 'card cr-attention' }, el('h2', { text: attention.length ? 'Needs you' : 'Nothing needs you' }));
+    if (!attention.length) box.appendChild(el('p', { class: 'muted', text: 'Everything is working.' }));
+    attention.forEach(function (a) {
+      box.appendChild(el('a', { class: 'cr-att', href: '#/control', onclick: function (e) { e.preventDefault(); var t = document.getElementById('cr-' + a.Key); if (t) { t.scrollIntoView({ behavior: 'smooth', block: 'center' }); t.classList.add('cr-flash'); setTimeout(function () { t.classList.remove('cr-flash'); }, 1600); } } },
+        el('span', { class: 'cr-dot cr-' + a.Level }), el('strong', { text: a.Name }), el('span', { class: 'sub', text: ' \u2014 ' + a.Summary })));
+    });
+    main.appendChild(box);
+    var tiles = d.Tiles || [];
+    CONTROL_GROUPS.forEach(function (g) {
+      var inGroup = tiles.filter(function (t) { return t.Group === g; });
+      if (!inGroup.length) return;
+      add(main, [el('h2', { class: 'cr-group', text: g }), el('div', { class: 'cr-grid' }, inGroup.map(controlTile))]);
+    });
+  }
+
+  function controlTile(t) {
+    var actions = (t.Actions || []).map(function (id) {
+      return el('button', { onclick: function (e) {
+        var b = e.currentTarget; b.disabled = true; var was = b.textContent; b.textContent = 'Working\u2026';
+        post('/Stingray/ControlRoom/Action' + qs({ id: id })).then(function (r) {
+          b.disabled = false; b.textContent = was;
+          var text = (r && r.Message) || 'Done.';
+          openDrawer([el('h2', { id: 'drawer-title', text: t.Name + ': ' + (CONTROL_ACTIONS[id] || id) }), el('pre', { class: 'cr-pre', text: text })]);
+        }, function (err) { b.disabled = false; b.textContent = was; fail(err); });
+      } }, CONTROL_ACTIONS[id] || id);
+    });
+    return el('div', { class: 'cr-tile cr-tile-' + t.Level, id: 'cr-' + t.Key },
+      el('div', { class: 'cr-head' }, el('span', { class: 'cr-dot cr-' + t.Level, title: LEVEL_WORDS[t.Level] }), el('strong', { text: t.Name })),
+      el('div', { class: 'cr-summary', text: t.Summary }),
+      (t.Details || []).length ? el('ul', { class: 'cr-details' }, t.Details.map(function (x) { return el('li', { text: x }); })) : null,
+      actions.length ? el('div', { class: 'actions' }, actions) : null);
+  }
 
   VIEWS.guidecheck = function (main) {
     if (!(state.user.Policy && state.user.Policy.IsAdministrator)) { clear(main); main.appendChild(el('p', { class: 'msg', text: 'Only the server\u2019s administrators can check guides.' })); return; }

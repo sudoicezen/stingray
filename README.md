@@ -205,6 +205,10 @@ were mine, which were Claude's, and what Claude got wrong: [AI transparency](doc
 
 ## Recent changes
 
+### 0.20.81 / Stingray Server 0.45.0
+
+- The control room: every part of the TV system at a glance, in Stingray Web (administrators).
+
 ### 0.20.80
 
 - The TV guide opens faster and scrolls smoothly while it loads.

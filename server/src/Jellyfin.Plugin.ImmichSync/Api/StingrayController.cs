@@ -37,6 +37,8 @@ public partial class StingrayController(LiveMultiviewService live, StreamTakeove
 
         // Networks page and Wishlists: the guide grouped into shows (Stingray/Shows)
         features.Add("shows");
+        // The control room in Stingray Web (administrators)
+        features.Add("control-room");
         if (config?.WishlistsEnabled == true)
         {
             features.Add("record-wishlists");
