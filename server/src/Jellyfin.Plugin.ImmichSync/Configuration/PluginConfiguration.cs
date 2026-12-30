@@ -255,6 +255,9 @@ public class PluginConfiguration : BasePluginConfiguration
     /// <summary>Gets or sets the most keyword alerts one person may have.</summary>
     public int AlertsMaxKeywords { get; set; } = 20;
 
+    /// <summary>Gets or sets a value indicating whether Stingray Server runs the nightly jobs in order (the night plan).</summary>
+    public bool NightPlanEnabled { get; set; }
+
     /// <summary>Gets or sets a value indicating whether alerts from Dispatcharr's Guide Watchdog and Stream Guard show on administrators' TVs.</summary>
     public bool DispatcharrAlertsToTvs { get; set; }
 

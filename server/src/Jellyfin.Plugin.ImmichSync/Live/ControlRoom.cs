@@ -26,6 +26,7 @@ public sealed class ControlRoom(
     GuideRefresher guide,
     GuideCheck guideCheck,
     WatcherAlerts watcherAlerts,
+    NightPlan nightPlan,
     EpisodeGuard episodeGuard,
     ReminderService reminders,
     Updates.UpdateService updates,
@@ -210,6 +211,28 @@ public sealed class ControlRoom(
             !WatcherAlerts.Enabled ? Off : alerts.Count > 0 ? Warn : Ok,
             !WatcherAlerts.Enabled ? "Off (plugin page, Dispatcharr section)" : alerts.Count == 0 ? "None in the last day" : $"{alerts.Count} in the last day",
             alerts.Take(3).Select(a => $"{a.Source}: {a.Text}").ToList(),
+            []);
+
+        var night = nightPlan.Last;
+        var nightDetails = new List<string>();
+        if (!string.IsNullOrWhiteSpace(nightPlan.Status))
+        {
+            nightDetails.Add(nightPlan.Status);
+        }
+
+        if (night is not null)
+        {
+            nightDetails.Add($"Last summary {Ago(night.At, now)}:");
+            nightDetails.AddRange(night.Details);
+        }
+
+        yield return new Tile(
+            "night-plan",
+            "Stingray",
+            "Night plan",
+            !NightPlan.Enabled ? Off : night is not null && now - night.At > TimeSpan.FromHours(36) ? Warn : Ok,
+            !NightPlan.Enabled ? "Off (plugin page, Dispatcharr section)" : night is null ? "Waiting for the first night" : night.Summary,
+            nightDetails,
             []);
 
         var wishlistPeople = reminders.WishlistPeople();

@@ -14,7 +14,7 @@ namespace Jellyfin.Plugin.ImmichSync.Api;
 [ApiController]
 [Route("Stingray/Recordings")]
 [Authorize]
-public class RecordingsController(IConfigurationManager configuration, DispatcharrClient dispatcharr, MediaBrowser.Controller.IServerApplicationHost host, Updates.UpdateService updates, EpisodeGuard guard, EpisodeLookup lookup, SafeRestart safeRestart, EpisodeArrivals arrivals, Wizarr.WizarrClient wizarr, MediaBrowser.Controller.Library.IUserManager userManager, WatcherAlerts watcherAlerts) : ControllerBase
+public class RecordingsController(IConfigurationManager configuration, DispatcharrClient dispatcharr, MediaBrowser.Controller.IServerApplicationHost host, Updates.UpdateService updates, EpisodeGuard guard, EpisodeLookup lookup, SafeRestart safeRestart, EpisodeArrivals arrivals, Wizarr.WizarrClient wizarr, MediaBrowser.Controller.Library.IUserManager userManager, WatcherAlerts watcherAlerts, NightPlan nightPlan) : ControllerBase
 {
     /// <summary>Recordings holding under 80% of what that show's airings run in the guide.</summary>
     /// <returns>Item ids with the minutes recorded and expected.</returns>
@@ -94,6 +94,12 @@ public class RecordingsController(IConfigurationManager configuration, Dispatcha
             {
                 notices.Add(new { Key = "restart", Kind = "restart", Text = "Jellyfin will restart soon to finish an update. Playback may stop for a minute." });
             }
+        }
+
+        // The night plan's morning summary: administrators, once, for twelve hours after it's written
+        if (NightPlan.Enabled && User.IsInRole("Administrator") && nightPlan.Last is { } night && DateTime.UtcNow - night.At < TimeSpan.FromHours(12))
+        {
+            notices.Add(new { Key = "night-" + night.At.ToString("yyyyMMddHHmm", System.Globalization.CultureInfo.InvariantCulture), Kind = "tv", Heading = "Overnight", Hint = "The control room has the details", Text = night.Summary });
         }
 
         // Dispatcharr's watchers (Guide Watchdog, Stream Guard): administrators only

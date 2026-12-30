@@ -153,6 +153,10 @@
         <div class="fieldDescription checkboxFieldDescription">Stingray Server adds a webhook to Dispatcharr's Connect settings ("Stingray Server: keep Jellyfin in step", for EPG Refreshed and M3U Refreshed), so Jellyfin's guide follows within minutes instead of at the next look. It carries a secret, and all it can do is bring the next guide refresh forward. Turning this off removes the webhook.</div>
       </div>
       <div class="checkboxContainer checkboxContainer-withDescription">
+        <label><input id="NightPlanEnabled" type="checkbox" is="emby-checkbox" /><span>Night plan: run the nightly jobs in order, and send a morning summary</span></label>
+        <div class="fieldDescription checkboxFieldDescription">With IPTV Checker in Dispatcharr: while its nightly copy check runs, Stingray Server stops it if viewers and recordings leave no spare line (it carries on the next night); when the check ends, Stingray Line-up sorts each channel's copies by the fresh results and Jellyfin's guide is refreshed. A summary of the night goes to the control room and, as a notice, to administrators' TVs.</div>
+      </div>
+      <div class="checkboxContainer checkboxContainer-withDescription">
         <label><input id="DispatcharrAlertsToTvs" type="checkbox" is="emby-checkbox" /><span>Show alerts from Dispatcharr's Guide Watchdog and Stream Guard on administrators' TVs</span></label>
         <div class="fieldDescription checkboxFieldDescription">When those plugins are installed in Dispatcharr: Stingray Server adds itself to Guide Watchdog's Notification URLs (a guide source gone stale or running out of listings), and reads Stream Guard's last report every half hour (channels quietly playing different content after a provider refresh). Each alert shows once, as a notice on the TV, to administrators only.</div>
       </div>
@@ -655,6 +659,7 @@
           field('GuideFollowDispatcharr').checked = config.GuideFollowDispatcharr !== false;
           field('DispatcharrPushChanges').checked = !!config.DispatcharrPushChanges;
           field('DispatcharrAlertsToTvs').checked = config.DispatcharrAlertsToTvs === true;
+          field('NightPlanEnabled').checked = config.NightPlanEnabled === true;
           field('DispatcharrReachesServerAt').value = config.DispatcharrReachesServerAt || '';
           field('LocalsLineup').value = config.LocalsLineup || 'Locals';
           field('LocalsStartNumber').value = config.LocalsStartNumber || 5000;
@@ -1026,6 +1031,7 @@
           config.GuideFollowDispatcharr = field('GuideFollowDispatcharr').checked;
           config.DispatcharrPushChanges = field('DispatcharrPushChanges').checked;
           config.DispatcharrAlertsToTvs = field('DispatcharrAlertsToTvs').checked;
+          config.NightPlanEnabled = field('NightPlanEnabled').checked;
           config.DispatcharrReachesServerAt = field('DispatcharrReachesServerAt').value.trim();
           config.LocalsLineup = field('LocalsLineup').value.trim() || 'Locals';
           config.LocalsStartNumber = parseInt(field('LocalsStartNumber').value, 10) || 5000;

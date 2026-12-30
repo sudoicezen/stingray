@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.20.83 / Stingray Server 0.46.0
+
+- New: the **night plan** (off until the server's owner ticks it, on the plugin page under Dispatcharr). With IPTV
+  Checker in Dispatcharr: while its nightly copy check runs, Stingray Server stops it if viewers and recordings
+  leave no spare provider line (it carries on the next night); when the check ends, Stingray Line-up sorts each
+  channel's copies by the fresh results and Jellyfin's guide is refreshed.
+- New: the **morning summary**: what the night did (copies checked, working and dead, channels re-sorted, guide
+  refreshed, anything Stream Guard flagged), as a tile in the control room and a notice on administrators' TVs.
+- New: **How it all fits** (docs/stingray/HOW-IT-FITS.md): a map of the pieces and how they connect, linked from the
+  control room.
+
 ## 0.20.82 / Stingray Server 0.45.1
 
 - Fixed: the control room no longer reports Dispatcharr's own built-in "custom" playlist (where streams added by

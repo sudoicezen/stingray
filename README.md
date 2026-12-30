@@ -205,6 +205,10 @@ were mine, which were Claude's, and what Claude got wrong: [AI transparency](doc
 
 ## Recent changes
 
+### 0.20.83 / Stingray Server 0.46.0
+
+- The night plan and its morning summary; a map of how the pieces fit ([docs/stingray/HOW-IT-FITS.md](docs/stingray/HOW-IT-FITS.md)).
+
 ### 0.20.82 / Stingray Server 0.45.1
 
 - The control room leaves out Dispatcharr's built-in "custom" playlist.

@@ -1105,7 +1105,8 @@
     var overall = d.Overall || 'ok';
     add(main, [
       el('h1', null, el('span', { class: 'cr-dot cr-' + overall, title: LEVEL_WORDS[overall] }), ' Control room'),
-      el('p', { class: 'sub', text: 'Every part of the TV system at a glance. Updated ' + time(d.Time) + '; refreshes every minute.' })
+      el('p', { class: 'sub' }, 'Every part of the TV system at a glance. Updated ' + time(d.Time) + '; refreshes every minute. ',
+        el('a', { href: 'https://github.com/sudoicezen/stingray/blob/stingray/docs/stingray/HOW-IT-FITS.md', target: '_blank', rel: 'noopener' }, 'How it all fits \u203a'))
     ]);
     var attention = d.Attention || [];
     var box = el('div', { class: 'card cr-attention' }, el('h2', { text: attention.length ? 'Needs you' : 'Nothing needs you' }));
