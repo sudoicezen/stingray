@@ -3,6 +3,14 @@
     "guid": "7c0c6a1e-52a4-4d0b-9a43-6f3b0d6f5c1d",
     "versions": [
       {
+        "version": "0.47.0.0",
+        "changelog": "- Faster TV guide again (with Stingray Server 0.47.0): the guide's programmes come from Stingray Server as compact\n  rows (field names once, then values) instead of one full record each, so there's much less for the TV to read.\n  Older servers keep working as before.\n- Changed: Stingray Line-up 0.4.1 sorts copies more carefully: a copy that claims HD but carries almost no picture (a\n  still card) goes below real copies, and the copy a channel starts on only changes when another is clearly better\n  (a sharper picture, smoother motion, or over 20% more bitrate), so channels don't reshuffle over small differences.\n- Docs: the user guide covers the grouped menu, Networks, Wishlists, the control room, Guide check and the\n  administrators' notices.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/sudoicezen/stingray/releases/download/v0.20.84/StingrayServer.zip",
+        "checksum": "bfda75c2558fd7248fdf6a4f18af3183",
+        "timestamp": "2026-12-30T01:49:25Z"
+      },
+      {
         "version": "0.46.0.0",
         "changelog": "- New: the **night plan** (off until the server's owner ticks it, on the plugin page under Dispatcharr). With IPTV\n  Checker in Dispatcharr: while its nightly copy check runs, Stingray Server stops it if viewers and recordings\n  leave no spare provider line (it carries on the next night); when the check ends, Stingray Line-up sorts each\n  channel's copies by the fresh results and Jellyfin's guide is refreshed.\n- New: the **morning summary**: what the night did (copies checked, working and dead, channels re-sorted, guide\n  refreshed, anything Stream Guard flagged), as a tile in the control room and a notice on administrators' TVs.\n- New: **How it all fits** (docs/stingray/HOW-IT-FITS.md): a map of the pieces and how they connect, linked from the\n  control room.",
         "targetAbi": "12.0.0.0",
