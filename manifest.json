@@ -3,6 +3,14 @@
     "guid": "7c0c6a1e-52a4-4d0b-9a43-6f3b0d6f5c1d",
     "versions": [
       {
+        "version": "0.48.0.0",
+        "changelog": "- Changed: reminders, keyword alerts and your teams' game alerts no longer open a box in the middle of the screen that\n  stays until you clear it. They now appear as a small card in the top corner, like the other notices, and clear\n  themselves after 15 seconds. Press OK on one to open it and read it in full, then Watch now or Clear. They come one at\n  a time, and each card's 15 seconds only starts once it reaches the screen. During full-screen video the card stays out\n  of the way and never takes the remote.\n- New: each kind of alert has its own on/off switch, per person, under Settings > Profile & Notices \u2014 Team Alerts,\n  Keyword Alerts and Reminders, alongside the existing Server and Request notices.\n- Needs Stingray Server 0.48.0, which tells the TV a team's game alert apart from a keyword alert so the two can be\n  turned on and off on their own.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/sudoicezen/stingray/releases/download/v0.20.89/StingrayServer.zip",
+        "checksum": "67835d59b20a22248d6ef2ed14114ebd",
+        "timestamp": "2026-12-30T13:33:49Z"
+      },
+      {
         "version": "0.47.0.0",
         "changelog": "- Faster TV guide again (with Stingray Server 0.47.0): the guide's programmes come from Stingray Server as compact\n  rows (field names once, then values) instead of one full record each, so there's much less for the TV to read.\n  Older servers keep working as before.\n- Changed: Stingray Line-up 0.4.1 sorts copies more carefully: a copy that claims HD but carries almost no picture (a\n  still card) goes below real copies, and the copy a channel starts on only changes when another is clearly better\n  (a sharper picture, smoother motion, or over 20% more bitrate), so channels don't reshuffle over small differences.\n- Docs: the user guide covers the grouped menu, Networks, Wishlists, the control room, Guide check and the\n  administrators' notices.",
         "targetAbi": "12.0.0.0",
