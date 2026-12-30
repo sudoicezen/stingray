@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.20.93
+
+- Fixed (properly this time): on some Roku TVs, tuning a channel straight from its guide preview opened full screen for
+  a moment and then shrank the picture into a small top-left corner, muted. Those TVs put a second live video into a
+  picture-in-picture window, and stopping the preview wasn't enough to free the slot. The guide now fully removes the
+  preview's video before the full player opens, so the channel opens full screen and stays there on every TV.
+
 ## 0.20.92
 
 - Fixed: tuning a channel straight from its guide preview could, on some TVs, open full screen for a moment and then

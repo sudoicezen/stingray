@@ -670,6 +670,7 @@ sub onPreviewReady()
     focused = m.top.focusedChannel
     if not isValid(focused) or not isStringEqual(focused.id, m.previewChannelId) then return
     if not isValidAndNotEmpty(url) then return
+    ensurePreviewVideo()
     content = CreateObject("roSGNode", "ContentNode")
     content.url = url
     content.streamFormat = "hls"
@@ -707,28 +708,18 @@ sub onWatchChannelSelected()
     focusProgramDetails(false)
 
     channel = m.detailsPane.channel
-    ' A live preview was playing: let it fully release the video plane before the full player takes it, or some TVs
-    ' shrink the full-screen player into a corner. Wait for the preview's video to stop (with a short safety net).
+    ' A live preview was playing: fully REMOVE its video node so the TV frees that video plane before the full player
+    ' opens, or some TVs (Roku TVs) drop the full player into a small corner by giving it a second video surface. A
+    ' short safety-net timer lets the plane free before we hand the channel over.
     wasPreviewing = isValidAndNotEmpty(m.previewChannelId)
+    stopPreview()
+    removePreviewVideo()
     if wasPreviewing
         m.pendingWatchChannel = channel
-        m.previewVideo.observeField("state", "onPreviewReleased")
-        stopPreview()
         m.watchHandoffTimer.control = "stop"
         m.watchHandoffTimer.control = "start"
-        onPreviewReleased()
     else
-        stopPreview()
         m.top.watchChannel = channel
-    end if
-end sub
-
-' The preview's video has (or may have) let go of the plane: now it's safe to open the full player
-sub onPreviewReleased()
-    if not isValid(m.pendingWatchChannel) then return
-    state = LCase(m.previewVideo.state)
-    if state = "stopped" or state = "finished" or state = "none" or state = "error" or state = ""
-        doPendingWatch()
     end if
 end sub
 
@@ -737,13 +728,32 @@ sub onWatchHandoff()
 end sub
 
 sub doPendingWatch()
-    if isValid(m.previewVideo) then m.previewVideo.unobserveField("state")
     if isValid(m.watchHandoffTimer) then m.watchHandoffTimer.control = "stop"
     if isValid(m.pendingWatchChannel)
         channel = m.pendingWatchChannel
         m.pendingWatchChannel = invalid
         m.top.watchChannel = channel
     end if
+end sub
+
+' Remove the preview video node entirely so the TV releases its video plane (recreated lazily when a preview is next shown)
+sub removePreviewVideo()
+    if not isValid(m.previewVideo) then return
+    m.previewVideo.control = "stop"
+    m.previewVideo.content = invalid
+    parent = m.previewVideo.getParent()
+    if isValid(parent) then parent.removeChild(m.previewVideo)
+    m.previewVideo = invalid
+end sub
+
+' Make sure the preview video node exists (it's removed while watching, to free the video plane)
+sub ensurePreviewVideo()
+    if isValid(m.previewVideo) then return
+    if not isValid(m.previewGroup) then return
+    m.previewVideo = CreateObject("roSGNode", "Video")
+    m.previewVideo.setFields({ width: 528, height: 297, mute: true, enableUI: false, disableScreenSaver: true })
+    ' after the background rectangle (index 0), under the stripe and label
+    m.previewGroup.insertChild(m.previewVideo, 1)
 end sub
 
 ' As user scrolls grid, check if more data requires to be loaded
