@@ -484,30 +484,60 @@ JSON natively and quickly, and the server took longer to build the feed than Jel
 creating the guide's nodes, not on the download. The Roku app went back to LiveTv/Programs in 0.20.85; the endpoint
 stays on the server, unused. Measure before building a speed-up.
 
-## Where a Roku's time goes (home screen, 2026-12-29)
+## Where a Roku's time goes (home screen, 2026-12-29; corrected the same day)
 
-Measured on a Roku Premiere+ with temporary timing lines and a "freeze detector" (a 50 ms Timer that logs when it
-fired late). What cost the time, and what fixed it (0.20.86):
+The first version of this entry stated remembered Roku behaviour as fact, without reading Roku's documentation. That
+broke this project's research-first rule. It has been rewritten against Roku's own docs (github.com/rokudev/dev-doc,
+tag v2.0: core-concepts/threads.md, performance-guide/sgnode-access.md, performance-guide/optimization-techniques.md,
+references/scenegraph/list-and-grid-nodes/rowlist.md). Each claim is marked **[docs]** (Roku documents it),
+**[measured]** (timed on a Roku Premiere+ in the guest room) or **[assumed]** (neither, still to check).
 
-- **Reading `m.global.session` copies the whole session** (about 9 KB, half a millisecond). Home tiles read it six
-  times per redraw for their colours: half of each tile's drawing time. Read it once, and touch a node only when a
-  value changed.
-- **Reading a node's `json` field copies the record.** A tile read `itemData.json` up to ten times per redraw. Read it
-  once into `m`.
-- **A task waits for the screen's thread whenever it reads `m.global`, reads its own `m.top` fields, or sets a field
-  that has an `onChange` handler** (the handler runs on the screen's thread). While the home screen is busy laying out
-  rows, each wait can take hundreds of milliseconds, and the Roku aborts some ("Rendezvous aborted", after which the
-  value is invalid and a row can silently go missing). Examples fixed: the home task read `m.top.itemsToLoad` up to 31
-  times to choose its loader; the guide's channel task read `m.top.favoritesAtTop` once per channel; every request
-  read `m.global` about 14 times for its address and sign-in header; and each home item's `json` (with `setData` as
-  its handler) was set from the task, which made Continue Watching take 8 seconds. Home items are now built as plain
-  data in the task and become nodes on the screen's thread (`homeStub` / `homeNodes`); the server address has its own
-  small global field (`stingrayServerUrl`, kept by `session.Update`).
-- **The network is not the problem.** Requests the server answers in 30 ms took the same 30–300 ms on the TV; a
+What the docs say:
+
+- **[docs]** Task nodes are owned by the render thread, "including threads launched by the Task node itself", so a task
+  reading its own `m.top` fields waits for the render thread every time. So does every access to `m.global`, and each
+  dot in `x.y.z` on a render-owned node is a separate rendezvous (`m.global.session.user.id` is three).
+- **[docs]** Every read or write of a node field copies the data; reading `m.global.session` or `node.json` copies the
+  whole value each time. Roku's advice: "read field values just once into a local variable".
+- **[docs]** A rendezvous costs about 100–200 µs on typical hardware, but the task is blocked until the render thread
+  answers, so while the render thread is busy each one waits that long.
+- **[docs]** Nodes a task creates are owned by that task: setting their fields does not rendezvous, and observers on
+  them run in the task. (The optimisation page also says `onChange` "is usually executed on the render thread", in the
+  context of a task's own fields; for a task-created node with an `onChange` handler, where it runs is **[assumed]**
+  to be the task, from the threads page, and not measured.)
+- **[docs]** For smooth animation, all BrightScript on the render thread must finish within 16 ms per frame.
+- **[docs]** `variableWidthItems` on a RowList "is only supported when rowFocusAnimationStyle = fixedFocusWrap"; the
+  home rows use `floatingFocus` and set it for programme rows. Not yet looked into.
+- **[docs]** Tools: the `sgrendezvous` ECP commands and `logrendezvous` (port 8080) count rendezvous and their
+  durations; Perfetto traces show copies and rendezvous. These are better than ad-hoc timing prints.
+
+What was measured, and what fixed it (0.20.86):
+
+- **[measured]** One read of `m.global.session` on the render thread: about 0.45 ms. Home tiles made six per redraw
+  for their colours, and read `itemData.json` up to ten times. Reading each once took a tile redraw from 12.3 ms to
+  5.5 ms.
+- **[measured]** Continue Watching's task took 8.9 s although its request took 0.26 s. Building its items as plain
+  data in the task and making the nodes on the render thread (`homeStub` / `homeNodes`) brought it to 1.5 s. **Why**:
+  the first version of this entry said the item's `onChange` handler (`setData`) ran on the render thread. Per the
+  docs above it more likely ran in the task, and what waited was the `m.global` reads inside it (each image URL read
+  the server address from `m.global.session`). The fix works either way; the stated cause was wrong. **[assumed]**
+  until measured with `sgrendezvous`.
+- **[docs + measured]** The home task read `m.top.itemsToLoad` up to 31 times to choose its loader; the guide's
+  channel task read `m.top.favoritesAtTop` once per channel; each request read `m.global` about 14 times for its
+  address and sign-in header. Now read once (the server address has its own small global field,
+  `stingrayServerUrl`, kept by `session.Update`). "Rendezvous aborted" errors at start-up fell from about 15 to 0–6
+  per launch.
+- **[measured]** The network is not the problem: requests the server answers in 30 ms take 30–300 ms on the TV, and a
   smaller download (0.20.84's compact guide feed) changed nothing.
-- **Fixed-focus rows redraw every visible tile on each press**, so tile cost matters more than tile count.
-- Still slow and left alone: the menu's first layout (about 0.6 s, mostly inside the Roku) and laying out the home
-  list each time a row arrives (300–600 ms per row).
+- **[measured]** Scrolling the home rows (25 presses) set tile content about 380 times. The first version of this
+  entry blamed "fixed-focus rows redrawing every tile on each press"; that was **wrong** for sideways movement (the
+  home rows use `floatingFocus` sideways and `fixedFocus` vertically). Why there are that many redraws is unknown;
+  the RowList docs only say an item component is "created on demand for each visible item".
+- **[measured]** The menu's first real layout takes about 0.6 s (setting its content); about 0.14 s of that is the
+  entries' own `init`. That the rest is font loading is **[assumed]**.
+- **[measured]** Each row arriving costs 0.3–0.6 s of render time, mostly inside the RowList. That applying several
+  rows in one callback would lay the list out once is **[assumed]**: the docs say nothing about it. To be tested before
+  it's built on.
 
-Results (Continue Watching on screen after starting the app): 15.0 s before, 4.0 s after; screen frozen 9.9 s of the
-first 15 s before, 7.3–8.9 s after; scrolling 25 presses froze the screen 12.0 s before, 5–8 s after.
+Results **[measured]**, Continue Watching on screen after starting the app: 15.0 s before, 4.0 s after; screen frozen
+9.9 s of the first 15 s before, 7.3–8.9 s after; scrolling 25 presses froze the screen 12.0 s before, 5–8 s after.

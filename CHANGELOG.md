@@ -6,8 +6,8 @@
   screen freezes less while rows load and while scrolling them:
   - Each tile draws in less than half the time: it reads your settings and the item's details once instead of up
     to sixteen times.
-  - The home rows' items are prepared without waiting for the screen, so a busy screen no longer holds up the
-    rows (this also stops rows occasionally going missing at start-up).
+  - The home rows' items are prepared without waiting for the screen, so a busy screen holds up the rows far less
+    (and the start-up errors that can leave a row missing happen much less often).
   - Every request to the server does less work to build its address and sign-in details.
   - The guide's channel list no longer checks the "favourites at the top" setting once per channel.
 - Changed: Continue Watching shows the 40 most recent titles (it had no limit; a long list took half a second to
