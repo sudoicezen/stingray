@@ -30,7 +30,7 @@
     </Group>
     <Timer id="previewTimer" repeat="false" duration="1.5" />
     <!-- Stingray: safety net - watch the channel even if the preview is slow to let go of the video plane -->
-    <Timer id="watchHandoffTimer" repeat="false" duration="1.5" />
+    <Timer id="watchHandoffTimer" repeat="false" duration="0.5" />
   </children>
   <interface>
     <function name="dispose" />

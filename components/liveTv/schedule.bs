@@ -629,6 +629,9 @@ end sub
 ' On for this person (Settings) and allowed by the server; never while picking a channel or over a playing one
 function previewWanted() as boolean
     if m.top.pickMode = true or m.top.overlayMode = true then return false
+    ' Never while the guide isn't the screen on top (e.g. a channel is playing over it): a second live video would
+    ' push the full player into a picture-in-picture corner on some TVs.
+    if not m.top.isInFocusChain() then return false
     if not inArray(m.global.stingrayFeatures ?? [], "guide-preview") then return false
     return chainLookupReturn(m.global.session, "user.settings.`stingray.guidePreview`", true) <> false
 end function
