@@ -568,6 +568,17 @@ What was measured, and what fixed it (0.20.86):
   the sources are Roku's docs (rokudev/dev-doc), the RokuCommunity guide (rokucommunity.github.io/roku-guide; e.g.
   task threads run about 6:1 slower than the render thread in the author's own benchmark), developers' forum
   reports, and measurement on the TV.
+- **[measured, with graphics-frame-rate]** What holds home scrolling near 41 fps is **graphics compositing, not
+  BrightScript**. Roku's own home screen scrolls at 55-60 fps on the same box, so the hardware can do it. The home
+  spotlight stacks several see-through full-screen layers (the backdrop poster, a darkening rectangle, and three fade
+  images), all re-blended every frame while the row animates under them. Removing them all: ~51 fps (+10, but that is
+  the whole look). Folding the darkening rectangle into the backdrop by tinting the poster's `blendColor` instead of
+  drawing a rectangle over it (one fewer full-screen blend, identical appearance): ~43 fps (+2, consistent; kept in
+  0.20.88). No effect: whether the spotlight follows on every keypress or only once the highlight rests; decoding the
+  backdrop at its drawn size vs 1280x720. **Lesson**: on this class of box, each translucent full-screen layer
+  composited every frame costs a few fps; the lever for scroll smoothness is fewer blended layers, not faster script.
+- **[measured]** Hold a key with ECP `/keydown/<key>` ... `/keyup/<key>` and sample `/query/graphics-frame-rate`
+  every 0.4 s: the cleanest way to read steady-state scroll fps (ignore the first sample, which catches the start).
 - **[docs]** Tools that work: `POST :8060/sgrendezvous/track`, `GET :8060/query/sgrendezvous` (every second: it keeps
   1,000 events), `POST :8060/sgrendezvous/untrack` (the docs' example path `/query/sgrendezvous/track` returns 404;
   the table's `/sgrendezvous/track` works), and `GET :8060/query/graphics-frame-rate` (Roku OS 12+; 0 fps when nothing

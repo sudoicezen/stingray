@@ -123,11 +123,31 @@ sub applyArtLevel()
     else
         m.shade.opacity = base
     end if
+    applyShade()
+end sub
+
+' Stingray: the backdrop is darkened by tinting the picture itself (blendColor multiplies its colours: the same result
+' as black at that opacity over it) instead of a full-screen rectangle on top: one layer fewer for the graphics chip
+' to blend on every frame, which held scrolling measured at 41 fps with it and about 51 fps without the art layers.
+' The rectangle still darkens the area when there's no picture.
+sub applyShade()
+    level = Int(255 * (1 - m.shade.opacity) + 0.5)
+    if level < 0 then level = 0
+    if level > 255 then level = 255
+    hex = StrI(level, 16)
+    if Len(hex) < 2 then hex = "0" + hex
+    m.bg.blendColor = "0x" + hex + hex + hex + "FF"
+    m.shade.visible = not isValidAndNotEmpty(m.bg.uri) or not m.bg.visible
+end sub
+
+sub setBackdrop(url as dynamic)
+    m.bg.uri = url ?? ""
+    applyShade()
 end sub
 
 sub onBackdropUri()
     if m.kind = "card" or not isValidAndNotEmpty(m.top.backdropUri) then return
-    m.bg.uri = m.top.backdropUri
+    setBackdrop(m.top.backdropUri)
 end sub
 
 ' ---------- a film, episode, show or programme ----------
@@ -162,7 +182,7 @@ sub showMedia(data as object)
     url = FirstItemImageURL(data, ["Backdrop", "Thumb", "Primary"], { maxWidth: 1280, maxHeight: 720 })
     ' Tiles that aren't Jellyfin items (My List titles not here yet) bring their own picture
     if not isValidAndNotEmpty(url) then url = chainLookupReturn(m.top.item, "thumbnailURL", "")
-    m.bg.uri = url ?? ""
+    setBackdrop(url ?? "")
 
     logoUrl = ItemImageURL(data, "Logo", { maxWidth: m.logoWidth, maxHeight: m.logoHeight })
     m.logo.uri = logoUrl
@@ -274,7 +294,7 @@ sub showProgramme(data as object)
     ' Only a wide picture makes a background; a zoomed-in portrait poster doesn't
     url = FirstItemImageURL(data, ["Backdrop", "Thumb"], { maxWidth: 1280, maxHeight: 720 }, false)
     if not isValidAndNotEmpty(url) and (data.LookupCI("PrimaryImageAspectRatio") ?? 0) >= 1.3 then url = ItemImageURL(data, "Primary", { maxWidth: 1280, maxHeight: 720 }, false)
-    m.bg.uri = url ?? ""
+    setBackdrop(url ?? "")
 
     parts = [data.LookupCI("ChannelName") ?? ""]
     starts = data.LookupCI("StartDate") ?? ""
@@ -535,7 +555,7 @@ sub showCard()
     m.media.visible = false
     m.cardGroup.visible = true
     ' The card sits on the plain background
-    m.bg.uri = card.LookupCI("backdrop") ?? ""
+    setBackdrop(card.LookupCI("backdrop") ?? "")
     m.top.findNode("cardTitle").text = card.LookupCI("title") ?? ""
     m.top.findNode("cardSubtitle").text = card.LookupCI("subtitle") ?? ""
 

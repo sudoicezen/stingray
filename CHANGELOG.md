@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.20.88
+
+- Smoother home-screen scrolling: the spotlight darkens its backdrop by tinting the image itself instead of drawing a
+  separate shaded layer over it, so the graphics chip blends one less full-screen layer on every frame. Measured about
+  2 frames per second faster scrolling the home rows, with no change to how it looks.
+
 ## 0.20.87
 
 - Changed: the home screen's spotlight fetches only what it shows (plot, genres, running time, ratings), about 1 KB

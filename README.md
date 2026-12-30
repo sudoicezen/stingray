@@ -205,6 +205,10 @@ were mine, which were Claude's, and what Claude got wrong: [AI transparency](doc
 
 ## Recent changes
 
+### 0.20.88
+
+- Home scrolling is a little smoother (one fewer full-screen layer behind the spotlight).
+
 ### 0.20.87
 
 - The home spotlight fetches far less, and only once the highlight rests.
