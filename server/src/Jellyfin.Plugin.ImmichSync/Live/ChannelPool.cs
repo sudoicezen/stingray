@@ -89,6 +89,12 @@ public sealed class PooledChannel
 
     /// <summary>Gets or sets how many times the watchdog restarted the copy.</summary>
     public int Restarts { get; set; }
+
+    /// <summary>Gets or sets restarts since the channel was last healthy: when this climbs, the source itself is dead and it's time to switch to a backup feed.</summary>
+    public int UnrecoveredRestarts { get; set; }
+
+    /// <summary>Gets or sets when the channel was last switched to a backup feed (so it doesn't thrash through sources).</summary>
+    public DateTimeOffset? LastSwitchAt { get; set; }
 }
 
 /// <summary>
@@ -665,7 +671,7 @@ public sealed class ChannelPool : IDisposable
 
         if (channel.Ffmpeg.HasExited)
         {
-            await RestartAsync(channel, "the copy stopped").ConfigureAwait(false);
+            await RecoverAsync(channel, "the copy stopped").ConfigureAwait(false);
             return;
         }
 
@@ -678,7 +684,7 @@ public sealed class ChannelPool : IDisposable
         var newest = Path.Combine(channel.Folder, $"seg{segments[^1].Number:D6}.ts");
         if (DateTime.UtcNow - File.GetLastWriteTimeUtc(newest) > SegmentHealth.StallAfter)
         {
-            await RestartAsync(channel, "no new video for 20 seconds").ConfigureAwait(false);
+            await RecoverAsync(channel, "no new video for 20 seconds").ConfigureAwait(false);
             return;
         }
 
@@ -701,18 +707,51 @@ public sealed class ChannelPool : IDisposable
             channel.BadSegments++;
             if (channel.BadSegments >= SegmentHealth.BadInARow)
             {
-                await RestartAsync(channel, $"frames missing: {rate:0} a second instead of {channel.UsualRate:0}").ConfigureAwait(false);
+                await RecoverAsync(channel, $"frames missing: {rate:0} a second instead of {channel.UsualRate:0}").ConfigureAwait(false);
             }
 
             return;
         }
 
         channel.BadSegments = 0;
+        // A healthy segment: the feed is working again, so forget the restart streak that could trip a backup switch
+        channel.UnrecoveredRestarts = 0;
         channel.UsualRate = SegmentHealth.Learn(channel.UsualRate, rate);
     }
 
     /// <summary>Restarts a channel's copy now (someone pressed "Bad picture"); the TVs watching carry on.</summary>
     public Task RepairAsync(PooledChannel channel, string reason) => RestartAsync(channel, reason);
+
+    // The watchdog found the picture bad: restart the copy, but once a few restarts in a row haven't brought it back,
+    // the source itself is dead, so ask the TV service to switch the channel to a backup feed before restarting.
+    private async Task RecoverAsync(PooledChannel channel, string reason)
+    {
+        channel.UnrecoveredRestarts++;
+        var config = Plugin.Instance?.Configuration;
+        if (config?.LiveFailoverStreams != false
+            && _dispatcharr.IsConfigured
+            && channel.UnrecoveredRestarts >= SegmentHealth.FailoverAfter
+            && (channel.LastSwitchAt is not { } last || DateTimeOffset.UtcNow - last >= SegmentHealth.FailoverCooldown)
+            && DispatcharrClient.ChannelIdOf(channel.Url) is { } dispatcharrId)
+        {
+            var (switched, switchReason) = await _dispatcharr.NextStreamAsync(dispatcharrId, CancellationToken.None).ConfigureAwait(false);
+            if (switched)
+            {
+                channel.LastSwitchAt = DateTimeOffset.UtcNow;
+                channel.UnrecoveredRestarts = 0;
+                _logger.LogInformation("Live channel {Channel}: feed dead ({Reason}); switched to a backup feed", channel.Name, reason);
+                Diagnostics.Health.Record("failover", channel.Name, "switched to a backup feed (" + reason + ")");
+                // Give the TV service a moment to start the new feed before the copy reconnects to it
+                await Task.Delay(TimeSpan.FromSeconds(2)).ConfigureAwait(false);
+            }
+            else
+            {
+                _logger.LogInformation("Live channel {Channel}: no backup feed to switch to ({Reason})", channel.Name, switchReason);
+            }
+        }
+
+        await RestartAsync(channel, reason).ConfigureAwait(false);
+    }
 
     private async Task RestartAsync(PooledChannel channel, string reason)
     {

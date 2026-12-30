@@ -43,6 +43,9 @@ public class PluginConfiguration : BasePluginConfiguration
     /// <summary>Gets or sets a value indicating whether a channel's copy is restarted when it stalls or loses frames (for example after the TV service fails over to a backup feed).</summary>
     public bool LiveRepairStreams { get; set; } = true;
 
+    /// <summary>Gets or sets a value indicating whether, when restarting a channel's copy keeps failing (its source is dead), the server asks the TV service to switch the channel to a backup feed.</summary>
+    public bool LiveFailoverStreams { get; set; } = true;
+
     /// <summary>Gets or sets a value indicating whether the next channel is opened ahead of time for faster surfing (needs Dispatcharr and two free streams).</summary>
     public bool LivePrewarm { get; set; } = true;
 

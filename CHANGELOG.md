@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.20.95
+
+- New: **Backup feeds**. When a live channel's picture keeps breaking up or stops and restarting it doesn't bring it
+  back, its source has died — so Stingray Server now asks your TV service to switch that channel to a backup feed and
+  carries on, with no one watching having to lift a finger. It waits for a couple of failed restarts first, so a passing
+  blip never sets it off, and never switches one channel more than once every 45 seconds. The household check (Stingray
+  Server > Check) flags any channel that keeps falling back on a backup, so you can reorder or replace its sources. The
+  server owner can turn it off under Stingray Server > Live TV.
+- Needs Stingray Server 0.50.0, which switches a dead channel to a backup feed on its own.
+
 ## 0.20.94
 
 - Fixed: on Roku TVs, tuning a channel from its guide preview opened full screen and then, a second or two later,

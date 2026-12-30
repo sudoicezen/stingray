@@ -21,6 +21,12 @@ public static class SegmentHealth
     /// <summary>Restarts of one channel are at least this far apart.</summary>
     public static readonly TimeSpan RestartGap = TimeSpan.FromSeconds(30);
 
+    /// <summary>Restarts in a row that don't bring the picture back before the source is taken for dead and a backup feed is tried.</summary>
+    public const int FailoverAfter = 2;
+
+    /// <summary>Switches to a backup feed for one channel are at least this far apart, so a channel never thrashes through its sources.</summary>
+    public static readonly TimeSpan FailoverCooldown = TimeSpan.FromSeconds(45);
+
     /// <summary>Frames per second in a segment, or null when it can't be told.</summary>
     /// <param name="frames">Video packets counted in the segment.</param>
     /// <param name="seconds">The segment's length.</param>

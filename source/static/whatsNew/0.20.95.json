@@ -1,0 +1,6 @@
+[
+  {
+    "description": "New: Backup feeds. When a live channel's source dies, Stingray Server now switches it to a backup feed on its own, so the picture comes back without anyone lifting a finger",
+    "author": ""
+  }
+]

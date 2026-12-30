@@ -222,6 +222,11 @@ public static class DoctorRules
         {
             yield return new Finding("warning", $"{group.Key}'s copy was repaired {group.Count()} times today.", "Its feed keeps failing or switching to a backup. Check the channel's sources in Dispatcharr (or your TV service).");
         }
+
+        foreach (var group in day.Where(e => e.Kind == "failover").GroupBy(e => e.Subject).Where(g => g.Count() >= 2))
+        {
+            yield return new Finding("warning", $"{group.Key} switched to a backup feed {group.Count()} time(s) today, its main source having died.", "Reorder or replace this channel's sources in Dispatcharr (or your TV service) so a reliable feed is first.");
+        }
     }
 
     public static IEnumerable<Finding> Crashes(IReadOnlyList<CrashReport> week)
