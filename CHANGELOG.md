@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.20.87
+
+- Changed: the home screen's spotlight fetches only what it shows (plot, genres, running time, ratings), about 1 KB
+  instead of 30 KB, and only once the highlight rests on an item instead of for every item passed. Background work
+  while scrolling waits on the screen about 45% less; the plot appears a moment after the highlight stops.
+- Changed: each request to the server reads the server's address once instead of twice.
+- Correction to 0.20.86: its note said scrolling freezes less. That was measured wrongly (start-up was counted in);
+  0.20.86's gains are in loading the home screen, not in scrolling it.
+
 ## 0.20.86
 
 - Faster home screen. Continue Watching appears about 4 seconds after starting Stingray instead of 15, and the

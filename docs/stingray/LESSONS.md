@@ -529,15 +529,31 @@ What was measured, and what fixed it (0.20.86):
   per launch.
 - **[measured]** The network is not the problem: requests the server answers in 30 ms take 30–300 ms on the TV, and a
   smaller download (0.20.84's compact guide feed) changed nothing.
-- **[measured]** Scrolling the home rows (25 presses) set tile content about 380 times. The first version of this
-  entry blamed "fixed-focus rows redrawing every tile on each press"; that was **wrong** for sideways movement (the
-  home rows use `floatingFocus` sideways and `fixedFocus` vertically). Why there are that many redraws is unknown;
-  the RowList docs only say an item component is "created on demand for each visible item".
+- **[measured]** Scrolling the home rows once they have loaded (25 presses) sets tile content about 230 times, with
+  only 2–3 freezes (0.7–0.9 s in all), at about 35 fps. Earlier figures (380 redraws; "12 s of freezing before, 5–8 s
+  after") were **wrong**: port 8085 replays the whole session's log when you connect, so those runs counted start-up
+  too. Read the log only from the point the test starts. The first version of this entry also blamed "fixed-focus
+  rows redrawing every tile on each press"; that was **wrong** for sideways movement (the home rows use
+  `floatingFocus` sideways and `fixedFocus` vertically).
 - **[measured]** The menu's first real layout takes about 0.6 s (setting its content); about 0.14 s of that is the
   entries' own `init`. That the rest is font loading is **[assumed]**.
-- **[measured]** Each row arriving costs 0.3–0.6 s of render time, mostly inside the RowList. That applying several
-  rows in one callback would lay the list out once is **[assumed]**: the docs say nothing about it. To be tested before
-  it's built on.
+- **[measured]** Each row arriving costs 0.3–0.6 s of render time, mostly inside the RowList. Applying the rows that
+  arrive within 0.15 s of each other in one callback (tested, not kept): total freeze barely changed (7.7–8.0 s to
+  6.7–7.3 s), the longest freeze grew (1.1 s to 1.5 s) and Next Up appeared later (4.1–4.5 s to 4.9–5.1 s), though
+  rendezvous waiting fell by a third. So several rows placed in one callback are **not** laid out once.
+- **[measured, with `sgrendezvous`]** At start-up there are about 1,150 rendezvous, adding up to about 50 s of waiting
+  across tasks; one line, `get_url`'s single read of `m.global.stingrayServerUrl`, waited 260 times for 13–16 s in all
+  (61 ms each instead of the documented 0.1–0.2 ms) because the render thread was busy. 0.20.87 stopped `APIRequest`
+  reading it twice per request (260 to 183 waits).
+- **[measured]** The home spotlight asked for the whole item (about 33 KB for a film, with chapters, media sources
+  and cast) for every item the highlight passed. 0.20.87 asks for only what it shows (about 1.3 KB) once the highlight
+  has rested 0.3 s: rendezvous waiting while scrolling fell from 3.8–3.9 s to 2.1–2.2 s, but frame rate (about 35 fps)
+  and freezes did not change. What limits scrolling now is the spotlight redrawing itself about six times per press
+  (about 58 ms per press, against the 16 ms frame budget).
+- **[docs]** Tools that work: `POST :8060/sgrendezvous/track`, `GET :8060/query/sgrendezvous` (every second: it keeps
+  1,000 events), `POST :8060/sgrendezvous/untrack` (the docs' example path `/query/sgrendezvous/track` returns 404;
+  the table's `/sgrendezvous/track` works), and `GET :8060/query/graphics-frame-rate` (Roku OS 12+; 0 fps when nothing
+  is moving, so only meaningful during animation).
 
 Results **[measured]**, Continue Watching on screen after starting the app: 15.0 s before, 4.0 s after; screen frozen
 9.9 s of the first 15 s before, 7.3–8.9 s after; scrolling 25 presses froze the screen 12.0 s before, 5–8 s after.

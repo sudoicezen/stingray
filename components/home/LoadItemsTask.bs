@@ -1368,6 +1368,11 @@ sub loadItems()
         return
     end if
 
+    if isStringEqual(which, "spotlight")
+        m.top.content = loadSpotlightDetails()
+        return
+    end if
+
     if isStringEqual(which, "personSeries")
         m.top.content = loadItemsByPerson(ItemType.SERIES)
         return
@@ -1467,4 +1472,16 @@ end sub
 ' whose fields are all set before json (homeNodes sets them first, then json).
 function homeStub() as object
     return { stingrayHomeStub: true }
+end function
+
+' Stingray: the home spotlight's plot, genres, running time and ratings for one item, as plain data ({ json })
+function loadSpotlightDetails() as object
+    itemId = m.top.itemId
+    userId = chainLookupReturn(m.global.session, "user.id", "") ?? ""
+    if not isValidAndNotEmpty(itemId) or userId = "" then return []
+    data = getJson(APIRequest(`/Users/${userId}/Items`, {
+        Ids: itemId, Fields: "Overview,Genres,ChildCount", EnableImages: false, EnableTotalRecordCount: false
+    }))
+    if not isChainValid(data, "Items") or data.Items.count() = 0 then return []
+    return [{ json: data.Items[0] }]
 end function

@@ -22,8 +22,14 @@ sub init()
     m.upcoming = false
     ' Rows don't carry plots or genres: they are fetched for the highlighted item
     m.detailsTask = CreateObject("roSGNode", "LoadItemsTask")
-    m.detailsTask.itemsToLoad = "metaData"
+    ' Stingray: only what the spotlight shows (the full item, with chapters, media sources and cast, is about 25 KB,
+    ' and every field read copies it), asked for once the highlight rests, not for every item passed
+    m.detailsTask.itemsToLoad = "spotlight"
     m.detailsTask.observeField("content", "onDetails")
+    m.detailsTimer = CreateObject("roSGNode", "Timer")
+    m.detailsTimer.duration = 0.3
+    m.detailsTimer.repeat = false
+    m.detailsTimer.observeField("fire", "onDetailsTimer")
     m.channelTask = CreateObject("roSGNode", "ChannelInfoTask")
     m.channelTask.observeField("info", "onChannelInfo")
     m.kind = ""
@@ -174,9 +180,8 @@ sub showMedia(data as object)
     id = data.LookupCI("Id") ?? ""
     if id <> "" and (m.overview.text = "" or not isValid(data.LookupCI("Genres")) or not isValid(data.LookupCI("RunTimeTicks")))
         m.detailsFor = id
-        m.detailsTask.control = "STOP"
-        m.detailsTask.itemId = id
-        m.detailsTask.control = "RUN"
+        m.detailsTimer.control = "stop"
+        m.detailsTimer.control = "start"
     end if
 end sub
 
@@ -696,3 +701,12 @@ function makeFont(uri as string, size as integer) as object
     font.size = size
     return font
 end function
+
+' Stingray: the highlight has rested on this item: fetch its plot and genres
+sub onDetailsTimer()
+    if not isValidAndNotEmpty(m.detailsFor) then return
+    if not isValid(m.data) or not isStringEqual(m.data.LookupCI("Id") ?? "", m.detailsFor) then return
+    m.detailsTask.control = "STOP"
+    m.detailsTask.itemId = m.detailsFor
+    m.detailsTask.control = "RUN"
+end sub

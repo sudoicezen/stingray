@@ -205,6 +205,10 @@ were mine, which were Claude's, and what Claude got wrong: [AI transparency](doc
 
 ## Recent changes
 
+### 0.20.87
+
+- The home spotlight fetches far less, and only once the highlight rests.
+
 ### 0.20.86
 
 - Faster home screen: Continue Watching appears in about 4 seconds instead of 15, and scrolling freezes less.

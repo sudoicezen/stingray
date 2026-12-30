@@ -81,17 +81,15 @@ function buildURL(path as string, params = {} as object) as dynamic
 end function
 
 function APIRequest(url as string, params = {} as object) as dynamic
+    ' Stingray: buildURL has already checked the server address (each extra read of m.global waits for the screen)
     full_url = buildURL(url, params)
     if full_url = invalid then return invalid
-
-    serverURL = get_url()
-    if serverURL = invalid then return invalid
 
     req = createObject("roUrlTransfer")
     req.setUrl(full_url)
     req = authRequest(req)
     ' SSL cert
-    if serverURL.left(8) = "https://"
+    if LCase(full_url.left(8)) = "https://"
         setCertificateAuthority(req)
     end if
 
