@@ -3,6 +3,14 @@
     "guid": "7c0c6a1e-52a4-4d0b-9a43-6f3b0d6f5c1d",
     "versions": [
       {
+        "version": "0.53.0.0",
+        "changelog": "- New: **Tonight**, a new menu item under Live TV. It shows what's on across your channels this evening, grouped into\n  **Movies, Sports, News, Kids** and **More tonight**, one tile per programme (the same film mirrored on several\n  channels collapses to its soonest showing). Press **OK** to watch something on now, or to set a reminder for one\n  still to come. Early in the day it previews 7\u201311pm; late at night it shows what's on for the next few hours.\n- New: **Close Game Alerts**. When a game of one of your teams (My Teams) is **close in the final minutes** \u2014 a\n  one-score game late on \u2014 a corner card invites you to jump in and watch the finish. It clears itself after 15\n  seconds, and **OK** takes you straight to the channel. Each person can switch it off in **Settings > Profile &\n  Notices**; it uses the same public sports scoreboard as the live scores, so it needs those left on by the owner.\n- Requires **Stingray Server 0.53.0**.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/sudoicezen/stingray/releases/download/v0.20.98/StingrayServer.zip",
+        "checksum": "18194759f968f33e3521ebd77004f4ec",
+        "timestamp": "2026-12-31T00:32:00Z"
+      },
+      {
         "version": "0.52.0.0",
         "changelog": "- New: **Live scores on the Sports screen**. A game that's on now shows its running score and the clock (for example\n  **Halftime \u00b7 LOU 17 \u00b7 AUB 24**), and a finished one shows the final. Scores come from a public sports scoreboard, so\n  no sign-in and none of your data leaves. If you're catching up and don't want it spoiled, turn on **Hide scores (no\n  spoilers)** (Settings > Live TV) to show only LIVE \u2014 for you, on every TV. The server owner can turn scores off for\n  everyone (Stingray Server > Live TV). Covers the NFL, NBA, NHL, MLB, and college football and basketball.\n- Needs Stingray Server 0.52.0, which fetches the scores and matches them to the games in your guide.",
         "targetAbi": "12.0.0.0",
