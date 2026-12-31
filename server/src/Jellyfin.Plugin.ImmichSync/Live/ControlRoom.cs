@@ -35,6 +35,7 @@ public sealed class ControlRoom(
     IServerApplicationHost host,
     IConfigurationManager configuration,
     ISessionManager sessions,
+    IHttpClientFactory httpClientFactory,
     ILogger<ControlRoom> logger)
 {
     private static readonly TimeSpan PluginStatusFor = TimeSpan.FromMinutes(5);
@@ -317,8 +318,15 @@ public sealed class ControlRoom(
             }
 
             // Guide sources (Schedules Direct, the provider's guide, US locals, Stingray Events, Teamarr...)
+            var teamarrs = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (var s in await dispatcharr.GetAllAsync("/api/epg/sources/", ct).ConfigureAwait(false))
             {
+                // Teamarr is found through its guide feed in Dispatcharr (.../api/v1/epg/xmltv): nothing to set up
+                if (System.Text.RegularExpressions.Regex.Match(Text(s, "url"), "^(https?://[^/]+)/api/v1/epg/") is { Success: true } tm)
+                {
+                    teamarrs.Add(tm.Groups[1].Value);
+                }
+
                 var type = Text(s, "source_type");
                 if (type == "dummy")
                 {
@@ -344,6 +352,11 @@ public sealed class ControlRoom(
                     level == Problem ? "Last refresh failed" : $"Refreshed {Ago(updated, now)}",
                     string.IsNullOrWhiteSpace(message) ? [] : [message.Length > 160 ? message[..157] + "..." : message],
                     []));
+            }
+
+            foreach (var teamarr in teamarrs)
+            {
+                tiles.Add(await TeamarrTileAsync(teamarr, now, ct).ConfigureAwait(false));
             }
 
             tiles.AddRange(await PluginsAsync(now, ct).ConfigureAwait(false));
@@ -554,6 +567,24 @@ public sealed class ControlRoom(
         }
 
         return tiles;
+    }
+
+    private async Task<Tile> TeamarrTileAsync(string baseUrl, DateTime now, CancellationToken ct)
+    {
+        try
+        {
+            using var client = httpClientFactory.CreateClient();
+            client.Timeout = TimeSpan.FromSeconds(8);
+            using var response = await client.GetAsync(baseUrl + "/api/v1/stats/homepage", ct).ConfigureAwait(false);
+            response.EnsureSuccessStatusCode();
+            using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync(ct).ConfigureAwait(false));
+            return Teamarr(doc.RootElement, now);
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException or InvalidOperationException)
+        {
+            return new Tile("teamarr", "Guide sources", "Teamarr (sports game channels)", Problem,
+                "Not answering: game channels won't update", [ex.Message], []);
+        }
     }
 
     private static string Text(JsonElement e, string name) =>

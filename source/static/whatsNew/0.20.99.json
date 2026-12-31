@@ -1,0 +1,10 @@
+[
+  {
+    "description": "New: the guide's preview skips channels that play through a delay buffer (they take about half a minute to start), so resting on one no longer holds a stream to show nothing.",
+    "author": ""
+  },
+  {
+    "description": "Behind the scenes: your server can now learn from what people watch. A channel source that struggles while someone watches is re-tested on a spare tuner and, if the problem is real, moved behind the channel's other sources.",
+    "author": ""
+  }
+]

@@ -177,15 +177,27 @@ public partial class StingrayController(LiveMultiviewService live, StreamTakeove
             return NotFound();
         }
 
-        // A buffered channel takes ~30 s to start: a hover preview would hold a stream and show nothing
-        if (preview && await live.Pool.IsBufferedAsync(channel, HttpContext.RequestAborted).ConfigureAwait(false))
+        if (preview)
         {
-            return Conflict(new { Error = "No preview for this channel: it plays through a delay buffer.", NoPreview = true });
+            // A buffered channel takes ~30 s to start: a hover preview would hold a stream and show nothing
+            if (await live.Pool.IsBufferedAsync(channel, HttpContext.RequestAborted).ConfigureAwait(false))
+            {
+                return Conflict(new { Error = "No preview for this channel: it plays through a delay buffer.", NoPreview = true });
+            }
+
+            // Never the last free stream: someone tuning in on another TV (or in another app) comes first
+            if (!await live.Pool.PreviewRoomAsync(channel, HttpContext.RequestAborted).ConfigureAwait(false))
+            {
+                return Conflict(new { Error = "No preview right now: the TV service's streams are nearly all in use.", NoPreview = true });
+            }
         }
 
         var device = Device();
         var holder = "tv:" + device;
-        var keepOpen = keep > 0 ? TimeSpan.FromMinutes(Math.Min(keep, 240)) : ChannelPool.DefaultKeepOpen;
+        // A preview stays open briefly after the highlight moves on (enough to press OK and start at once), not the
+        // full keep-open time: hovering down the guide used to hold a stream per channel for 5 minutes
+        var keepOpen = preview ? ChannelPool.PreviewKeepOpen
+            : keep > 0 ? TimeSpan.FromMinutes(Math.Min(keep, 240)) : ChannelPool.DefaultKeepOpen;
         try
         {
             // Like a cable box: this TV's previous channel is let go first (it stays open for its keep-open time,
@@ -197,7 +209,7 @@ public partial class StingrayController(LiveMultiviewService live, StreamTakeove
             {
                 pooled = await live.Pool.AcquireAsync(channel, holder, keepOpen, expires: true, HttpContext.RequestAborted, who).ConfigureAwait(false);
             }
-            catch (ChannelUnavailableException ex) when (ex.OutOfStreams && StreamPriority.HomeFirst && who.IsHome)
+            catch (ChannelUnavailableException ex) when (ex.OutOfStreams && StreamPriority.HomeFirst && who.IsHome && !preview)
             {
                 // Household first: someone at home takes an outside viewer's stream at once
                 var take = StreamPriority.OutsideToTake(await takeover.ListAsync(HttpContext.RequestAborted).ConfigureAwait(false), true, true);
@@ -211,7 +223,11 @@ public partial class StingrayController(LiveMultiviewService live, StreamTakeove
 
             pooled ??= await live.Pool.AcquireAsync(channel, holder, keepOpen, expires: true, HttpContext.RequestAborted, who).ConfigureAwait(false);
             live.Pool.Remember(device, channel);
-            _ = live.Pool.PrewarmNextAsync(channel);
+            if (!preview)
+            {
+                _ = live.Pool.PrewarmNextAsync(channel);
+            }
+
             // Start a few seconds behind live (the TV starts near the beginning of a long live playlist)
             var newest = ChannelPool.NewestSegment(pooled.Folder);
             var from = Math.Max(1, newest - 2);
@@ -223,7 +239,7 @@ public partial class StingrayController(LiveMultiviewService live, StreamTakeove
                 Recent = live.Pool.Recent(device).Select(c => c.ToString("N"))
             });
         }
-        catch (ChannelUnavailableException ex) when (ex.OutOfStreams && StreamTakeover.Enabled)
+        catch (ChannelUnavailableException ex) when (ex.OutOfStreams && StreamTakeover.Enabled && !preview)
         {
             // Every stream is in use: offer the ones that may be taken over
             var streams = await takeover.ListAsync(HttpContext.RequestAborted).ConfigureAwait(false);

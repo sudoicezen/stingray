@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.20.100
+
+- Fixed: a news channel could vanish from the guide's **News** filter for the day when its guide called a programme
+  something else (CNN's New Year's Eve special is a "Special"). The **Sports**, **Films**, **Kids** and **News**
+  filters now include the channels in those groups, as well as whatever is airing that kind of programme.
+- Fixed: **guide previews are lighter on your TV service**. A previewed channel now closes 30 seconds after you move
+  on (it used to stay open for the full keep-open time, 5 minutes by default, so hovering down the guide could hold
+  every stream), the next channel isn't opened ahead for a preview, and a preview never takes the last free stream or
+  someone else's stream, so another TV or app can always tune.
+- New (server owners): the control room in Stingray Web shows **Teamarr**, if you use it for sports game channels:
+  whether its last run worked, when it last ran, how many game channels it made and how many of your provider's game
+  streams it matched. It's found through Teamarr's guide feed in Dispatcharr, so there's nothing to set up.
+- Fixed: What's New was empty for 0.20.99.
+- Requires **Stingray Server 0.54.1**.
+
 ## 0.20.99
 
 - New: the guide's **preview skips buffered channels**. A channel that plays through a delay buffer takes about

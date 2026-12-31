@@ -35,4 +35,18 @@ public class StreamPriorityTests
         Assert.Null(StreamPriority.OutsideToTake(streams, atHome: false, homeFirst: true));
         Assert.Null(StreamPriority.OutsideToTake(streams, atHome: true, homeFirst: false));
     }
+
+    [Theory]
+    [InlineData(2, 0, true)]   // one for the preview, one still free
+    [InlineData(1, 0, false)]  // the last free stream: not for a preview
+    [InlineData(1, 1, true)]   // an idle channel can make way
+    [InlineData(0, 1, false)]
+    [InlineData(0, 0, false)]
+    [InlineData(int.MaxValue, 0, true)] // already playing in the TV service: joining costs nothing
+    public void PreviewNeverTakesTheLastStream(int free, int idle, bool expected) =>
+        Assert.Equal(expected, StreamPriority.PreviewHasRoom(free, idle, 0));
+
+    [Fact]
+    public void PreviewLeavesTheHouseholdsStreamsToo() =>
+        Assert.False(StreamPriority.PreviewHasRoom(2, 0, 1)); // 2 free, 1 kept for the household: no preview
 }

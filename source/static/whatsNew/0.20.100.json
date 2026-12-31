@@ -1,0 +1,10 @@
+[
+  {
+    "description": "Fixed: a news channel could vanish from the guide's News filter for the day when its guide called a programme something else (CNN's New Year's Eve special). Sports, Films and Kids now also include their channels, not only what's airing.",
+    "author": ""
+  },
+  {
+    "description": "Fixed: guide previews are lighter on your TV service. A previewed channel closes 30 seconds after you move on (it used to stay open 5 minutes), the next channel isn't opened ahead, and a preview never takes the last free stream someone else could use.",
+    "author": ""
+  }
+]

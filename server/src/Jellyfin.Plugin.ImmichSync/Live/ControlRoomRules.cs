@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using System.Text.Json;
 
 namespace Jellyfin.Plugin.ImmichSync.Live;
 
@@ -61,6 +62,42 @@ public static class ControlRoomRules
         }
 
         return $"{(int)span.TotalDays} days ago";
+    }
+
+    /// <summary>
+    /// Teamarr (the sports game channels), from its /api/v1/stats/homepage: did its last run work, is its scheduler on,
+    /// has it run lately, and how many of the provider's game streams it matched to real games.
+    /// </summary>
+    /// <param name="stats">Teamarr's answer.</param>
+    /// <param name="now">Now (UTC).</param>
+    /// <returns>The tile.</returns>
+    public static Tile Teamarr(JsonElement stats, DateTime now)
+    {
+        string Str(string name) => stats.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() ?? string.Empty : string.Empty;
+        long Num(string name) => stats.TryGetProperty(name, out var v) && v.TryGetInt64(out var n) ? n : 0;
+        var status = Str("last_run_status");
+        var last = Date(Str("last_run_at"));
+        var scheduler = stats.TryGetProperty("scheduler_running", out var r) && r.ValueKind == JsonValueKind.True;
+        double? percent = stats.TryGetProperty("match_percent", out var p) && p.TryGetDouble(out var d) ? d : null;
+        var failed = status is "failed" or "error";
+        var stale = last is null || (now - last.Value).TotalHours > 6;
+        var level = failed ? Problem : !scheduler || stale || percent < 50 ? Warn : Ok;
+        var summary = failed ? "Last run failed: game channels may be out of date"
+            : !scheduler ? "Its schedule is off: game channels won't update"
+            : stale ? $"Hasn't run for a while (last {Ago(last, now)})"
+            : $"Ran {Ago(last, now)} · {Num("channels_total")} game channel(s)";
+        var details = new List<string>
+        {
+            $"{Num("streams_matched")} provider stream(s) matched to games, {Num("streams_unmatched")} not"
+                + (percent is { } pc ? $" ({pc.ToString("0", CultureInfo.InvariantCulture)}% matched)" : string.Empty),
+            $"{Num("games_today")} game(s) today, {Num("live_now")} live now"
+        };
+        if (percent < 50)
+        {
+            details.Add("Fewer than half of the game streams matched: check Teamarr's leagues and event groups.");
+        }
+
+        return new Tile("teamarr", "Guide sources", "Teamarr (sports game channels)", level, summary, details, []);
     }
 
     /// <summary>Reads a date as Dispatcharr writes it, or null.</summary>

@@ -52,4 +52,43 @@ public class ControlRoomRulesTests
         ]);
         Assert.Equal(["C", "A"], list.ConvertAll(t => t.Name));
     }
+
+    // Teamarr's real /api/v1/stats/homepage answer on the reference server (2026-12-31)
+    private const string TeamarrReal = """{"live_now":0,"games_today":114,"channels_total":116,"channels_team":0,"channels_event":116,"programmes_total":1976,"streams_matched":495,"streams_unmatched":162,"match_percent":75.3,"last_run_status":"completed","last_run_at":"2026-12-31T11:00:21-05:00","next_run_at":"2026-12-31T11:00:00-06:00","scheduler_running":true,"dispatcharr_configured":true}""";
+
+    private static ControlRoomRules.Tile TeamarrTile(string json, DateTime now)
+    {
+        using var doc = System.Text.Json.JsonDocument.Parse(json);
+        return ControlRoomRules.Teamarr(doc.RootElement, now);
+    }
+
+    [Fact]
+    public void TeamarrHealthyAfterARecentRun()
+    {
+        var tile = TeamarrTile(TeamarrReal, new DateTime(2026, 12, 31, 16, 40, 0, DateTimeKind.Utc));
+        Assert.Equal(ControlRoomRules.Ok, tile.Level);
+        Assert.Contains("116 game channel(s)", tile.Summary);
+        Assert.Contains("495 provider stream(s) matched to games, 162 not (75% matched)", tile.Details[0]);
+    }
+
+    [Fact]
+    public void TeamarrFailedRunIsAProblem() =>
+        Assert.Equal(ControlRoomRules.Problem, TeamarrTile(TeamarrReal.Replace("\"completed\"", "\"failed\""), new DateTime(2026, 12, 31, 16, 40, 0, DateTimeKind.Utc)).Level);
+
+    [Fact]
+    public void TeamarrNotRunForHoursOrScheduleOffIsAWarning()
+    {
+        Assert.Equal(ControlRoomRules.Warn, TeamarrTile(TeamarrReal, new DateTime(2027, 1, 1, 9, 0, 0, DateTimeKind.Utc)).Level);
+        var off = TeamarrTile(TeamarrReal.Replace("\"scheduler_running\":true", "\"scheduler_running\":false"), new DateTime(2026, 12, 31, 16, 40, 0, DateTimeKind.Utc));
+        Assert.Equal(ControlRoomRules.Warn, off.Level);
+        Assert.Contains("schedule is off", off.Summary);
+    }
+
+    [Fact]
+    public void TeamarrPoorMatchingIsAWarning()
+    {
+        var tile = TeamarrTile(TeamarrReal.Replace("75.3", "31.0"), new DateTime(2026, 12, 31, 16, 40, 0, DateTimeKind.Utc));
+        Assert.Equal(ControlRoomRules.Warn, tile.Level);
+        Assert.Contains(tile.Details, d => d.Contains("Fewer than half", StringComparison.Ordinal));
+    }
 }

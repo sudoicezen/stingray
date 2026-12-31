@@ -39,6 +39,15 @@ function stingrayCategoryChannelIds(filter as dynamic) as string
     end if
     flag = stingrayCategoryFlag(filter)
     if flag = "" then return ""
+    ' A channel's own group counts as well as what it's airing: a 24-hour news channel showing a programme its guide
+    ' calls a "Special" (CNN on New Year's Eve) used to drop out of News for the day.
+    groups = { isNews: ["News"], isSports: ["Sports", "Regional Sports"], isKids: ["Kids & Family"], isMovie: ["Movies & Premium"] }
+    seen = {}
+    ids = []
+    for each id in stingrayTagSet(groups[flag] ?? [])
+        seen[id] = true
+        ids.push(id)
+    end for
     now = CreateObject("roDateTime")
     later = CreateObject("roDateTime")
     later.FromSeconds(now.AsSeconds() + 3 * 3600)
@@ -46,17 +55,15 @@ function stingrayCategoryChannelIds(filter as dynamic) as string
         userId: m.global.session.user.id,
         minEndDate: now.ToISOString(),
         maxStartDate: later.ToISOString(),
-        limit: 500,
+        limit: 3000,
         enableImages: false,
         enableTotalRecordCount: false
     }
     params[flag] = true
     data = api.liveTV.GetPrograms(params)
-    seen = {}
-    ids = []
     if isChainValid(data, "Items")
         for each item in data.Items
-            channelId = item.LookupCI("ChannelId") ?? ""
+            channelId = LCase((item.LookupCI("ChannelId") ?? "").Replace("-", ""))
             if channelId <> "" and not seen.DoesExist(channelId)
                 seen[channelId] = true
                 ids.push(channelId)

@@ -23,6 +23,18 @@ public static class StreamPriority
     public static bool CanStart(int? free, bool atHome, int reserved) =>
         free is null || (atHome ? free > 0 : free > reserved);
 
+    /// <summary>
+    /// Whether a guide preview may take a new stream: free streams plus idle pooled channels (which the pool closes
+    /// when it needs room) must leave at least one free after the preview, plus those kept for the household. A
+    /// preview is a nicety; it never takes the last stream someone could tune.
+    /// </summary>
+    /// <param name="free">Streams free in the TV service now (int.MaxValue when the channel is already playing there).</param>
+    /// <param name="idle">Pooled channels nobody is watching.</param>
+    /// <param name="reserved">Streams kept for the household.</param>
+    /// <returns>True if there is room.</returns>
+    public static bool PreviewHasRoom(int free, int idle, int reserved) =>
+        free == int.MaxValue || (long)free + idle >= 2 + reserved;
+
     /// <summary>Why a stream can't start.</summary>
     /// <param name="what">What was asked for.</param>
     /// <param name="atHome">Whether the viewer is on the home network.</param>

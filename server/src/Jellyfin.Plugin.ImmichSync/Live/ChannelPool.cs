@@ -157,6 +157,9 @@ public sealed class ChannelPool : IDisposable
 
     public string Root => Path.Combine(_paths.TempDirectory, "stingray-channels");
 
+    /// <summary>How long a guide preview stays open after the highlight moves on.</summary>
+    public static readonly TimeSpan PreviewKeepOpen = TimeSpan.FromSeconds(30);
+
     public static TimeSpan DefaultKeepOpen => TimeSpan.FromMinutes(Math.Clamp(Plugin.Instance?.Configuration.LiveKeepOpenMinutes ?? 5, 0, 240));
 
     private static int BufferSegments => Math.Clamp(Plugin.Instance?.Configuration.MultiviewBufferMinutes ?? 30, 1, 240) * 60 / SegmentSeconds;
@@ -463,6 +466,26 @@ public sealed class ChannelPool : IDisposable
             : await _multiview.GetStreamUrlAsync(channelId, cancellationToken).ConfigureAwait(false);
         return DispatcharrClient.ChannelIdOf(url) is { } id
             && (await _dispatcharr.BufferedChannelsAsync(cancellationToken).ConfigureAwait(false)).Contains(id);
+    }
+
+    /// <summary>
+    /// Whether a guide preview may open this channel: always when it's already open (joining costs nothing);
+    /// otherwise only if a stream would still be free afterwards, counting idle channels the pool could close. A
+    /// preview must never take the last stream from someone tuning in on another TV (or another app).
+    /// </summary>
+    /// <param name="channelId">The channel.</param>
+    /// <param name="cancellationToken">Cancellation.</param>
+    /// <returns>True if there is room.</returns>
+    public async Task<bool> PreviewRoomAsync(Guid channelId, CancellationToken cancellationToken)
+    {
+        if (_channels.ContainsKey(channelId) || !_dispatcharr.IsConfigured)
+        {
+            return true;
+        }
+
+        var url = await _multiview.GetStreamUrlAsync(channelId, cancellationToken).ConfigureAwait(false);
+        var free = await _dispatcharr.FreeStreamsAsync(url, cancellationToken).ConfigureAwait(false);
+        return free is null || StreamPriority.PreviewHasRoom(free.Value, _channels.Values.Count(c => c.IsIdle), StreamPriority.Reserved);
     }
 
     private async Task<PooledChannel> StartChannelAsync(Guid channelId, CancellationToken cancellationToken, Viewer? who = null)
