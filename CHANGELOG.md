@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.20.99
+
+- New: the guide's **preview skips buffered channels**. A channel that plays through a delay buffer takes about
+  half a minute to start, so resting on it no longer holds a stream to show nothing; other channels preview as
+  before.
+- New (server owners): **Stingray Scanner** for Dispatcharr now **learns from what people watch**. When a
+  channel's source struggles in front of a viewer, it's quietly re-tested on a spare tuner, and if the problem
+  comes back it's moved behind the channel's other sources, so the next viewer gets a working one. It never acts
+  during an internet or provider outage, so a lapsed subscription can't cost you channels. Its checks now also
+  catch a frozen picture, and it measures stutter properly (a stream's opening burst used to hide it).
+  Stingray Line-up's sort keeps those sources at the back. Starts in dry run.
+- Requires **Stingray Server 0.54.0**.
+
 ## 0.20.98
 
 - New: **Tonight**, a new menu item under Live TV. It shows what's on across your channels this evening, grouped into

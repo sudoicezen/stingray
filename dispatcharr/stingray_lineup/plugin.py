@@ -68,6 +68,18 @@ def _load_guides(epg_ids, logger):
     for sid in sd_sources:
         fetch_sd_mapped_guide_batch.delay(sid)
 
+def _scanner_bad_sources(data_dir):
+    """Source ids Stingray Scanner confirmed bad (its stream_health.json, beside this plugin's own data). Empty when
+    the scanner isn't installed or hasn't marked anything."""
+    path = os.path.join(os.path.dirname(os.path.abspath(data_dir)), "stingray_scanner", "stream_health.json")
+    try:
+        with open(path, "r", encoding="utf-8") as fh:
+            bad = (json.load(fh) or {}).get("bad") or {}
+        return {int(sid) for sid in bad if str(sid).isdigit()}
+    except (OSError, ValueError, AttributeError):
+        return set()
+
+
 class Plugin:
     name = _META["name"]
     version = _META["version"]
@@ -169,6 +181,7 @@ class Plugin:
         data_dir = context["data_dir"]
         os.makedirs(data_dir, exist_ok=True)
         state = _load_state(data_dir)
+        bad_sources = _scanner_bad_sources(data_dir)
         before = {}
         changed = tested = dead = 0
         with transaction.atomic():
@@ -181,7 +194,7 @@ class Plugin:
                 copies = [(r.stream_id, r.stream.stream_stats) for r in rows]
                 tested += sum(1 for _, st in copies if isinstance(st, dict))
                 dead += sum(1 for _, st in copies if core.stats_dead(st))
-                order = core.sorted_copies(copies)
+                order = core.keep_bad_last(core.sorted_copies(copies), bad_sources)
                 if order == [sid for sid, _ in copies]:
                     continue
                 before[str(ch.id)] = [sid for sid, _ in copies]

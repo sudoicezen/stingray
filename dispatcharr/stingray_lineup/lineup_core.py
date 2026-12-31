@@ -551,6 +551,13 @@ def clearly_better(new, old) -> bool:
     return old_rate > 0 and stats_bitrate(new) > old_rate * (1 + CLEAR_BITRATE_GAIN)
 
 
+def keep_bad_last(order: List[int], bad: Iterable[int]) -> List[int]:
+    """The sort's order with sources Stingray Scanner confirmed bad (they failed in front of viewers and again on
+    a re-test) moved to the end, keeping everything else's order, so a quality sort never promotes one back."""
+    bad = set(bad)
+    return [sid for sid in order if sid not in bad] + [sid for sid in order if sid in bad]
+
+
 def sorted_copies(copies: List[Tuple[int, object]]) -> List[int]:
     """Copies [(stream id, stats)] in their current order, as the order they should be in. Until every copy of the
     channel has been measured, only dead copies move (to the end): an untested copy may be the best one. The copy now

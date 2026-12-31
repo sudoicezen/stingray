@@ -34,8 +34,11 @@ public sealed record VodSession(string ClientId, string Name);
 public sealed partial class DispatcharrClient(IHttpClientFactory httpClientFactory, ILogger<DispatcharrClient> logger)
 {
     private static readonly TimeSpan CacheFor = TimeSpan.FromSeconds(3);
+    private static readonly TimeSpan BufferedFor = TimeSpan.FromMinutes(2);
     private DispatcharrStatus? _cached;
     private DateTimeOffset _cachedAt;
+    private HashSet<string>? _buffered;
+    private DateTimeOffset _bufferedAt;
     private DateTimeOffset _lastWarning;
 
     private static string BaseUrl => Normalize(Plugin.Instance?.Configuration.DispatcharrUrl);
@@ -358,6 +361,86 @@ public sealed partial class DispatcharrClient(IHttpClientFactory httpClientFacto
 
         return JsonDocument.Parse(string.IsNullOrWhiteSpace(text) ? "{}" : text);
     }
+
+    /// <summary>
+    /// Dispatcharr channels (uuid, lower case) that play through a delay-buffer stream profile (reservoarr): they take
+    /// about half a minute to start, so the guide's mini-preview skips them. Set by hand or by Stingray Scanner for a
+    /// chronically stuttering channel. Cached for two minutes; empty when Dispatcharr isn't linked or can't be reached.
+    /// </summary>
+    /// <param name="cancellationToken">Cancellation.</param>
+    /// <returns>The buffered channels.</returns>
+    public async Task<HashSet<string>> BufferedChannelsAsync(CancellationToken cancellationToken)
+    {
+        if (!IsConfigured)
+        {
+            return [];
+        }
+
+        if (_buffered is not null && DateTimeOffset.UtcNow - _bufferedAt < BufferedFor)
+        {
+            return _buffered;
+        }
+
+        try
+        {
+            var bufferProfiles = BufferProfileIds(await GetAllAsync("/api/core/streamprofiles/", cancellationToken).ConfigureAwait(false));
+            var channels = bufferProfiles.Count == 0
+                ? []
+                : await GetAllAsync("/api/channels/channels/", cancellationToken).ConfigureAwait(false);
+            _buffered = BufferedChannels(channels, bufferProfiles);
+            _bufferedAt = DateTimeOffset.UtcNow;
+            return _buffered;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException or InvalidOperationException or UriFormatException)
+        {
+            logger.LogDebug("Stingray: couldn't read Dispatcharr's buffered channels: {Message}", ex.Message);
+            return _buffered ?? [];
+        }
+    }
+
+    /// <summary>Ids of the stream profiles that run a delay buffer (reservoarr / delaybuf), from /api/core/streamprofiles/.</summary>
+    /// <param name="profiles">The profiles.</param>
+    /// <returns>Their ids.</returns>
+    public static HashSet<int> BufferProfileIds(IEnumerable<JsonElement> profiles)
+    {
+        var ids = new HashSet<int>();
+        foreach (var p in profiles)
+        {
+            var text = string.Join(' ', new[] { "name", "command", "parameters" }
+                .Select(k => p.TryGetProperty(k, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null));
+            if ((text.Contains("reservoarr", StringComparison.OrdinalIgnoreCase) || text.Contains("delaybuf", StringComparison.OrdinalIgnoreCase))
+                && Int(p, "id") is { } number)
+            {
+                ids.Add(number);
+            }
+        }
+
+        return ids;
+    }
+
+    /// <summary>The uuids of the channels whose (effective) stream profile is one of the buffer profiles.</summary>
+    /// <param name="channels">Dispatcharr's channels.</param>
+    /// <param name="bufferProfiles">The buffer profile ids.</param>
+    /// <returns>The uuids, lower case.</returns>
+    public static HashSet<string> BufferedChannels(IEnumerable<JsonElement> channels, HashSet<int> bufferProfiles)
+    {
+        var set = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var c in channels)
+        {
+            // The effective profile takes overrides into account; older Dispatcharr only has stream_profile_id
+            // (null = the instance default; TryGetInt32 throws on null, so check the kind first)
+            var profile = Int(c, "effective_stream_profile_id") ?? Int(c, "stream_profile_id") ?? -1;
+            if (bufferProfiles.Contains(profile) && c.TryGetProperty("uuid", out var uuid) && uuid.ValueKind == JsonValueKind.String)
+            {
+                set.Add(uuid.GetString()!.ToLowerInvariant());
+            }
+        }
+
+        return set;
+    }
+
+    private static int? Int(JsonElement element, string name) =>
+        element.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.Number && value.TryGetInt32(out var number) ? number : null;
 
     /// <summary>Every item of a Dispatcharr list, following its pages when it has them.</summary>
     /// <param name="path">The list's path, with any filters (page_size is added).</param>

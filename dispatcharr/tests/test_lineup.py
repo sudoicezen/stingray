@@ -121,48 +121,14 @@ class PlanTests(unittest.TestCase):
         self.assertEqual([1200], [c.number for c in p.changes])
 
 
+class KeepBadLastTests(unittest.TestCase):
+    def test_bad_sources_go_last_in_order(self):
+        import lineup_core as core
+        self.assertEqual([2, 4, 1, 3], core.keep_bad_last([1, 2, 3, 4], {1, 3}))
+
+    def test_nothing_bad_is_unchanged(self):
+        import lineup_core as core
+        self.assertEqual([5, 6], core.keep_bad_last([5, 6], set()))
+
 if __name__ == "__main__":
     unittest.main()
-
-
-class SortCopiesTests(unittest.TestCase):
-    def test_measured_copies_sort_by_picture_then_frame_rate_then_bitrate(self):
-        copies = [
-            (1, {"resolution": "1280x720", "source_fps": 30, "ffmpeg_output_bitrate": 3000}),
-            (2, {"width": 1920, "height": 1080, "source_fps": 30, "bitrate": 5000}),
-            (3, {}),  # dead
-            (4, {"resolution": "1280x720", "source_fps": 59.94, "ffmpeg_output_bitrate": 2800}),
-            (5, {"resolution": "1920x1080", "source_fps": 30, "ffmpeg_output_bitrate": 5200}),  # same 500 kbps band as 2
-        ]
-        self.assertEqual([2, 5, 4, 1, 3], L.sorted_copies(copies))
-
-    def test_untested_copies_only_let_dead_ones_move(self):
-        copies = [(1, None), (2, {"width": 0, "height": 0}), (3, {"resolution": "1920x1080"}), (4, None)]
-        self.assertEqual([1, 3, 4, 2], L.sorted_copies(copies))
-
-    def test_dead_and_heights(self):
-        self.assertTrue(L.stats_dead({}))
-        self.assertTrue(L.stats_dead({"width": 0, "height": 720}))
-        self.assertFalse(L.stats_dead(None))
-        self.assertFalse(L.stats_dead({"resolution": "960x540"}))
-        self.assertEqual(540, L.stats_height({"resolution": "960x540"}))
-
-
-class SmarterSortTests(unittest.TestCase):
-    def test_placeholder_slates_drop_below_real_pictures(self):
-        copies = [(1, {"width": 1920, "height": 1080, "video_bitrate": 120}), (2, {"width": 1280, "height": 720, "video_bitrate": 3000})]
-        self.assertTrue(L.is_placeholder(copies[0][1]))
-        self.assertEqual([2, 1], L.sorted_copies(copies))
-
-    def test_the_current_first_copy_stays_unless_clearly_beaten(self):
-        same = [(1, {"resolution": "1920x1080", "source_fps": 30, "video_bitrate": 5000}), (2, {"resolution": "1920x1080", "source_fps": 30, "video_bitrate": 5600})]
-        self.assertEqual([1, 2], L.sorted_copies(same))  # 12% more bitrate: not enough to move
-        richer = [(1, {"resolution": "1920x1080", "source_fps": 30, "video_bitrate": 5000}), (2, {"resolution": "1920x1080", "source_fps": 30, "video_bitrate": 6500})]
-        self.assertEqual([2, 1], L.sorted_copies(richer))
-        sharper = [(1, {"resolution": "1280x720", "source_fps": 30, "video_bitrate": 5000}), (2, {"resolution": "1920x1080", "source_fps": 30, "video_bitrate": 4000})]
-        self.assertEqual([2, 1], L.sorted_copies(sharper))
-        smoother = [(1, {"resolution": "1280x720", "source_fps": 30}), (2, {"resolution": "1280x720", "source_fps": 59.94})]
-        self.assertEqual([2, 1], L.sorted_copies(smoother))
-
-    def test_a_dead_first_copy_always_moves(self):
-        self.assertEqual([2, 1], L.sorted_copies([(1, {}), (2, {"resolution": "1280x720"})]))

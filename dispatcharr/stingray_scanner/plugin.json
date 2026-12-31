@@ -1,8 +1,8 @@
 {
   "manifest_version": 2,
   "name": "Stingray Scanner",
-  "version": "0.1.0",
-  "description": "Continuously confirms the channels the deep stream-checker flags as dead, using only the tuners nobody is watching. It reads the checker's latest results, re-probes each suspected-dead channel on idle tuners (reading Dispatcharr's own live connection counts so it never exceeds your provider's stream limit, and backing off the instant someone tunes in), and moves a channel to a reversible \"Graveyard\" group only after it fails several confirmation passes. Anything that comes back alive is cleared, so a one-off blip during the deep pass never costs you a channel. Pairs with Stingray's deep checker and dead-stream failover.",
+  "version": "0.2.0",
+  "description": "Keeps your channels on their best working source. The deep stream-checker flags channels that look dead; this confirms them on tuners nobody is using before moving them to a reversible \"Graveyard\" group. It also watches live playback (no extra tuner): when a source struggles in front of a viewer it is re-tested in the background and, if the problem reproduces, moved behind the channel's other sources. Chronically stuttering channels can be switched to a delay-buffer profile. Never acts during an internet or provider outage, so a lapsed subscription can't cost you channels.",
   "author": "Stingray",
   "license": "GPL-2.0",
   "repo_url": "https://github.com/sudoicezen/stingray",
@@ -19,7 +19,7 @@
       "id": "about",
       "label": "How it works",
       "type": "info",
-      "description": "This is the confirmer. The deep stream-checker finds channels that look dead; this re-checks them in the background on tuners nobody is using, and only moves a channel to the Graveyard group after it fails the set number of confirmation passes. It reads Dispatcharr's own live connection count, so it only ever uses free tuners and gives one back the moment you start watching. Moving to the Graveyard is fully reversible \u2014 Restore all brings everything back. Leave Dry run on at first to watch what it would do, then turn it off."
+      "description": "This is the confirmer. The deep stream-checker finds channels that look dead; this re-checks them in the background on tuners nobody is using, and only moves a channel to the Graveyard group after it fails the set number of confirmation passes. It reads Dispatcharr's own live connection count, so it only ever uses free tuners and gives one back the moment you start watching. Moving to the Graveyard is fully reversible — Restore all brings everything back. Leave Dry run on at first to watch what it would do, then turn it off."
     },
     {
       "id": "dry_run",
@@ -34,9 +34,18 @@
       "type": "select",
       "default": "prime_time",
       "options": [
-        {"value": "prime_time", "label": "During prime time only"},
-        {"value": "all_day", "label": "All day"},
-        {"value": "never", "label": "Never (use every free tuner)"}
+        {
+          "value": "prime_time",
+          "label": "During prime time only"
+        },
+        {
+          "value": "all_day",
+          "label": "All day"
+        },
+        {
+          "value": "never",
+          "label": "Never (use every free tuner)"
+        }
       ],
       "help_text": "Whether to hold back a tuner as a cushion so a channel change never races a probe. 'Never' uses every tuner that isn't in use."
     },
@@ -86,7 +95,7 @@
       "id": "health_about",
       "label": "Outage safety",
       "type": "info",
-      "description": "Before trusting any 'dead' or 'flaky' result, the scanner rules out that the problem is the pipe, not the channel. If this server's own internet is down it probes nothing and reaches no verdicts. If every suspect it probes is dead, it checks a known-good channel first; only if that is dead too does it treat it as a provider/subscription outage and change nothing \u2014 so a lapsed IPTV sub never graveyards your whole line-up. It recovers automatically when service returns. Optionally link your speedtest-tracker container (paste an API token below) for real bandwidth context and to hold off buffering when the last speedtest was bad."
+      "description": "Before trusting any 'dead' or 'flaky' result, the scanner rules out that the problem is the pipe, not the channel. If this server's own internet is down it probes nothing and reaches no verdicts. If every suspect it probes is dead, it checks a known-good channel first; only if that is dead too does it treat it as a provider/subscription outage and change nothing — so a lapsed IPTV sub never graveyards your whole line-up. It recovers automatically when service returns. Optionally link your speedtest-tracker container (paste an API token below) for real bandwidth context and to hold off buffering when the last speedtest was bad."
     },
     {
       "id": "health_gate_enabled",
@@ -107,7 +116,7 @@
       "label": "speedtest-tracker API token (optional)",
       "type": "string",
       "default": "",
-      "help_text": "In speedtest-tracker: your profile \u2192 API Tokens \u2192 create one, paste it here. Enables real bandwidth context in Status and holds off buffering when the line was recently failing. Nothing is sent anywhere; it is only read back from your own container."
+      "help_text": "In speedtest-tracker: your profile → API Tokens → create one, paste it here. Enables real bandwidth context in Status and holds off buffering when the line was recently failing. Nothing is sent anywhere; it is only read back from your own container."
     },
     {
       "id": "speedtest_min_mbps",
@@ -131,10 +140,65 @@
       "help_text": "A speedtest result older than this is too stale to reflect 'right now' and is ignored as a signal."
     },
     {
+      "id": "viewer_about",
+      "label": "Viewer reports (live playback)",
+      "type": "info",
+      "description": "The scanner watches what people are actually watching, at no cost: no tuner, no extra connection, nothing the viewer can notice. If Dispatcharr has to switch a channel off a failing source, or a source keeps running out of buffer, that source gets a report. Reports are then re-tested on a free tuner with the same outage safety as everything else; a source is only marked bad when the problem reproduces while a healthy channel plays cleanly. A bad source is moved behind the channel's other sources (Stingray Line-up's sort keeps it there) and re-tested every few hours; when it recovers it goes back where it was."
+    },
+    {
+      "id": "viewer_enabled",
+      "label": "Learn from live playback",
+      "type": "boolean",
+      "default": true,
+      "help_text": "Turn off to stop collecting viewer reports and checking them."
+    },
+    {
+      "id": "viewer_starve_seconds",
+      "label": "Seconds of starving before a report",
+      "type": "number",
+      "default": 20,
+      "help_text": "A watched source must be buffering (or have almost no buffer left) this long before it's reported. Healthy streams dip briefly all the time."
+    },
+    {
+      "id": "report_confirm_passes",
+      "label": "Back-end checks before a source is marked bad",
+      "type": "number",
+      "default": 2,
+      "help_text": "A reported source must fail this many spaced-out re-tests in a row before it is moved back."
+    },
+    {
+      "id": "report_interval_minutes",
+      "label": "Minutes between re-tests of a reported source",
+      "type": "number",
+      "default": 15,
+      "help_text": "So the re-tests span real time rather than one bad moment."
+    },
+    {
+      "id": "bad_recheck_hours",
+      "label": "Re-test bad sources every N hours",
+      "type": "number",
+      "default": 6,
+      "help_text": "A source marked bad is re-tested this often; once it plays cleanly it goes back to its old position."
+    },
+    {
+      "id": "report_per_tick",
+      "label": "Report re-tests per tick",
+      "type": "number",
+      "default": 1,
+      "help_text": "At most this many reported sources re-tested per scan tick (each holds a free tuner for about half a minute)."
+    },
+    {
+      "id": "demote_enabled",
+      "label": "Move confirmed-bad sources to the back",
+      "type": "boolean",
+      "default": true,
+      "help_text": "Turn off to only report bad sources in Status without reordering anything. Dry run also prevents moves."
+    },
+    {
       "id": "flaky_about",
       "label": "Flaky-channel buffering",
       "type": "info",
-      "description": "Separately from dead channels, the scanner can watch for channels that play but stutter \u2014 arriving slower than real time, with gaps or reconnects. A channel confirmed chronically flaky is switched to the delay-buffer stream profile (which smooths the gaps at the cost of a startup delay) and its hover-preview is turned off; it is switched back the moment it runs clean again. This also only uses free tuners."
+      "description": "Separately from dead channels, the scanner can watch for channels that play but stutter — arriving slower than real time. A channel confirmed chronically flaky is switched to the delay-buffer stream profile (which smooths the gaps at the cost of a slower start), and Stingray's guide preview skips it, since a buffered channel takes too long to show in a corner. It is switched back the moment it runs clean again. This also only uses free tuners."
     },
     {
       "id": "flaky_enabled",
@@ -147,15 +211,15 @@
       "id": "buffer_profile",
       "label": "Delay-buffer stream profile name",
       "type": "string",
-      "default": "reservoarr",
-      "help_text": "The Stream Profile a flaky channel is switched to. Must match the name in Settings \u2192 Stream Profiles (the reservoarr plugin creates it)."
+      "default": "reservoarr-aac",
+      "help_text": "The Stream Profile a flaky channel is switched to. reservoarr-aac (AAC audio, plays on every TV, and writes the stats the Underfed watcher reads) is the one proven on this server. Must match a name in Settings → Stream Profiles."
     },
     {
       "id": "flaky_probe_seconds",
       "label": "Seconds to measure a channel for stutter",
       "type": "number",
-      "default": 30,
-      "help_text": "Each flaky check watches a stream this long and measures how fast content arrives versus real time. Longer is more reliable but holds a tuner longer."
+      "default": 45,
+      "help_text": "Each check watches a source this many real seconds: it skips the opening burst, then compares video received with time passed, and checks for a frozen picture. 45 s keeps a healthy stream with long (10 s) segments reading healthy. Holds one free tuner while it runs."
     },
     {
       "id": "flaky_ratio_percent",
@@ -229,7 +293,7 @@
     {
       "id": "restore_all",
       "label": "Restore all",
-      "description": "Bring every channel this scanner moved to the Graveyard back to its original group and un-hide it.",
+      "description": "Bring every channel this scanner moved to the Graveyard back, un-buffer flaky channels, and put every demoted source back in its old position.",
       "button_label": "Restore"
     }
   ]

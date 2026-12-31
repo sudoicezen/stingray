@@ -10,7 +10,7 @@ sub runTask()
     channelId = m.top.channelId
     if not isValidAndNotEmpty(channelId) then m.top.done = true : return
 
-    req = APIRequest("/Stingray/Live/Watch", { channel: channelId, keep: "0" })
+    req = APIRequest("/Stingray/Live/Watch", { channel: channelId, keep: "0", preview: "true" })
     if not isValid(req) then m.top.done = true : return
     port = CreateObject("roMessagePort")
     req.SetMessagePort(port)

@@ -20,6 +20,7 @@ import os
 import shutil
 import socket
 import subprocess
+import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 
@@ -36,6 +37,45 @@ CHECKER_DIR = "/data/plugins/_data/iptv-checker"
 CONFIRM_FILE = "confirm.json"
 FLAKY_FILE = "flaky.json"
 HEALTH_FILE = "health.json"
+REPORTS_FILE = "reports.json"          # viewer reports: sources that struggled while someone watched
+STREAM_HEALTH_FILE = "stream_health.json"  # confirmed-bad sources, read by Stingray Line-up's sort
+SENSOR_FILE = "sensor.json"            # viewer-watch heartbeat: when it last looked, how many channels
+
+# A healthy stream's New-Client-Buffer runway swings between ~3.5 and 6 s (measured live); "starving"
+# means almost none left, held for a while, or Dispatcharr's own buffering state.
+STARVE_CUSHION = 1.0
+_REPORT_LOCK = threading.Lock()
+LAST_PASS_FILE = "last_pass.json"      # the background loop's latest pass, for Status
+RUN_NOW_FILE = "run_now.flag"          # "Run pass" asks the background loop to start a pass now
+
+
+class _reports_lock:
+    """Lock the viewer-report ledger across threads AND processes (the background loop and Dispatcharr's web
+    workers are different processes, so a thread lock alone let both check the same report at once)."""
+
+    def __init__(self, data_dir):
+        self.path = os.path.join(data_dir, "reports.lock")
+        self.fh = None
+
+    def __enter__(self):
+        import fcntl
+        _REPORT_LOCK.acquire()
+        try:
+            os.makedirs(os.path.dirname(self.path), exist_ok=True)
+            self.fh = open(self.path, "a")
+            fcntl.flock(self.fh, fcntl.LOCK_EX)
+        except Exception:
+            _REPORT_LOCK.release()
+            raise
+        return self
+
+    def __exit__(self, *exc):
+        import fcntl
+        try:
+            fcntl.flock(self.fh, fcntl.LOCK_UN)
+            self.fh.close()
+        finally:
+            _REPORT_LOCK.release()
 
 # Stable public anchors used to tell "this server's own internet is down" apart from a dead stream.
 # We only need raw TCP reachability, so these are probed by IP:port (no DNS, no payload).
@@ -303,6 +343,126 @@ def _speedtest_degraded(latest, now, max_age_min, min_mbps, max_ping_ms):
     return False
 
 
+_STARTUP_STATES = ("initializing", "connecting", "waiting_for_clients")
+
+
+def _sensor_step(prev, samples, now_ts, starve_seconds, starve_cushion=STARVE_CUSHION):
+    """One poll of the live viewer data. Returns (new_state, events, systemic).
+
+    samples: {channel_uuid: {"state", "stream_id", "cushion", "switch_time", "switch_reason"}} from
+    Dispatcharr's live metadata. prev: what the last poll returned as new_state.
+    Events are viewer reports {"uuid", "stream_id", "reason"}:
+      - Dispatcharr switched source on its own (not a manual switch): the PREVIOUS source failed while
+        being watched;
+      - the current source has been starving (buffering state, or almost no cushion) for starve_seconds.
+    systemic: every watched channel is starving at once -> it's the pipe, not the sources, so no events
+    are raised and the starving clocks restart."""
+    new, events, starving = {}, [], set()
+    for uuid, s in samples.items():
+        p = prev.get(uuid) or {}
+        sid = s.get("stream_id")
+        state = s.get("state")
+        cushion = s.get("cushion")
+        e = {"stream_id": sid, "switch_time": s.get("switch_time"), "starve_since": None, "reported": False}
+        if (p and s.get("switch_time") and s.get("switch_time") != p.get("switch_time")
+                and p.get("stream_id") and sid != p.get("stream_id")
+                and (s.get("switch_reason") or "unknown") != "manual"):
+            events.append({"uuid": uuid, "stream_id": p["stream_id"],
+                           "reason": "failed while watched (%s)" % (s.get("switch_reason") or "unknown")})
+        is_starving = state not in _STARTUP_STATES and (
+            state == "buffering" or (cushion is not None and cushion <= starve_cushion))
+        if is_starving:
+            starving.add(uuid)
+            same = bool(p) and p.get("stream_id") == sid
+            since = p.get("starve_since") if same and p.get("starve_since") is not None else now_ts
+            e["starve_since"] = since
+            e["reported"] = bool(same and p.get("reported"))
+            if not e["reported"] and now_ts - since >= starve_seconds:
+                events.append({"uuid": uuid, "stream_id": sid, "reason": "starving while watched"})
+                e["reported"] = True
+        new[uuid] = e
+    active = [u for u, s in samples.items() if s.get("state") in ("active", "buffering")]
+    systemic = len(active) >= 2 and all(u in starving for u in active)
+    if systemic:
+        events = []
+        for u in starving:
+            new[u]["reported"] = False
+            new[u]["starve_since"] = now_ts
+    return new, events, systemic
+
+
+def _note_report(reports, event, now_iso, name, channel_id):
+    """Add one viewer report to the reports ledger (keyed by stream id). A source already confirmed bad
+    just gets its report count bumped."""
+    sid = str(event["stream_id"])
+    e = dict(reports.get(sid) or {})
+    e["reports"] = int(e.get("reports", 0)) + 1
+    e["last_report"] = now_iso
+    if e.get("state") != "bad":
+        e["state"] = "reported"
+        e.setdefault("first", now_iso)
+        e.setdefault("confirms", 0)
+        e["reason"] = event["reason"]
+    if channel_id is not None:
+        e["channel_id"] = channel_id
+    if name:
+        e["name"] = name
+    reports[sid] = e
+    return e
+
+
+def _decide_report(entry, verdict, now, confirm_passes, dry_run):
+    """Apply a back-end check of a reported source. verdict: True (bad: dead or stuttering, with the pipe
+    ruled out), False (plays cleanly), None (couldn't tell: outage or nothing healthy to compare with).
+    Returns (entry, action): none | demote (confirmed bad: move it to the end of its channel) |
+    clear (a report that didn't reproduce) | restore (a bad source that recovered)."""
+    e = dict(entry or {})
+    e["last"] = now.isoformat()
+    state = e.get("state", "reported")
+    if verdict is None:
+        return e, "none"
+    if verdict is False:
+        if state == "bad":
+            e["state"] = "ok"
+            return e, "restore"
+        return e, "clear"
+    e["confirms"] = int(e.get("confirms", 0)) + 1
+    if state == "bad":
+        return e, "none"
+    if e["confirms"] >= confirm_passes:
+        if dry_run:
+            e["would_demote"] = True
+            return e, "none"
+        e["state"] = "bad"
+        e["would_demote"] = False
+        e["since"] = now.isoformat()
+        return e, "demote"
+    return e, "none"
+
+
+def _demoted_order(ids, sid):
+    """A channel's source ids with sid moved to the end (others keep their order)."""
+    ids = list(ids)
+    if sid not in ids or len(ids) < 2:
+        return ids
+    return [i for i in ids if i != sid] + [sid]
+
+
+def _restored_order(ids, sid, orig_index):
+    """Put a recovered source back at the position it had before it was demoted, leaving every other
+    source where it is now (so another source's demotion isn't undone)."""
+    ids = list(ids)
+    if sid not in ids:
+        return ids
+    rest = [i for i in ids if i != sid]
+    try:
+        at = max(0, int(orig_index))
+    except (TypeError, ValueError):
+        at = 0
+    rest.insert(min(at, len(rest)), sid)
+    return rest
+
+
 # --------------------------------------------------------------------------- Django / probe side
 
 def _tcp_ok(host, port, timeout):
@@ -496,33 +656,95 @@ def _probe_channel(urls, timeout):
     return False
 
 
-def _measure(url, seconds, ratio_percent):
-    """Watch url for `seconds` and judge it. Returns (alive, flaky): flaky means it played but content
-    arrived sustainedly below ratio_percent of real time (starving/stuttering). Reads ffmpeg's own
-    speed= readout, the same content-rate-vs-realtime signal the delay buffer logs."""
-    try:
-        p = subprocess.run(
-            [FFMPEG, "-hide_banner", "-loglevel", "error", "-i", url, "-t", str(int(seconds)),
-             "-f", "null", "-", "-progress", "pipe:1", "-nostats"],
-            timeout=seconds + 15, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
-    except Exception:
-        return False, False
-    speeds = []
-    for line in (p.stdout or "").splitlines():
-        if line.startswith("speed="):
-            v = line.split("=", 1)[1].strip().rstrip("x")
+MEASURE_WARMUP = 3.0     # seconds: a live source bursts its backlog (19 s of HLN arrived in 0.5 s) before settling
+FROZEN_SHARE = 0.8       # a picture frozen this share of the time is a placeholder/stalled, i.e. not working
+
+
+def _judge_measure(samples, stderr_text, ended_early, ratio_percent, warmup=MEASURE_WARMUP):
+    """Judge a timed watch of one source. Pure, so it can be tested on recorded ffmpeg output.
+
+    samples: [(wall_seconds_since_start, media_seconds_received)] from ffmpeg's -progress, timestamped as they
+    arrived. stderr_text: ffmpeg's log, scanned for freezedetect lines. ended_early: the process finished on its
+    own before the watch was up (a live source never does: a clip, or a dropped connection).
+    Returns (alive, flaky, frozen):
+      - dead (False, False, False): nothing received, or it ended on its own;
+      - frozen (False, False, True): the picture didn't change for most of the watch (what the deep checker
+        calls "Frozen Video");
+      - flaky (True, True, False): after the opening burst, video arrived sustainedly slower than
+        ratio_percent of real time;
+      - fine (True, False, False).
+    ffmpeg's own speed= is a running average from the start, so the opening burst inflates it for the whole
+    run: the rate here is measured after the burst instead."""
+    got = [(t, m) for t, m in samples if m > 0]
+    if not got or ended_early:
+        return False, False, False
+    media = got[-1][1]
+    frozen_total, open_at = 0.0, None
+    for line in (stderr_text or "").splitlines():
+        if "freezedetect.freeze_start:" in line:
             try:
-                speeds.append(float(v))
+                open_at = float(line.rsplit(":", 1)[1])
             except ValueError:
                 pass
-    if p.returncode != 0 and not speeds:
-        return False, False  # produced nothing: dead, not flaky (the dead track handles it)
-    if not speeds:
-        return True, False
-    tail = speeds[2:] or speeds  # drop warm-up samples
-    tail.sort()
-    median = tail[len(tail) // 2]
-    return True, median < (ratio_percent / 100.0)
+        elif "freezedetect.freeze_end:" in line and open_at is not None:
+            try:
+                frozen_total += max(0.0, float(line.rsplit(":", 1)[1]) - open_at)
+            except ValueError:
+                pass
+            open_at = None
+    if open_at is not None:
+        frozen_total += max(0.0, media - open_at)
+    if media > 0 and frozen_total >= FROZEN_SHARE * media:
+        return False, False, True
+    after = [(t, m) for t, m in got if t >= warmup]
+    if len(after) < 2 or after[-1][0] - after[0][0] < 5:
+        return True, False, False  # too short to judge the rate
+    rate = (after[-1][1] - after[0][1]) / (after[-1][0] - after[0][0])
+    return True, rate < ratio_percent / 100.0, False
+
+
+def _measure(url, seconds, ratio_percent):
+    """Watch url for `seconds` of real time and judge it (see _judge_measure). Returns (alive, flaky); a frozen
+    picture counts as not alive. Decodes the picture (for freezedetect) but encodes nothing."""
+    import tempfile
+    cmd = [FFMPEG, "-hide_banner", "-loglevel", "info", "-nostats", "-rw_timeout", "15000000", "-i", url,
+           "-vf", "freezedetect=n=-60dB:d=2", "-f", "null", "-", "-progress", "pipe:1"]
+    samples = []
+    try:
+        with tempfile.TemporaryFile(mode="w+") as err:
+            p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=err, text=True)
+            t0 = time.monotonic()
+
+            def read():
+                for line in p.stdout:
+                    if line.startswith("out_time_us="):
+                        try:
+                            samples.append((time.monotonic() - t0, int(line.split("=", 1)[1]) / 1e6))
+                        except ValueError:
+                            pass
+
+            reader = threading.Thread(target=read, daemon=True)
+            reader.start()
+            try:
+                p.wait(timeout=seconds)
+                ended_early = True
+            except subprocess.TimeoutExpired:
+                ended_early = False
+                p.terminate()
+                try:
+                    p.wait(timeout=5)
+                except subprocess.TimeoutExpired:
+                    p.kill()
+                    p.wait(timeout=5)
+            reader.join(timeout=5)
+            err.seek(0)
+            alive, flaky, frozen = _judge_measure(list(samples), err.read(), ended_early, ratio_percent)
+    except Exception:
+        LOGGER.debug("Stingray Scanner: measuring a source failed", exc_info=True)
+        return False, False
+    if frozen:
+        LOGGER.info("Stingray Scanner: a source showed a frozen picture (counted as not working)")
+    return alive, flaky
 
 
 def _measure_channel(urls, seconds, ratio_percent):
@@ -624,11 +846,11 @@ def _flaky_phase(settings, data_dir, budget, now, logger, gate_enabled=True, st_
         return 0, 0, 0
 
     recheck = _int(settings, "flaky_recheck_hours", 6, 1, 24 * 30) * 3600
-    seconds = _int(settings, "flaky_probe_seconds", 30, 5, 300)
+    seconds = _int(settings, "flaky_probe_seconds", 45, 15, 300)
     ratio = _int(settings, "flaky_ratio_percent", 70, 10, 100)
     passes = _int(settings, "flaky_confirm_passes", 3, 1, 50)
     max_number = _int(settings, "max_number", 2000, 1, 1000000)
-    profile_name = str(settings.get("buffer_profile", "reservoarr") or "reservoarr")
+    profile_name = str(settings.get("buffer_profile", "reservoarr-aac") or "reservoarr-aac")
     dry_run = _bool(settings, "dry_run", True)
 
     from apps.channels.models import Channel
@@ -678,7 +900,7 @@ def _flaky_phase(settings, data_dir, budget, now, logger, gate_enabled=True, st_
         entry["name"], entry["number"] = name_by[cid]
         if action == "buffer" and gate_enabled:
             ref = None if st_degraded else _reference_clean(
-                settings, data_dir, min(seconds, 20), ratio, {cid})
+                settings, data_dir, seconds, ratio, {cid})
             if st_degraded or ref is not True:
                 # The pipe is (or might be) the culprit, not this channel -> hold off, don't buffer.
                 entry["state"] = "ok"
@@ -716,6 +938,242 @@ def _flaky_phase(settings, data_dir, budget, now, logger, gate_enabled=True, st_
 
     _save_json(fpath, fled)
     return checked, buffered, unbuffered
+
+
+# --------------------------------------------------------------------------- viewer reports (live sensor)
+
+def _live_samples():
+    """{channel_uuid: sample} for every channel Dispatcharr is playing right now, from the live metadata
+    it publishes to Redis about once a second. Read-only, zero cost: no tuner, no extra connection."""
+    from core.utils import RedisClient
+    r = RedisClient.get_client()
+
+    def d(v):
+        return v.decode() if isinstance(v, bytes) else v
+
+    out = {}
+    for k in r.scan_iter("live:channel:*:metadata", count=500):
+        parts = d(k).split(":")
+        if len(parts) < 4:
+            continue
+        h = {d(a): d(b) for a, b in r.hgetall(k).items()}
+
+        def num(field):
+            v = h.get(field)
+            try:
+                return float(v) if v not in (None, "") else None
+            except ValueError:
+                return None
+
+        out[parts[2]] = {"state": h.get("state"), "stream_id": h.get("stream_id"), "cushion": num("cushion_remaining"),
+                         "switch_time": h.get("stream_switch_time"), "switch_reason": h.get("stream_switch_reason")}
+    return out
+
+
+def _record_events(events, data_dir, logger):
+    """Store viewer reports, naming the channel and source so the admin can read them."""
+    from apps.channels.models import Channel, Stream
+    by_uuid = {str(c["uuid"]): c for c in Channel.objects.filter(uuid__in=[e["uuid"] for e in events])
+               .values("id", "uuid", "name")}
+    sids = [int(e["stream_id"]) for e in events if str(e.get("stream_id") or "").isdigit()]
+    snames = dict(Stream.objects.filter(id__in=sids).values_list("id", "name"))
+    path = os.path.join(data_dir, REPORTS_FILE)
+    now_iso = _now().isoformat()
+    with _reports_lock(data_dir):
+        reports = _load_json(path, {})
+        if not isinstance(reports, dict):
+            reports = {}
+        for ev in events:
+            if not str(ev.get("stream_id") or "").isdigit():
+                continue
+            ch = by_uuid.get(str(ev["uuid"])) or {}
+            name = "%s \u2014 %s" % (ch.get("name") or "?", snames.get(int(ev["stream_id"])) or "source %s" % ev["stream_id"])
+            _note_report(reports, ev, now_iso, name, ch.get("id"))
+            logger.info("Stingray Scanner: viewer report on %s: %s", name, ev["reason"])
+        _save_json(path, reports)
+
+
+def _sensor_loop(stop_event, logger):
+    """Watch live playback every few seconds and turn sources that struggle in front of a viewer into
+    reports for the back-end check. Runs beside the scan loop, stops with it."""
+    from django.db import close_old_connections
+    prev = {}
+    stop_event.wait(20)
+    while not stop_event.is_set():
+        try:
+            close_old_connections()
+            settings, enabled = _settings_from_db()
+            if enabled and _bool(settings, "viewer_enabled", True):
+                samples = _live_samples()
+                prev, events, systemic = _sensor_step(
+                    prev, samples, time.time(), _int(settings, "viewer_starve_seconds", 20, 5, 600))
+                _save_json(os.path.join(_data_dir(), SENSOR_FILE),
+                           {"last": _now().isoformat(), "watching": len(samples), "systemic": systemic,
+                            "starving": sum(1 for e in prev.values() if e.get("starve_since") is not None)})
+                if systemic:
+                    logger.info("Stingray Scanner: every watched channel is starving at once \u2014 "
+                                "treating it as the connection, not the sources")
+                if events and _bool(settings, "health_gate_enabled", True) and not _wan_ok():
+                    logger.info("Stingray Scanner: %d viewer report(s) dropped \u2014 server internet is down", len(events))
+                    events = []
+                if events:
+                    _record_events(events, _data_dir(), logger)
+            else:
+                prev = {}
+        except Exception:
+            logger.exception("Stingray Scanner: viewer sensor poll failed")
+        stop_event.wait(5)
+
+
+def _stream_verdict(settings, data_dir, url, seconds, ratio, timeout, gate_enabled, st_degraded, exclude_ids):
+    """Re-test one reported source on a free tuner. True = bad (dead or stuttering, with the pipe ruled
+    out), False = plays cleanly, None = can't tell (provider/internet trouble or nothing to compare)."""
+    alive, flaky = _measure(url, seconds, ratio)
+    if alive and not flaky:
+        return False
+    if not gate_enabled:
+        return True
+    if not alive:
+        # Dead on its own, or is everything dead? Only blame the source if a healthy channel plays.
+        return True if _canary_alive(settings, data_dir, exclude_ids, timeout) else None
+    if st_degraded:
+        return None  # a bad recent speedtest: a slow line fakes stutter
+    return True if _reference_clean(settings, data_dir, seconds, ratio, exclude_ids) is True else None
+
+
+def _channel_order(channel_id):
+    from apps.channels.models import ChannelStream
+    rows = list(ChannelStream.objects.filter(channel_id=channel_id).order_by("order", "id"))
+    return rows, [r.stream_id for r in rows]
+
+
+def _save_order(rows, new_ids):
+    from django.db import transaction
+    position = {sid: i for i, sid in enumerate(new_ids)}
+    with transaction.atomic():
+        for r in rows:
+            if r.order != position[r.stream_id]:
+                r.order = position[r.stream_id]
+                r.save(update_fields=["order"])
+
+
+def _write_stream_health(data_dir, reports):
+    """Publish the confirmed-bad sources for Stingray Line-up, whose quality sort keeps them last."""
+    bad = {sid: {"channel_id": e.get("channel_id"), "name": e.get("name"), "since": e.get("since"),
+                 "reason": e.get("reason")}
+           for sid, e in reports.items() if e.get("state") == "bad"}
+    _save_json(os.path.join(data_dir, STREAM_HEALTH_FILE), {"updated": _now().isoformat(), "bad": bad})
+
+
+def _report_phase(settings, data_dir, budget, prof_by_account, now, logger, gate_enabled, st_degraded):
+    """Back-end check of viewer-reported sources on free tuners, ahead of the blind flaky rotation.
+    Returns (checked, demoted, cleared, restored)."""
+    if not _bool(settings, "viewer_enabled", True):
+        return 0, 0, 0, 0
+    passes = _int(settings, "report_confirm_passes", 2, 1, 20)
+    interval = _int(settings, "report_interval_minutes", 15, 1, 1440) * 60
+    bad_recheck = _int(settings, "bad_recheck_hours", 6, 1, 24 * 30) * 3600
+    seconds = _int(settings, "flaky_probe_seconds", 45, 15, 300)
+    ratio = _int(settings, "flaky_ratio_percent", 70, 10, 100)
+    timeout = _int(settings, "probe_timeout", 60, 2, 600)
+    per_tick = _int(settings, "report_per_tick", 1, 0, 10)
+    dry_run = _bool(settings, "dry_run", True)
+    demote_on = _bool(settings, "demote_enabled", True)
+
+    path = os.path.join(data_dir, REPORTS_FILE)
+
+    def due(e):
+        if not e.get("last"):
+            return True
+        try:
+            age = (now - datetime.datetime.fromisoformat(e["last"])).total_seconds()
+        except (TypeError, ValueError):
+            return True
+        return age >= (bad_recheck if e.get("state") == "bad" else interval)
+
+    from apps.channels.models import Channel, Stream
+    checked = demoted = cleared = restored = 0
+    results, claimed = {}, []
+    # Pick and CLAIM under the lock: stamping "last" before measuring means no other pass (or process) can
+    # check the same report until its interval is up, so confirmations really are spaced out in time.
+    with _reports_lock(data_dir):
+        reports = _load_json(path, {})
+        if not isinstance(reports, dict) or not reports:
+            return 0, 0, 0, 0
+        todo = [sid for sid, e in reports.items() if e.get("state") in ("reported", "bad") and due(e)]
+        todo.sort(key=lambda s: (reports[s].get("state") == "bad", reports[s].get("last") or ""))  # fresh first
+        for sid in todo:
+            if len(claimed) >= per_tick:
+                break
+            stream = Stream.objects.filter(id=int(sid)).first() if str(sid).isdigit() else None
+            if not stream or not getattr(stream, "url", None):
+                results[sid] = (None, "drop")
+                continue
+            pid = prof_by_account.get(getattr(stream, "m3u_account_id", None))
+            if pid is None or budget.get(pid, 0) <= 0:
+                pid = next((p for p, b in budget.items() if b > 0), None)
+            if pid is None:
+                break  # no free tuner left this tick
+            budget[pid] -= 1
+            reports[sid]["last"] = now.isoformat()
+            claimed.append((sid, stream.url, reports[sid].get("channel_id")))
+        if claimed:
+            _save_json(path, reports)
+
+    for sid, url, cid in claimed:
+        checked += 1
+        verdict = _stream_verdict(settings, data_dir, url, seconds, ratio, timeout,
+                                  gate_enabled, st_degraded, {cid} if cid else set())
+        results[sid] = (verdict, None)
+
+    with _reports_lock(data_dir):  # re-read: the sensor may have added reports while we measured
+        reports = _load_json(path, {})
+        if not isinstance(reports, dict):
+            reports = {}
+        # A report we could never verify (always an outage, or no tuner) expires after 3 days.
+        for sid in [s for s, e in reports.items() if e.get("state") == "reported" and e.get("first")]:
+            try:
+                if (now - datetime.datetime.fromisoformat(reports[sid]["first"])).total_seconds() > 3 * 86400:
+                    reports.pop(sid, None)
+            except (TypeError, ValueError):
+                reports.pop(sid, None)
+        for sid, (verdict, special) in results.items():
+            if special == "drop":
+                reports.pop(sid, None)
+                continue
+            if sid not in reports:
+                continue
+            entry, action = _decide_report(reports[sid], verdict, now, passes, dry_run)
+            reports[sid] = entry
+            cid = entry.get("channel_id")
+            try:
+                if action == "clear":
+                    reports.pop(sid, None)
+                    cleared += 1
+                    logger.info("Stingray Scanner: report on %s didn't reproduce \u2014 cleared", entry.get("name"))
+                elif action == "demote":
+                    logger.info("Stingray Scanner: confirmed bad source %s (%s)", entry.get("name"), entry.get("reason"))
+                    if demote_on and cid and Channel.objects.filter(id=cid).exists():
+                        rows, ids = _channel_order(cid)
+                        if int(sid) in ids and len(ids) >= 2:
+                            entry["orig_index"] = ids.index(int(sid))
+                            _save_order(rows, _demoted_order(ids, int(sid)))
+                            entry["demoted"] = True
+                            demoted += 1
+                        else:
+                            entry["note"] = "only source on its channel \u2014 nothing to move it behind"
+                elif action == "restore":
+                    if entry.get("demoted") and cid:
+                        rows, ids = _channel_order(cid)
+                        _save_order(rows, _restored_order(ids, int(sid), entry.get("orig_index", 0)))
+                    reports.pop(sid, None)
+                    restored += 1
+                    logger.info("Stingray Scanner: source %s recovered \u2014 put back", entry.get("name"))
+            except Exception:
+                logger.exception("Stingray Scanner: acting on reported source %s failed", sid)
+        _save_json(path, reports)
+        _write_stream_health(data_dir, reports)
+    return checked, demoted, cleared, restored
 
 
 def _graveyard_group(name):
@@ -873,6 +1331,15 @@ def _scan_tick(settings, data_dir, logger=LOGGER):
     _save_json(path, ledger)
 
     # Phase 2: flaky rotation on tuners left free after dead-channel work.
+    # Phase 2: sources viewers reported struggling, checked on the back end (stronger evidence than a
+    # blind rotation, so it goes first).
+    rep = (0, 0, 0, 0)
+    try:
+        rep = _report_phase(settings, data_dir, budget, prof_by_account, now, logger, gate_enabled, st_degraded)
+    except Exception:
+        logger.exception("Stingray Scanner: viewer-report phase failed")
+
+    # Phase 3: flaky rotation on whatever tuners are still free.
     flaky_checked = buffered = unbuffered = 0
     try:
         flaky_checked, buffered, unbuffered = _flaky_phase(
@@ -883,10 +1350,65 @@ def _scan_tick(settings, data_dir, logger=LOGGER):
     return {"checked": len(jobs), "free": sum(slots.values()), "moved": moved,
             "restored": restored, "suspects": len(suspects), "dry_run": dry_run,
             "flaky_checked": flaky_checked, "buffered": buffered, "unbuffered": unbuffered,
-            "degraded": st_degraded, "skipped": None}
+            "reports_checked": rep[0], "demoted": rep[1], "reports_cleared": rep[2],
+            "sources_restored": rep[3], "degraded": st_degraded, "skipped": None}
 
 
 # --------------------------------------------------------------------------- actions
+
+def _pass_summary(r):
+    """One line describing a scan pass's result dict."""
+    return (f"{r.get('free', 0)} free tuner(s): dead-probed {r.get('checked', 0)} "
+            f"(moved {r.get('moved', 0)}, restored {r.get('restored', 0)}), "
+            f"viewer reports checked {r.get('reports_checked', 0)} "
+            f"(moved back {r.get('demoted', 0)}, cleared {r.get('reports_cleared', 0)}, "
+            f"recovered {r.get('sources_restored', 0)}), "
+            f"flaky-measured {r.get('flaky_checked', 0)} "
+            f"(buffered {r.get('buffered', 0)}, un-buffered {r.get('unbuffered', 0)})."
+            + (f" Skipped: {r['skipped']} looked down." if r.get("skipped") else "")
+            + (" (dry run)" if r.get("dry_run") else ""))
+
+
+def _loop_alive(data_dir):
+    """The background loop (with its viewer watch) has looked within the last two minutes."""
+    try:
+        last = _load_json(os.path.join(data_dir, SENSOR_FILE), {}).get("last")
+        return (_now() - datetime.datetime.fromisoformat(last)).total_seconds() < 120
+    except (AttributeError, TypeError, ValueError):
+        return False
+
+
+def _queue_pass(settings, data_dir, logger):
+    """Run pass: hand it to the background loop (one process does all scanning, so passes can't overlap and a
+    long pass doesn't hang the button). Falls back to running here only if the loop isn't running."""
+    if _loop_alive(data_dir):
+        with open(os.path.join(data_dir, RUN_NOW_FILE), "w") as fh:
+            fh.write(_now().isoformat())
+        return {"status": "ok", "message": ("Queued: the background scanner starts a pass within a few seconds. "
+                                            "It can take a few minutes on free tuners — press Status to see the result.")}
+    r = _scan_tick(settings, data_dir, logger)
+    return {"status": "ok", "message": "The background scanner isn't running, so the pass ran here: " + _pass_summary(r),
+            "result": r}
+
+
+def _speedtest_line(settings):
+    """One sentence on the last speedtest, for Status."""
+    latest = _speedtest_latest(settings)
+    data = (latest or {}).get("data") if isinstance((latest or {}).get("data"), dict) else latest
+    if not isinstance(data, dict):
+        return " Speedtest link: set, but the last result couldn't be read."
+    try:
+        dl = float(data.get("download") or 0)
+        mbps = dl / 125000.0 if dl > 10000 else dl
+    except (TypeError, ValueError):
+        mbps = 0
+    ping = data.get("ping")
+    when = str(data.get("created_at") or "?")[11:16]
+    bad = _speedtest_degraded(latest, _now(), 90, 10, 250)
+    return (f" Last speedtest {when} UTC: {mbps:.0f} Mbps down"
+            + (f", {float(ping):.0f} ms" if ping is not None else "")
+            + (" — degraded." if bad else "."))
+
 
 def _status(settings, data_dir):
     ledger = _load_json(os.path.join(data_dir, CONFIRM_FILE), {})
@@ -919,8 +1441,37 @@ def _status(settings, data_dir):
     elif hstate == "degraded":
         hmsg = "\u26a0\ufe0f Line degraded (recent speedtest) \u2014 still checking, but holding off on buffering channels. "
     st_on = bool(str(settings.get("speedtest_token", "") or "").strip())
+    reports = _load_json(os.path.join(data_dir, REPORTS_FILE), {})
+    if not isinstance(reports, dict):
+        reports = {}
+    pending = [e for e in reports.values() if e.get("state") == "reported"]
+    bad = [e for e in reports.values() if e.get("state") == "bad"]
+    would_demote = [e for e in pending if e.get("would_demote")]
+    rmsg = ""
+    sensor = _load_json(os.path.join(data_dir, SENSOR_FILE), {})
+    if not isinstance(sensor, dict):
+        sensor = {}
+    sensor_age = None
+    try:
+        sensor_age = int((_now() - datetime.datetime.fromisoformat(sensor["last"])).total_seconds())
+    except (KeyError, TypeError, ValueError):
+        pass
+    if _bool(settings, "viewer_enabled", True):
+        rmsg = ((f" Viewer watch: {sensor.get('watching', 0)} channel(s) playing, last look {sensor_age}s ago."
+                 if sensor_age is not None and sensor_age < 120
+                 else " Viewer watch: NOT RUNNING (no recent look) — check the plugin is enabled and Dispatcharr was restarted.")
+                + f" Viewer reports: {len(pending)} waiting for a back-end check"
+                + (" (" + "; ".join(e.get("name", "?") for e in pending[:5]) + ")" if pending else "")
+                + f", {len(bad)} source(s) confirmed bad"
+                + (" (" + "; ".join(e.get("name", "?") for e in bad[:5]) + ")" if bad else "")
+                + (f", would move {len(would_demote)} to the back" if dry_run and would_demote else "")
+                + ".")
     names = ", ".join(s["name"] for s in list(suspects.values())[:10])
     bnames = ", ".join(e.get("name", "?") for e in buffered[:8])
+    lp = _load_json(os.path.join(data_dir, LAST_PASS_FILE), {})
+    lp_line = ""
+    if isinstance(lp, dict) and isinstance(lp.get("result"), dict):
+        lp_line = f" Last pass {str(lp.get('at', '?'))[11:19]} UTC on " + _pass_summary(lp["result"])
     msg = (hmsg
            + f"Free tuners now: {free} (reserving {reserve}). "
            f"Suspects from the checker: {len(suspects)}"
@@ -930,12 +1481,16 @@ def _status(settings, data_dir):
            + ". "
            + ("DRY RUN on \u2014 would move: %d, would buffer: %d." % (len(would), len(would_buffer))
               if dry_run else "Live (acting on confirmed dead/flaky).")
-           + (" Speedtest link: on." if st_on else ""))
+           + rmsg
+           + lp_line
+           + (_speedtest_line(settings) if st_on else ""))
     return {"status": "ok", "message": msg, "free_tuners": free, "reserve": reserve,
             "suspects": len(suspects), "in_graveyard": len(graveyard),
             "would_move": len(would), "buffered": len(buffered), "would_buffer": len(would_buffer),
             "dry_run": dry_run, "tracked": len(ledger), "flaky_tracked": len(fled),
-            "health": hstate, "health_since": health.get("since"), "speedtest_linked": st_on}
+            "health": hstate, "health_since": health.get("since"), "speedtest_linked": st_on,
+            "reports_pending": len(pending), "sources_bad": len(bad), "would_demote": len(would_demote),
+            "sensor_age_s": sensor_age, "sensor_watching": sensor.get("watching")}
 
 
 def _rescan(settings):
@@ -1000,10 +1555,29 @@ def _restore_all(settings, data_dir, logger=LOGGER):
         e.pop("orig_profile", None)
     _save_json(fpath, fled)
 
+    # And put every source moved to the back of its channel where it was, and forget all viewer reports.
+    put_back = []
+    rpath = os.path.join(data_dir, REPORTS_FILE)
+    with _reports_lock(data_dir):
+        reports = _load_json(rpath, {})
+        if not isinstance(reports, dict):
+            reports = {}
+        for sid, e in reports.items():
+            if e.get("demoted") and e.get("channel_id") and str(sid).isdigit():
+                try:
+                    rows, ids = _channel_order(e["channel_id"])
+                    _save_order(rows, _restored_order(ids, int(sid), e.get("orig_index", 0)))
+                    put_back.append(e.get("name") or sid)
+                except Exception:
+                    logger.exception("Stingray Scanner: putting back source %s failed", sid)
+        _save_json(rpath, {})
+        _write_stream_health(data_dir, {})
+
     return {"status": "ok",
-            "message": (f"Restored {len(restored)} channel(s) from the Graveyard"
-                        f" and un-buffered {len(unbuffered)} flaky channel(s)."),
-            "restored": restored, "unbuffered": unbuffered}
+            "message": (f"Restored {len(restored)} channel(s) from the Graveyard,"
+                        f" un-buffered {len(unbuffered)} flaky channel(s)"
+                        f" and put back {len(put_back)} demoted source(s)."),
+            "restored": restored, "unbuffered": unbuffered, "sources_put_back": put_back}
 
 
 class Plugin:
@@ -1027,15 +1601,7 @@ class Plugin:
             if action == "restore_all":
                 return _restore_all(settings, data_dir, logger)
             if action == "confirm_now":
-                r = _scan_tick(settings, data_dir, logger)
-                return {"status": "ok",
-                        "message": (f"Pass done on {r['free']} free tuner(s): dead-probed {r['checked']} "
-                                    f"(moved {r['moved']}, restored {r['restored']}), "
-                                    f"flaky-measured {r.get('flaky_checked', 0)} "
-                                    f"(buffered {r.get('buffered', 0)}, un-buffered {r.get('unbuffered', 0)}). "
-                                    f"{r['suspects']} dead suspect(s)."
-                                    + (" (dry run)" if r["dry_run"] else "")),
-                        "result": r}
+                return _queue_pass(settings, data_dir, logger)
         except Exception as exc:
             logger.exception("Stingray Scanner: %s failed", action)
             return {"status": "error", "message": f"{action} failed: {exc}"}
@@ -1048,18 +1614,32 @@ class Plugin:
         logger = context.get("logger") or LOGGER
 
         def loop(stop_event):
+            # The live viewer sensor runs beside the scan loop and stops with it (one service per plugin).
+            threading.Thread(target=_sensor_loop, args=(stop_event, logger),
+                             name="stingray-viewer-sensor", daemon=True).start()
             stop_event.wait(60)  # let the container settle after a restart
             while not stop_event.is_set():
                 settings, enabled = _settings_from_db()
+                data_dir = _data_dir()
+                flag = os.path.join(data_dir, RUN_NOW_FILE)
+                if os.path.exists(flag):
+                    try:
+                        os.remove(flag)
+                    except OSError:
+                        pass
                 if enabled:
                     try:
-                        _scan_tick(settings, _data_dir(), logger)
+                        r = _scan_tick(settings, data_dir, logger)
+                        _save_json(os.path.join(data_dir, LAST_PASS_FILE), {"at": _now().isoformat(), "result": r})
                     except Exception:
                         logger.exception("Stingray Scanner: tick failed")
                     tick = _int(settings, "tick_seconds", 30, 5, 3600)
                 else:
                     tick = 60
-                stop_event.wait(tick)
+                waited = 0  # wake early when "Run pass" asks for one
+                while waited < tick and not stop_event.is_set() and not os.path.exists(flag):
+                    stop_event.wait(2)
+                    waited += 2
 
         context["start_service"](loop, name="stingray-scanner")
 

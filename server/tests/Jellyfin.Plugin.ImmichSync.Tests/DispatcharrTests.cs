@@ -66,4 +66,43 @@ public class DispatcharrAddressTests
     [InlineData("", "")]
     public void CompletesTheAddress(string given, string expected) =>
         Assert.Equal(expected, DispatcharrClient.Normalize(given));
+
+    private static List<JsonElement> Items(string json)
+    {
+        using var doc = JsonDocument.Parse(json);
+        return doc.RootElement.EnumerateArray().Select(e => e.Clone()).ToList();
+    }
+
+    // The real profiles on the reference server: reservoarr (6, generated) and reservoarr-aac (7, run through env)
+    private const string Profiles = """
+        [{"id":1,"name":"FFmpeg","command":"ffmpeg","parameters":"-i {streamUrl}"},
+         {"id":3,"name":"Proxy","command":"","parameters":""},
+         {"id":6,"name":"reservoarr","command":"/data/reservoarr/reservoarr.py","parameters":"{streamUrl} {userAgent}"},
+         {"id":7,"name":"reservoarr-aac","command":"/usr/bin/env","parameters":"RESV_AUDIO_CODEC=aac /data/reservoarr/reservoarr.py {streamUrl}"},
+         {"id":8,"name":"Smooth","command":"/data/scripts/delaybuf.sh","parameters":"{streamUrl}"}]
+        """;
+
+    [Fact]
+    public void FindsTheDelayBufferProfiles() =>
+        Assert.Equal([6, 7, 8], DispatcharrClient.BufferProfileIds(Items(Profiles)).Order());
+
+    [Fact]
+    public void ListsChannelsOnABufferProfile()
+    {
+        var channels = Items("""
+            [{"uuid":"AAAAAAAA-0000-0000-0000-000000000001","stream_profile_id":7,"effective_stream_profile_id":7},
+             {"uuid":"aaaaaaaa-0000-0000-0000-000000000002","stream_profile_id":null,"effective_stream_profile_id":null},
+             {"uuid":"aaaaaaaa-0000-0000-0000-000000000003","stream_profile_id":1,"effective_stream_profile_id":6},
+             {"uuid":"aaaaaaaa-0000-0000-0000-000000000004","stream_profile_id":6}]
+            """);
+        var buffered = DispatcharrClient.BufferedChannels(channels, [6, 7]);
+        Assert.Contains("aaaaaaaa-0000-0000-0000-000000000001", buffered);  // lower-cased
+        Assert.DoesNotContain("aaaaaaaa-0000-0000-0000-000000000002", buffered); // instance default
+        Assert.Contains("aaaaaaaa-0000-0000-0000-000000000003", buffered);  // the override wins
+        Assert.Contains("aaaaaaaa-0000-0000-0000-000000000004", buffered);  // older Dispatcharr: own profile only
+    }
+
+    [Fact]
+    public void NoBufferProfilesMeansNoBufferedChannels() =>
+        Assert.Empty(DispatcharrClient.BufferedChannels(Items("""[{"uuid":"x","stream_profile_id":1}]"""), []));
 }

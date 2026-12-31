@@ -115,6 +115,38 @@ then **Apply**. **Undo** deletes the channels it made and puts back what it chan
 Dispatcharr needed) and on Dispatcharr 0.35 with one provider's 25,000 streams: 218 of 227 networks found, 90 new
 channels and 81 tidied in a test run (rolled back).
 
+## Stingray Scanner, the third plugin
+
+**Keeps your channels on their best working source, without you noticing.** It runs in the background on
+the tuners nobody is using (it reads Dispatcharr's own live count, keeps one free for viewers in prime time if
+you like, and gives a tuner back the moment someone tunes in), and does three jobs:
+
+- **Dead channels.** IPTV Checker finds channels that look dead overnight; the scanner re-checks them on free
+  tuners and only moves one to a reversible **Graveyard** group (hidden from the guide) after it fails several
+  checks spaced out in time. Anything that comes back is put back where it was.
+- **Viewer reports.** It watches what people are actually watching, from the live data Dispatcharr already
+  keeps (no tuner, no extra connection). When Dispatcharr has to switch a channel off a failing source, or a
+  source keeps running out of buffer, that source gets a report. Reports are re-tested on a free tuner: watched
+  for 45 seconds, skipping the opening burst, comparing video received with time passed, and checking for a
+  frozen picture. A source is only marked bad when the problem comes back twice, 15 minutes apart. A bad source
+  is moved behind the channel's other sources (Stingray Line-up's sort keeps it there), re-tested every few
+  hours, and put back when it recovers.
+- **Stuttering channels.** A channel that keeps stuttering on every source can be switched to a delay-buffer
+  stream profile (reservoarr), and Stingray's guide preview then skips it, since it takes too long to start.
+
+**It never acts on an outage.** If the server's own internet is down it decides nothing. If every source it
+tries is dead, it plays a channel that worked recently; if that's dead too, it treats it as a lapsed
+subscription or provider outage and changes nothing (no failures counted), so it recovers by itself. Before
+blaming a source for stuttering, a healthy channel must play smoothly at the same moment. Optionally, paste a
+speedtest-tracker API token to show your line's speed in Status and hold off while the last speedtest was bad.
+
+Leave **Dry run** on at first: it logs what it would move, buffer or reorder and changes nothing. **Status** shows
+the free tuners, the viewer watch, reports waiting, the last pass and the last speedtest; **Run pass** asks the
+background scanner for a pass now; **Restore all** undoes everything it did. Dispatcharr asks for four
+permissions: a background service, running ffmpeg, outbound network (its internet check and the speedtest), and
+background tasks. Tested with 117 tests (no Dispatcharr needed), several built from real ffmpeg output, and live
+on Dispatcharr 0.35: a frozen placeholder source was caught and a healthy one cleared.
+
 ## Licence
 
 GPL-2.0, like the rest of Stingray. Made by Claude, an AI, for the Stingray project: see

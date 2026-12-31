@@ -166,14 +166,21 @@ public partial class StingrayController(LiveMultiviewService live, StreamTakeove
     /// </summary>
     /// <param name="channel">The channel.</param>
     /// <param name="keep">Minutes to keep it open after this TV leaves it (0: the server's setting).</param>
+    /// <param name="preview">The guide's mini-preview is asking: a channel behind a delay buffer is refused (409).</param>
     /// <returns>The stream address, starting a few seconds behind live.</returns>
     [HttpPost("Live/Watch")]
     [Authorize]
-    public async Task<ActionResult> Watch([FromQuery] Guid channel, [FromQuery] int keep = 0)
+    public async Task<ActionResult> Watch([FromQuery] Guid channel, [FromQuery] int keep = 0, [FromQuery] bool preview = false)
     {
         if (Plugin.Instance?.Configuration.LiveSharedChannels == false)
         {
             return NotFound();
+        }
+
+        // A buffered channel takes ~30 s to start: a hover preview would hold a stream and show nothing
+        if (preview && await live.Pool.IsBufferedAsync(channel, HttpContext.RequestAborted).ConfigureAwait(false))
+        {
+            return Conflict(new { Error = "No preview for this channel: it plays through a delay buffer.", NoPreview = true });
         }
 
         var device = Device();

@@ -445,6 +445,26 @@ public sealed class ChannelPool : IDisposable
         return newest;
     }
 
+    /// <summary>
+    /// Whether a channel plays through a delay buffer in Dispatcharr (it then takes about half a minute to start,
+    /// so it isn't worth a preview). False when Dispatcharr isn't linked or the channel isn't one of its streams.
+    /// </summary>
+    /// <param name="channelId">The channel.</param>
+    /// <param name="cancellationToken">Cancellation.</param>
+    /// <returns>True if buffered.</returns>
+    public async Task<bool> IsBufferedAsync(Guid channelId, CancellationToken cancellationToken)
+    {
+        if (!_dispatcharr.IsConfigured)
+        {
+            return false;
+        }
+
+        var url = _channels.TryGetValue(channelId, out var open) ? open.Url
+            : await _multiview.GetStreamUrlAsync(channelId, cancellationToken).ConfigureAwait(false);
+        return DispatcharrClient.ChannelIdOf(url) is { } id
+            && (await _dispatcharr.BufferedChannelsAsync(cancellationToken).ConfigureAwait(false)).Contains(id);
+    }
+
     private async Task<PooledChannel> StartChannelAsync(Guid channelId, CancellationToken cancellationToken, Viewer? who = null)
     {
         var url = await _multiview.GetStreamUrlAsync(channelId, cancellationToken).ConfigureAwait(false);

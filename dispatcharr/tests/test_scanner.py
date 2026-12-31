@@ -256,5 +256,196 @@ class SpeedtestDegradedTests(unittest.TestCase):
         self.assertIsNone(S._speedtest_degraded(None, NOW, 90, 10, 250))
 
 
+def _sample(state="active", sid="1", cushion=6.0, switch_time=None, reason=None):
+    return {"state": state, "stream_id": sid, "cushion": cushion, "switch_time": switch_time, "switch_reason": reason}
+
+
+class SensorStepTests(unittest.TestCase):
+    def test_healthy_dips_raise_nothing(self):
+        prev = {}
+        for t, c in enumerate([6.0, 3.8, 5.3, 6.0]):  # the swings measured on a healthy live stream
+            prev, ev, _ = S._sensor_step(prev, {"a": _sample(cushion=c)}, 100 + t * 5, 20)
+            self.assertEqual([], ev)
+
+    def test_sustained_starving_reports_once(self):
+        prev, ev, _ = S._sensor_step({}, {"a": _sample(cushion=0.4)}, 100, 20)
+        self.assertEqual([], ev)
+        prev, ev, _ = S._sensor_step(prev, {"a": _sample(cushion=0.2)}, 110, 20)
+        self.assertEqual([], ev)
+        prev, ev, _ = S._sensor_step(prev, {"a": _sample(state="buffering", cushion=0.0)}, 121, 20)
+        self.assertEqual(1, len(ev))
+        self.assertEqual("1", ev[0]["stream_id"])
+        prev, ev, _ = S._sensor_step(prev, {"a": _sample(state="buffering", cushion=0.0)}, 140, 20)
+        self.assertEqual([], ev)  # same streak: not reported again
+
+    def test_recovery_resets_the_clock(self):
+        prev, _, _ = S._sensor_step({}, {"a": _sample(cushion=0.3)}, 100, 20)
+        prev, _, _ = S._sensor_step(prev, {"a": _sample(cushion=5.0)}, 110, 20)
+        prev, ev, _ = S._sensor_step(prev, {"a": _sample(cushion=0.3)}, 125, 20)
+        self.assertEqual([], ev)  # only 0 s into the new streak
+
+    def test_startup_states_are_not_starving(self):
+        prev, ev, _ = S._sensor_step({}, {"a": _sample(state="connecting", cushion=0.0)}, 100, 5)
+        prev, ev, _ = S._sensor_step(prev, {"a": _sample(state="connecting", cushion=0.0)}, 200, 5)
+        self.assertEqual([], ev)
+
+    def test_automatic_switch_reports_previous_source(self):
+        prev, _, _ = S._sensor_step({}, {"a": _sample(sid="1")}, 100, 20)
+        prev, ev, _ = S._sensor_step(prev, {"a": _sample(sid="2", switch_time="123.4", reason="buffering_timeout")}, 105, 20)
+        self.assertEqual(1, len(ev))
+        self.assertEqual("1", ev[0]["stream_id"])
+        self.assertIn("buffering_timeout", ev[0]["reason"])
+
+    def test_manual_switch_is_not_a_report(self):
+        prev, _, _ = S._sensor_step({}, {"a": _sample(sid="1")}, 100, 20)
+        prev, ev, _ = S._sensor_step(prev, {"a": _sample(sid="2", switch_time="9", reason="manual")}, 105, 20)
+        self.assertEqual([], ev)
+
+    def test_everything_starving_at_once_is_the_pipe(self):
+        both = {"a": _sample(sid="1", cushion=0.1), "b": _sample(sid="2", cushion=0.0, state="buffering")}
+        prev, ev, systemic = S._sensor_step({}, both, 100, 20)
+        prev, ev, systemic = S._sensor_step(prev, both, 130, 20)
+        self.assertTrue(systemic)
+        self.assertEqual([], ev)
+        # outage over, but one source keeps starving: it needs a fresh full streak before a report
+        prev, ev, systemic = S._sensor_step(prev, {"a": _sample(sid="1", cushion=0.1), "b": _sample(sid="2")}, 140, 20)
+        self.assertFalse(systemic)
+        self.assertEqual([], ev)
+        prev, ev, _ = S._sensor_step(prev, {"a": _sample(sid="1", cushion=0.1), "b": _sample(sid="2")}, 151, 20)
+        self.assertEqual(1, len(ev))
+
+    def test_one_of_two_starving_is_reported(self):
+        two = {"a": _sample(sid="1", cushion=0.1), "b": _sample(sid="2")}
+        prev, _, _ = S._sensor_step({}, two, 100, 20)
+        prev, ev, systemic = S._sensor_step(prev, two, 121, 20)
+        self.assertFalse(systemic)
+        self.assertEqual(["1"], [e["stream_id"] for e in ev])
+
+
+class ReportTests(unittest.TestCase):
+    def test_note_report_accumulates(self):
+        r = {}
+        S._note_report(r, {"stream_id": "7", "reason": "starving while watched"}, "t1", "CNN \u2014 src", 5)
+        S._note_report(r, {"stream_id": "7", "reason": "failed while watched (x)"}, "t2", None, None)
+        self.assertEqual(2, r["7"]["reports"])
+        self.assertEqual("reported", r["7"]["state"])
+        self.assertEqual(5, r["7"]["channel_id"])
+        self.assertEqual("t1", r["7"]["first"])
+
+    def test_note_on_bad_source_keeps_it_bad(self):
+        r = {"7": {"state": "bad", "reports": 3, "reason": "old"}}
+        S._note_report(r, {"stream_id": "7", "reason": "new"}, "t", None, None)
+        self.assertEqual("bad", r["7"]["state"])
+        self.assertEqual("old", r["7"]["reason"])
+        self.assertEqual(4, r["7"]["reports"])
+
+    def test_confirms_then_demotes(self):
+        e = {"state": "reported"}
+        e, a = S._decide_report(e, True, NOW, 2, dry_run=False)
+        self.assertEqual("none", a)
+        e, a = S._decide_report(e, True, NOW, 2, dry_run=False)
+        self.assertEqual("demote", a)
+        self.assertEqual("bad", e["state"])
+
+    def test_dry_run_never_demotes(self):
+        e, a = S._decide_report({"state": "reported", "confirms": 1}, True, NOW, 2, dry_run=True)
+        self.assertEqual("none", a)
+        self.assertTrue(e["would_demote"])
+
+    def test_unknown_verdict_changes_nothing(self):
+        e, a = S._decide_report({"state": "reported", "confirms": 1}, None, NOW, 2, dry_run=False)
+        self.assertEqual("none", a)
+        self.assertEqual(1, e["confirms"])
+
+    def test_clean_report_clears_and_bad_source_recovers(self):
+        self.assertEqual("clear", S._decide_report({"state": "reported"}, False, NOW, 2, False)[1])
+        e, a = S._decide_report({"state": "bad"}, False, NOW, 2, False)
+        self.assertEqual("restore", a)
+
+
+class OrderTests(unittest.TestCase):
+    def test_demote_moves_to_end(self):
+        self.assertEqual([2, 3, 1], S._demoted_order([1, 2, 3], 1))
+
+    def test_demote_single_or_missing_is_noop(self):
+        self.assertEqual([1], S._demoted_order([1], 1))
+        self.assertEqual([1, 2], S._demoted_order([1, 2], 9))
+
+    def test_restore_puts_back_without_undoing_others(self):
+        # 1 was first, demoted -> [2,3,1]; then 2 also demoted -> [3,1,2]; 1 recovers -> back to front, 2 stays last
+        self.assertEqual([1, 3, 2], S._restored_order([3, 1, 2], 1, 0))
+
+    def test_restore_index_clamped(self):
+        self.assertEqual([2, 1], S._restored_order([2, 1], 1, 9))
+
+
+def _live(burst, seg, every, until, start=0.5):
+    """Progress samples for a live source: `burst` seconds of backlog at once, then `seg`-second segments
+    arriving every `every` real seconds (every == seg is real time)."""
+    out, t, m = [(start, burst)], start, burst
+    while t + every <= until:
+        t += every
+        m += seg
+        out.append((t, m))
+    return out
+
+
+# The real freezedetect line from the deep checker's "Frozen Video" source (NewsNation alternate, 2026-12-31)
+REAL_FREEZE = "[Parsed_freezedetect_0 @ 0x7ca2f8003240] lavfi.freezedetect.freeze_start: 0.052"
+
+
+class JudgeMeasureTests(unittest.TestCase):
+    def test_healthy_hls_with_a_burst_is_fine(self):
+        # HLN really delivered 19.2 s in its first half second; then 6 s segments in real time
+        alive, flaky, frozen = S._judge_measure(_live(19.2, 6, 6, 45), "", False, 70)
+        self.assertEqual((True, False, False), (alive, flaky, frozen))
+
+    def test_long_segments_still_read_healthy_over_45s(self):
+        self.assertEqual((True, False, False), S._judge_measure(_live(20, 10, 10, 45), "", False, 70))
+
+    def test_starving_after_the_burst_is_flaky(self):
+        # same backlog, but each 6 s segment takes 12 s: half real time
+        self.assertEqual((True, True, False), S._judge_measure(_live(19.2, 6, 12, 45), "", False, 70))
+
+    def test_frozen_picture_is_not_alive(self):
+        self.assertEqual((False, False, True), S._judge_measure(_live(10, 6, 6, 45), REAL_FREEZE, False, 70))
+
+    def test_brief_freeze_is_fine(self):
+        log = "x lavfi.freezedetect.freeze_start: 5.0\nx lavfi.freezedetect.freeze_end: 8.0"
+        self.assertEqual((True, False, False), S._judge_measure(_live(10, 6, 6, 45), log, False, 70))
+
+    def test_nothing_received_is_dead(self):
+        self.assertEqual((False, False, False), S._judge_measure([], "", False, 70))
+        self.assertEqual((False, False, False), S._judge_measure([(1.0, 0.0), (2.0, 0.0)], "", False, 70))
+
+    def test_ending_on_its_own_is_not_live(self):
+        self.assertEqual((False, False, False), S._judge_measure(_live(10, 6, 6, 20), "", True, 70))
+
+    def test_too_short_to_judge_rate_counts_as_fine(self):
+        self.assertEqual((True, False, False), S._judge_measure([(0.5, 19.0), (4.0, 19.0)], "", False, 70))
+
+
+class ReportsLockTests(unittest.TestCase):
+    def test_lock_is_held_across_processes(self):
+        # A genuinely separate process (like Dispatcharr's web worker vs. the background loop)
+        import subprocess as sp, tempfile, time as _t
+        d = tempfile.mkdtemp()
+        here = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "stingray_scanner")
+        code = ("import sys,time; sys.path.insert(0, sys.argv[1]); import plugin as S\n"
+                "with S._reports_lock(sys.argv[2]): print(time.time())")
+        with S._reports_lock(d):
+            proc = sp.Popen([sys.executable, "-c", code, here, d], stdout=sp.PIPE, text=True)
+            _t.sleep(0.8)
+            released = _t.time()
+        out, _ = proc.communicate(timeout=10)
+        self.assertGreaterEqual(float(out.strip()), released)  # it only got in after we let go
+
+    def test_pass_summary_mentions_skips_and_dry_run(self):
+        line = S._pass_summary({"free": 2, "checked": 1, "skipped": "provider", "dry_run": True})
+        self.assertIn("2 free tuner(s)", line)
+        self.assertIn("provider looked down", line)
+        self.assertIn("(dry run)", line)
+
+
 if __name__ == "__main__":
     unittest.main()
