@@ -131,5 +131,130 @@ class DecideTests(unittest.TestCase):
         self.assertEqual(6, e["fails"])
 
 
+class FlakyDecideTests(unittest.TestCase):
+    def test_counts_up_then_buffers(self):
+        e = {"flakes": 0, "state": "ok"}
+        for _ in range(2):
+            e, a = S._decide_flaky(e, True, NOW, 3, dry_run=False)
+            self.assertEqual("none", a)
+        e, a = S._decide_flaky(e, True, NOW, 3, dry_run=False)
+        self.assertEqual("buffer", a)
+        self.assertEqual("buffered", e["state"])
+
+    def test_dry_run_never_buffers(self):
+        e = {"flakes": 2, "state": "ok"}
+        e, a = S._decide_flaky(e, True, NOW, 3, dry_run=True)
+        self.assertEqual("none", a)
+        self.assertTrue(e["would_buffer"])
+        self.assertEqual("ok", e["state"])
+
+    def test_clean_resets_and_unbuffers(self):
+        e = {"flakes": 2, "state": "ok"}
+        e, a = S._decide_flaky(e, False, NOW, 3, dry_run=False)
+        self.assertEqual("none", a)
+        self.assertEqual(0, e["flakes"])
+        e = {"flakes": 5, "state": "buffered", "orig_profile": 1}
+        e, a = S._decide_flaky(e, False, NOW, 3, dry_run=False)
+        self.assertEqual("unbuffer", a)
+        self.assertEqual("ok", e["state"])
+
+    def test_flaky_while_buffered_is_noop(self):
+        e = {"flakes": 5, "state": "buffered"}
+        e, a = S._decide_flaky(e, True, NOW, 3, dry_run=False)
+        self.assertEqual("none", a)
+
+
+class ProviderDownTests(unittest.TestCase):
+    def test_nothing_probed_is_not_down(self):
+        self.assertFalse(S._provider_down([], []))
+
+    def test_some_alive_is_up(self):
+        self.assertFalse(S._provider_down([False, True, False], []))
+
+    def test_all_dead_but_reference_alive_is_up(self):
+        # every suspect dead, but a known-good reference plays -> they really are dead, provider up
+        self.assertFalse(S._provider_down([False, False], [True]))
+
+    def test_all_dead_and_reference_dead_is_outage(self):
+        self.assertTrue(S._provider_down([False, False, False], [False]))
+
+    def test_all_dead_no_reference_is_outage(self):
+        # couldn't reach any reference either -> fail safe, treat as outage, change nothing
+        self.assertTrue(S._provider_down([False], []))
+
+
+class HealthyFromRowsTests(unittest.TestCase):
+    def test_picks_channels_with_a_live_stream(self):
+        rows = [
+            {"channel_id": 10, "stream_id": 1, "status": "Alive"},
+            {"channel_id": 10, "stream_id": 2, "status": "Dead"},
+            {"channel_id": 20, "stream_id": 3, "status": "Dead"},
+        ]
+        healthy = S._healthy_from_rows(rows)
+        self.assertIn(10, healthy)
+        self.assertNotIn(20, healthy)
+
+    def test_newest_row_wins(self):
+        rows = [
+            {"channel_id": 30, "stream_id": 5, "status": "Alive"},
+            {"channel_id": 30, "stream_id": 5, "status": "Dead"},  # later -> now dead
+        ]
+        self.assertNotIn(30, S._healthy_from_rows(rows))
+
+
+class WanOkTests(unittest.TestCase):
+    def test_up_when_two_anchors_reach(self):
+        self.assertTrue(S._wan_ok(connect=lambda h, p, t: True, attempts=1))
+
+    def test_down_when_all_fail(self):
+        self.assertFalse(S._wan_ok(connect=lambda h, p, t: False, attempts=2, retry_delay=0))
+
+    def test_one_reachable_is_not_enough(self):
+        self.assertFalse(S._wan_ok(connect=lambda h, p, t: False, need=2, attempts=1))
+
+    def test_retries_before_giving_up(self):
+        # whole first sweep (3 anchors) fails; the retry sweep succeeds -> up, no false outage
+        state = {"n": 0}
+
+        def c(h, p, t):
+            state["n"] += 1
+            return state["n"] > 3
+
+        self.assertTrue(S._wan_ok(connect=c, attempts=2, retry_delay=0))
+
+
+class SpeedtestDegradedTests(unittest.TestCase):
+    def _payload(self, **kw):
+        d = {"created_at": NOW.isoformat(), "healthy": True, "status": "completed",
+             "download": 500.0, "ping": 20.0}
+        d.update(kw)
+        return {"data": d}
+
+    def test_healthy_recent_is_fine(self):
+        self.assertFalse(S._speedtest_degraded(self._payload(), NOW, 90, 10, 250))
+
+    def test_failed_flag_is_degraded(self):
+        self.assertTrue(S._speedtest_degraded(self._payload(healthy=False), NOW, 90, 10, 250))
+        self.assertTrue(S._speedtest_degraded(self._payload(status="failed"), NOW, 90, 10, 250))
+
+    def test_low_download_is_degraded(self):
+        self.assertTrue(S._speedtest_degraded(self._payload(download=3.0), NOW, 90, 10, 250))
+
+    def test_high_ping_is_degraded(self):
+        self.assertTrue(S._speedtest_degraded(self._payload(ping=900.0), NOW, 90, 10, 250))
+
+    def test_bytes_per_second_download_normalised(self):
+        # 50 Mbps expressed as bytes/s (~6.25 MB/s) must not read as "below 10 Mbps"
+        self.assertFalse(S._speedtest_degraded(self._payload(download=6_250_000.0), NOW, 90, 10, 250))
+
+    def test_stale_result_ignored(self):
+        old = (NOW - timedelta(hours=4)).isoformat()
+        self.assertIsNone(S._speedtest_degraded(self._payload(created_at=old, healthy=False),
+                                                NOW, 90, 10, 250))
+
+    def test_non_dict_is_none(self):
+        self.assertIsNone(S._speedtest_degraded(None, NOW, 90, 10, 250))
+
+
 if __name__ == "__main__":
     unittest.main()

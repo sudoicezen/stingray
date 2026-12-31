@@ -9,7 +9,10 @@
   "help_url": "https://github.com/sudoicezen/stingray/blob/stingray/dispatcharr/README.md",
   "min_dispatcharr_version": "v0.35.0",
   "capabilities": [
-    "background_tasks"
+    "background_tasks",
+    "persistent_service",
+    "subprocess",
+    "outbound_network"
   ],
   "fields": [
     {
@@ -78,6 +81,109 @@
       "type": "number",
       "default": 60,
       "help_text": "A probe that produces no frame within this many seconds counts as dead. 60 tolerates the slowest sources measured on this server."
+    },
+    {
+      "id": "health_about",
+      "label": "Outage safety",
+      "type": "info",
+      "description": "Before trusting any 'dead' or 'flaky' result, the scanner rules out that the problem is the pipe, not the channel. If this server's own internet is down it probes nothing and reaches no verdicts. If every suspect it probes is dead, it checks a known-good channel first; only if that is dead too does it treat it as a provider/subscription outage and change nothing \u2014 so a lapsed IPTV sub never graveyards your whole line-up. It recovers automatically when service returns. Optionally link your speedtest-tracker container (paste an API token below) for real bandwidth context and to hold off buffering when the last speedtest was bad."
+    },
+    {
+      "id": "health_gate_enabled",
+      "label": "Pause on internet / provider outages",
+      "type": "boolean",
+      "default": true,
+      "help_text": "Strongly recommended. When on, the scanner reaches no verdicts while this server's internet or the IPTV provider is down, so a lapsed subscription or a dropout never marks channels dead."
+    },
+    {
+      "id": "speedtest_url",
+      "label": "speedtest-tracker URL (optional)",
+      "type": "string",
+      "default": "http://speedtest-tracker:80",
+      "help_text": "Base URL of your speedtest-tracker container, reachable from Dispatcharr. Leave as-is if both run on the same Docker network."
+    },
+    {
+      "id": "speedtest_token",
+      "label": "speedtest-tracker API token (optional)",
+      "type": "string",
+      "default": "",
+      "help_text": "In speedtest-tracker: your profile \u2192 API Tokens \u2192 create one, paste it here. Enables real bandwidth context in Status and holds off buffering when the line was recently failing. Nothing is sent anywhere; it is only read back from your own container."
+    },
+    {
+      "id": "speedtest_min_mbps",
+      "label": "Treat line as degraded below N Mbps",
+      "type": "number",
+      "default": 10,
+      "help_text": "If the latest speedtest download is below this, the scanner holds off buffering channels (a slow line fakes 'flaky'). Only used when a token is set."
+    },
+    {
+      "id": "speedtest_max_ping_ms",
+      "label": "Treat line as degraded above N ms ping",
+      "type": "number",
+      "default": 250,
+      "help_text": "If the latest speedtest ping is above this, the scanner holds off buffering. Only used when a token is set."
+    },
+    {
+      "id": "speedtest_max_age_min",
+      "label": "Ignore speedtests older than N minutes",
+      "type": "number",
+      "default": 90,
+      "help_text": "A speedtest result older than this is too stale to reflect 'right now' and is ignored as a signal."
+    },
+    {
+      "id": "flaky_about",
+      "label": "Flaky-channel buffering",
+      "type": "info",
+      "description": "Separately from dead channels, the scanner can watch for channels that play but stutter \u2014 arriving slower than real time, with gaps or reconnects. A channel confirmed chronically flaky is switched to the delay-buffer stream profile (which smooths the gaps at the cost of a startup delay) and its hover-preview is turned off; it is switched back the moment it runs clean again. This also only uses free tuners."
+    },
+    {
+      "id": "flaky_enabled",
+      "label": "Buffer chronically-flaky channels",
+      "type": "boolean",
+      "default": true,
+      "help_text": "Turn off to only handle dead channels and leave flaky ones alone."
+    },
+    {
+      "id": "buffer_profile",
+      "label": "Delay-buffer stream profile name",
+      "type": "string",
+      "default": "reservoarr",
+      "help_text": "The Stream Profile a flaky channel is switched to. Must match the name in Settings \u2192 Stream Profiles (the reservoarr plugin creates it)."
+    },
+    {
+      "id": "flaky_probe_seconds",
+      "label": "Seconds to measure a channel for stutter",
+      "type": "number",
+      "default": 30,
+      "help_text": "Each flaky check watches a stream this long and measures how fast content arrives versus real time. Longer is more reliable but holds a tuner longer."
+    },
+    {
+      "id": "flaky_ratio_percent",
+      "label": "Flaky below this % of real-time",
+      "type": "number",
+      "default": 70,
+      "help_text": "If content sustainedly arrives below this fraction of real time, the stream is starving. 70 matches the Underfed watcher's default."
+    },
+    {
+      "id": "flaky_confirm_passes",
+      "label": "Flaky passes before buffering",
+      "type": "number",
+      "default": 3,
+      "help_text": "A channel must measure flaky this many spaced-out checks in a row before it is buffered, so one rough stretch never buffers it."
+    },
+    {
+      "id": "flaky_recheck_hours",
+      "label": "Re-measure each channel at most every N hours",
+      "type": "number",
+      "default": 6,
+      "help_text": "How often any one channel is eligible for a flaky check, so the rotation spreads across your whole line-up without hammering tuners."
+    },
+    {
+      "id": "flaky_per_tick",
+      "label": "Flaky checks per tick",
+      "type": "number",
+      "default": 1,
+      "help_text": "At most this many long flaky measurements per scan tick, on tuners left free after dead-channel work. 1 keeps it gentle."
     },
     {
       "id": "max_number",
