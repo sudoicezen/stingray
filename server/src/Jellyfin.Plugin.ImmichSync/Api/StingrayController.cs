@@ -95,6 +95,15 @@ public partial class StingrayController(LiveMultiviewService live, StreamTakeove
             features.Add("scores");
         }
 
+        // Close-game alerts: a corner card when a game of your teams is close in the final minutes (needs scores on)
+        if (config?.EspnScoresEnabled != false)
+        {
+            features.Add("close-game");
+        }
+
+        // Tonight: what's on across your channels this evening, in category rows (Stingray/Tonight)
+        features.Add("tonight");
+
         // My Local Channels: stations near a ZIP code, favourites, Local filter
         features.Add("locals");
         features.Add("locals-hidden");

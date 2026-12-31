@@ -120,6 +120,8 @@ sub buildMenu()
         if extra.key = "networks" then show = inArray(m.global.stingrayFeatures ?? [], "shows")
         ' Sports: your teams' games and every sport on now, when Stingray Server offers the sports hub
         if extra.key = "sports" then show = inArray(m.global.stingrayFeatures ?? [], "sports")
+        ' Tonight: this evening's programmes across your channels, when Stingray Server offers it
+        if extra.key = "tonight" then show = inArray(m.global.stingrayFeatures ?? [], "tonight")
         if show
             entries.push({ key: extra.key, title: extra.title, fields: { stingrayAction: extra.key } })
         end if
@@ -160,7 +162,7 @@ function menuGroupOf(entry as object) as string
     if inArray(["home", "search"], key) then return "top"
     if key = "settings" then return "settings"
     if inArray(["picker", "together", "stats", "apps", "remote", "invite", "users"], key) then return "more"
-    if inArray(["networks", "dvr", "multiview", "sports"], key) or entry.type = "livetv" then return "live"
+    if inArray(["networks", "dvr", "multiview", "sports", "tonight"], key) or entry.type = "livetv" then return "live"
     if key = "requests" then return "ondemand"
     if key = "immich" or inArray(["homevideos", "photos"], entry.type ?? "") then return "photos"
     if key.StartsWith("lib:") and inArray(m.onDemandIds ?? [], LCase(key.Mid(4).Replace("-", ""))) then return "ondemandLibs"
@@ -792,7 +794,7 @@ sub openMenuEntry(entry as object)
     end if
 
     if entry.hasField("stingrayAction")
-        screens = { immich: "ImmichScreen", picker: "PickerScreen", together: "SyncPlayScreen", requests: "SeerrScreen", remote: "RemoteScreen", invite: "InviteScreen", apps: "AppsScreen", dvr: "DvrScreen", stats: "StatsScreen", networks: "NetworksScreen", sports: "SportsScreen" }
+        screens = { immich: "ImmichScreen", picker: "PickerScreen", together: "SyncPlayScreen", requests: "SeerrScreen", remote: "RemoteScreen", invite: "InviteScreen", apps: "AppsScreen", dvr: "DvrScreen", stats: "StatsScreen", networks: "NetworksScreen", sports: "SportsScreen", tonight: "TonightScreen" }
         if screens.DoesExist(entry.stingrayAction)
             m.global.sceneManager.callFunc("pushScene", CreateObject("roSGNode", screens[entry.stingrayAction]))
             return

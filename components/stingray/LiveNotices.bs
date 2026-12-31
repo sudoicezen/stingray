@@ -41,6 +41,7 @@ function typeWanted(kind as string) as boolean
     key = "reminderAlerts"
     if kind = "alert" then key = "keywordAlerts"
     if kind = "team" then key = "teamAlerts"
+    if kind = "close" then key = "closeGameAlerts"
     return chainLookupReturn(m.global.session, "user.settings.`stingray." + key + "`", true) <> false
 end function
 
@@ -58,6 +59,8 @@ sub onNotices()
             heading = tr("Alert") + ": " + (notice.LookupCI("Keyword") ?? "")
         else if kind = "team"
             heading = tr("Your team") + ": " + (notice.LookupCI("Keyword") ?? "")
+        else if kind = "close"
+            heading = tr("Close game") + ": " + (notice.LookupCI("Keyword") ?? "")
         else
             heading = tr("Reminder")
         end if

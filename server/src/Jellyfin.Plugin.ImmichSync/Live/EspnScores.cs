@@ -30,8 +30,9 @@ public sealed class EspnScores(IHttpClientFactory httpClientFactory, ILogger<Esp
     private List<Game> _games = [];
     private DateTimeOffset _freshUntil = DateTimeOffset.MinValue;
 
-    // A live or just-finished game: the lower-case tokens that identify each side, and the score and status to show.
-    private sealed record Game(List<string[]> Sides, string Score, string Status);
+    // A live or just-finished game: the lower-case tokens that identify each side, the score and status to show,
+    // and whether it's close in the final minutes (a one-score game late on) so a TV can be nudged to watch.
+    private sealed record Game(List<string[]> Sides, string Score, string Status, bool Close);
 
     /// <summary>Refreshes the cached scores if they're stale (call once before looking several games up).</summary>
     public async Task EnsureAsync(CancellationToken cancellationToken)
@@ -84,6 +85,26 @@ public sealed class EspnScores(IHttpClientFactory httpClientFactory, ILogger<Esp
         return null;
     }
 
+    /// <summary>The score and status for a live game whose name holds both teams and that's close in the final minutes, or null.</summary>
+    public (string Score, string Status)? CloseGame(string? programmeName)
+    {
+        if (string.IsNullOrWhiteSpace(programmeName))
+        {
+            return null;
+        }
+
+        var name = programmeName.ToLowerInvariant();
+        foreach (var game in _games)
+        {
+            if (game.Close && game.Sides.All(side => side.Any(name.Contains)))
+            {
+                return (game.Score, game.Status);
+            }
+        }
+
+        return null;
+    }
+
     private async Task<List<Game>> LeagueAsync(string league, CancellationToken cancellationToken)
     {
         var result = new List<Game>();
@@ -108,7 +129,7 @@ public sealed class EspnScores(IHttpClientFactory httpClientFactory, ILogger<Esp
 
             foreach (var ev in events.EnumerateArray())
             {
-                if (ReadGame(ev) is { } game)
+                if (ReadGame(ev, league) is { } game)
                 {
                     result.Add(game);
                 }
@@ -122,14 +143,15 @@ public sealed class EspnScores(IHttpClientFactory httpClientFactory, ILogger<Esp
         return result;
     }
 
-    private static Game? ReadGame(JsonElement ev)
+    private static Game? ReadGame(JsonElement ev, string league)
     {
         if (!ev.TryGetProperty("competitions", out var comps) || comps.ValueKind != JsonValueKind.Array || comps.GetArrayLength() == 0)
         {
             return null;
         }
 
-        var type = ev.TryGetProperty("status", out var status) && status.TryGetProperty("type", out var t) ? t : default;
+        var status = ev.TryGetProperty("status", out var st) ? st : default;
+        var type = status.ValueKind == JsonValueKind.Object && status.TryGetProperty("type", out var t) ? t : default;
         var state = type.ValueKind == JsonValueKind.Object && type.TryGetProperty("state", out var s) ? s.GetString() : null;
         if (state != "in" && state != "post")
         {
@@ -137,6 +159,8 @@ public sealed class EspnScores(IHttpClientFactory httpClientFactory, ILogger<Esp
         }
 
         var detail = type.TryGetProperty("shortDetail", out var sd) ? sd.GetString() : null;
+        var period = status.ValueKind == JsonValueKind.Object && status.TryGetProperty("period", out var pd) && pd.TryGetInt32(out var p) ? p : 0;
+        var clock = status.ValueKind == JsonValueKind.Object && status.TryGetProperty("clock", out var ck) && ck.ValueKind == JsonValueKind.Number ? ck.GetDouble() : double.NaN;
         var comp = comps[0];
         if (!comp.TryGetProperty("competitors", out var competitors) || competitors.ValueKind != JsonValueKind.Array || competitors.GetArrayLength() != 2)
         {
@@ -172,6 +196,28 @@ public sealed class EspnScores(IHttpClientFactory httpClientFactory, ILogger<Esp
         // Away side first, the way a matchup reads
         var ordered = parts.OrderByDescending(p => p.Away).Where(p => p.Abbr.Length > 0 || p.Score.Length > 0).Select(p => $"{p.Abbr} {p.Score}".Trim());
         var scoreText = string.Join(" · ", ordered);
-        return new Game(sides, scoreText, detail ?? (state == "post" ? "Final" : "Live"));
+        var close = state == "in" && parts.Count == 2 && int.TryParse(parts[0].Score, out var a) && int.TryParse(parts[1].Score, out var b)
+            && IsCloseGame(league, period, clock, a, b);
+        return new Game(sides, scoreText, detail ?? (state == "post" ? "Final" : "Live"), close);
+    }
+
+    /// <summary>
+    /// Whether a live game is close in its final minutes: near the end of regulation (or in overtime) with a small
+    /// margin. Thresholds are per sport; overtime periods count (they're numbered past regulation), and baseball has
+    /// no clock so it goes by the inning. Public for tests.
+    /// </summary>
+    public static bool IsCloseGame(string league, int period, double clock, int scoreA, int scoreB)
+    {
+        var margin = Math.Abs(scoreA - scoreB);
+        var sport = league.Split('/')[0];
+        var late = !double.IsNaN(clock) && clock <= 300; // five minutes or less left in the period
+        return sport switch
+        {
+            "basketball" => period >= 4 && late && margin <= 6,
+            "football" => period >= 4 && late && margin <= 8,
+            "hockey" => period >= 3 && late && margin <= 1,
+            "baseball" => period >= 8 && margin <= 1, // late innings, no clock
+            _ => false,
+        };
     }
 }

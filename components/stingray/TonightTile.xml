@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Stingray: one programme on the Tonight screen: its name, channel, and whether it's ON NOW or when it starts -->
+<component name="TonightTile" extends="Group">
+  <children>
+    <Rectangle id="panel" width="340" height="156" color="0x1A1E26FF" />
+    <Rectangle id="stripe" width="6" height="156" color="0x12A6DCFF" />
+    <Label id="status" translation="[20, 14]" width="300" font="font:SmallBoldSystemFont" />
+    <Label id="name" translation="[20, 42]" width="304" height="72" wrap="true" maxLines="2" font="font:MediumBoldSystemFont" />
+    <Label id="channel" translation="[20, 120]" width="268" font="font:SmallestSystemFont" />
+    <Label id="bell" translation="[300, 118]" width="24" horizAlign="right" font="font:SmallestSystemFont" />
+  </children>
+  <interface>
+    <field id="itemContent" type="node" onChange="onContent" />
+    <field id="focusPercent" type="float" onChange="onFocus" />
+    <field id="width" type="float" />
+    <field id="height" type="float" />
+  </interface>
+</component>

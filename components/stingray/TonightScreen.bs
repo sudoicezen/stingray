@@ -1,0 +1,163 @@
+import "pkg:/source/utils/misc.bs"
+import "pkg:/source/utils/stingrayTheme.bs"
+
+sub init()
+    m.top.optionsAvailable = false
+    m.top.overhangVisible = false
+    t = stingrayTheme()
+    m.top.findNode("background").color = stingrayColor(t.background)
+    m.top.findNode("heading").color = stingrayColor(t.accent)
+    m.top.findNode("heading").text = tr("Tonight")
+    m.title = m.top.findNode("title")
+    m.title.color = stingrayColor(t.text)
+    m.info = m.top.findNode("info")
+    m.info.color = stingrayColor(t.subText)
+    m.message = m.top.findNode("message")
+    m.message.color = stingrayColor(t.subText)
+    m.rows = m.top.findNode("rows")
+    m.rows.observeField("rowItemFocused", "onFocused")
+    m.rows.observeField("rowItemSelected", "onSelected")
+    load()
+end sub
+
+sub load()
+    if not inArray(m.global.stingrayFeatures ?? [], "tonight")
+        showMessage(tr("Tonight needs a newer Stingray Server."))
+        return
+    end if
+    showMessage(tr("Loading") + "...")
+    m.task = CreateObject("roSGNode", "StingrayGetTask")
+    m.task.path = "/Stingray/Tonight"
+    ' Tell the server this TV's time zone, so "tonight" is the viewer's evening (the server often runs on UTC)
+    m.task.params = { offsetMinutes: localOffsetMinutes().toStr() }
+    m.task.observeField("done", "onLoaded")
+    m.task.control = "RUN"
+end sub
+
+' Refresh when coming back (programmes end, a reminder changed)
+sub OnScreenShown()
+    if isValid(m.lastData) then load()
+end sub
+
+sub onLoaded()
+    data = m.task.result
+    if not isValid(data) then data = {}
+    m.lastData = data
+    buildContent(invalid)
+end sub
+
+sub buildContent(restore as dynamic)
+    data = m.lastData
+    rows = data.LookupCI("Rows")
+    content = CreateObject("roSGNode", "ContentNode")
+    added = 0
+    if type(rows) = "roArray"
+        for each r in rows
+            added += addRow(content, r.LookupCI("Title") ?? "", r.LookupCI("Items"))
+        end for
+    end if
+
+    if added = 0
+        showMessage(tr("Nothing listed on your channels for this evening yet. Check back later, or make sure your guide is up to date."))
+        m.rows.content = invalid
+        return
+    end if
+
+    m.message.visible = false
+    m.rows.content = content
+    if isValidAndNotEmpty(restore)
+        m.rows.jumpToRowItem = restore
+    else
+        m.rows.setFocus(true)
+    end if
+    onFocused()
+end sub
+
+function addRow(content as object, title as string, items as dynamic) as integer
+    if not isValid(items) or items.count() = 0 then return 0
+    row = content.createChild("ContentNode")
+    row.title = title
+    for each it in items
+        tile = row.createChild("ContentNode")
+        tile.addFields({ item: it })
+    end for
+    return 1
+end function
+
+function focusedItem() as dynamic
+    focused = m.rows.rowItemFocused
+    if not isValidAndNotEmpty(focused) or not isValid(m.rows.content) then return invalid
+    row = m.rows.content.getChild(focused[0])
+    if not isValid(row) then return invalid
+    tile = row.getChild(focused[1])
+    if not isValid(tile) then return invalid
+    return tile.item
+end function
+
+sub onFocused()
+    it = focusedItem()
+    if not isValid(it) then return
+    m.title.text = it.name
+    parts = []
+    if isValidAndNotEmpty(it.channelNumber) then parts.push(it.channelNumber)
+    if isValid(it.channelName) and it.channelName <> "" then parts.push(it.channelName)
+    label = parts.join("   •   ")
+    if it.live = true
+        m.info.text = label + "        " + tr("OK: Watch")
+    else
+        m.info.text = label + "        " + iif(it.reminder = true, tr("OK: Cancel reminder"), tr("OK: Remind me"))
+    end if
+end sub
+
+sub onSelected()
+    it = focusedItem()
+    if not isValid(it) then return
+    if it.live = true
+        if isValidAndNotEmpty(it.channelId)
+            m.top.getScene().jumpTo = { selectionType: "remotePlay", contentId: it.channelId, mediaType: "TvChannel", startTicks: 0, from: "" }
+        end if
+        return
+    end if
+
+    ' Still to come: toggle a reminder
+    if not isValidAndNotEmpty(it.programId) then return
+    want = not (it.reminder = true)
+    task = CreateObject("roSGNode", "ReminderTask")
+    task.programId = it.programId
+    task.action = iif(want, "remind", "unremind")
+    task.control = "RUN"
+    ' Instant feedback: flip it in our copy and rebuild, keeping the focus where it was
+    flipReminder(it.programId, want)
+    buildContent(m.rows.rowItemFocused)
+end sub
+
+sub flipReminder(programId as string, value as boolean)
+    rows = m.lastData.LookupCI("Rows")
+    if type(rows) <> "roArray" then return
+    for each r in rows
+        items = r.LookupCI("Items")
+        if isValid(items)
+            for each it in items
+                if isValid(it) and it.programId = programId then it.reminder = value
+            end for
+        end if
+    end for
+end sub
+
+' This TV's offset from UTC, in minutes (negative west of UTC); e.g. US Central is -360
+function localOffsetMinutes() as integer
+    dt = createObject("roDateTime")
+    utc = dt.AsSeconds()
+    dt.ToLocalTime()
+    return (dt.AsSeconds() - utc) \ 60
+end function
+
+sub showMessage(text as string)
+    m.message.text = text
+    m.message.visible = true
+end sub
+
+function iif(c as boolean, a as dynamic, b as dynamic) as dynamic
+    if c then return a
+    return b
+end function

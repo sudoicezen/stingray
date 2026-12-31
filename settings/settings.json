@@ -2104,6 +2104,13 @@
         "default": "true"
       },
       {
+        "title": "Close Game Alerts",
+        "description": "A short card in the corner when a game of one of your teams (My Teams) is close in the final minutes. Press OK to jump in and watch the finish; it clears itself after 15 seconds. Needs live scores left on by the server owner.",
+        "settingName": "stingray.closeGameAlerts",
+        "type": "bool",
+        "default": "true"
+      },
+      {
         "title": "Reminders",
         "description": "A short card in the corner when a programme you chose Remind Me on is about to start. Press OK to open it and watch; it clears itself after 15 seconds.",
         "settingName": "stingray.reminderAlerts",

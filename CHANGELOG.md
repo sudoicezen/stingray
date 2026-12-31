@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.20.98
+
+- New: **Tonight**, a new menu item under Live TV. It shows what's on across your channels this evening, grouped into
+  **Movies, Sports, News, Kids** and **More tonight**, one tile per programme (the same film mirrored on several
+  channels collapses to its soonest showing). Press **OK** to watch something on now, or to set a reminder for one
+  still to come. Early in the day it previews 7–11pm; late at night it shows what's on for the next few hours.
+- New: **Close Game Alerts**. When a game of one of your teams (My Teams) is **close in the final minutes** — a
+  one-score game late on — a corner card invites you to jump in and watch the finish. It clears itself after 15
+  seconds, and **OK** takes you straight to the channel. Each person can switch it off in **Settings > Profile &
+  Notices**; it uses the same public sports scoreboard as the live scores, so it needs those left on by the owner.
+- Requires **Stingray Server 0.53.0**.
+
 ## 0.20.97
 
 - New: **Live scores on the Sports screen**. A game that's on now shows its running score and the clock (for example

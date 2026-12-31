@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 using Jellyfin.Data.Enums;
 using Jellyfin.Plugin.ImmichSync.Live;
 using MediaBrowser.Controller.Entities;
@@ -15,7 +16,7 @@ namespace Jellyfin.Plugin.ImmichSync.Api;
 [ApiController]
 [Route("Stingray")]
 [Authorize]
-public class ReminderController(ReminderService reminders, ILibraryManager library, IUserManager users) : ControllerBase
+public class ReminderController(ReminderService reminders, ILibraryManager library, IUserManager users, EspnScores espn) : ControllerBase
 {
     /// <summary>This user's reminders still to come.</summary>
     /// <returns>Reminders.</returns>
@@ -116,7 +117,7 @@ public class ReminderController(ReminderService reminders, ILibraryManager libra
     /// <summary>What this user's TV should say now: reminded programmes and keyword matches starting soon or just begun.</summary>
     /// <returns>Notices, and how often to ask (seconds).</returns>
     [HttpGet("Live/Notices")]
-    public ActionResult Notices()
+    public async Task<ActionResult> Notices()
     {
         if (UserId is not { } userId || users.GetUserById(userId) is not { } user)
         {
@@ -186,6 +187,43 @@ public class ReminderController(ReminderService reminders, ILibraryManager libra
                 var channelName = library.GetItemById(program.ChannelId)?.Name ?? string.Empty;
                 var minutes = (int)Math.Ceiling((start - now).TotalMinutes);
                 notices.Add(new LiveNotice("team", program.Id.ToString("N"), program.ChannelId.ToString("N"), channelName, program.Name, StartsText(program.Name, channelName, minutes), team, minutes));
+            }
+        }
+
+        // Close game: a live game of the person's teams that's close in the final minutes, once per TV per game
+        if (teams.Count > 0 && config.EspnScoresEnabled != false)
+        {
+            await espn.EnsureAsync(HttpContext.RequestAborted).ConfigureAwait(false);
+            var live = library.GetItemList(new InternalItemsQuery(user)
+            {
+                IncludeItemTypes = [BaseItemKind.LiveTvProgram],
+                MinEndDate = now,
+                MaxStartDate = now,
+                IsSports = true,
+                Limit = 2000
+            }).OfType<LiveTvProgram>();
+            foreach (var program in live)
+            {
+                if (!Teams.IsMatchup(program.Name) || Teams.Match(teams, program.Name, program.EpisodeTitle) is not { } team)
+                {
+                    continue;
+                }
+
+                if (espn.CloseGame(program.Name) is not { } game)
+                {
+                    continue;
+                }
+
+                var start = DateTime.SpecifyKind(program.StartDate, DateTimeKind.Utc);
+                if (!reminders.FirstAlert(userId, device, "close:" + program.Id.ToString("N"), start))
+                {
+                    continue;
+                }
+
+                var channelName = library.GetItemById(program.ChannelId)?.Name ?? string.Empty;
+                var on = string.IsNullOrEmpty(channelName) ? string.Empty : $" on {channelName}";
+                var text = $"Close game — {game.Status} · {game.Score}{on}".Trim();
+                notices.Add(new LiveNotice("close", program.Id.ToString("N"), program.ChannelId.ToString("N"), channelName, program.Name, text, team, 0));
             }
         }
 
