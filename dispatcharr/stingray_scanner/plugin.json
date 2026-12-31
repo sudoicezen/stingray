@@ -1,0 +1,130 @@
+{
+  "manifest_version": 2,
+  "name": "Stingray Scanner",
+  "version": "0.1.0",
+  "description": "Continuously confirms the channels the deep stream-checker flags as dead, using only the tuners nobody is watching. It reads the checker's latest results, re-probes each suspected-dead channel on idle tuners (reading Dispatcharr's own live connection counts so it never exceeds your provider's stream limit, and backing off the instant someone tunes in), and moves a channel to a reversible \"Graveyard\" group only after it fails several confirmation passes. Anything that comes back alive is cleared, so a one-off blip during the deep pass never costs you a channel. Pairs with Stingray's deep checker and dead-stream failover.",
+  "author": "Stingray",
+  "license": "GPL-2.0",
+  "repo_url": "https://github.com/sudoicezen/stingray",
+  "help_url": "https://github.com/sudoicezen/stingray/blob/stingray/dispatcharr/README.md",
+  "min_dispatcharr_version": "v0.35.0",
+  "capabilities": [
+    "background_tasks"
+  ],
+  "fields": [
+    {
+      "id": "about",
+      "label": "How it works",
+      "type": "info",
+      "description": "This is the confirmer. The deep stream-checker finds channels that look dead; this re-checks them in the background on tuners nobody is using, and only moves a channel to the Graveyard group after it fails the set number of confirmation passes. It reads Dispatcharr's own live connection count, so it only ever uses free tuners and gives one back the moment you start watching. Moving to the Graveyard is fully reversible \u2014 Restore all brings everything back. Leave Dry run on at first to watch what it would do, then turn it off."
+    },
+    {
+      "id": "dry_run",
+      "label": "Dry run (log only, move nothing)",
+      "type": "boolean",
+      "default": true,
+      "help_text": "While on, the scanner re-probes suspects and logs what it would move to the Graveyard, but changes nothing. Turn off once you've watched a cycle and trust it."
+    },
+    {
+      "id": "reserve_mode",
+      "label": "Keep a tuner free for viewers",
+      "type": "select",
+      "default": "prime_time",
+      "options": [
+        {"value": "prime_time", "label": "During prime time only"},
+        {"value": "all_day", "label": "All day"},
+        {"value": "never", "label": "Never (use every free tuner)"}
+      ],
+      "help_text": "Whether to hold back a tuner as a cushion so a channel change never races a probe. 'Never' uses every tuner that isn't in use."
+    },
+    {
+      "id": "reserve_tuners",
+      "label": "Tuners to keep free",
+      "type": "number",
+      "default": 1,
+      "help_text": "How many of your provider's tuners to leave untouched while reserving (see the setting above). The scanner never uses them."
+    },
+    {
+      "id": "prime_start_hour",
+      "label": "Prime time starts (0-23, server time zone)",
+      "type": "number",
+      "default": 17,
+      "help_text": "Only used when 'Keep a tuner free' is set to prime time. 17 = 5pm."
+    },
+    {
+      "id": "prime_end_hour",
+      "label": "Prime time ends (1-24, server time zone)",
+      "type": "number",
+      "default": 24,
+      "help_text": "Only used when 'Keep a tuner free' is set to prime time. 24 = midnight. A value smaller than the start wraps past midnight."
+    },
+    {
+      "id": "confirm_passes",
+      "label": "Confirmation passes before Graveyard",
+      "type": "number",
+      "default": 3,
+      "help_text": "A suspect must fail this many spaced-out re-checks in a row before it is moved, so a brief outage never banishes a channel."
+    },
+    {
+      "id": "confirm_interval_minutes",
+      "label": "Minutes between a channel's re-checks",
+      "type": "number",
+      "default": 20,
+      "help_text": "The least time between two confirmation passes on the same channel, so the passes span real time rather than seconds."
+    },
+    {
+      "id": "probe_timeout",
+      "label": "Seconds to wait for a stream to start",
+      "type": "number",
+      "default": 60,
+      "help_text": "A probe that produces no frame within this many seconds counts as dead. 60 tolerates the slowest sources measured on this server."
+    },
+    {
+      "id": "max_number",
+      "label": "Only confirm channels numbered below",
+      "type": "number",
+      "default": 2000,
+      "help_text": "Skips the high-numbered event and sports channels that come and go on purpose (Stingray Events, Teamarr at 6000+)."
+    },
+    {
+      "id": "move_to_group",
+      "label": "Group to move confirmed-dead channels into",
+      "type": "string",
+      "default": "Graveyard",
+      "help_text": "Created if it doesn't exist. Channels moved here are also hidden from the guide; Restore all puts them back exactly where they were."
+    },
+    {
+      "id": "tick_seconds",
+      "label": "Seconds between scan ticks",
+      "type": "number",
+      "default": 30,
+      "help_text": "How often the scanner wakes to re-read free tuners and probe due suspects. Lower reacts faster and uses a touch more CPU."
+    }
+  ],
+  "actions": [
+    {
+      "id": "status",
+      "label": "Status",
+      "description": "Free tuners right now, the current suspect list, what's been moved, and whether the background scanner is running.",
+      "button_label": "Status"
+    },
+    {
+      "id": "confirm_now",
+      "label": "Run one pass now",
+      "description": "Immediately re-read the checker's suspects and run one confirmation pass on the due ones (respects free tuners and Dry run).",
+      "button_label": "Run pass"
+    },
+    {
+      "id": "rescan_suspects",
+      "label": "Show suspects",
+      "description": "Re-read the deep checker's latest results and list the channels currently flagged dead, without probing.",
+      "button_label": "Suspects"
+    },
+    {
+      "id": "restore_all",
+      "label": "Restore all",
+      "description": "Bring every channel this scanner moved to the Graveyard back to its original group and un-hide it.",
+      "button_label": "Restore"
+    }
+  ]
+}
