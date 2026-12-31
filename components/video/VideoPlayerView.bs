@@ -3304,6 +3304,43 @@ sub onBadChannel()
     message = chainLookupReturn(m.badChannelTask.result, "Message", "")
     if message = "" then message = m.badChannelTask.ok ? tr("Restarted the channel") : tr("Couldn't reach the server")
     showBannerMessage(message)
+    ' Stingray: restart this TV's player too, once the server's new copy is running. A player that has drifted (sound
+    ' out of step with the picture) keeps its timing across the server's restart, so before this only leaving the
+    ' channel and coming back fixed it.
+    if m.badChannelTask.ok = true then reloadLiveSoon()
+end sub
+
+sub reloadLiveSoon()
+    if not isValid(m.reloadLiveTimer)
+        m.reloadLiveTimer = CreateObject("roSGNode", "Timer")
+        m.reloadLiveTimer.duration = 6
+        m.reloadLiveTimer.repeat = false
+        m.reloadLiveTimer.observeField("fire", "onReloadLiveTimer")
+    end if
+    m.reloadLiveTimer.control = "stop"
+    m.reloadLiveTimer.control = "start"
+end sub
+
+sub onReloadLiveTimer()
+    channelId = currentChannelId()
+    if not isValidAndNotEmpty(channelId) then return
+    m.reloadLiveTask = CreateObject("roSGNode", "StingrayGetTask")
+    m.reloadLiveTask.path = "/Stingray/Live/StartOver"
+    m.reloadLiveTask.params = { channel: channelId }
+    m.reloadLiveTask.observeField("done", "onReloadLive")
+    m.reloadLiveTask.control = TaskControl.RUN
+end sub
+
+' The live address again, played afresh: the player starts over with picture and sound in step
+sub onReloadLive()
+    url = chainLookupReturn(m.reloadLiveTask.result, "Url", "")
+    if not isValidAndNotEmpty(url) then return
+    content = m.top.content.clone(true)
+    content.url = get_url() + url
+    m.top.control = VideoControl.STOP
+    m.top.content = content
+    m.top.control = VideoControl.PLAY
+    m.startedOver = false
 end sub
 
 ' ---- Stingray: Start Over ----

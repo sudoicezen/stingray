@@ -6,5 +6,9 @@
   {
     "description": "Fixed: guide previews are lighter on your TV service. A previewed channel closes 30 seconds after you move on (it used to stay open 5 minutes), the next channel isn't opened ahead, and a preview never takes the last free stream someone else could use.",
     "author": ""
+  },
+  {
+    "description": "Fixed: Bad picture now also restarts the TV's player at the live point, so it also fixes sound that has drifted out of step with the picture (before, you had to leave the channel and come back).",
+    "author": ""
   }
 ]

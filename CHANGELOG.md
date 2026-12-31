@@ -12,6 +12,9 @@
 - New (server owners): the control room in Stingray Web shows **Teamarr**, if you use it for sports game channels:
   whether its last run worked, when it last ran, how many game channels it made and how many of your provider's game
   streams it matched. It's found through Teamarr's guide feed in Dispatcharr, so there's nothing to set up.
+- Fixed: **Bad picture** now also restarts this TV's player at the live point, a few seconds after the server has
+  switched feed. If the sound had drifted out of step with the picture, the player used to keep that timing across
+  the server's restart, so only leaving the channel and coming back fixed it.
 - Fixed: What's New was empty for 0.20.99.
 - Requires **Stingray Server 0.54.1**.
 
