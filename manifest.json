@@ -3,6 +3,14 @@
     "guid": "7c0c6a1e-52a4-4d0b-9a43-6f3b0d6f5c1d",
     "versions": [
       {
+        "version": "0.54.0.0",
+        "changelog": "- New: the guide's **preview skips buffered channels**. A channel that plays through a delay buffer takes about\n  half a minute to start, so resting on it no longer holds a stream to show nothing; other channels preview as\n  before.\n- New (server owners): **Stingray Scanner** for Dispatcharr now **learns from what people watch**. When a\n  channel's source struggles in front of a viewer, it's quietly re-tested on a spare tuner, and if the problem\n  comes back it's moved behind the channel's other sources, so the next viewer gets a working one. It never acts\n  during an internet or provider outage, so a lapsed subscription can't cost you channels. Its checks now also\n  catch a frozen picture, and it measures stutter properly (a stream's opening burst used to hide it).\n  Stingray Line-up's sort keeps those sources at the back. Starts in dry run.\n- Requires **Stingray Server 0.54.0**.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/sudoicezen/stingray/releases/download/v0.20.99/StingrayServer.zip",
+        "checksum": "3c23fbb3bea8f518ea294cf1243827e8",
+        "timestamp": "2026-12-31T16:04:11Z"
+      },
+      {
         "version": "0.53.0.0",
         "changelog": "- New: **Tonight**, a new menu item under Live TV. It shows what's on across your channels this evening, grouped into\n  **Movies, Sports, News, Kids** and **More tonight**, one tile per programme (the same film mirrored on several\n  channels collapses to its soonest showing). Press **OK** to watch something on now, or to set a reminder for one\n  still to come. Early in the day it previews 7\u201311pm; late at night it shows what's on for the next few hours.\n- New: **Close Game Alerts**. When a game of one of your teams (My Teams) is **close in the final minutes** \u2014 a\n  one-score game late on \u2014 a corner card invites you to jump in and watch the finish. It clears itself after 15\n  seconds, and **OK** takes you straight to the channel. Each person can switch it off in **Settings > Profile &\n  Notices**; it uses the same public sports scoreboard as the live scores, so it needs those left on by the owner.\n- Requires **Stingray Server 0.53.0**.",
         "targetAbi": "12.0.0.0",
