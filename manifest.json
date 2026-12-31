@@ -3,6 +3,14 @@
     "guid": "7c0c6a1e-52a4-4d0b-9a43-6f3b0d6f5c1d",
     "versions": [
       {
+        "version": "0.54.2.0",
+        "changelog": "- New (server owners): **Stingray for Google TV, Android TV and Fire TV is easy to install from your server.**\n  Stingray Server now hands out the Android app as well as the Roku one (the newest from GitHub, kept on the server),\n  and Stingray Web's **Get the TV app** tab has a new section that walks you through it: install the free\n  **Downloader** app on the TV, type your server's address followed by **/tv** (for example `192.168.1.4:8096/tv`),\n  press Install. It finds your server on the Wi-Fi by itself and signs in with Quick Connect.\n- New: **Stingray for Android TV updates itself** (from version 0.5.0): when your server has a newer one, the app\n  offers it as it starts; press Update and confirm. The plugin page lists the Android TVs it has seen and which need\n  the update.\n- The Roku app itself is unchanged in this version.\n- Requires **Stingray Server 0.54.2**.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/sudoicezen/stingray/releases/download/v0.20.101/StingrayServer.zip",
+        "checksum": "20e247962de503b5ae1326c43247c3b1",
+        "timestamp": "2026-12-31T19:27:54Z"
+      },
+      {
         "version": "0.54.1.0",
         "changelog": "- Fixed: a news channel could vanish from the guide's **News** filter for the day when its guide called a programme\n  something else (CNN's New Year's Eve special is a \"Special\"). The **Sports**, **Films**, **Kids** and **News**\n  filters now include the channels in those groups, as well as whatever is airing that kind of programme.\n- Fixed: **guide previews are lighter on your TV service**. A previewed channel now closes 30 seconds after you move\n  on (it used to stay open for the full keep-open time, 5 minutes by default, so hovering down the guide could hold\n  every stream), the next channel isn't opened ahead for a preview, and a preview never takes the last free stream or\n  someone else's stream, so another TV or app can always tune.\n- New (server owners): the control room in Stingray Web shows **Teamarr**, if you use it for sports game channels:\n  whether its last run worked, when it last ran, how many game channels it made and how many of your provider's game\n  streams it matched. It's found through Teamarr's guide feed in Dispatcharr, so there's nothing to set up.\n- Fixed: **Bad picture** now also restarts this TV's player at the live point, a few seconds after the server has\n  switched feed. If the sound had drifted out of step with the picture, the player used to keep that timing across\n  the server's restart, so only leaving the channel and coming back fixed it.\n- Fixed: What's New was empty for 0.20.99.\n- Requires **Stingray Server 0.54.1**.",
         "targetAbi": "12.0.0.0",
