@@ -44,4 +44,20 @@ public static class SegmentHealth
     /// <param name="rate">This segment's rate.</param>
     /// <returns>True when the segment lost frames.</returns>
     public static bool IsBad(double? usual, double rate) => usual is >= 10 && rate < usual.Value * BadShare;
+
+    /// <summary>A segment's picture size as "WIDTHxHEIGHT", or null when ffprobe couldn't tell.</summary>
+    /// <param name="width">Width in pixels.</param>
+    /// <param name="height">Height in pixels.</param>
+    /// <returns>The size, or null.</returns>
+    public static string? Size(int width, int height) => width > 0 && height > 0 ? $"{width}x{height}" : null;
+
+    /// <summary>
+    /// Whether the picture size changed since the copy started. The copy passes the picture through unchanged, so when
+    /// the source switches size mid-stream (1080p to 720p after a hiccup) nothing tells the TV, and a Roku keeps drawing
+    /// at the old size: zoomed in, stuck in a corner. Restarting the copy marks a break the TV resets on.
+    /// </summary>
+    /// <param name="usual">The size the copy started at, if known.</param>
+    /// <param name="size">This segment's size, if known.</param>
+    /// <returns>True when both are known and differ.</returns>
+    public static bool SizeChanged(string? usual, string? size) => usual is not null && size is not null && !string.Equals(usual, size, StringComparison.Ordinal);
 }

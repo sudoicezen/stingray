@@ -110,6 +110,20 @@ public class SegmentHealthTests
     }
 
     [Fact]
+    public void PictureSizeChangeIsSpotted()
+    {
+        // Paramount on 2026-12-31: 1920x1080 until a stall, then 1280x720 with no break in the playlist
+        var usual = Jellyfin.Plugin.ImmichSync.Live.SegmentHealth.Size(1920, 1080);
+        Assert.Equal("1920x1080", usual);
+        Assert.True(Jellyfin.Plugin.ImmichSync.Live.SegmentHealth.SizeChanged(usual, Jellyfin.Plugin.ImmichSync.Live.SegmentHealth.Size(1280, 720)));
+        Assert.False(Jellyfin.Plugin.ImmichSync.Live.SegmentHealth.SizeChanged(usual, "1920x1080"));
+        // Unknown sizes (ffprobe couldn't read the segment) never cause a restart, nor does the first segment
+        Assert.Null(Jellyfin.Plugin.ImmichSync.Live.SegmentHealth.Size(0, 0));
+        Assert.False(Jellyfin.Plugin.ImmichSync.Live.SegmentHealth.SizeChanged(usual, null));
+        Assert.False(Jellyfin.Plugin.ImmichSync.Live.SegmentHealth.SizeChanged(null, "1280x720"));
+    }
+
+    [Fact]
     public void RestartedCopyAppendsToThePlaylist()
     {
         var list = Jellyfin.Plugin.ImmichSync.Live.ChannelPool.TapArguments("http://a", "/tmp/c", true, 30, append: true).ToList();

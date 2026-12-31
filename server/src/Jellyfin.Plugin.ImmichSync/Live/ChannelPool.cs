@@ -78,6 +78,9 @@ public sealed class PooledChannel
     /// <summary>Gets or sets the channel's usual frame rate since the copy (re)started, for the watchdog.</summary>
     public double? UsualRate { get; set; }
 
+    /// <summary>Gets or sets the picture size since the copy (re)started, for the watchdog.</summary>
+    public string? UsualSize { get; set; }
+
     /// <summary>Gets or sets how many segments in a row lost frames.</summary>
     public int BadSegments { get; set; }
 
@@ -740,7 +743,22 @@ public sealed class ChannelPool : IDisposable
 
         channel.CheckedSegment = number;
         var probe = await ProbeAsync(Path.Combine(channel.Folder, $"seg{number:D6}.ts")).ConfigureAwait(false);
-        if (probe is not { } found || SegmentHealth.Rate(found.Frames, found.Seconds) is not { } rate)
+        if (probe is not { } found)
+        {
+            return;
+        }
+
+        // The source changed picture size mid-stream: restart so the TV gets a break to reset on. Not a failure of the
+        // feed, so it doesn't count towards switching to a backup.
+        var size = SegmentHealth.Size(found.Width, found.Height);
+        if (SegmentHealth.SizeChanged(channel.UsualSize, size))
+        {
+            await RestartAsync(channel, $"picture size changed from {channel.UsualSize} to {size}").ConfigureAwait(false);
+            return;
+        }
+
+        channel.UsualSize ??= size;
+        if (SegmentHealth.Rate(found.Frames, found.Seconds) is not { } rate)
         {
             return;
         }
@@ -810,6 +828,7 @@ public sealed class ChannelPool : IDisposable
             channel.Ffmpeg = StartFfmpeg(TapArguments(channel.Url, channel.Folder, !channel.Converted, BufferSegments, append: true, encoder: channel.Encoder), $"channel {channel.Name}");
             channel.RestartedAt = DateTimeOffset.UtcNow;
             channel.UsualRate = null;
+            channel.UsualSize = null;
             channel.BadSegments = 0;
             channel.Restarts++;
             _logger.LogInformation("Live channel {Channel}: copy restarted ({Reason}); restart {Count}", channel.Name, reason, channel.Restarts);
@@ -822,7 +841,7 @@ public sealed class ChannelPool : IDisposable
     }
 
     // Video frames and length of one segment, by ffprobe (packets are counted, nothing is decoded)
-    private async Task<(long Frames, double Seconds)?> ProbeAsync(string file)
+    private async Task<(long Frames, double Seconds, int Width, int Height)?> ProbeAsync(string file)
     {
         var probe = Path.Combine(Path.GetDirectoryName(_mediaEncoder.EncoderPath) ?? string.Empty, "ffprobe");
         var start = new ProcessStartInfo(File.Exists(probe) ? probe : "ffprobe")
@@ -832,7 +851,7 @@ public sealed class ChannelPool : IDisposable
             RedirectStandardError = true,
             CreateNoWindow = true
         };
-        foreach (var argument in new[] { "-v", "error", "-select_streams", "v:0", "-count_packets", "-show_entries", "stream=nb_read_packets:format=duration", "-of", "default=noprint_wrappers=1", file })
+        foreach (var argument in new[] { "-v", "error", "-select_streams", "v:0", "-count_packets", "-show_entries", "stream=nb_read_packets,width,height:format=duration", "-of", "default=noprint_wrappers=1", file })
         {
             start.ArgumentList.Add(argument);
         }
@@ -850,6 +869,8 @@ public sealed class ChannelPool : IDisposable
             await process.WaitForExitAsync(timeout.Token).ConfigureAwait(false);
             long frames = 0;
             double seconds = 0;
+            int width = 0;
+            int height = 0;
             foreach (var line in output.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
             {
                 var parts = line.Split('=', 2);
@@ -862,13 +883,21 @@ public sealed class ChannelPool : IDisposable
                 {
                     _ = long.TryParse(parts[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out frames);
                 }
+                else if (parts[0] == "width")
+                {
+                    _ = int.TryParse(parts[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out width);
+                }
+                else if (parts[0] == "height")
+                {
+                    _ = int.TryParse(parts[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out height);
+                }
                 else if (parts[0] == "duration")
                 {
                     _ = double.TryParse(parts[1], NumberStyles.Float, CultureInfo.InvariantCulture, out seconds);
                 }
             }
 
-            return (frames, seconds);
+            return (frames, seconds, width, height);
         }
         catch (Exception ex) when (ex is InvalidOperationException or IOException or OperationCanceledException or System.ComponentModel.Win32Exception)
         {

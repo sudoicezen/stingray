@@ -1,0 +1,6 @@
+[
+  {
+    "description": "No changes to the Roku app in this version: it's a release of Stingray Server 0.54.3. When a live channel changes picture size partway through (some sources drop from 1080p to 720p after a hiccup), the server now restarts its copy with a break the TV resets on, so the picture no longer ends up zoomed in and stuck in the top-left corner.",
+    "author": ""
+  }
+]

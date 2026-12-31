@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.20.103 / Stingray Server 0.54.3
+
+- Fixed (server): a live channel whose source changed picture size partway through (Paramount dropped from 1080p to
+  720p after an 11-second stall) left Rokus drawing at the old size: zoomed in and stuck in the top-left corner,
+  until you backed out and reopened the channel. The server passes the picture through unchanged, so nothing told
+  the TV. Its live watchdog now checks each segment's picture size, and when it changes it restarts the copy with a
+  break in the playlist that the TV resets on. This doesn't count as a failing feed, so it never triggers a switch
+  to a backup source. No changes to the Roku app.
+- Requires **Stingray Server 0.54.3**.
+
 ## 0.20.102
 
 - New: **Rail, a home layout with a slim strip of icons down the left**, now the default for anyone who hasn't
