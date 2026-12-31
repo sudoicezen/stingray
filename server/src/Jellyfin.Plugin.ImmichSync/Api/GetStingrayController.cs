@@ -75,9 +75,70 @@ public class GetStingrayController(UpdateService updates, IServerApplicationHost
             Ps = GetPage.PsCommand(Raw, address),
             QuickConnect = quickConnect.IsEnabled,
             Repo,
-            Scripts = $"{Repo}/blob/stingray/tools"
+            Scripts = $"{Repo}/blob/stingray/tools",
+            // Google TV, Android TV and Fire TV: the short address is typed into the Downloader app with a remote
+            Android = new
+            {
+                Version = updates.NewestAndroid()?.ToString(3),
+                Download = $"{Request.PathBase}/Stingray/Get/stingray-androidtv.apk",
+                Short = AndroidShortAddress(address)
+            }
         });
     }
+
+    /// <summary>The address typed into Downloader on a TV: this server's address and /tv, without the http:// (Downloader
+    /// adds it), so it's as short as it can be.</summary>
+    /// <param name="address">The server's address.</param>
+    /// <returns>For example "192.168.1.4:8096/tv".</returns>
+    public static string AndroidShortAddress(string address)
+    {
+        var a = address.TrimEnd('/');
+        if (a.StartsWith("http://", StringComparison.OrdinalIgnoreCase))
+        {
+            a = a[7..];
+        }
+
+        return a + "/tv";
+    }
+
+    /// <summary>
+    /// Stingray for Android TV (Google TV, Fire TV), the newest the server has. Open to anyone while downloads are on,
+    /// like the Roku app: it's the same file as on GitHub, and a TV fetching it with Downloader isn't signed in.
+    /// </summary>
+    /// <returns>The app, or 404.</returns>
+    [HttpGet("stingray-androidtv.apk")]
+    [AllowAnonymous]
+    public async Task<ActionResult> AndroidPackage()
+    {
+        if (!DownloadEnabled)
+        {
+            return NotFound();
+        }
+
+        var apk = await updates.AndroidApkAsync(HttpContext.RequestAborted).ConfigureAwait(false);
+        if (apk is not { } a)
+        {
+            return NotFound("This server has no copy of Stingray for Android TV to hand out yet (it gets one from GitHub).");
+        }
+
+        return PhysicalFile(a.Path, "application/vnd.android.package-archive", "stingray-androidtv.apk", enableRangeProcessing: true);
+    }
+
+    /// <summary>The short address to type into Downloader on a TV (this server's address and /tv).</summary>
+    /// <returns>A redirect to the Android app.</returns>
+    [HttpGet("/tv")]
+    [AllowAnonymous]
+    public ActionResult AndroidShort() =>
+        DownloadEnabled ? Redirect($"{Request.PathBase}/Stingray/Get/stingray-androidtv.apk") : NotFound();
+
+    /// <summary>For Stingray for Android TV's own update check: the newest version this server hands out.</summary>
+    /// <returns>Version (null when none) and where to download it.</returns>
+    [HttpGet("Android")]
+    public ActionResult AndroidLatest() => Ok(new
+    {
+        Version = DownloadEnabled ? updates.NewestAndroid()?.ToString(3) : null,
+        Download = $"{Request.PathBase}/Stingray/Get/stingray-androidtv.apk"
+    });
 
     /// <summary>Stingray, opening on this server the first time.</summary>
     /// <returns>The zip, or 404.</returns>

@@ -811,6 +811,14 @@
         lines.push('Stingray Server: ' + (u.ServerInstalled || '?') + (u.ServerBehind ? ' \u2014 ' + u.ServerLatest + ' is out: Dashboard > Scheduled Tasks > Update Plugins, then restart (Restart when it\'s safe, below)' : ' (up to date)'));
         var behind = (u.Rokus || []).filter(function (r) { return r.Reachable && r.Behind; }).length;
         if (u.NewestApp && (u.Rokus || []).length) lines.push(behind ? behind + ' of ' + u.Rokus.length + ' TVs at home need it: they\'re ticked below; press Update ticked TVs.' : 'Every TV at home that answers has it.');
+        // Stingray for Android TV (Google TV, Fire TV): each TV offers its own update when the server has a newer one
+        if (u.AndroidLatest || (u.AndroidTvs || []).length) {
+          var aBehind = (u.AndroidTvs || []).filter(function (t) { return t.Behind; });
+          lines.push('Stingray for Android TV: ' + (u.AndroidLatest || 'none yet') + ((u.AndroidTvs || []).length
+            ? (aBehind.length ? ' \u2014 ' + aBehind.map(function (t) { return t.Name + ' has ' + t.Version; }).join(', ') + ': it offers the update next time Stingray opens there'
+                              : ' \u2014 every Android TV seen lately has it')
+            : ''));
+        }
         if (u.ReleaseUrl) lines.push('<a href="' + esc(u.ReleaseUrl) + '" target="_blank" rel="noopener">The release on GitHub</a>' + (u.CheckedAt ? ' \u00b7 checked ' + new Date(u.CheckedAt).toLocaleString() : ''));
         field('UpdateStatus').innerHTML = lines.map(function (l) { return l.indexOf('<a ') === 0 ? l : esc(l); }).join('<br>');
         field('DropFolder').textContent = u.DropFolder || '';

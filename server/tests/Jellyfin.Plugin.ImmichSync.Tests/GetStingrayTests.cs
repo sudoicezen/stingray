@@ -46,4 +46,12 @@ public class GetStingrayTests
         Assert.Equal("curl -fsSL https://raw.example/x/tools/install.sh | bash -s -- --from https://tv.example.com", GetPage.ShCommand("https://raw.example/x", "https://tv.example.com"));
         Assert.Contains("-From https://tv.example.com", GetPage.PsCommand("https://raw.example/x", "https://tv.example.com"));
     }
+
+    [Theory]
+    [InlineData("http://192.168.1.4:8096", "192.168.1.4:8096/tv")]       // Downloader adds http:// itself
+    [InlineData("http://192.168.1.4:8096/", "192.168.1.4:8096/tv")]
+    [InlineData("https://tv.example.com", "https://tv.example.com/tv")]  // https must be typed
+    [InlineData("http://server.lan:8096/jellyfin", "server.lan:8096/jellyfin/tv")]
+    public void AndroidShortAddressIsTypeable(string address, string expected) =>
+        Assert.Equal(expected, Jellyfin.Plugin.ImmichSync.Api.GetStingrayController.AndroidShortAddress(address));
 }

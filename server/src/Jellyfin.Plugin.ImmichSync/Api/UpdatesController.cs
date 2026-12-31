@@ -60,7 +60,10 @@ public class UpdatesController(UpdateService updates, RokuEcp ecp, RokuInstaller
             PasswordSaved = passwords.HasSaved,
             ServerTime = DateTime.Now.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture),
             ScanSuggestions = RokuScanner.Suggest(rokus.Select(r => r.Ip)),
-            Rokus = rokus.OrderBy(r => r.Name)
+            Rokus = rokus.OrderBy(r => r.Name),
+            AndroidLatest = updates.NewestAndroid()?.ToString(3),
+            // Android TVs can't be asked over the network like a Roku: the ones seen lately, from Jellyfin's sessions
+            AndroidTvs = AndroidTvs(updates.NewestAndroid())
         });
     }
 
@@ -70,6 +73,7 @@ public class UpdatesController(UpdateService updates, RokuEcp ecp, RokuInstaller
     public async Task<ActionResult> Check()
     {
         await updates.CheckAsync(HttpContext.RequestAborted).ConfigureAwait(false);
+        await updates.CheckAndroidAsync(HttpContext.RequestAborted).ConfigureAwait(false);
         return await Get().ConfigureAwait(false);
     }
 
@@ -161,6 +165,20 @@ public class UpdatesController(UpdateService updates, RokuEcp ecp, RokuInstaller
         scanner.Job?.Cancel.Cancel();
         return NoContent();
     }
+
+    private List<object> AndroidTvs(Version? newest) => sessions.Sessions
+        .Where(x => (x.Client ?? string.Empty).StartsWith("Stingray Android TV", StringComparison.Ordinal)
+            && !(x.Client ?? string.Empty).Contains("(debug)", StringComparison.Ordinal))
+        .GroupBy(x => x.DeviceId)
+        .Select(g => g.OrderByDescending(x => x.LastActivityDate).First())
+        .Select(x => (object)new
+        {
+            Name = x.DeviceName,
+            Version = x.ApplicationVersion,
+            Behind = ReleaseInfo.IsNewer(ReleaseInfo.Parse(x.ApplicationVersion), newest),
+            LastSeen = x.LastActivityDate
+        })
+        .ToList();
 
     private string[] LanSubnets() => (configuration.GetConfiguration("network") as MediaBrowser.Common.Net.NetworkConfiguration)?.LocalNetworkSubnets ?? [];
 

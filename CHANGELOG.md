@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.20.101
+
+- New (server owners): **Stingray for Google TV, Android TV and Fire TV is easy to install from your server.**
+  Stingray Server now hands out the Android app as well as the Roku one (the newest from GitHub, kept on the server),
+  and Stingray Web's **Get the TV app** tab has a new section that walks you through it: install the free
+  **Downloader** app on the TV, type your server's address followed by **/tv** (for example `192.168.1.4:8096/tv`),
+  press Install. It finds your server on the Wi-Fi by itself and signs in with Quick Connect.
+- New: **Stingray for Android TV updates itself** (from version 0.5.0): when your server has a newer one, the app
+  offers it as it starts; press Update and confirm. The plugin page lists the Android TVs it has seen and which need
+  the update.
+- The Roku app itself is unchanged in this version.
+- Requires **Stingray Server 0.54.2**.
+
 ## 0.20.100
 
 - Fixed: a news channel could vanish from the guide's **News** filter for the day when its guide called a programme

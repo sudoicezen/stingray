@@ -1259,9 +1259,39 @@
         el('p', null, el('b', { text: 'Windows' }), ' (PowerShell):'), copy(g.Ps),
         el('h3', { text: 'Afterwards' }),
         el('p', null, 'Stingray offers new versions itself when it starts, and ', el('b', { text: 'Settings > Profile & Notices > Update Stingray' }), ' checks any time. More about Stingray: ', el('a', { href: g.Repo, target: '_blank', rel: 'noopener', text: g.Repo }), '.'),
+        androidSection(g, steps, kbd),
         el('p', { class: 'sub' }, 'To send someone here: ', el('code', { text: g.Address + '/Stingray/Get' }), ' (they sign in, then land on this page).')));
     });
   };
+
+  // Stingray for Google TV, Android TV and Fire TV: installed once with the free Downloader app and a short address
+  // typed with the remote; after that the app offers its own updates. Menu names vary between TVs, so the steps lean on
+  // the TV's own prompt to allow Downloader rather than one settings path.
+  function androidSection(g, steps, kbd) {
+    var a = g.Android || {};
+    return el('div', null,
+      el('h2', { text: 'Stingray for Google TV, Android TV and Fire TV' }),
+      el('p', { class: 'lead' }, 'The same Stingray on an Android TV box or TV, a Google TV (such as an Onn or a Chromecast) or a Fire TV. It isn’t in their stores yet: it goes on with the free ', el('b', { text: 'Downloader' }), ' app, once, in about five minutes. After that it updates itself from this server.'),
+      a.Version ? null : el('p', { class: 'msg' }, 'This server has no copy of Stingray for Android TV to hand out yet. Try again later, or get it from ', el('a', { href: 'https://github.com/sudoicezen/stingray-androidtv/releases/latest', target: '_blank', rel: 'noopener', text: 'GitHub' }), '.'),
+      el('h3', { text: '1. Get Downloader' }),
+      steps([
+        ['On a ', el('b', { text: 'Google TV or Android TV' }), ': open the Google Play Store (Apps), search for ', el('b', { text: 'Downloader' }), ' (by AFTVnews) and install it.'],
+        ['On a ', el('b', { text: 'Fire TV' }), ': search for ', el('b', { text: 'Downloader' }), ' and install it. Then go to ', el('b', { text: 'Settings > My Fire TV > About' }), ' and select the device name ', el('b', { text: '7 times' }), ' until it says you’re a developer; back out to ', el('b', { text: 'My Fire TV > Developer options > Install unknown apps' }), ' and turn on Downloader.']
+      ]),
+      el('h3', { text: '2. Open this address in Downloader' }),
+      el('p', null, 'In Downloader’s address box, type this with the remote and press ', kbd('Go'), ':'),
+      el('p', null, el('code', { class: 'big', text: a.Short || (g.Address + '/tv') })),
+      steps([
+        ['Downloader fetches Stingray ' + (a.Version || '') + ' from this server. Press ', el('b', { text: 'Install' }), '.'],
+        ['If the TV says it isn’t allowed to install apps from Downloader, choose ', el('b', { text: 'Settings' }), ', turn Downloader on, press ', kbd('Back'), ' and Install again. (If it doesn’t offer to: ', el('b', { text: 'Settings > Apps > Security & restrictions > Unknown sources' }), ', or ', el('b', { text: 'Settings > Privacy > Security & restrictions' }), ', depending on the TV.)'],
+        ['Press ', el('b', { text: 'Open' }), '. You can delete the download when Downloader asks; Stingray stays.']
+      ]),
+      el('h3', { text: '3. Sign in' }),
+      el('p', null, 'Stingray finds ' + g.ServerName + ' on your Wi-Fi by itself. ' + (g.QuickConnect ? 'Choose Quick Connect and approve the code from your phone or computer, as for the Roku above.' : 'Pick your name and type your password.')),
+      el('h3', { text: 'Afterwards' }),
+      el('p', null, 'When this server has a newer Stingray for Android TV, the app offers it as it starts: press ', el('b', { text: 'Update' }), ' and confirm. Android asks you to confirm each update; that’s Android’s rule, not ours.'),
+      el('p', { class: 'sub' }, 'Not every Fire TV can: the newest Fire TV sticks (Fire TV Stick 4K Select and later, on Amazon’s Vega OS) can’t run Android apps at all. Or download the app yourself: ', a.Version ? el('a', { href: a.Download, download: 'stingray-androidtv.apk', text: 'stingray-androidtv.apk (' + a.Version + ')' }) : 'not available yet', '.'));
+  }
 
   // Sends Stingray to a Roku on the same network as this browser: the page fetches this server's Stingray (it opens
   // on this server), puts it in a form and posts it to the Roku's own Development Application Installer in a new tab.

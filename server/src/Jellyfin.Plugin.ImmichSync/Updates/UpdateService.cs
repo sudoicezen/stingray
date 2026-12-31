@@ -17,6 +17,9 @@ namespace Jellyfin.Plugin.ImmichSync.Updates;
 /// <summary>The newest Stingray release known: the app's version and download, and the server plugin's version.</summary>
 public sealed record LatestRelease(Version App, Version? Server, string Url, string? AppZipUrl, DateTimeOffset CheckedAt);
 
+/// <summary>The newest Stingray for Android TV release: its version, page and download.</summary>
+public sealed record AndroidRelease(Version Version, string Url, string ApkUrl, DateTimeOffset CheckedAt);
+
 /// <summary>A Stingray app zip the server owner dropped into the server's app folder.</summary>
 public sealed record DroppedApp(Version Version, string Path, DateTimeOffset Modified);
 
@@ -27,6 +30,21 @@ public sealed record DroppedApp(Version Version, string Path, DateTimeOffset Mod
 public sealed class UpdateService(IApplicationPaths paths, IHttpClientFactory httpClientFactory, ILogger<UpdateService> logger) : BackgroundService
 {
     public const string Repository = "sudoicezen/stingray";
+
+    /// <summary>Stingray for Android TV (Google TV, Fire TV) is released from its own repository.</summary>
+    public const string AndroidRepository = "sudoicezen/stingray-androidtv";
+
+    /// <summary>The Android app's file in each release.</summary>
+    public const string AndroidAsset = "stingray-androidtv.apk";
+
+    private readonly SemaphoreSlim _androidLock = new(1, 1);
+
+    /// <summary>Gets the newest Android release known, or null.</summary>
+    public AndroidRelease? LatestAndroid { get; private set; }
+
+    /// <summary>Gets where the server keeps the Android download (and where an owner can drop one for a server that
+    /// shouldn't reach GitHub, named like stingray-androidtv-0.4.0.apk).</summary>
+    public string AndroidFolder => Path.Combine(AppFolder, "android");
 
     public LatestRelease? Latest { get; private set; }
 
@@ -189,6 +207,140 @@ public sealed class UpdateService(IApplicationPaths paths, IHttpClientFactory ht
         return (await response.Content.ReadAsByteArrayAsync(cancellationToken).ConfigureAwait(false), latest.App, "GitHub");
     }
 
+    /// <summary>Asks GitHub for the newest Stingray for Android TV release now.</summary>
+    /// <param name="cancellationToken">Cancels it.</param>
+    /// <returns>The release, or null when GitHub couldn't be asked or has none.</returns>
+    public async Task<AndroidRelease?> CheckAndroidAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            var client = httpClientFactory.CreateClient(NamedClient.Default);
+            client.Timeout = TimeSpan.FromSeconds(20);
+            using var request = new HttpRequestMessage(HttpMethod.Get, $"https://api.github.com/repos/{AndroidRepository}/releases?per_page=10");
+            request.Headers.UserAgent.ParseAdd("Stingray-Server");
+            request.Headers.Accept.ParseAdd("application/vnd.github+json");
+            using var response = await client.SendAsync(request, cancellationToken).ConfigureAwait(false);
+            response.EnsureSuccessStatusCode();
+            using var json = await JsonDocument.ParseAsync(await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false), cancellationToken: cancellationToken).ConfigureAwait(false);
+            foreach (var release in json.RootElement.EnumerateArray())
+            {
+                if (release.TryGetProperty("draft", out var draft) && draft.GetBoolean())
+                {
+                    continue;
+                }
+
+                if (ReleaseInfo.FromTag(release.GetProperty("tag_name").GetString()) is not { } version)
+                {
+                    continue;
+                }
+
+                var apk = release.GetProperty("assets").EnumerateArray()
+                    .Where(a => a.GetProperty("name").GetString() == AndroidAsset)
+                    .Select(a => a.GetProperty("browser_download_url").GetString())
+                    .FirstOrDefault();
+                if (apk is null)
+                {
+                    continue;
+                }
+
+                LatestAndroid = new AndroidRelease(version, release.GetProperty("html_url").GetString() ?? string.Empty, apk, DateTimeOffset.UtcNow);
+                logger.LogInformation("Stingray for Android TV's newest release is {Version}", version);
+                return LatestAndroid;
+            }
+
+            return LatestAndroid;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException or InvalidOperationException or KeyNotFoundException)
+        {
+            logger.LogWarning("Could not check GitHub for a newer Stingray for Android TV: {Message}", ex.Message);
+            return null;
+        }
+    }
+
+    /// <summary>The newest Android download the server already has on disk (fetched before, or dropped in), or null.</summary>
+    /// <returns>Its path and version.</returns>
+    public (string Path, Version Version)? AndroidOnDisk()
+    {
+        try
+        {
+            if (!Directory.Exists(AndroidFolder))
+            {
+                return null;
+            }
+
+            return Directory.GetFiles(AndroidFolder, "*.apk")
+                .Select(f => (Path: f, Version: ReleaseInfo.FromAndroidFileName(System.IO.Path.GetFileName(f))))
+                .Where(x => x.Version is not null)
+                .OrderByDescending(x => x.Version)
+                .Select(x => ((string Path, Version Version)?)(x.Path, x.Version!))
+                .FirstOrDefault();
+        }
+        catch (IOException ex)
+        {
+            logger.LogWarning("Could not read {Folder}: {Message}", AndroidFolder, ex.Message);
+            return null;
+        }
+    }
+
+    /// <summary>The newest Stingray for Android TV the server can hand out, or null.</summary>
+    /// <returns>The version.</returns>
+    public Version? NewestAndroid() => new[] { LatestAndroid?.Version, AndroidOnDisk()?.Version }.Where(v => v is not null).Max();
+
+    /// <summary>
+    /// The Android download to hand out: GitHub's newest, fetched once and kept on disk (it's about 50 MB, so it isn't
+    /// held in memory), or the newest already on disk when GitHub can't be reached.
+    /// </summary>
+    /// <param name="cancellationToken">Cancels it.</param>
+    /// <returns>Its path and version, or null when there's none.</returns>
+    public async Task<(string Path, Version Version)?> AndroidApkAsync(CancellationToken cancellationToken)
+    {
+        await _androidLock.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            var latest = LatestAndroid is { } l && DateTimeOffset.UtcNow - l.CheckedAt < TimeSpan.FromHours(12)
+                ? l
+                : await CheckAndroidAsync(cancellationToken).ConfigureAwait(false) ?? LatestAndroid;
+            var onDisk = AndroidOnDisk();
+            if (latest is null || (onDisk is { } d && d.Version >= latest.Version))
+            {
+                return onDisk;
+            }
+
+            Directory.CreateDirectory(AndroidFolder);
+            var file = Path.Combine(AndroidFolder, ReleaseInfo.AndroidFileName(latest.Version));
+            var part = file + ".part";
+            var client = httpClientFactory.CreateClient(NamedClient.Default);
+            client.Timeout = TimeSpan.FromMinutes(5);
+            using (var request = new HttpRequestMessage(HttpMethod.Get, latest.ApkUrl))
+            {
+                request.Headers.UserAgent.ParseAdd("Stingray-Server");
+                using var response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
+                response.EnsureSuccessStatusCode();
+                await using var output = File.Create(part);
+                await response.Content.CopyToAsync(output, cancellationToken).ConfigureAwait(false);
+            }
+
+            File.Move(part, file, overwrite: true);
+            // Only the newest is kept
+            foreach (var old in Directory.GetFiles(AndroidFolder, "stingray-androidtv-*.apk").Where(f => f != file))
+            {
+                File.Delete(old);
+            }
+
+            logger.LogInformation("Stingray for Android TV {Version} is ready to hand out", latest.Version);
+            return (file, latest.Version);
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or IOException or UnauthorizedAccessException)
+        {
+            logger.LogWarning("Could not get Stingray for Android TV from GitHub: {Message}", ex.Message);
+            return AndroidOnDisk();
+        }
+        finally
+        {
+            _androidLock.Release();
+        }
+    }
+
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         try
@@ -199,6 +351,7 @@ public sealed class UpdateService(IApplicationPaths paths, IHttpClientFactory ht
                 if (Plugin.Instance?.Configuration.UpdateCheckEnabled != false)
                 {
                     await CheckAsync(stoppingToken).ConfigureAwait(false);
+                    await CheckAndroidAsync(stoppingToken).ConfigureAwait(false);
                 }
 
                 await Task.Delay(TimeSpan.FromHours(24), stoppingToken).ConfigureAwait(false);

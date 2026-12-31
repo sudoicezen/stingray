@@ -56,6 +56,24 @@ public static partial class ReleaseInfo
     /// <returns>True when latest is newer.</returns>
     public static bool IsNewer(Version? installed, Version? latest) => installed is not null && latest is not null && latest > installed;
 
+    /// <summary>The file name the server keeps a Stingray for Android TV download under.</summary>
+    /// <param name="version">Its version.</param>
+    /// <returns>For example "stingray-androidtv-0.4.0.apk".</returns>
+    public static string AndroidFileName(Version version) => $"stingray-androidtv-{version.ToString(3)}.apk";
+
+    /// <summary>The version in a kept (or dropped) Android download's name, such as "stingray-androidtv-0.4.0.apk" or
+    /// "stingray-androidtv-v0.4.0.apk", or null.</summary>
+    /// <param name="fileName">The file name.</param>
+    /// <returns>A version, or null.</returns>
+    public static Version? FromAndroidFileName(string? fileName)
+    {
+        var match = AndroidFile().Match(fileName ?? string.Empty);
+        return match.Success ? Parse(match.Groups[1].Value) : null;
+    }
+
     [GeneratedRegex(@"Stingray Server (\d+\.\d+\.\d+)")]
     private static partial Regex ServerVersion();
+
+    [GeneratedRegex(@"^stingray-androidtv-v?(\d+\.\d+\.\d+)\.apk$", RegexOptions.IgnoreCase)]
+    private static partial Regex AndroidFile();
 }

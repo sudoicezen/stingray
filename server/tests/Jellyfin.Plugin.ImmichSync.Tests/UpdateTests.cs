@@ -159,4 +159,18 @@ public class DoctorTests
         Assert.Null(Jellyfin.Plugin.ImmichSync.Doctor.DoctorRules.InstalledByHand("Stingray Server_0.22.0.0"));
         Assert.NotNull(Jellyfin.Plugin.ImmichSync.Doctor.DoctorRules.InstalledByHand("ImmichSync"));
     }
+
+    [Theory]
+    [InlineData("stingray-androidtv-0.4.0.apk", "0.4.0")]
+    [InlineData("stingray-androidtv-v0.4.1.apk", "0.4.1")]
+    [InlineData("STINGRAY-ANDROIDTV-1.2.3.APK", "1.2.3")]
+    [InlineData("stingray-androidtv.apk", null)]          // GitHub's name has no version: not kept under it
+    [InlineData("stingray-androidtv-0.4.0.apk.part", null)] // a download still coming
+    [InlineData("other-0.4.0.apk", null)]
+    public void AndroidVersionFromAKeptFileName(string name, string? expected) =>
+        Assert.Equal(expected is null ? null : Version.Parse(expected), ReleaseInfo.FromAndroidFileName(name));
+
+    [Fact]
+    public void AndroidFileNameRoundTrips() =>
+        Assert.Equal(new Version(0, 4, 0), ReleaseInfo.FromAndroidFileName(ReleaseInfo.AndroidFileName(new Version(0, 4, 0))));
 }
