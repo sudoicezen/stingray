@@ -10,6 +10,7 @@ sub init()
     m.title = m.top.findNode("title")
     m.highlight = m.top.findNode("highlight")
     m.group = m.top.findNode("group")
+    m.icon = m.top.findNode("icon")
     m.headingSpace = 0
     m.theme = stingrayTheme()
     m.highlight.blendColor = stingrayColor(m.theme.accent)
@@ -47,6 +48,13 @@ sub itemContentChanged()
     m.group.text = heading
     m.group.color = stingrayColor(m.theme.accent)
     m.group.visible = heading <> ""
+    ' Rail layout: an icon beside the name, and a folded state with the icon alone
+    icon = ""
+    if m.top.itemContent.hasField("stingrayIcon") then icon = m.top.itemContent.stingrayIcon
+    m.icon.uri = icon
+    m.icon.visible = icon <> ""
+    if not m.top.itemContent.hasField("stingrayCompact") then m.top.itemContent.addFields({ stingrayCompact: false })
+    m.top.itemContent.observeFieldScoped("stingrayCompact", "focusChanged")
     layout()
     ' Home marks the entries while the rows on the right have the focus
     if not m.top.itemContent.hasField("stingrayDim") then m.top.itemContent.addFields({ stingrayDim: false })
@@ -77,10 +85,29 @@ sub focusChanged()
         m.highlight.opacity = p
     end if
 
+    if m.icon.visible
+        railLook(p)
+        return
+    end if
+    m.title.visible = true
     centred = (m.top.width - m.textWidth) / 2
     x = SIDE_MENU_INSET + (centred - SIDE_MENU_INSET) * p
     m.title.translation = [x, 0]
     scale = 1 + SIDE_MENU_SWELL * p
     m.body.scale = [scale, scale]
     m.title.color = p > 0.5 ? stingrayColor(m.theme.text) : stingrayColor(m.theme.subText)
+end sub
+
+' Rail layout: icon then name, left-aligned. Folded, the highlight is a square round the icon and the name is hidden.
+sub railLook(p as float)
+    bodyHeight = m.top.height - m.headingSpace
+    folded = isValid(m.top.itemContent) and m.top.itemContent.stingrayCompact = true
+    m.body.scale = [1, 1]
+    m.icon.translation = [(bodyHeight - 36) / 2, (bodyHeight - 36) / 2]
+    m.title.visible = not folded
+    m.title.translation = [bodyHeight + 8, 0]
+    if folded then m.highlight.width = bodyHeight else m.highlight.width = m.top.width
+    selected = p > 0.5
+    m.title.color = selected ? stingrayColor(m.theme.text) : stingrayColor(m.theme.subText)
+    m.icon.blendColor = selected ? stingrayColor(m.theme.text) : stingrayColor(m.theme.subText)
 end sub

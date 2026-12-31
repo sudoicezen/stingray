@@ -82,11 +82,15 @@
       },
       {
         "title": "Home Layout",
-        "description": "How the home screen is arranged, after popular Kodi skins: menu on the left (Estuary), on the right (Estuary Right), left with a spotlight (Embuary), across the top (Arctic), across the lower screen (Aeon Nox), or a Netflix-style spotlight (Bingie).",
+        "description": "How the home screen is arranged: a slim strip of icons that opens with names (Rail), or after popular Kodi skins: menu on the left (Estuary), on the right (Estuary Right), left with a spotlight (Embuary), across the top (Arctic), across the lower screen (Aeon Nox), or a Netflix-style spotlight (Bingie).",
         "settingName": "stingray.layout",
         "type": "radio",
-        "default": "estuary",
+        "default": "rail",
         "options": [
+          {
+            "title": "Rail",
+            "id": "rail"
+          },
           {
             "title": "Estuary",
             "id": "estuary"

@@ -157,8 +157,8 @@ end sub
 
 ' Home screen layouts, after popular Kodi skins
 function stingrayLayoutId() as string
-    layoutId = chainLookupReturn(m.global.session, "user.settings.`stingray.layout`", "estuary")
-    if not inArray(["estuary", "estuaryright", "embuary", "horizon", "nox", "bingie"], layoutId) then layoutId = "estuary"
+    layoutId = chainLookupReturn(m.global.session, "user.settings.`stingray.layout`", "rail")
+    if not inArray(["rail", "estuary", "estuaryright", "embuary", "horizon", "nox", "bingie"], layoutId) then layoutId = "rail"
     return layoutId
 end function
 

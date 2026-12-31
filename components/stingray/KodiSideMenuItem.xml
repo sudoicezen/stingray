@@ -7,6 +7,8 @@
     <Group id="body">
       <Poster id="highlight" uri="pkg:/images/white.9.png" opacity="0" />
       <Label id="title" vertAlign="center" font="font:SmallSystemFont" />
+      <!-- Rail layout: the entry's icon; with the rail folded only the icons show -->
+      <Poster id="icon" width="36" height="36" visible="false" />
     </Group>
   </children>
   <interface>

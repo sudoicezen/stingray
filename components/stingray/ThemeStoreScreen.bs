@@ -73,7 +73,7 @@ sub onFocused()
     m.top.findNode("previewSub").color = color(theme.subText)
     text = theme.LookupCI("description") ?? ""
     if isValidAndNotEmpty(theme.LookupCI("author")) then text += "   " + tr("By") + " " + theme.author
-    layoutNames = { estuary: "Estuary", estuaryright: "Estuary Right", embuary: "Embuary", horizon: "Arctic", nox: "Aeon Nox", bingie: "Bingie" }
+    layoutNames = { rail: "Rail", estuary: "Estuary", estuaryright: "Estuary Right", embuary: "Embuary", horizon: "Arctic", nox: "Aeon Nox", bingie: "Bingie" }
     if layoutNames.DoesExist(theme.LookupCI("layout") ?? "") then text += "   •   " + tr("Layout") + ": " + layoutNames[theme.layout]
     m.top.findNode("description").text = text
 end sub
@@ -91,6 +91,6 @@ sub onSelected()
     set_user_setting("stingray.extraThemes", FormatJson(installed))
     applyStingrayTheme("x-" + theme.id)
     layout = theme.LookupCI("layout") ?? ""
-    if inArray(["estuary", "estuaryright", "embuary", "horizon", "nox", "bingie"], layout) then set_user_setting("stingray.layout", layout)
+    if inArray(["rail", "estuary", "estuaryright", "embuary", "horizon", "nox", "bingie"], layout) then set_user_setting("stingray.layout", layout)
     showList()
 end sub

@@ -1,0 +1,10 @@
+[
+  {
+    "description": "New home layout, Rail, now the default: a slim strip of icons down the left that opens with names when you press Left. The rows get the whole screen, and the menu is shorter: Live TV's screens (Guide, Recordings, Tonight, Sports, Networks, Multiview) sit under one Live TV entry, and collections, playlists, photos and the extras sit under More. Your old layout is still in Settings > Look > Home Layout.",
+    "author": ""
+  },
+  {
+    "description": "Fixed: moving right along On Now, Game Day, Tuned In or Pay-per-view on Home no longer slides the highlight off the screen or blanks the pictures. Every tile in a row is now one width, and channel logos keep their shape.",
+    "author": ""
+  }
+]

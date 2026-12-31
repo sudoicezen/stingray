@@ -471,7 +471,8 @@ sub displayProgramInfo(itemData as object)
     m.itemTextExtra.Text = m.itemJson.ChannelName
     channel = { Id: m.itemJson.ChannelId, PrimaryImageTag: m.itemJson.ChannelPrimaryImageTag }
     m.itemPoster.uri = itemData.usePoster ? itemData.thumbnailURL : ItemImageURL(channel, ImageType.PRIMARY, {}, false)
-    m.itemPoster.loadDisplayMode = "scaleToFill"
+    ' Stingray: a programme picture fills the tile; a channel logo keeps its shape inside it
+    m.itemPoster.loadDisplayMode = itemData.usePoster ? "scaleToFill" : "scaleToFit"
 
     if isValid(itemData.FHDItemWidth)
         realWidth = itemData.FHDItemWidth

@@ -39,6 +39,7 @@ function buildSteps() as object
     steps = []
 
     layouts = [
+        { id: "rail", detail: tr("A slim strip of icons down the left that opens with names; the rows get the whole screen.") },
         { id: "estuary", detail: tr("The menu down the left; the highlighted item shown large above its rows.") },
         { id: "estuaryright", detail: tr("The same, with the menu down the right.") },
         { id: "embuary", detail: tr("A slim menu on the left and more room for artwork.") },
@@ -51,7 +52,7 @@ function buildSteps() as object
     for each layout in layouts
         choices.push({ title: names[layout.id] ?? layout.id, detail: layout.detail, set: { "stingray.layout": layout.id } })
     end for
-    steps.push({ heading: tr("How should Home look?"), text: tr("Where the menu goes. You can change it any time in Settings > Look > Home Layout."), choices: currentFirst(choices, "stingray.layout", "estuary") })
+    steps.push({ heading: tr("How should Home look?"), text: tr("Where the menu goes. You can change it any time in Settings > Look > Home Layout."), choices: currentFirst(choices, "stingray.layout", "rail") })
 
     themes = []
     for each option in optionList("stingray.theme")

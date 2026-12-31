@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.20.102
+
+- New: **Rail, a home layout with a slim strip of icons down the left**, now the default for anyone who hasn't
+  picked a layout. Press Left to open it with names; the page behind steps back while it's open. The rows get the
+  whole screen width. The menu is shorter: Live TV's screens (Guide, Recordings, Tonight, Sports, Networks,
+  Multiview) sit under one **Live TV** entry, which shows the live rows while highlighted, and collections,
+  playlists, photos, on-demand and the extras sit under **More**. Every other layout is still in
+  Settings > Look > Home Layout, and a layout you already chose stays.
+- Fixed: on Home, moving right along **On Now, Game Day, Tuned In or Pay-per-view** slid the highlight off the
+  screen and blanked the pictures. Those rows mixed tile widths, which Roku only supports with wrap-around rows.
+  Every tile in a row is now one width; channel logos keep their shape inside it.
+
 ## 0.20.101
 
 - New (server owners): **Stingray for Google TV, Android TV and Fire TV is easy to install from your server.**

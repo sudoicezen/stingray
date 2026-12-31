@@ -48,6 +48,15 @@ sub init()
     m.hMenu.observeField("rowItemFocused", "onMenuFocused")
     m.hMenu.observeField("rowItemSelected", "onMenuSelected")
     m.layout = ""
+    m.railFolded = false
+    ' Rail layout: the menu panel opens over the rows, so it and the menu draw after them (the options panel stays on top)
+    for each id in ["sidePanel", "brand", "kodiMenu", "options"]
+        node = m.top.findNode(id)
+        if isValid(node)
+            m.top.removeChild(node)
+            m.top.appendChild(node)
+        end if
+    end for
     m.menuBuilt = false
     m.homeRows.observeField("libraries", "buildMenu")
     ' HomeRows keeps loading every row; focusRows shows the ones for the highlighted menu entry
@@ -185,6 +194,10 @@ sub addGroupedMenu(content as object, arranged as object)
         addMenuNodes(top, [{ title: tr("Now Playing"), fields: { stingrayNowPlaying: true } }])
     end if
     addMenuNodes(top, groups.top)
+    if isStringEqual(m.layout, "rail")
+        addRailMenu(content, groups)
+        return
+    end if
     if groups.live.count() > 0
         addMenuNodes(menuSection(content, tr("Live TV")), groups.live)
     end if
@@ -206,7 +219,7 @@ end sub
 ' A group's heading in the side menu: carried by the group's first entry, whose row is made taller to draw it above
 ' (see setMenuRowHeights); none in the top bar. Entries go straight into the list.
 function menuSection(content as object, title as string) as object
-    if isVerticalLayout() then m.pendingHeading = UCase(title.Trim()) + " "
+    if isVerticalLayout() and not isStringEqual(m.layout, "rail") then m.pendingHeading = UCase(title.Trim()) + " "
     return content
 end function
 
@@ -228,6 +241,7 @@ sub addMenuNodes(parent as object, entries as object)
         node = parent.createChild("ContentNode")
         node.title = entry.title
         node.addFields(entry.fields)
+        if isStringEqual(m.layout, "rail") then node.addFields({ stingrayIcon: railIconFor(entry), stingrayCompact: m.railFolded })
         ' The first entry after a heading carries it
         if isValidAndNotEmpty(m.pendingHeading)
             node.addFields({ stingrayGroupTitle: m.pendingHeading.Trim() })
@@ -250,6 +264,69 @@ sub addFolded(parent as object, key as string, title as string, entries as objec
     m.submenus[key] = entries
     addMenuNodes(parent, [{ title: title, fields: { stingraySubmenu: key } }])
 end sub
+
+' Rail layout: a short menu. Live TV's screens fold into one Live TV entry (its rows show while it's highlighted, and
+' OK lists the guide and the rest); collections, playlists, photos, on-demand and the extras fold into More.
+sub addRailMenu(content as object, groups as object)
+    if groups.live.count() > 1
+        inside = []
+        guide = invalid
+        for each entry in groups.live
+            copy = {}
+            copy.append(entry)
+            if isStringEqual(entry.type ?? "", "livetv")
+                copy.title = tr("Guide")
+                guide = entry
+            end if
+            inside.push(copy)
+        end for
+        m.submenus["live"] = inside
+        fields = { stingraySubmenu: "live" }
+        if isValid(guide) then fields.stingrayLibrary = guide.fields.stingrayLibrary
+        addMenuNodes(content, [{ key: "live", title: tr("Live TV"), fields: fields }])
+    else
+        addMenuNodes(content, groups.live)
+    end if
+    main = []
+    folded = []
+    for each entry in groups.library
+        if inArray(["boxsets", "playlists"], entry.type ?? "") and not isStringEqual(entry.title, tr("My List")) then folded.push(entry) else main.push(entry)
+    end for
+    addMenuNodes(content, main)
+    for each list in [groups.photos, groups.ondemandLibs, groups.ondemand, groups.more]
+        folded.append(list)
+    end for
+    addFolded(content, "more", tr("More"), folded)
+    addMenuNodes(content, groups.settings)
+end sub
+
+' Rail layout: the icon for a menu entry
+function railIconFor(entry as object) as string
+    fields = entry.fields ?? {}
+    key = entry.key ?? ""
+    kind = entry.type ?? ""
+    name = "folder"
+    if fields.DoesExist("stingraySubmenu")
+        if fields.stingraySubmenu = "live" then name = "livetv" else name = "more"
+    else if fields.DoesExist("stingrayNowPlaying")
+        name = "nowplaying"
+    else if inArray(["home", "search", "settings"], key)
+        name = key
+    else if kind = "livetv" or inArray(["tonight", "sports", "networks", "dvr", "multiview"], key)
+        name = "livetv"
+    else if kind = "movies"
+        name = "movies"
+    else if kind = "tvshows"
+        name = "shows"
+    else if kind = "music"
+        name = "music"
+    else if isStringEqual(entry.title ?? "", tr("My List")) or kind = "playlists"
+        name = "mylist"
+    else if key = "immich" or inArray(["homevideos", "photos"], kind)
+        name = "photos"
+    end if
+    return "pkg:/images/icons/rail/" + name + ".png"
+end function
 
 ' A folded entry (On Demand, Photos, More): its entries as a short list; picking one opens it here
 sub openSubmenu(key as string, title as string)
@@ -325,7 +402,7 @@ end function
 
 ' Layouts with the menu as a vertical list (left or right side)
 function isVerticalLayout() as boolean
-    return m.layout = "" or inArray(["estuary", "embuary", "estuaryright"], m.layout)
+    return m.layout = "" or inArray(["estuary", "embuary", "estuaryright", "rail"], m.layout)
 end function
 
 ' Layouts with the spotlight (logo, details and plot of the highlighted item)
@@ -348,6 +425,20 @@ end sub
 
 ' Stingray: the side menu's entries keep only a faint mark while the rows have the focus
 sub dimMenu(faint as boolean)
+    ' Rail layout: the rail folds to icons while the rows have the focus, and opens with names over them otherwise
+    if isStringEqual(m.layout, "rail")
+        m.railFolded = faint
+        if faint then m.top.findNode("sidePanel").width = 112 else m.top.findNode("sidePanel").width = 400
+        m.top.findNode("brand").visible = not faint
+        ' The page behind the open rail steps back, so the names read clearly
+        if faint then m.focusRows.opacity = 1 else m.focusRows.opacity = 0.3
+        m.spotlight.opacity = m.focusRows.opacity
+        if isValid(m.vMenu.content)
+            for each entry in m.vMenu.content.getChildren(-1, 0)
+                if entry.hasField("stingrayCompact") and entry.stingrayCompact <> faint then entry.stingrayCompact = faint
+            end for
+        end if
+    end if
     if not isVerticalLayout() or not isValid(m.vMenu.content) then return
     for each entry in m.vMenu.content.getChildren(-1, 0)
         if not entry.hasField("stingrayDim") then entry.addFields({ stingrayDim: faint })
@@ -453,7 +544,9 @@ sub showRowsFor(entry)
         cursor = row.cursorSize
         ' Each slot has a 20-pixel margin round the card (HomeItem), for the swell
         sizes.push([Int(cursor[0] * scale) + 40, Int(261 * scale) + 110])
-        variableWidth.push(inArray([tr("On Now"), tr("Tuned In"), tr("Game Day"), tr("Pay-per-view")], row.title))
+        ' Every slot in a row is one width. Roku supports rows of mixed widths only with wrap-around scrolling: with
+        ' ours the highlight slid off the screen and the pictures went blank (On Now, Game Day, Tuned In, PPV)
+        variableWidth.push(false)
         ' Each card draws itself smaller, with corners in the background colour and a ring in the accent
         for each item in row.getChildren(-1, 0)
             if not item.hasField("stingrayScale") then item.addFields({ stingrayScale: scale, stingrayCornerColor: "", stingrayAccent: "", stingrayArtWidth: 0 })
@@ -461,8 +554,9 @@ sub showRowsFor(entry)
             item.stingrayCornerColor = stingrayColor(t.background)
             item.stingrayAccent = stingrayColor(t.accent)
             if item.hasField("FHDItemWidth") and isValid(item.FHDItemWidth)
-                if item.stingrayArtWidth = 0 then item.stingrayArtWidth = item.FHDItemWidth
-                item.FHDItemWidth = Int(item.stingrayArtWidth * scale) + 40
+                ' Live tiles are drawn at the row's width, whatever their picture's shape
+                item.stingrayArtWidth = cursor[0]
+                item.FHDItemWidth = Int(cursor[0] * scale) + 40
             end if
         end for
     end for
@@ -1380,6 +1474,9 @@ sub applyLayout()
     ' Defaults, changed below by the layouts that differ
     sidePanel.translation = [0, 0]
     sidePanel.width = menuSize.panel
+    sidePanel.opacity = 0.85
+    m.focusRows.opacity = 1
+    m.spotlight.opacity = 1
     m.vMenu.translation = [menuSize.x, menuSize.y]
     m.vMenu.itemSize = [menuSize.width, menuSize.height]
     setMenuRowHeights()
@@ -1399,6 +1496,21 @@ sub applyLayout()
         m.focusRows.numRows = 2
         m.emptyText.translation = [60, 480]
         dimmer.opacity = 0.6
+    else if isStringEqual(layoutId, "rail")
+        ' Rail: a slim strip of icons down the left that opens with names over the page; artwork and rows fill the rest
+        railLeft = 160
+        sidePanel.opacity = 0.97
+        m.vMenu.translation = [24, 170]
+        m.vMenu.itemSize = [352, 60]
+        setMenuRowHeights()
+        brand.translation = [44, 60]
+        setSpotlight([0, 0, 1920, 640], [railLeft, 100], 1100, "left", false, false, 0.68)
+        m.focusRows.translation = [railLeft, 640]
+        m.focusRows.itemSize = [1920 - railLeft, 300]
+        m.focusRows.numRows = 2
+        m.emptyText.translation = [railLeft, 480]
+        dimmer.opacity = 0.6
+        dimMenu(m.railFolded)
     else if isStringEqual(layoutId, "embuary")
         ' Embuary: slim menu down the left, spotlight of the highlighted item, rows below it
         brand.translation = [menuSize.x + 10, 60]
