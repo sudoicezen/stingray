@@ -3,6 +3,14 @@
     "guid": "7c0c6a1e-52a4-4d0b-9a43-6f3b0d6f5c1d",
     "versions": [
       {
+        "version": "0.56.0.0",
+        "changelog": "- New: **Stations, TV channels made from your own films and shows.** Off until the server's owner turns them on\n  (Stingray Server, Stations tab). The server suggests stations your library can fill, named after your server\n  (\"Thor Laughs\", \"Thor Fright Night\", \"Thor Rewind '80s\"), and plans each one a few days ahead like a network:\n  family-rated titles in the morning, reruns in the day, short episodes in pairs in the early evening, the station's\n  best-rated titles in prime time, comedy and films late, repeats overnight. Shows play in order; films don't repeat\n  on a station within 14 days. Only files on the server play, never on-demand links that would use a tuner.\n- **Time of year:** regular stations mix in seasonal titles as a small share that builds towards the day (horror and\n  Halloween films in October; Christmas films from the day after Thanksgiving to December 26, Die Hard included; a\n  little for Thanksgiving and Valentine's), and seasonal stations come on in their season. A station's rules always\n  win: a kids station never gets horror.\n- **Harry Potter, every November and December:** on any server with Harry Potter films or shows, a Harry Potter\n  station plays them in order from November 1 to December 31, and now and then in the evening they slip onto the\n  stations they fit (never a horror station). This is built in.\n- On the TV: an **On Your Stations** row on Home shows each station's number, name and what is on; picking one\n  joins it partway through, and it moves on to the next programme when one ends. Watching a station marks nothing\n  watched and changes no resume points.\n- Stations follow a time zone set on the Stations tab (filled in from the browser), since Jellyfin in Docker often\n  runs on UTC.\n- Requires **Stingray Server 0.56.0**.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/sudoicezen/stingray/releases/download/v0.20.106/StingrayServer.zip",
+        "checksum": "0eaa7fb350ea1165feb29dc5b6fbb02d",
+        "timestamp": "2027-01-01T04:37:36Z"
+      },
+      {
         "version": "0.54.3.0",
         "changelog": "- Fixed (server): a live channel whose source changed picture size partway through (Paramount dropped from 1080p to\n  720p after an 11-second stall) left Rokus drawing at the old size: zoomed in and stuck in the top-left corner,\n  until you backed out and reopened the channel. The server passes the picture through unchanged, so nothing told\n  the TV. Its live watchdog now checks each segment's picture size, and when it changes it restarts the copy with a\n  break in the playlist that the TV resets on. This doesn't count as a failing feed, so it never triggers a switch\n  to a backup source. No changes to the Roku app.\n- Requires **Stingray Server 0.54.3**.",
         "targetAbi": "12.0.0.0",
