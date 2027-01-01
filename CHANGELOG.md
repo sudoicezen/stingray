@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.20.105
+
+- Fixed: on Home, **On Now and Game Day showed empty boxes for some games.** Many sports feeds have no picture for
+  the game, and some of their channels have no logo either. A programme whose picture is missing or won't load now
+  shows its channel's logo, and when there's no logo, the game's name written on the card ("Baylor Bears vs.
+  Missouri Tigers"), in smaller type on the narrow cards.
+
 ## 0.20.104
 
 - New: **library filters stack.** The filter screen kept only one kind of filter: ticking a year wiped the genre you

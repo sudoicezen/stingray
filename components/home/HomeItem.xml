@@ -8,6 +8,8 @@
     <Poster id="itemPoster" width="464" height="261" loadDisplayMode="scaleToZoom">
       <PlayedCheckmark id="playedIndicator" translation="[375, 0]" />
     </Poster>
+    <!-- Stingray: a programme with no picture anywhere (often a sports feed): its name on the card instead -->
+    <Label id="noArtText" visible="false" width="464" height="261" horizAlign="center" vertAlign="center" wrap="true" maxLines="3" font="font:MediumBoldSystemFont" />
 
     <Rectangle id="progressBackground" visible="false" width="464" height="8" translation="[0,253]">
       <Rectangle id="progress" width="0" height="8" />

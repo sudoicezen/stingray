@@ -1,0 +1,6 @@
+[
+  {
+    "description": "Fixed: games with no picture in On Now and Game Day showed empty boxes. They now show the channel's logo, or, when the channel has none either, the game's name on the card.",
+    "author": ""
+  }
+]

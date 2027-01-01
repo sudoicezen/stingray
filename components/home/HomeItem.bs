@@ -81,6 +81,9 @@ sub initItemIcon()
 end sub
 
 sub itemContentChanged()
+    ' Stingray: cards are reused as rows scroll; a new item starts without the no-picture name
+    noArt = m.top.findNode("noArtText")
+    if isValid(noArt) then noArt.visible = false
     showItemContent()
     ' Stingray: someone else is watching this (Watching now): who, and how far in
     watching = chainLookupReturn(m.itemJson, "StingrayWatching", "")
@@ -471,6 +474,9 @@ sub displayProgramInfo(itemData as object)
     m.itemTextExtra.Text = m.itemJson.ChannelName
     channel = { Id: m.itemJson.ChannelId, PrimaryImageTag: m.itemJson.ChannelPrimaryImageTag }
     m.itemPoster.uri = itemData.usePoster ? itemData.thumbnailURL : ItemImageURL(channel, ImageType.PRIMARY, {}, false)
+    ' Stingray: no picture at all: the channel's logo
+    if not isValidAndNotEmpty(m.itemPoster.uri) then m.itemPoster.uri = stingrayChannelLogoURL(m.itemJson)
+    if not isValidAndNotEmpty(m.itemPoster.uri) then stingrayShowNoArt()
     ' Stingray: a programme picture fills the tile; a channel logo keeps its shape inside it
     m.itemPoster.loadDisplayMode = itemData.usePoster ? "scaleToFill" : "scaleToFit"
 
@@ -623,6 +629,17 @@ sub onPosterLoadStatusChanged()
             return
         end if
 
+        ' Stingray: a programme whose picture won't load (sports often have none, or a dead link in the guide data)
+        ' shows its channel's logo instead of an empty box
+        if isStringEqual(thisItemType, ItemType.PROGRAM)
+            logo = stingrayChannelLogoURL(m.itemJson)
+            if logo <> "" and not isStringEqual(m.itemPoster.uri, logo)
+                m.itemPoster.loadDisplayMode = "scaleToFit"
+                m.itemPoster.uri = logo
+                return
+            end if
+        end if
+
         ' Wide Poster failed to load, try poster url
         if isStringEqual(m.itemPoster.uri, m.top.itemContent.widePosterURL)
             m.itemPoster.uri = m.top.itemContent.posterURL
@@ -638,6 +655,7 @@ sub onPosterLoadStatusChanged()
         ' Poster url has failed. Show blank backdrop
         m.backdrop.visible = true
         m.itemIcon.visible = true
+        stingrayShowNoArt()
 
         return
     end if
@@ -645,6 +663,8 @@ sub onPosterLoadStatusChanged()
     if m.itemPoster.loadStatus = PosterLoadStatus.READY and m.itemPoster.uri <> string.EMPTY
         m.backdrop.visible = false
         m.itemIcon.visible = false
+        noArt = m.top.findNode("noArtText")
+        if isValid(noArt) then noArt.visible = false
     else
         m.backdrop.visible = true
         m.itemIcon.visible = true
@@ -700,4 +720,39 @@ sub onFocusPercent()
     grow = 1 + 0.07 * percent
     m.top.scale = [grow, grow]
     m.top.findNode("ring").opacity = percent
+end sub
+
+' Stingray: a programme's channel logo; asked for without a tag when the guide data didn't carry one
+function stingrayChannelLogoURL(json as dynamic) as string
+    channelId = chainLookupReturn(json, "ChannelId", "") ?? ""
+    if channelId = "" then return ""
+    params = { maxHeight: 261 }
+    tag = chainLookupReturn(json, "ChannelPrimaryImageTag", "") ?? ""
+    if tag <> "" then params.tag = tag
+    return ImageURL(channelId, ImageType.PRIMARY, params) ?? ""
+end function
+
+' Stingray: a programme with no picture anywhere gets its name written on the card, not an empty box
+sub stingrayShowNoArt()
+    noArt = m.top.findNode("noArtText")
+    if not isValid(noArt) then return
+    if not isStringEqual(chainLookupReturn(m.itemJson, "type", string.EMPTY), ItemType.PROGRAM)
+        noArt.visible = false
+        return
+    end if
+    noArt.width = m.itemPoster.width - 32
+    noArt.height = m.itemPoster.height
+    noArt.translation = [16, 0]
+    noArt.color = m.itemText.color
+    ' narrow (poster-shaped) cards get the smaller type, so whole words fit on a line
+    if m.itemPoster.width < 300
+        noArt.font = "font:SmallBoldSystemFont"
+        noArt.maxLines = 5
+    else
+        noArt.font = "font:MediumBoldSystemFont"
+        noArt.maxLines = 3
+    end if
+    noArt.text = chainLookupReturn(m.itemJson, "name", string.EMPTY) ?? ""
+    noArt.visible = true
+    m.itemIcon.visible = false
 end sub
