@@ -3,6 +3,14 @@
     "guid": "7c0c6a1e-52a4-4d0b-9a43-6f3b0d6f5c1d",
     "versions": [
       {
+        "version": "0.54.3.0",
+        "changelog": "- Fixed (server): a live channel whose source changed picture size partway through (Paramount dropped from 1080p to\n  720p after an 11-second stall) left Rokus drawing at the old size: zoomed in and stuck in the top-left corner,\n  until you backed out and reopened the channel. The server passes the picture through unchanged, so nothing told\n  the TV. Its live watchdog now checks each segment's picture size, and when it changes it restarts the copy with a\n  break in the playlist that the TV resets on. This doesn't count as a failing feed, so it never triggers a switch\n  to a backup source. No changes to the Roku app.\n- Requires **Stingray Server 0.54.3**.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/sudoicezen/stingray/releases/download/v0.20.103/StingrayServer.zip",
+        "checksum": "5e1d314f7c1ca0a4c1769648f5485687",
+        "timestamp": "2026-12-31T22:54:02Z"
+      },
+      {
         "version": "0.54.2.0",
         "changelog": "- New (server owners): **Stingray for Google TV, Android TV and Fire TV is easy to install from your server.**\n  Stingray Server now hands out the Android app as well as the Roku one (the newest from GitHub, kept on the server),\n  and Stingray Web's **Get the TV app** tab has a new section that walks you through it: install the free\n  **Downloader** app on the TV, type your server's address followed by **/tv** (for example `192.168.1.4:8096/tv`),\n  press Install. It finds your server on the Wi-Fi by itself and signs in with Quick Connect.\n- New: **Stingray for Android TV updates itself** (from version 0.5.0): when your server has a newer one, the app\n  offers it as it starts; press Update and confirm. The plugin page lists the Android TVs it has seen and which need\n  the update.\n- The Roku app itself is unchanged in this version.\n- Requires **Stingray Server 0.54.2**.",
         "targetAbi": "12.0.0.0",
