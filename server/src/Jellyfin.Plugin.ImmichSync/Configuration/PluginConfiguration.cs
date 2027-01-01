@@ -292,6 +292,13 @@ public class PluginConfiguration : BasePluginConfiguration
     /// which in Docker is often UTC.</summary>
     public string StationsTimeZone { get; set; } = string.Empty;
 
+    /// <summary>Gets or sets the secret in the stations tuner's addresses (made on first use), so only Jellyfin finds them.</summary>
+    public string StationsTunerKey { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets the highest parental rating a station may play to be on the Live TV guide ("PG-13"); empty
+    /// for every station. Live TV channels are shown to everyone allowed Live TV, so per-person limits can't apply.</summary>
+    public string StationsGuideMaxRating { get; set; } = string.Empty;
+
     /// <summary>Gets or sets a value indicating whether alerts from Dispatcharr's Guide Watchdog and Stream Guard show on administrators' TVs.</summary>
     public bool DispatcharrAlertsToTvs { get; set; }
 

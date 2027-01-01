@@ -92,6 +92,9 @@ function stingrayFilterChannelSet(filter as dynamic) as dynamic
             ids = stingrayTagSet([Mid(toggle, 5)])
         else if t = "adult:only"
             ids = stingrayTagSet(["Adult"])
+        else if t = "stations"
+            ' Stingray: the server's own stations (TV channels made from the library), tagged Stations
+            ids = stingrayTagSet(["Stations"])
         else if stingrayCategoryFlag(t) <> "" or t = "local" or t = "myteams"
             ids = {}
             for each id in stingrayCategoryChannelIds(t).Split(",")

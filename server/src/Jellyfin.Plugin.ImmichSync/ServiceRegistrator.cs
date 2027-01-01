@@ -77,6 +77,9 @@ public class ServiceRegistrator : IPluginServiceRegistrator
         serviceCollection.AddSingleton<StreamTakeover>();
         serviceCollection.AddSingleton<LiveMultiviewService>();
         serviceCollection.AddSingleton<Stations.StationService>();
+        serviceCollection.AddSingleton<Stations.StationStream>();
+        // Stations stay out of search and recommendations, and can't be recorded (Security/StationGate.cs)
+        serviceCollection.AddTransient<Microsoft.AspNetCore.Hosting.IStartupFilter, Security.StationGateStartupFilter>();
         serviceCollection.AddHostedService(provider => provider.GetRequiredService<Stations.StationService>());
     }
 }

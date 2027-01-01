@@ -1,0 +1,10 @@
+[
+  {
+    "description": "Stations are real Live TV channels now (with Stingray Server 0.58.0): they're in the guide with their own programme listings, in every Jellyfin app, instead of a row on Home.",
+    "author": ""
+  },
+  {
+    "description": "New guide filters: \"Stations\" shows only the server's stations, \"No stations\" shows live TV without them. Stations stay out of search and can't be recorded.",
+    "author": ""
+  }
+]

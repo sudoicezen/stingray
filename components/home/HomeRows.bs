@@ -66,9 +66,6 @@ sub init()
     m.LoadPayPerViewTask.itemsToLoad = "payPerView"
     m.LoadPresetsTask = createObject("roSGNode", "LoadItemsTask")
     m.LoadPresetsTask.itemsToLoad = "presets"
-    ' Stingray: Stations (TV channels made from the library)
-    m.LoadStationsTask = createObject("roSGNode", "LoadItemsTask")
-    m.LoadStationsTask.itemsToLoad = "stations"
     m.LoadRecentTask = createObject("roSGNode", "LoadItemsTask")
     m.LoadRecentTask.itemsToLoad = "recentlyWatched"
     m.LoadBecauseMovieTask = createObject("roSGNode", "LoadItemsTask")
@@ -189,7 +186,7 @@ sub processUserSections()
     createStingrayRow(m.LoadGameDayTask, "updateGameDayItems")
     createStingrayRow(m.LoadPayPerViewTask, "updatePayPerViewItems")
     createStingrayRow(m.LoadPresetsTask, "updatePresetItems")
-    createStingrayRow(m.LoadStationsTask, "updateStationItems")
+    ' Stingray: stations are Live TV channels now (the guide and its Stations filter), not a Home row
     createStingrayRow(m.LoadRecentTask, "updateRecentItems")
     createStingrayRow(m.LoadBecauseMovieTask, "updateBecauseMovieItems")
     createStingrayRow(m.LoadBecauseShowTask, "updateBecauseShowItems")
@@ -666,10 +663,6 @@ sub placeBecauseRow(task as object, kind as string, handler as string, after as 
     m.becauseTitles[kind] = title
     if title = "" then title = "Because-" + kind
     placeStingrayRow(task, handler, title, false, after)
-end sub
-
-sub updateStationItems()
-    placeStingrayRow(m.LoadStationsTask, "updateStationItems", tr("On Your Stations"), false, [tr("On Now"), tr("Tuned In"), tr("Continue Watching")])
 end sub
 
 sub updatePresetItems()

@@ -1,7 +1,7 @@
 {
   "manifest_version": 2,
   "name": "Stingray Scanner",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Keeps your channels on their best working source. The deep stream-checker flags channels that look dead; this confirms them on tuners nobody is using before moving them to a reversible \"Graveyard\" group. It also watches live playback (no extra tuner): when a source struggles in front of a viewer it is re-tested in the background and, if the problem reproduces, moved behind the channel's other sources. It also spots the provider's \"channel temporarily unavailable\" cards (silent audio over a still picture) on channels being watched, switches to the next source and moves the card source to the back. Chronically stuttering channels can be switched to a delay-buffer profile. Never acts during an internet or provider outage, so a lapsed subscription can't cost you channels.",
   "author": "Stingray",
   "license": "GPL-2.0",

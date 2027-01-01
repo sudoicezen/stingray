@@ -194,6 +194,8 @@ function stingrayHiddenForFilter(filter as dynamic) as object
     end if
     hidden = stingrayHiddenForViewing()
     if stingrayFilterHas(filter, "adult:none") then hidden.Append(stingrayTagSet(["Adult"]))
+    ' "No stations": live TV without the server's own stations
+    if stingrayFilterHas(filter, "stations:none") then hidden.Append(stingrayTagSet(["Stations"]))
     return hidden
 end function
 

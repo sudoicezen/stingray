@@ -8,6 +8,7 @@ using System.Threading.Tasks;
 using Jellyfin.Data.Enums;
 using Jellyfin.Database.Implementations.Entities;
 using MediaBrowser.Common.Configuration;
+using MediaBrowser.Model.LiveTv;
 using MediaBrowser.Controller.Entities;
 using MediaBrowser.Controller.Entities.Movies;
 using MediaBrowser.Controller.LiveTv;
@@ -25,7 +26,7 @@ namespace Jellyfin.Plugin.ImmichSync.Stations;
 /// published programmes are never changed, except that changing a station's rules replans it from the end of what is
 /// on now.
 /// </summary>
-public sealed class StationService(ILibraryManager library, IUserManager users, IApplicationPaths paths, MediaBrowser.Controller.IServerApplicationHost host, ILogger<StationService> logger) : BackgroundService
+public sealed class StationService(ILibraryManager library, IUserManager users, IApplicationPaths paths, MediaBrowser.Controller.IServerApplicationHost host, IConfigurationManager configuration, ITunerHostManager tunerHosts, IListingsManager listings, Live.GuideRefresher guide, ILiveTvManager liveTv, ILogger<StationService> logger) : BackgroundService
 {
     private static readonly TimeSpan Tick = TimeSpan.FromMinutes(30);
     private static readonly TimeSpan TitlesFor = TimeSpan.FromHours(6);
@@ -256,6 +257,7 @@ public sealed class StationService(ILibraryManager library, IUserManager users, 
     {
         if (!Enabled)
         {
+            await RemoveTunerAsync().ConfigureAwait(false);
             return;
         }
 
@@ -266,6 +268,7 @@ public sealed class StationService(ILibraryManager library, IUserManager users, 
             var titles = Titles(replan);
             var list = List();
             var added = 0;
+            var replanned = replan;
             var channels = Channels();
             foreach (var channel in channels.Where(c => c.Enabled))
             {
@@ -275,6 +278,7 @@ public sealed class StationService(ILibraryManager library, IUserManager users, 
                 {
                     schedule.Slots.RemoveAll(s => s.Start > now);
                     schedule.Rules = rules;
+                    replanned = true;
                 }
 
                 added += StationPlanner.Extend(channel, titles, schedule, now, now.AddDays(PlanDays), Settings, Zone, list);
@@ -282,6 +286,7 @@ public sealed class StationService(ILibraryManager library, IUserManager users, 
                 Save(Path.Combine(_folder, channel.Id + ".schedule.json"), schedule);
             }
 
+            await KeepTunerAsync(replanned, ct).ConfigureAwait(false);
             Status = $"Planned {channels.Count(c => c.Enabled)} stations {PlanDays} days ahead at {DateTime.Now:t} ({added} new programmes, {titles.Count} titles).";
             logger.LogInformation("Stingray: stations: {Status}", Status);
         }
@@ -299,12 +304,17 @@ public sealed class StationService(ILibraryManager library, IUserManager users, 
     /// <inheritdoc />
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
+        // Stations can't be recorded: a recording set some other way (a wishlist, an app the gate can't see) is
+        // cancelled as soon as it appears
+        liveTv.TimerCreated += (_, _) => _ = CancelStationRecordingsAsync();
+        liveTv.SeriesTimerCreated += (_, _) => _ = CancelStationRecordingsAsync();
         try
         {
             await Task.Delay(TimeSpan.FromMinutes(2), stoppingToken).ConfigureAwait(false);
             while (!stoppingToken.IsCancellationRequested)
             {
                 await PlanAsync(false, stoppingToken).ConfigureAwait(false);
+                await CancelStationRecordingsAsync().ConfigureAwait(false);
                 await Task.Delay(Tick, stoppingToken).ConfigureAwait(false);
             }
         }
@@ -312,6 +322,225 @@ public sealed class StationService(ILibraryManager library, IUserManager users, 
         {
         }
     }
+
+    /// <summary>The group (and tag) every station carries in Live TV, for the guide's Stations filter.</summary>
+    public const string Group = "Stations";
+
+    private const string TunerNameSuffix = " Stations";
+    private string _guideShape = string.Empty;
+    private Dictionary<string, int>? _levels;
+    private DateTime _levelsAt;
+
+    /// <summary>Gets the secret in the tuner's addresses, made on first use.</summary>
+    public static string TunerKey
+    {
+        get
+        {
+            var plugin = Plugin.Instance;
+            if (plugin is null)
+            {
+                return string.Empty;
+            }
+
+            if (string.IsNullOrWhiteSpace(plugin.Configuration.StationsTunerKey))
+            {
+                plugin.Configuration.StationsTunerKey = Convert.ToHexString(System.Security.Cryptography.RandomNumberGenerator.GetBytes(16)).ToLowerInvariant();
+                plugin.SaveConfiguration();
+            }
+
+            return plugin.Configuration.StationsTunerKey;
+        }
+    }
+
+    /// <summary>The stations on the Live TV guide now: on, in season, and under the rating cut-off, in number order.</summary>
+    /// <returns>The stations.</returns>
+    public List<StationChannel> GuideChannels()
+    {
+        var now = DateTime.UtcNow;
+        var cutoff = Plugin.Instance?.Configuration.StationsGuideMaxRating;
+        return [.. Channels().Where(c => OnAir(c, now) && StationTuner.AllowedOnGuide(string.IsNullOrWhiteSpace(cutoff) ? 0 : HighestLevel(c), cutoff)).OrderBy(c => c.Number)];
+    }
+
+    /// <summary>What the guide shows about a programme's film or episode.</summary>
+    /// <param name="itemId">The item.</param>
+    /// <returns>Its details, or null when it's gone.</returns>
+    public StationProgrammeInfo? ProgrammeInfo(Guid itemId)
+    {
+        if (library.GetItemById(itemId) is not { } item)
+        {
+            return null;
+        }
+
+        var episode = item as Episode;
+        var image = episode is not null && episode.SeriesId != Guid.Empty ? episode.SeriesId : item.Id;
+        return new StationProgrammeInfo(
+            item.Overview,
+            item.Genres is { Length: > 0 } g ? g : (episode?.Series?.Genres ?? []),
+            string.IsNullOrEmpty(item.OfficialRating) ? episode?.Series?.OfficialRating : item.OfficialRating,
+            item.ProductionYear,
+            episode is null,
+            episode?.ParentIndexNumber,
+            episode?.IndexNumber,
+            episode?.Name,
+            $"{LocalUrl()}/Items/{image:N}/Images/{(episode is null ? "Backdrop" : "Primary")}?maxWidth=960");
+    }
+
+    // The highest parental level among what a station can play (worked out at most every few hours)
+    private int HighestLevel(StationChannel c)
+    {
+        if (_levels is null || DateTime.UtcNow - _levelsAt > TitlesFor)
+        {
+            _levels = [];
+            _levelsAt = DateTime.UtcNow;
+        }
+
+        if (!_levels.TryGetValue(c.Id, out var level))
+        {
+            var items = StationPlanner.Pool(c, Titles(false), DateTime.UtcNow, List()).SelectMany(u => u.Items).ToList();
+            level = items.Count == 0 ? 0 : items.Max(i => StationRules.Level(i.OfficialRating));
+            _levels[c.Id] = level;
+        }
+
+        return level;
+    }
+
+    // Jellyfin reaching itself: localhost, never the container's address (that changes, and Jellyfin makes its channel
+    // ids from the tuner's address, so a new address would make every station a new channel)
+    private string LocalUrl()
+    {
+        var baseUrl = (configuration.GetConfiguration("network") as MediaBrowser.Common.Net.NetworkConfiguration)?.BaseUrl?.TrimEnd('/') ?? string.Empty;
+        return $"http://localhost:{host.HttpPort}{baseUrl}";
+    }
+
+    private string TunerBase() => $"{LocalUrl()}{StationTuner.PathPrefix}{TunerKey}";
+
+    // Stations are a Jellyfin tuner and guide of their own: added when stations are on, kept pointing at this server,
+    // tagged for the guide's filter, and the guide refreshed when the line-up or a schedule changes
+    private async Task KeepTunerAsync(bool replanned, CancellationToken ct)
+    {
+        try
+        {
+            var options = configuration.GetConfiguration<LiveTvOptions>("livetv");
+            var m3u = TunerBase() + "/stations.m3u";
+            var xml = TunerBase() + "/guide.xml";
+            var tuner = (options.TunerHosts ?? []).FirstOrDefault(h => (h.Url ?? string.Empty).Contains(StationTuner.PathPrefix, StringComparison.OrdinalIgnoreCase));
+            var changed = false;
+            if (tuner is null || !string.Equals(tuner.Url, m3u, StringComparison.Ordinal))
+            {
+                tuner ??= new TunerHostInfo { Type = "m3u", TunerCount = 0, ImportFavoritesOnly = false, AllowHWTranscoding = true };
+                tuner.Url = m3u;
+                tuner.FriendlyName = host.FriendlyName + TunerNameSuffix;
+                tuner = await tunerHosts.SaveTunerHost(tuner).ConfigureAwait(false);
+                changed = true;
+                logger.LogInformation("Stingray: stations added to Live TV as the tuner {Name}", tuner.FriendlyName);
+            }
+
+            options = configuration.GetConfiguration<LiveTvOptions>("livetv");
+            var provider = (options.ListingProviders ?? []).FirstOrDefault(p => (p.Path ?? string.Empty).Contains(StationTuner.PathPrefix, StringComparison.OrdinalIgnoreCase));
+            if (provider is null || !string.Equals(provider.Path, xml, StringComparison.Ordinal) || provider.EnableAllTuners || !(provider.EnabledTuners ?? []).Contains(tuner.Id))
+            {
+                provider ??= new ListingsProviderInfo { Type = "xmltv" };
+                provider.Path = xml;
+                provider.EnableAllTuners = false;
+                provider.EnabledTuners = [tuner.Id!];
+                await listings.SaveListingProvider(provider, false, false).ConfigureAwait(false);
+                changed = true;
+            }
+
+            if (Plugin.Instance is { } plugin && tuner.Id is { } tunerId && !(plugin.Configuration.ChannelTags ?? []).Any(r => r.TunerId == tunerId))
+            {
+                plugin.Configuration.ChannelTags = [.. plugin.Configuration.ChannelTags ?? [], new Configuration.ChannelTagRule { TunerId = tunerId, Tags = Group }];
+                plugin.SaveConfiguration();
+            }
+
+            // The line-up (which stations, their names and numbers) or a schedule changed: refresh Jellyfin's guide
+            var shape = string.Join('|', GuideChannels().Select(c => $"{c.Id}:{c.Number}:{c.Name}"));
+            if (changed || replanned || shape != _guideShape)
+            {
+                _guideShape = shape;
+                var copy = Path.Join(configuration.CommonApplicationPaths.CachePath, "xmltv", provider.Id + ".xml");
+                if (File.Exists(copy))
+                {
+                    File.Delete(copy);
+                }
+
+                guide.RequestSoon();
+            }
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            logger.LogWarning(ex, "Stingray: couldn't keep the stations tuner in Live TV");
+        }
+    }
+
+    // Stations turned off: take the tuner and its guide out of Live TV (the stations and schedules are kept)
+    private async Task RemoveTunerAsync()
+    {
+        try
+        {
+            var options = configuration.GetConfiguration<LiveTvOptions>("livetv");
+            var tuners = (options.TunerHosts ?? []).Where(h => (h.Url ?? string.Empty).Contains(StationTuner.PathPrefix, StringComparison.OrdinalIgnoreCase)).ToList();
+            var providers = (options.ListingProviders ?? []).Where(p => (p.Path ?? string.Empty).Contains(StationTuner.PathPrefix, StringComparison.OrdinalIgnoreCase)).ToList();
+            if (tuners.Count == 0 && providers.Count == 0)
+            {
+                return;
+            }
+
+            options.TunerHosts = [.. (options.TunerHosts ?? []).Except(tuners)];
+            options.ListingProviders = [.. (options.ListingProviders ?? []).Except(providers)];
+            configuration.SaveConfiguration("livetv", options);
+            logger.LogInformation("Stingray: stations are off; took their tuner out of Live TV");
+            guide.RequestSoon();
+        }
+        catch (Exception ex) when (ex is IOException or InvalidOperationException)
+        {
+            logger.LogWarning(ex, "Stingray: couldn't take the stations tuner out of Live TV");
+        }
+
+        await Task.CompletedTask.ConfigureAwait(false);
+    }
+
+    // Cancels every recording (one-off or series) set on a station
+    private async Task CancelStationRecordingsAsync()
+    {
+        try
+        {
+            var stations = Security.StationGateMiddleware.StationChannels(library, configuration);
+            if (stations.Count == 0)
+            {
+                return;
+            }
+
+            await Task.Delay(TimeSpan.FromSeconds(2)).ConfigureAwait(false);
+            foreach (var t in (await liveTv.GetTimers(new TimerQuery(), CancellationToken.None).ConfigureAwait(false)).Items)
+            {
+                if (stations.Contains(Security.StationGate.Normal(t.ChannelId.ToString("N"))))
+                {
+                    await liveTv.CancelTimer(t.Id).ConfigureAwait(false);
+                    logger.LogInformation("Stingray: cancelled a recording of {Name} on a station (stations can't be recorded)", t.Name);
+                }
+            }
+
+            foreach (var t in (await liveTv.GetSeriesTimers(new SeriesTimerQuery(), CancellationToken.None).ConfigureAwait(false)).Items)
+            {
+                if (stations.Contains(Security.StationGate.Normal(t.ChannelId.ToString("N"))))
+                {
+                    await liveTv.CancelSeriesTimer(t.Id).ConfigureAwait(false);
+                    logger.LogInformation("Stingray: cancelled a series recording of {Name} on a station (stations can't be recorded)", t.Name);
+                }
+            }
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            logger.LogDebug(ex, "Stingray: couldn't check recordings on stations");
+        }
+    }
+
+    /// <summary>Whether a Live TV channel is one of the stations (by its guide id or its stream address).</summary>
+    /// <param name="externalId">The channel's external id or stream address.</param>
+    /// <returns>True when it is.</returns>
+    public static bool IsStationChannel(string? externalId) =>
+        !string.IsNullOrEmpty(externalId) && (externalId.Contains("stingray-station-", StringComparison.Ordinal) || externalId.Contains(StationTuner.PathPrefix, StringComparison.OrdinalIgnoreCase));
 
     private StationSchedule Schedule(string id)
     {

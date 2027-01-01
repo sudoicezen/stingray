@@ -36,6 +36,8 @@ sub loadChannels()
         EnableFavoriteSorting: true,
         EnableUserData: true,
         AddCurrentProgram: false,
+        ' Stingray: tags, so the guide knows a station (no Record on those)
+        fields: "Tags",
         recursive: true
     }
 

@@ -1118,7 +1118,7 @@ sub onOverlayGroups()
     m.overlayGroups = []
     m.overlayHasAdult = m.overlayGroupsTask.hasAdult = true
     for each tag in m.overlayGroupsTask.tags ?? []
-        if not hidden.DoesExist(LCase(tag)) then m.overlayGroups.push(tag)
+        if not hidden.DoesExist(LCase(tag)) and LCase(tag) <> "stations" then m.overlayGroups.push(tag)
     end for
 end sub
 
@@ -1136,6 +1136,8 @@ sub showOverlayMenu(filtersOnly = false as boolean)
         { name: "All", title: tr("All channels") },
         { name: "Favorites", title: tr("Favorites") },
         { name: "Local", title: tr("My local TV") },
+        { name: "Stations", title: tr("Stations") },
+        { name: "stations:none", title: tr("No stations") },
         { name: "Sports", title: tr("Sports") },
         { name: "MyTeams", title: tr("My teams") },
         { name: "Movies", title: tr("Films") },

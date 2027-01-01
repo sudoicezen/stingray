@@ -165,6 +165,15 @@ sub updateLabels(recordText = "Record", recordSeriesText = "Record Series")
     m.recordSeriesOutline.height = recordSeriesButtonBackground.height
 end sub
 
+' Stingray: whether a guide channel is one of the server's stations (tagged Stations)
+function stingrayChannelIsStation(channel as dynamic) as boolean
+    if not isValid(channel) then return false
+    for each tag in chainLookupReturn(channel, "json.Tags", []) ?? []
+        if LCase(tag) = "stations" then return true
+    end for
+    return false
+end function
+
 sub channelUpdated()
     if m.top.channel = invalid
         m.top.findNode("noInfoChannelName").text = ""
@@ -284,6 +293,14 @@ sub programUpdated()
         m.recordSeriesButton.visible = false
     else
         m.recordSeriesButton.visible = true
+    end if
+
+    ' Stingray: the server's own stations can't be recorded (everything on them is in the library already)
+    if stingrayChannelIsStation(m.top.channel)
+        m.recordButton.visible = false
+        m.recordSeriesButton.visible = false
+    else if m.userCanRecord <> false
+        m.recordButton.visible = true
     end if
 
     m.remindButton.visible = startsLater(pj) and inArray(m.global.stingrayFeatures ?? [], "reminders")

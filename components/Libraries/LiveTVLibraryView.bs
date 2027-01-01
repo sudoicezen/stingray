@@ -157,11 +157,24 @@ sub loadInitialItems()
     end if
     m.sortField = chainLookupReturn(m.global.session, "user.settings.`display.livetv.sortField`", "SortName")
     m.sortAscending = chainLookupReturn(m.global.session, "user.settings.`display.livetv.sortAscending`", true)
+    ' An adult toggle chosen during this visit stays on while the screen reloads (it's never saved, so it isn't
+    ' remembered next time, when the PIN is asked for again)
+    adultKeep = ""
+    if stingrayFilterHas(m.filter, "adult:only")
+        adultKeep = "adult:only"
+    else if stingrayFilterHas(m.filter, "adult:none")
+        adultKeep = "adult:none"
+    end if
     m.filter = m.global.session.user.settings["display.livetv.filter"]
 
     if not isValidAndNotEmpty(m.filter) then m.filter = "All"
     ' The adult toggles are never remembered (one would otherwise skip the PIN next time)
     m.filter = stingrayFilterForSaving(m.filter)
+    if adultKeep <> ""
+        toggles = stingrayFilterToggles(m.filter)
+        toggles.push(adultKeep)
+        m.filter = stingrayFilterJoin(toggles)
+    end if
 
     m.loadItemsTask.itemId = m.top.parentItem.Id
 
@@ -249,6 +262,8 @@ sub setLiveTvOptions(options)
         { "Title": tr("All"), "Name": "All" },
         { "Title": tr("Favorites"), "Name": "Favorites" },
         { "Title": tr("My local TV"), "Name": "Local" },
+        { "Title": tr("Stations"), "Name": "Stations" },
+        { "Title": tr("No stations"), "Name": "stations:none" },
         { "Title": tr("Sports"), "Name": "Sports" },
         { "Title": tr("My teams"), "Name": "MyTeams" },
         { "Title": tr("Films"), "Name": "Movies" },
@@ -261,7 +276,7 @@ sub setLiveTvOptions(options)
         hidden[LCase(tag)] = true
     end for
     for each tag in m.channelGroups ?? []
-        if not hidden.DoesExist(LCase(tag)) then options.filter.push({ "Title": Substitute(tr("Group: {0}"), tag), "Name": "tag:" + tag })
+        if not hidden.DoesExist(LCase(tag)) and LCase(tag) <> "stations" then options.filter.push({ "Title": Substitute(tr("Group: {0}"), tag), "Name": "tag:" + tag })
     end for
     ' Stingray: adult channels in or out, when this account can see any (Jellyfin may block the Adult tag for it)
     if m.hasAdult = true

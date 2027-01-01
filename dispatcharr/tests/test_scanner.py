@@ -496,3 +496,39 @@ class OutageCardTests(unittest.TestCase):
         self.assertTrue(S._cycle_exhausted([100, 200, 250], 300, sources=4))
         self.assertFalse(S._cycle_exhausted([1, 2, 3], 900, sources=4))   # old switches don't count
         self.assertTrue(S._cycle_exhausted([1, 2, 3, 4, 5, 6], 10, sources=20))  # at most six tries
+
+
+class StepAsideTests(unittest.TestCase):
+    def setUp(self):
+        self._orig = S._should_yield
+
+    def tearDown(self):
+        S._should_yield = self._orig
+
+    def test_a_test_stops_the_moment_someone_tunes(self):
+        import subprocess, time
+        S._should_yield = lambda started: True
+        p = subprocess.Popen(["sleep", "10"])
+        t = time.monotonic()
+        with self.assertRaises(S._Yield):
+            S._wait_yielding(p, 10, time.time(), step=0.2)
+        self.assertLess(time.monotonic() - t, 3)
+        self.assertIsNotNone(p.poll())  # the test's connection is gone
+
+    def test_a_quiet_test_runs_to_the_end(self):
+        import subprocess, time
+        S._should_yield = lambda started: False
+        p = subprocess.Popen(["sleep", "0.3"])
+        self.assertTrue(S._wait_yielding(p, 5, time.time(), step=0.1))
+        p2 = subprocess.Popen(["sleep", "5"])
+        self.assertFalse(S._wait_yielding(p2, 0.4, time.time(), step=0.1))
+        p2.kill()
+
+    def test_surfing_means_a_recent_change(self):
+        orig = S._last_tune_change
+        try:
+            S._last_tune_change = lambda: 1000.0
+            self.assertTrue(S._surfing(1060))
+            self.assertFalse(S._surfing(1200))
+        finally:
+            S._last_tune_change = orig

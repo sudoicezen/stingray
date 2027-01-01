@@ -167,6 +167,11 @@ public sealed class ChannelPool : IDisposable
     /// <summary>How long a guide preview stays open after the highlight moves on.</summary>
     public static readonly TimeSpan PreviewKeepOpen = TimeSpan.FromSeconds(30);
 
+    /// <summary>The least time between closing a channel and opening the next one.</summary>
+    public static readonly TimeSpan CloseGap = TimeSpan.FromSeconds(3);
+
+    private static DateTimeOffset _lastClose = DateTimeOffset.MinValue;
+
     public static TimeSpan DefaultKeepOpen => TimeSpan.FromMinutes(Math.Clamp(Plugin.Instance?.Configuration.LiveKeepOpenMinutes ?? 5, 0, 240));
 
     private static int BufferSegments => Math.Clamp(Plugin.Instance?.Configuration.MultiviewBufferMinutes ?? 30, 1, 240) * 60 / SegmentSeconds;
@@ -518,6 +523,18 @@ public sealed class ChannelPool : IDisposable
 
                 // Dispatcharr may keep the source open a few seconds after its last viewer leaves
                 await Task.Delay(TimeSpan.FromSeconds(4), cancellationToken).ConfigureAwait(false);
+                if (i == 2 && !StreamPriority.CanStart(await _dispatcharr.FreeStreamsAsync(url, cancellationToken).ConfigureAwait(false), who?.IsHome != false, StreamPriority.Reserved))
+                {
+                    throw new ChannelUnavailableException(StreamPriority.OutOfStreamsMessage(name, who?.IsHome != false, StreamPriority.Reserved), outOfStreams: true);
+                }
+            }
+
+            // The TV service counts a closed connection for a moment after it goes: opening the next one straight after
+            // a close (someone changing channels fast) can look like one stream too many, so leave a short gap
+            var since = DateTimeOffset.UtcNow - _lastClose;
+            if (since < CloseGap)
+            {
+                await Task.Delay(CloseGap - since, cancellationToken).ConfigureAwait(false);
             }
         }
 
@@ -631,6 +648,8 @@ public sealed class ChannelPool : IDisposable
         {
             return;
         }
+
+        _lastClose = DateTimeOffset.UtcNow;
 
         if (channel.IsRecording)
         {
@@ -970,7 +989,8 @@ public sealed class ChannelPool : IDisposable
 
     /// <summary>
     /// Faster surfing: opens the next channel quietly, for a minute and a half, so Channel Up starts at once. Only with
-    /// Dispatcharr linked and at least two streams free (one stays free for anyone else), and only when it isn't open.
+    /// Dispatcharr linked and at least three streams free (two stay free for channel changes and anyone else), and only
+    /// when it isn't open.
     /// </summary>
     /// <param name="current">The channel just tuned.</param>
     /// <returns>A task.</returns>
@@ -998,7 +1018,7 @@ public sealed class ChannelPool : IDisposable
 
             // Only with a stream to spare beyond the one for this TV and those kept for the household
             var free = await _dispatcharr.FreeStreamsAsync(null, CancellationToken.None).ConfigureAwait(false);
-            if (free is null || free < 2 + StreamPriority.Reserved)
+            if (free is null || free < 3 + StreamPriority.Reserved)
             {
                 return;
             }

@@ -19,7 +19,7 @@ namespace Jellyfin.Plugin.ImmichSync.Api;
 [ApiController]
 [Route("Stingray/Tonight")]
 [Authorize]
-public class TonightController(ReminderService reminders, ILibraryManager library, IUserManager users) : ControllerBase
+public class TonightController(ReminderService reminders, ILibraryManager library, IUserManager users, MediaBrowser.Common.Configuration.IConfigurationManager configuration) : ControllerBase
 {
     private Guid UserId => Guid.TryParse(User.FindFirstValue("Jellyfin-UserId"), out var id) ? id : Guid.Empty;
 
@@ -85,6 +85,7 @@ public class TonightController(ReminderService reminders, ILibraryManager librar
 
         // Programmes overlapping the window, one tile per title (the same film or show mirrored on several channels
         // collapses to its soonest airing, lowest channel number breaking ties).
+        var stationIds = Security.StationGateMiddleware.StationChannels(library, configuration);
         var all = library.GetItemList(new InternalItemsQuery(user)
             {
                 IncludeItemTypes = [BaseItemKind.LiveTvProgram],
@@ -93,6 +94,8 @@ public class TonightController(ReminderService reminders, ILibraryManager librar
                 Limit = 5000
             })
             .OfType<LiveTvProgram>()
+            // Stations (the library's own channels) aren't mixed in with TV
+            .Where(p => !stationIds.Contains(Security.StationGate.Normal(p.ChannelId.ToString("N"))))
             .GroupBy(p => p.Name)
             .Select(g => g.OrderBy(p => p.StartDate).ThenBy(p => Num(ChannelOf(p.ChannelId)?.Number)).First())
             .ToList();

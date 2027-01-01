@@ -17,8 +17,65 @@ namespace Jellyfin.Plugin.ImmichSync.Api;
 [ApiController]
 [Route("Stingray/Stations")]
 [Authorize]
-public class StationsController(StationService stations, IUserManager users) : ControllerBase
+public class StationsController(StationService stations, StationStream streamer, IUserManager users) : ControllerBase
 {
+    /// <summary>The stations tuner's channel list, for Jellyfin's Live TV (the address carries the tuner's secret).</summary>
+    /// <param name="key">The tuner's secret.</param>
+    /// <returns>M3U.</returns>
+    [HttpGet("Tuner/{key}/stations.m3u")]
+    [AllowAnonymous]
+    public ActionResult TunerPlaylist([FromRoute] string key)
+    {
+        if (!TunerKeyOk(key))
+        {
+            return NotFound();
+        }
+
+        var baseUrl = $"{Request.Scheme}://{Request.Host}{Request.PathBase}{StationTuner.PathPrefix}{key}";
+        return Content(StationTuner.Playlist(stations.GuideChannels(), baseUrl, StationService.Group), "audio/x-mpegurl");
+    }
+
+    /// <summary>The stations tuner's programme guide (XMLTV).</summary>
+    /// <param name="key">The tuner's secret.</param>
+    /// <returns>XMLTV.</returns>
+    [HttpGet("Tuner/{key}/guide.xml")]
+    [AllowAnonymous]
+    public ActionResult TunerGuide([FromRoute] string key)
+    {
+        if (!TunerKeyOk(key))
+        {
+            return NotFound();
+        }
+
+        var from = DateTime.UtcNow.AddHours(-6);
+        return Content(StationTuner.Guide(stations.GuideChannels(), id => stations.Slots(id).Where(s => s.End > from), stations.ProgrammeInfo), "application/xml");
+    }
+
+    /// <summary>A station as a live stream (MPEG-TS), for Jellyfin's Live TV.</summary>
+    /// <param name="key">The tuner's secret.</param>
+    /// <param name="id">The station.</param>
+    /// <returns>An endless stream.</returns>
+    [HttpGet("Tuner/{key}/{id}/stream.ts")]
+    [AllowAnonymous]
+    public async Task TunerStream([FromRoute] string key, [FromRoute] string id)
+    {
+        if (!TunerKeyOk(key) || !stations.GuideChannels().Any(c => c.Id == id))
+        {
+            Response.StatusCode = 404;
+            return;
+        }
+
+        Response.StatusCode = 200;
+        Response.ContentType = "video/mp2t";
+        Response.Headers.CacheControl = "no-cache";
+        await Response.StartAsync(HttpContext.RequestAborted).ConfigureAwait(false);
+        await streamer.RunAsync(id, Response.Body, HttpContext.RequestAborted).ConfigureAwait(false);
+    }
+
+    private static bool TunerKeyOk(string key) =>
+        StationService.Enabled && key.Length > 0 && System.Security.Cryptography.CryptographicOperations.FixedTimeEquals(
+            System.Text.Encoding.UTF8.GetBytes(key), System.Text.Encoding.UTF8.GetBytes(StationService.TunerKey));
+
     private Guid UserId => Guid.TryParse(User.FindFirstValue("Jellyfin-UserId"), out var id) ? id : Guid.Empty;
 
     /// <summary>The stations this person may watch, with what is on now and next.</summary>

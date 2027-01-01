@@ -616,11 +616,73 @@ def _local_hour():
     return datetime.datetime.now(_tz()).hour
 
 
+class _Yield(Exception):
+    """A test stepped aside: someone started tuning, or the provider's streams filled up. No verdict."""
+
+
+SURF_QUIET_SECONDS = 120     # after someone changes channel, no tests start for this long
+_PROFILES = []               # [(profile, max_streams)] from the latest _free_slots, for the yield check
+
+
+def _last_tune_change():
+    """When the set of channels being watched last changed (someone tuned in, changed channel or stopped), from the
+    viewer watch's heartbeat; 0 when unknown."""
+    sensor = _load_json(os.path.join(_data_dir(), SENSOR_FILE), {})
+    try:
+        return float(sensor.get("last_change") or 0) if isinstance(sensor, dict) else 0.0
+    except (TypeError, ValueError):
+        return 0.0
+
+
+def _surfing(now_ts, quiet=SURF_QUIET_SECONDS):
+    """Whether someone is changing channels (or did within `quiet` seconds)."""
+    return now_ts - _last_tune_change() < quiet
+
+
+def _should_yield(started_ts):
+    """Whether a running test must stop: someone changed channel since it started, or Dispatcharr's own streams fill
+    the provider's limit (the test's connection isn't in Dispatcharr's count, so it would be one too many)."""
+    if _last_tune_change() > started_ts:
+        return True
+    try:
+        from apps.m3u import connection_pool
+        from core.utils import RedisClient
+        r = RedisClient.get_client()
+        for prof, most in list(_PROFILES):
+            if connection_pool.get_profile_connection_count(prof, r) >= most:
+                return True
+    except Exception:
+        return False
+    return False
+
+
+def _wait_yielding(p, seconds, started_ts, step=1.5):
+    """Wait for process p up to `seconds`, checking every `step` seconds whether to step aside (then it is killed and
+    _Yield raised). Returns True if p ended on its own, False when the time ran out (p still running)."""
+    end = time.monotonic() + seconds
+    while True:
+        left = end - time.monotonic()
+        if left <= 0:
+            return False
+        try:
+            p.wait(timeout=min(step, left))
+            return True
+        except subprocess.TimeoutExpired:
+            pass
+        if _should_yield(started_ts):
+            try:
+                p.kill()
+                p.wait(timeout=5)
+            except Exception:
+                pass
+            raise _Yield()
+
+
 def _free_slots(settings):
     """Return ({profile_id: free_tuners}, {account_id: profile_id}) from Dispatcharr's own live
     connection counts, after subtracting the reserve for the current hour."""
     reserve = _reserve_now(settings, _local_hour())
-    slots, prof_by_account = {}, {}
+    slots, prof_by_account, profiles = {}, {}, []
     try:
         from apps.m3u.models import M3UAccount
         from apps.m3u import connection_pool
@@ -639,6 +701,11 @@ def _free_slots(settings):
             used = 0
         slots[prof.id] = max(0, prof.max_streams - used - reserve)
         prof_by_account[acc.id] = prof.id
+        profiles.append((prof, prof.max_streams))
+    _PROFILES[:] = profiles
+    # Someone is changing channels: every tuner may be wanted in the next moment, so no test starts now
+    if _surfing(time.time()):
+        slots = {k: 0 for k in slots}
     return slots, prof_by_account
 
 
@@ -702,16 +769,22 @@ def _current_suspects(settings):
 
 
 def _probe(url, timeout):
-    """True if ffmpeg decodes at least one frame from url within timeout seconds."""
+    """True if ffmpeg decodes at least one frame from url within timeout seconds. Steps aside (_Yield) if someone
+    starts tuning meanwhile."""
+    started = time.time()
     try:
-        res = subprocess.run(
+        p = subprocess.Popen(
             [FFMPEG, "-hide_banner", "-loglevel", "error",
              "-rw_timeout", str(int(timeout * 1_000_000)),
              "-i", url, "-frames:v", "1", "-f", "null", "-"],
-            timeout=timeout + 5, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        return res.returncode == 0
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     except Exception:
         return False
+    if not _wait_yielding(p, timeout + 5, started):
+        p.kill()
+        p.wait(timeout=5)
+        return False
+    return p.returncode == 0
 
 
 def _probe_channel(urls, timeout):
@@ -791,11 +864,8 @@ def _measure(url, seconds, ratio_percent):
 
             reader = threading.Thread(target=read, daemon=True)
             reader.start()
-            try:
-                p.wait(timeout=seconds)
-                ended_early = True
-            except subprocess.TimeoutExpired:
-                ended_early = False
+            ended_early = _wait_yielding(p, seconds, time.time())
+            if not ended_early:
                 p.terminate()
                 try:
                     p.wait(timeout=5)
@@ -805,6 +875,8 @@ def _measure(url, seconds, ratio_percent):
             reader.join(timeout=5)
             err.seek(0)
             alive, flaky, frozen = _judge_measure(list(samples), err.read(), ended_early, ratio_percent)
+    except _Yield:
+        raise
     except Exception:
         LOGGER.debug("Stingray Scanner: measuring a source failed", exc_info=True)
         return False, False
@@ -1114,13 +1186,22 @@ def _analyse_ts(data, timeout=25):
 def _card_probe(url, seconds=20, timeout=60):
     """Back-end: record a short stretch of a source on a free tuner and judge it. True = card, False = real
     programme, None = couldn't read it."""
-    try:
-        p = subprocess.run([FFMPEG, "-hide_banner", "-loglevel", "error", "-rw_timeout", str(int(timeout * 1e6)),
-                            "-i", url, "-t", str(seconds), "-map", "0:v:0", "-map", "0:a:0?", "-c", "copy",
-                            "-f", "mpegts", "pipe:1"], capture_output=True, timeout=seconds + timeout)
-    except (subprocess.TimeoutExpired, OSError):
-        return None
-    a = _analyse_ts(p.stdout)
+    import tempfile
+    started = time.time()
+    with tempfile.TemporaryFile() as out:
+        try:
+            p = subprocess.Popen([FFMPEG, "-hide_banner", "-loglevel", "error", "-rw_timeout", str(int(timeout * 1e6)),
+                                  "-i", url, "-t", str(seconds), "-map", "0:v:0", "-map", "0:a:0?", "-c", "copy",
+                                  "-f", "mpegts", "pipe:1"], stdout=out, stderr=subprocess.DEVNULL)
+        except OSError:
+            return None
+        if not _wait_yielding(p, seconds + timeout, started):
+            p.kill()
+            p.wait(timeout=5)
+            return None
+        out.seek(0)
+        data = out.read()
+    a = _analyse_ts(data)
     if not a or a["frames"] < 2:
         return None
     return a["card"]
@@ -1213,6 +1294,7 @@ def _sensor_loop(stop_event, logger):
     from django.db import close_old_connections
     prev = {}
     cards = {}
+    last_shape, last_change = None, 0.0
     stop_event.wait(20)
     while not stop_event.is_set():
         try:
@@ -1220,10 +1302,14 @@ def _sensor_loop(stop_event, logger):
             settings, enabled = _settings_from_db()
             if enabled and _bool(settings, "viewer_enabled", True):
                 samples = _live_samples()
+                shape = sorted(samples)
+                if shape != last_shape:
+                    last_shape, last_change = shape, time.time()
                 prev, events, systemic = _sensor_step(
                     prev, samples, time.time(), _int(settings, "viewer_starve_seconds", 20, 5, 600))
                 _save_json(os.path.join(_data_dir(), SENSOR_FILE),
                            {"last": _now().isoformat(), "watching": len(samples), "systemic": systemic,
+                            "last_change": last_change,
                             "starving": sum(1 for e in prev.values() if e.get("starve_since") is not None)})
                 if systemic:
                     logger.info("Stingray Scanner: every watched channel is starving at once \u2014 "
@@ -1246,7 +1332,7 @@ def _sensor_loop(stop_event, logger):
                 cards = {}
         except Exception:
             logger.exception("Stingray Scanner: viewer sensor poll failed")
-        stop_event.wait(5)
+        stop_event.wait(2)
 
 
 def _stream_verdict(settings, data_dir, url, seconds, ratio, timeout, gate_enabled, st_degraded, exclude_ids):
@@ -1422,6 +1508,15 @@ def _urls_for(cid):
 
 
 def _scan_tick(settings, data_dir, logger=LOGGER):
+    """One pass (see _scan_pass), ending early and without verdicts when a test has to step aside."""
+    try:
+        return _scan_pass(settings, data_dir, logger)
+    except _Yield:
+        logger.info("Stingray Scanner: someone is changing channels \u2014 stopped testing so every tuner is theirs")
+        return {"checked": 0, "free": 0, "moved": 0, "restored": 0, "suspects": 0, "yielded": True}
+
+
+def _scan_pass(settings, data_dir, logger=LOGGER):
     """One confirmation pass: probe due suspects on free tuners, update the ledger, act on results."""
     from django.db import close_old_connections
     close_old_connections()
@@ -1597,6 +1692,7 @@ def _pass_summary(r):
             f"flaky-measured {r.get('flaky_checked', 0)} "
             f"(buffered {r.get('buffered', 0)}, un-buffered {r.get('unbuffered', 0)})."
             + (f" Skipped: {r['skipped']} looked down." if r.get("skipped") else "")
+            + (" Stepped aside: someone was changing channels." if r.get("yielded") else "")
             + (" (dry run)" if r.get("dry_run") else ""))
 
 

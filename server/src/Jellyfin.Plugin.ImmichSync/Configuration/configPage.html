@@ -491,12 +491,15 @@
       <p>TV channels made from your own films and shows, planned like a network: family titles in the morning, reruns in the day, your best-rated titles in prime time, and the time of year woven in (Halloween in October, Christmas in December). Tuning in starts whatever is on at the minute it would be at. Off until you turn it on; while off, nothing is planned and nothing shows.</p>
       <div class="checkboxContainer checkboxContainer-withDescription">
         <label><input id="StationsEnabled" type="checkbox" is="emby-checkbox" /><span>Stations on</span></label>
-        <div class="fieldDescription checkboxFieldDescription">Stingray apps show the stations in the guide and on Home. Turning this off keeps your stations and their schedules for later.</div>
+        <div class="fieldDescription checkboxFieldDescription">Stations become Live TV channels with their own programme guide, in every Jellyfin app (Stingray Server adds them as a tuner called "&lt;server&gt; Stations", tagged <b>Stations</b> for the guide's filter). They stay out of search and the recommended-programme lists, and can't be recorded. Turning this off takes them out of Live TV and keeps your stations and their schedules for later.</div>
       </div>
       <div class="checkboxContainer checkboxContainer-withDescription">
         <label><input id="StationsSeasonal" type="checkbox" is="emby-checkbox" /><span>Lean into the time of year</span></label>
         <div class="fieldDescription checkboxFieldDescription">Regular stations mix in seasonal titles as a small share that builds towards the day: horror and Halloween films in October, Christmas films from the day after Thanksgiving to December 26 (Die Hard counts), a little for Thanksgiving and Valentine's. Each station's rules still apply: a kids station never gets horror.</div>
       </div>
+      <div class="selectContainer"><select is="emby-select" id="StationsGuideMaxRating" label="Stations on the guide may play up to">
+        <option value="">Any rating (every station)</option><option value="G">G / TV-G</option><option value="PG">PG / TV-PG</option><option value="PG-13">PG-13 / TV-14</option><option value="R">R / TV-MA</option></select>
+        <div class="fieldDescription">Live TV channels are shown to everyone allowed Live TV, so each person's parental limits can't apply to them. A station that can play anything above this stays off the guide.</div></div>
       <div class="inputContainer"><input id="StationsTimeZone" type="text" is="emby-input" label="Time zone stations follow" /><div class="fieldDescription">Prime time and the seasons follow this clock, for example America/Chicago. Filled in from this browser when empty; Jellyfin in Docker often runs on UTC, which would put prime time in the afternoon.</div></div>
       <div class="inputContainer"><input id="StationsNumberStart" type="number" min="1" max="99999" is="emby-input" label="First station number" /><div class="fieldDescription">Stations are numbered from here, clear of your live channels.</div>
         <div id="StationsNumbers" class="fieldDescription" style="margin-top:.4em;white-space:pre-line;"></div>
@@ -678,6 +681,7 @@
           field('StationsPlanDays').value = config.StationsPlanDays || 3;
           var browserZone = ''; try { browserZone = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { }
           field('StationsTimeZone').value = config.StationsTimeZone || browserZone;
+          field('StationsGuideMaxRating').value = config.StationsGuideMaxRating || '';
           field('MultiviewCopyVideo').checked = config.MultiviewCopyVideo !== false;
           field('MultiviewHomeOnly').checked = config.MultiviewHomeOnly === true;
           field('LiveShared').checked = config.LiveSharedChannels !== false;
@@ -1202,6 +1206,7 @@
           config.StationsMinHours = parseInt(field('StationsMinHours').value, 10) || 40;
           config.StationsPlanDays = parseInt(field('StationsPlanDays').value, 10) || 3;
           config.StationsTimeZone = field('StationsTimeZone').value.trim();
+          config.StationsGuideMaxRating = field('StationsGuideMaxRating').value;
           config.MultiviewCopyVideo = field('MultiviewCopyVideo').checked;
           config.MultiviewHomeOnly = field('MultiviewHomeOnly').checked;
           config.LiveSharedChannels = field('LiveShared').checked;

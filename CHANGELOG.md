@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.20.108 / Stingray Server 0.58.0
+
+- **Stations are real Live TV channels.** Stingray Server adds your stations to Jellyfin's Live TV as a tuner of their
+  own ("<server> Stations") with a full programme guide (titles, episode numbers, summaries, pictures, ratings), so
+  they appear in the guide in every Jellyfin app, Jellyfin's web page included, numbered where you put them. Tuning one
+  joins the programme on now at the right point and runs on into the next, like a TV channel: each programme is
+  encoded to the same shape with the server's own encoder (from its transcoding settings), and it uses no tuner.
+  Turning stations off takes them out of Live TV again.
+- **Kept apart from TV:** stations stay out of search and out of the recommended-programme lists (On Now, Tonight),
+  and can't be recorded (everything on them is already in the library). Enforced on the server, for every app.
+- **Guide filters:** **Stations** shows only the server's stations; **No stations** shows live TV without them.
+- The **On Your Stations** row on Home is gone: stations live in the guide now.
+- A **rating cut-off** on the Stations tab keeps stations that can play anything above it off the guide (Live TV
+  channels are shown to everyone allowed Live TV, so per-person limits can't apply).
+- On the TV, a station's programmes don't offer **Record**.
+- Fixed: **changing channels quickly could trip the TV service's "too many streams" card.** Stingray Scanner
+  (0.3.1) now steps aside while anyone is changing channels: no background stream test starts until channels have
+  been left alone for two minutes, and a test already running stops the moment someone tunes or the TV service's
+  streams fill up (it only counts as "couldn't tell"). Stingray Server leaves a three-second gap between closing a
+  channel and opening the next (the TV service counts a closed connection for a moment), and opens the next channel
+  ahead of time only with two streams still spare.
+- Fixed: choosing **Adult channels** in the guide's filters went straight back to all channels. It now stays on for
+  the visit (it still isn't remembered, so the PIN is asked for again next time).
+- Requires **Stingray Server 0.58.0**.
+
 ## 0.20.107 / Stingray Server 0.57.1
 
 - **Station suggestions that don't copy your live channels.** Suggestions now start with what only your own library
