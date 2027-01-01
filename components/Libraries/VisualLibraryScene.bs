@@ -16,6 +16,7 @@ import "pkg:/source/enums/TaskControl.bs"
 import "pkg:/source/utils/config.bs"
 import "pkg:/source/utils/deviceCapabilities.bs"
 import "pkg:/source/utils/misc.bs"
+import "pkg:/source/utils/stingrayLibraryFilter.bs"
 
 const ASPECT_RATIO_PORTRAIT_NO_TITLE = 1.52173
 const ASPECT_RATIO_LANDSCAPE_NO_TITLE = .56307
@@ -337,6 +338,9 @@ sub loadInitialItems()
     end if
 
     m.filterOptions = ParseJson(m.filterOptions)
+    ' Stingray: older versions saved one kind of filter by name ("Genres"); its ticks still apply
+    if type(m.filterOptions) <> "roAssociativeArray" then m.filterOptions = {}
+    if not inArray(stingrayStatusFilters(), m.filter) then m.filter = "All"
 
     m.loadItemsTask.searchTerm = m.top.searchTerm
     m.loadItemsTask.sortField = m.sortField
@@ -903,65 +907,66 @@ sub setSelectedOptions(options)
         end if
     end for
 
-    ' Set selected filter
-    for each o in options.filter
-        haveSelectedFilterOptions = false
+    ' Stingray: filters stack. One watched/favourite choice (m.filter) plus ticks in any number of lists
+    ' (m.filterOptions: Genres, Decades, Years, OfficialRatings, Tags, Features, and the genre rule).
+    if not inArray(stingrayStatusFilters(), m.filter) then m.filter = "All"
+    if type(m.filterOptions) <> "roAssociativeArray" then m.filterOptions = {}
+    activeCount = 0
 
+    for each o in options.filter
         if o.Name = m.filter
             o.Selected = true
-            m.dropdownOptionGroup@.setText("filterButton", tr(o.LookupCI("title")))
             m.options.filter = o.Name
-
-            displayChip = false
-            if not isAllValid([o.options, m.filterOptions])
-                displayChip = true
-            else if o.options.Count() = 0 or m.filterOptions.Count() = 0
-                displayChip = true
-            end if
-
-            if isStringEqual(tr(o.LookupCI("title")), tr("All"))
-                displayChip = false
-            end if
-
-            if isValid(o.options) and isValid(m.filterOptions)
-                if o.options.Count() > 0 and m.filterOptions.Count() > 0
-                    if LCase(o.Name) = LCase(m.filterOptions.keys()[0])
-                        haveSelectedFilterOptions = true
-                    end if
-                end if
-            end if
-
-            if displayChip
-                m.chipsRow@.addChip("filter", string.EMPTY, tr(o.LookupCI("title")))
+            if isStringEqual(o.Name, "All")
+                m.chipsRow@.removeChip("filter")
             else
-                if not haveSelectedFilterOptions
-                    m.chipsRow@.removeChip("filter")
-                end if
+                m.chipsRow@.addChip("filter", string.EMPTY, tr(o.LookupCI("title")))
+                activeCount++
             end if
         end if
 
-        ' Select selected filter options
-        if haveSelectedFilterOptions
-            selectedFilterOptions = m.filterOptions[m.filterOptions.keys()[0]].split(o.delimiter)
-            m.chipsRow@.addChip("filter", tr(o.LookupCI("title")), selectedFilterOptions.join(", "))
-            checkedState = []
+        if not isValid(o.options) then continue for
 
-            for each availableFilterOption in o.options
-                matchFound = false
-
-                for each selectedFilterOption in selectedFilterOptions
-                    if LCase(toString(availableFilterOption).trim()) = LCase(selectedFilterOption.trim())
-                        matchFound = true
-                    end if
-                end for
-
-                checkedState.push(matchFound)
-            end for
-
-            o.checkedState = checkedState
-
+        picked = m.filterOptions.LookupCI(o.Name)
+        if not isValidAndNotEmpty(picked)
+            m.chipsRow@.removeChip("filter" + o.Name)
+            continue for
         end if
+
+        activeCount++
+        selectedFilterOptions = picked.split(o.delimiter)
+        joiner = ", "
+        if isStringEqual(o.Name, "Genres")
+            joiner = " + "
+            if isStringEqual(m.filterOptions.LookupCI("GenreMatch"), "Any") then joiner = " or "
+        end if
+        m.chipsRow@.addChip("filter" + o.Name, tr(o.LookupCI("title")), selectedFilterOptions.join(joiner))
+
+        checkedState = []
+        for each availableFilterOption in o.options
+            matchFound = false
+            for each selectedFilterOption in selectedFilterOptions
+                if LCase(toString(availableFilterOption).trim()) = LCase(selectedFilterOption.trim())
+                    matchFound = true
+                end if
+            end for
+            checkedState.push(matchFound)
+        end for
+        o.checkedState = checkedState
     end for
+
+    if activeCount = 0
+        m.dropdownOptionGroup@.setText("filterButton", tr("All"))
+    else if activeCount = 1 and not isStringEqual(m.filter, "All")
+        for each o in options.filter
+            if o.Name = m.filter then m.dropdownOptionGroup@.setText("filterButton", tr(o.LookupCI("title")))
+        end for
+    else
+        m.dropdownOptionGroup@.setText("filterButton", `${tr("Filters")} (${activeCount})`)
+    end if
+
+    ' The dialog starts from what is in force, so closing it unchanged changes nothing
+    m.options.filterOptions = m.filterOptions
 
     m.options.options = options
     m.dropdownOptionGroup@.setOptionData(options)
@@ -984,6 +989,8 @@ sub FilterDataLoaded(msg)
 
         if isValidAndNotEmpty(data.genres)
             options.filter.push({ "Title": tr("Genres"), "Name": "Genres", "Options": data.genres, "Delimiter": "|", "CheckedState": [] })
+            ' Stingray: several genres ticked means every one of them, unless switched to any
+            options.filter.push({ "Title": tr("Genre rule"), "Name": "GenreMatch" })
         end if
 
         if isValidAndNotEmpty(data.OfficialRatings)
@@ -991,6 +998,8 @@ sub FilterDataLoaded(msg)
         end if
 
         if isValidAndNotEmpty(data.Years)
+            ' Stingray: decades, so "the 1970s" is one tick instead of ten
+            options.filter.push({ "Title": tr("Decades"), "Name": "Decades", "Options": stingrayDecadesFor(data.Years), "Delimiter": "|", "CheckedState": [] })
             options.filter.push({ "Title": tr("Years"), "Name": "Years", "Options": data.Years, "Delimiter": ",", "CheckedState": [] })
         end if
 
@@ -1978,3 +1987,8 @@ end sub
 sub onBackgroundVideoChanged()
     if isValid(m.backdropImage) then m.backdropImage.visible = not m.top.getScene().backgroundVideoActive
 end sub
+
+' Stingray: the filters that pick by watched state or favourite; only one applies at a time, alongside any ticks
+function stingrayStatusFilters() as object
+    return ["All", "Played", "Unplayed", "Resumable", "Favorites"]
+end function

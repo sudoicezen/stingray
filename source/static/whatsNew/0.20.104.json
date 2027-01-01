@@ -1,0 +1,10 @@
+[
+  {
+    "description": "Library filters now stack: genre, decade, year, rating, tags, features and Played / Unplayed / Favorites all apply together, so \"a comedy from 1990 rated PG-13\" is three ticks. Movies and Shows.",
+    "author": ""
+  },
+  {
+    "description": "Tick two genres and you get titles with both (Comedy + Action means action-comedies). Switch the new genre rule under Genres to \"any ticked\" for either. There's a new Decades list too, and All clears every filter at once.",
+    "author": ""
+  }
+]

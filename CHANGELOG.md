@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.20.104
+
+- New: **library filters stack.** The filter screen kept only one kind of filter: ticking a year wiped the genre you
+  had ticked. Now genre, decade, year, parental rating, tags, features and one of Played / Unplayed / Resumable /
+  Favorites all apply together ("a comedy from 1990 rated PG-13"). Each list shows how many are ticked, the Filter
+  button says how many filters are on, there's one chip per filter above the library, and **All** clears them all.
+- New: **several genres mean every one of them.** The server reads two genres as "either", so Comedy + Action used
+  to show nearly everything. Stingray now keeps only titles carrying every genre ticked; the new genre rule entry
+  under Genres switches to "any ticked". Works with any server version.
+- New: a **Decades** list (1970s, 1980s...), so a decade is one tick instead of ten.
+- Filter chips widen to fit their words.
+
 ## 0.20.103 / Stingray Server 0.54.3
 
 - Fixed (server): a live channel whose source changed picture size partway through (Paramount dropped from 1080p to

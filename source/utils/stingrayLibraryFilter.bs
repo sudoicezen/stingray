@@ -1,0 +1,219 @@
+import "pkg:/source/api/baserequest.bs"
+import "pkg:/source/utils/misc.bs"
+
+' Stingray: library filters that stack. Jellyfin takes Genres, Years, OfficialRatings and Tags together (each must
+' match), but reads several genres as "any of them". These helpers add what Jellyfin lacks: decades, the feature
+' switches, and "must have every genre ticked", worked out here so any Jellyfin server will do.
+
+' The filter keys Stingray handles itself; everything else goes to Jellyfin unchanged.
+function stingrayOwnFilterKeys() as object
+    return ["features", "decades", "genrematch", "years"]
+end function
+
+' Adds the person's filter choices to a library request.
+sub stingrayApplyFilterOptions(params as object, filterOptions as dynamic)
+    if type(filterOptions) <> "roAssociativeArray" then return
+
+    for each key in filterOptions
+        if not inArray(stingrayOwnFilterKeys(), LCase(key))
+            value = filterOptions[key]
+            if isValidAndNotEmpty(value) then params[key] = value
+        end if
+    end for
+
+    features = filterOptions.LookupCI("Features")
+    if isValidAndNotEmpty(features)
+        if features.instr("Subtitles") <> -1 then params.HasSubtitles = true
+        if features.instr("Special Features") <> -1 then params.HasSpecialFeature = true
+        if features.instr("Theme Song") <> -1 then params.HasThemeSong = true
+        if features.instr("Theme Video") <> -1 then params.HasThemeVideo = true
+    end if
+
+    years = stingrayFilterYears(filterOptions.LookupCI("Years"), filterOptions.LookupCI("Decades"))
+    if years <> "" then params.Years = years
+
+    ' Remembered for stingrayItemsRequest: several genres, each required unless the person chose "any"
+    params.StingrayAllGenres = not isStringEqual(filterOptions.LookupCI("GenreMatch"), "Any")
+end sub
+
+' Years to ask for, from ticked years and ticked decades ("1970s"). Both ticked: only years in both.
+' Nothing ticked: "". Ticked but no overlap: "0", which no title has, so the list comes back empty.
+function stingrayFilterYears(years as dynamic, decades as dynamic) as string
+    picked = []
+    if isValidAndNotEmpty(years)
+        for each y in years.split(",")
+            if y.trim() <> "" then picked.push(y.trim())
+        end for
+    end if
+
+    fromDecades = []
+    if isValidAndNotEmpty(decades)
+        for each d in decades.split("|")
+            start = Val(Left(d.trim(), 4))
+            if start > 0
+                for y = start to start + 9
+                    fromDecades.push(y.toStr())
+                end for
+            end if
+        end for
+    end if
+
+    if picked.count() = 0 and fromDecades.count() = 0 then return ""
+    if picked.count() = 0 then return fromDecades.join(",")
+    if fromDecades.count() = 0 then return picked.join(",")
+
+    both = []
+    for each y in picked
+        if inArray(fromDecades, y) then both.push(y)
+    end for
+    if both.count() = 0 then return "0"
+    return both.join(",")
+end function
+
+' Decades ("1990s", newest first) covering a list of years.
+function stingrayDecadesFor(years as dynamic) as object
+    decades = []
+    if type(years) <> "roArray" then return decades
+    starts = []
+    seen = {}
+    for each y in years
+        n = stingrayInt(y)
+        if n > 0
+            start = n - (n mod 10)
+            if not seen.DoesExist(start.toStr())
+                seen[start.toStr()] = true
+                starts.push(start)
+            end if
+        end if
+    end for
+    starts.sort("r")
+    for each start in starts
+        decades.push(start.toStr() + "s")
+    end for
+    return decades
+end function
+
+' A library request. When several genres are ticked and each is required, Jellyfin is first asked for the ids of the
+' titles with the first genre (every other filter and the sort applied), the titles missing any other genre are
+' dropped, and the page asked for is then fetched by id. The id list is kept, so turning pages asks only for the page.
+function stingrayItemsRequest(url as string, request as object) as dynamic
+    allGenres = request.LookupCI("StingrayAllGenres") = true
+    params = {}
+    for each key in request
+        if LCase(key) <> "stingrayallgenres" then params[key] = request[key]
+    end for
+
+    genres = stingraySplitGenres(params.LookupCI("Genres"))
+    if not allGenres or genres.count() < 2 or not isStringEqual(url, "Items")
+        return getJson(APIRequest(url, params))
+    end if
+
+    startIndex = stingrayInt(params.LookupCI("StartIndex"))
+    limit = stingrayInt(params.LookupCI("limit"))
+
+    ' Everything about the request except the page decides the id list
+    keyParams = {}
+    for each key in params
+        if not inArray(["startindex", "limit"], LCase(key)) then keyParams[LCase(key)] = params[key]
+    end for
+    cacheKey = url + FormatJson(keyParams)
+
+    if isChainValid(m.stingrayGenreIds, "ids") and isStringEqual(m.stingrayGenreIds.key, cacheKey)
+        ids = m.stingrayGenreIds.ids
+    else
+        ids = stingrayIdsWithAllGenres(url, params, genres)
+        if not isValid(ids) then return invalid
+        m.stingrayGenreIds = { key: cacheKey, ids: ids }
+    end if
+
+    pageIds = []
+    if startIndex < 0 then startIndex = 0
+    last = ids.count() - 1
+    if limit > 0 and startIndex + limit - 1 < last then last = startIndex + limit - 1
+    for i = startIndex to last
+        pageIds.push(ids[i])
+    end for
+
+    if pageIds.count() = 0 then return { Items: [], TotalRecordCount: ids.count() }
+
+    pageParams = {}
+    for each key in params
+        if not inArray(["startindex", "limit", "genres"], LCase(key)) then pageParams[key] = params[key]
+    end for
+    pageParams.Ids = pageIds.join(",")
+
+    data = getJson(APIRequest(url, pageParams))
+    if not isChainValid(data, "Items") then return data
+
+    ' Keep the first request's order (it matters for a random sort)
+    byId = {}
+    for each item in data.Items
+        byId[item.LookupCI("Id") ?? ""] = item
+    end for
+    ordered = []
+    for each id in pageIds
+        if isValid(byId[id]) then ordered.push(byId[id])
+    end for
+
+    return { Items: ordered, TotalRecordCount: ids.count() }
+end function
+
+' The ids, in order, of titles carrying every genre in the list; invalid if Jellyfin didn't answer.
+function stingrayIdsWithAllGenres(url as string, params as object, genres as object) as dynamic
+    q = {}
+    for each key in params
+        if not inArray(["startindex", "limit", "fields", "genres"], LCase(key)) then q[key] = params[key]
+    end for
+    q.Genres = genres[0]
+    q.Fields = "Genres"
+    q.EnableImages = false
+    q.EnableUserData = false
+    q.EnableTotalRecordCount = false
+
+    data = getJson(APIRequest(url, q))
+    if not isChainValid(data, "Items") then return invalid
+
+    wanted = []
+    for each g in genres
+        wanted.push(LCase(g))
+    end for
+
+    ids = []
+    for each item in data.Items
+        have = []
+        itemGenres = item.LookupCI("Genres")
+        if type(itemGenres) = "roArray"
+            for each g in itemGenres
+                have.push(LCase(toString(g).trim()))
+            end for
+        end if
+
+        every = true
+        for each g in wanted
+            if not inArray(have, g)
+                every = false
+                exit for
+            end if
+        end for
+        if every then ids.push(item.LookupCI("Id") ?? "")
+    end for
+    return ids
+end function
+
+function stingraySplitGenres(value as dynamic) as object
+    genres = []
+    if not isValidAndNotEmpty(value) then return genres
+    for each g in toString(value).split("|")
+        if g.trim() <> "" then genres.push(g.trim())
+    end for
+    return genres
+end function
+
+' A whole number from a number or text; 0 for anything else.
+function stingrayInt(value as dynamic) as integer
+    if value = invalid then return 0
+    t = LCase(type(value))
+    if t = "rostring" or t = "string" then return Int(Val(value))
+    if GetInterface(value, "ifToStr") <> invalid then return Int(Val(value.toStr()))
+    return 0
+end function

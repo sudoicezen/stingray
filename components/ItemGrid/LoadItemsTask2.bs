@@ -8,6 +8,7 @@ import "pkg:/source/utils/config.bs"
 import "pkg:/source/utils/deviceCapabilities.bs"
 import "pkg:/source/utils/misc.bs"
 import "pkg:/source/utils/stingrayGuideFilter.bs"
+import "pkg:/source/utils/stingrayLibraryFilter.bs"
 import "pkg:/source/utils/stingrayHidden.bs"
 
 function loadFavoriteViewAllItems(params as object) as dynamic
@@ -230,31 +231,11 @@ sub loadItems()
         params.append({ Filters: "IsPlayed" })
     else if filter = "resumable"
         params.append({ Filters: "IsResumable" })
-    else if filter = "features"
-        if isChainValid(m.top.filterOptions, "Features")
-            featureFilterList = m.top.filterOptions.Features
-            if featureFilterList.instr("Subtitles") <> -1
-                params.append({ HasSubtitles: true })
-            end if
-            if featureFilterList.instr("Special Features") <> -1
-                params.append({ HasSpecialFeature: true })
-            end if
-            if featureFilterList.instr("Theme Song") <> -1
-                params.append({ HasThemeSong: true })
-            end if
-            if featureFilterList.instr("Theme Video") <> -1
-                params.append({ HasThemeVideo: true })
-            end if
-        end if
     end if
 
-    if filter <> "features"
-        if isValid(m.top.filterOptions)
-            if m.top.filterOptions.count() > 0
-                params.append(m.top.filterOptions)
-            end if
-        end if
-    end if
+    ' Stingray: filters stack. Features, decades and the genre match rule are turned into Jellyfin's own terms here;
+    ' everything else (Genres, Years, OfficialRatings, Tags) is passed through as it is.
+    stingrayApplyFilterOptions(params, m.top.filterOptions)
 
     if m.top.ItemType <> ""
         params.append({ IncludeItemTypes: m.top.ItemType })
@@ -284,6 +265,7 @@ sub loadItems()
     favoriteViewAll = chainLookupReturn(m.top.metadata, "favoriteViewAll", false)
 
     if favoriteViewAll
+        params.Delete("StingrayAllGenres")
         data = loadFavoriteViewAllItems(params)
     else if m.top.ItemType = "LiveTV"
         url = "LiveTv/Channels"
@@ -368,8 +350,7 @@ sub loadItems()
     end if
 
     if not favoriteViewAll
-        resp = APIRequest(url, params)
-        data = getJson(resp)
+        data = stingrayItemsRequest(url, params)
 
         ' If user has filtered by #, include special characters sorted after Z as well
         if isValid(params.NameLessThan)
@@ -379,8 +360,7 @@ sub loadItems()
                 params.NameStartsWithOrGreater = "z"
 
                 ' Perform 2nd API lookup for items starting with Z or greater
-                startsWithZAndGreaterResp = APIRequest(url, params)
-                startsWithZAndGreaterData = getJson(startsWithZAndGreaterResp)
+                startsWithZAndGreaterData = stingrayItemsRequest(url, params)
 
                 if isValidAndNotEmpty(startsWithZAndGreaterData)
                     specialCharacterItems = []

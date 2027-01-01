@@ -28,7 +28,7 @@ sub addChip(chipID, title, textValue)
         filterChip = CreateObject("roSGNode", "Chip")
         filterChip.fontSize = "25"
         filterChip.height = "50"
-        filterChip.width = "300"
+        filterChip.width = stingrayChipWidth(`${title}${textValue}`)
         filterChip.text = `${title}${textValue}`
         filterChip.id = chipID
         filterChip.color = ColorPalette.WHITE
@@ -39,8 +39,17 @@ sub addChip(chipID, title, textValue)
         return
     end if
 
+    filterChip.width = stingrayChipWidth(`${title}${textValue}`)
     filterChip.text = `${title}${textValue}`
 end sub
+
+' Stingray: chips as wide as their words (about 14 pixels a letter at this size), so several filters read in full
+function stingrayChipWidth(text as string) as integer
+    width = Len(text) * 14 + 50
+    if width < 300 then width = 300
+    if width > 900 then width = 900
+    return width
+end function
 
 sub removeChip(chipID)
     filterChip = m.top.findNode(chipID)

@@ -11,6 +11,7 @@ const MAXTAGCOUNT = 50
 sub init()
     m.selectedOptions = []
     m.tagFilter = string.EMPTY
+    m.plainTitles = {}
     m.top.filter = "All"
     m.originalOptions = {}
     m.tooManyTagsError = false
@@ -214,7 +215,7 @@ sub processTagSearch()
                     hideChecklist()
 
                     entry = CreateObject("roSGNode", "OptionNode")
-                    entry.title = filterItem.Title
+                    entry.title = stingrayFilterTitle(filterItem.Name)
                     entry.name = filterItem.Name
                     entry.delimiter = filterItem.Delimiter
                     m.filterMenu.content.replaceChild(entry, m.filterMenu.itemFocused)
@@ -231,7 +232,7 @@ sub processTagSearch()
         m.scrollBar.visible = false
         hideChecklist()
         entry = CreateObject("roSGNode", "OptionNode")
-        entry.title = filterItem.Title
+        entry.title = stingrayFilterTitle(filterItem.Name)
         entry.name = filterItem.Name
         entry.delimiter = filterItem.Delimiter
         m.filterMenu.content.replaceChild(entry, m.filterMenu.itemFocused)
@@ -240,7 +241,7 @@ sub processTagSearch()
     end if
 
     entry = CreateObject("roSGNode", "OptionNode")
-    entry.title = filterItem.Title
+    entry.title = stingrayFilterTitle(filterItem.Name)
     entry.name = filterItem.Name
     entry.delimiter = filterItem.Delimiter
 
@@ -273,10 +274,12 @@ sub optionsSet()
         filterContent = CreateObject("roSGNode", "ContentNode")
         index = 0
         m.selectedFilterIndex = 0
+        m.filterNames = []
+        m.plainTitles = {}
 
         for each filterItem in m.top.options.filter
             entry = filterContent.CreateChild("OptionNode")
-            entry.title = filterItem.Title
+            m.plainTitles[LCase(filterItem.Name)] = filterItem.Title
             entry.name = filterItem.Name
             entry.delimiter = filterItem.Delimiter
 
@@ -315,6 +318,7 @@ sub optionsSet()
             end if
 
             m.filterNames.push(filterItem.Name)
+            entry.title = stingrayFilterTitle(filterItem.Name)
             if isValid(filterItem.selected) and filterItem.selected
                 m.selectedFilterIndex = index
             end if
@@ -326,7 +330,7 @@ sub optionsSet()
         filterContent = CreateObject("roSGNode", "ContentNode")
         entry = filterContent.CreateChild("ContentNode")
         entry.title = tr("All")
-        m.filterNames.push("All")
+        m.filterNames = ["All"]
         m.filterMenu.content = filterContent
         m.filterMenu.checkedItem = 0
     end if
@@ -396,22 +400,18 @@ function onKeyEvent(key as string, press as boolean) as boolean
                 end if
             end for
 
+            ' Stingray: each kind of filter keeps its own choices, so they stack (a comedy, from 1990, rated PG-13)
+            focusedEntry = m.filterMenu.content.getChild(m.filterMenu.itemFocused)
+            newFilter = stingrayCopyFilters(m.top.filterOptions)
             if m.selectedOptions.Count() > 0
-                m.filterMenu.checkedItem = m.filterMenu.itemFocused
-                m.selectedFilterIndex = m.filterMenu.itemFocused
-                m.top.filter = m.filterMenu.content.getChild(m.filterMenu.itemFocused).Name
-
-                newFilter = {}
-                newFilter[m.top.filter] = m.selectedOptions.join(m.filterMenu.content.getChild(m.filterMenu.itemFocused).delimiter)
-                m.top.filterOptions = newFilter
+                newFilter[focusedEntry.Name] = m.selectedOptions.join(focusedEntry.delimiter)
             else
-                m.filterMenu.checkedItem = 0
-                m.selectedFilterIndex = 0
-                m.top.filter = m.filterNames[0]
-                m.top.filterOptions = {}
+                newFilter.Delete(focusedEntry.Name)
             end if
+            m.top.filterOptions = newFilter
 
-            m.filterMenu.content.getChild(m.filterMenu.itemFocused).checkedState = m.filterOptionsMenu.checkedState
+            focusedEntry.checkedState = m.filterOptionsMenu.checkedState
+            focusedEntry.title = stingrayFilterTitle(focusedEntry.Name)
 
             return true
         end if
@@ -510,7 +510,7 @@ function onKeyEvent(key as string, press as boolean) as boolean
 
     if key = KeyCode.OK
         if m.submitButton.isInFocusChain()
-            if not isStringEqual(m.top.filter, "Tags")
+            if not isValidAndNotEmpty(stingrayCopyFilters(m.top.filterOptions).LookupCI("Tags"))
                 m.tagFilter = string.EMPTY
                 m.top.filteredOptionsCheckedState = []
             end if
@@ -526,7 +526,10 @@ function onKeyEvent(key as string, press as boolean) as boolean
             m.top.visible = false
             m.submitButton.focus = false
             m.filterMenu.jumpToItem = 0
-            m.top.filteredOptionsCheckedState = m.filterOptionsMenu.checkedState
+            tagsEntry = stingrayFilterEntry("Tags")
+            if isValid(tagsEntry) and isValid(tagsEntry.checkedState)
+                m.top.filteredOptionsCheckedState = tagsEntry.checkedState
+            end if
         end if
 
         if m.tagSearchButton.isInFocusChain()
@@ -546,10 +549,25 @@ function onKeyEvent(key as string, press as boolean) as boolean
                     return true
                 end if
 
+                ' Stingray: the genre rule flips between "every genre ticked" and "any of them"
+                if isStringEqual(filterName, "GenreMatch")
+                    newFilter = stingrayCopyFilters(m.top.filterOptions)
+                    if isStringEqual(newFilter.LookupCI("GenreMatch"), "Any")
+                        newFilter.Delete("GenreMatch")
+                    else
+                        newFilter.GenreMatch = "Any"
+                    end if
+                    m.top.filterOptions = newFilter
+                    m.filterMenu.content.getChild(m.filterMenu.itemFocused).title = stingrayFilterTitle(filterName)
+                    return true
+                end if
+
                 m.filterMenu.checkedItem = m.filterMenu.itemFocused
                 m.selectedFilterIndex = m.filterMenu.itemFocused
                 m.top.filter = m.filterNames[m.selectedFilterIndex]
-                m.top.filterOptions = {}
+
+                ' Played / Unplayed / Resumable / Favorites stack with the rest; All clears every filter
+                if isStringEqual(m.top.filter, "All") then stingrayClearFilters()
                 return true
             end if
 
@@ -566,3 +584,52 @@ function onKeyEvent(key as string, press as boolean) as boolean
 
     return false
 end function
+
+' Stingray: a copy of the chosen filters that can be changed (field values come back read-only)
+function stingrayCopyFilters(filters as dynamic) as object
+    copy = {}
+    if type(filters) <> "roAssociativeArray" then return copy
+    for each key in filters
+        copy[key] = filters[key]
+    end for
+    return copy
+end function
+
+' The filter list's entry for a kind of filter, or invalid
+function stingrayFilterEntry(name as string) as dynamic
+    if not isChainValid(m.filterMenu, "content") then return invalid
+    for i = 0 to m.filterMenu.content.getChildCount() - 1
+        entry = m.filterMenu.content.getChild(i)
+        if isStringEqual(entry.name, name) then return entry
+    end for
+    return invalid
+end function
+
+' A filter's name in the list, with how many of its choices are ticked ("Genres (2)") or the genre rule in force
+function stingrayFilterTitle(name as dynamic) as string
+    plain = m.plainTitles[LCase(name ?? "")] ?? toString(name)
+    filters = stingrayCopyFilters(m.top.filterOptions)
+    if isStringEqual(name, "GenreMatch")
+        if isStringEqual(filters.LookupCI("GenreMatch"), "Any") then return tr("Genres: any ticked")
+        return tr("Genres: every one ticked")
+    end if
+    picked = filters.LookupCI(name ?? "")
+    if not isValidAndNotEmpty(picked) then return plain
+    delimiter = "|"
+    if isStringEqual(name, "Years") then delimiter = ","
+    return `${plain} (${picked.split(delimiter).count()})`
+end function
+
+' All: no watched/favourite filter and nothing ticked anywhere
+sub stingrayClearFilters()
+    m.top.filterOptions = {}
+    m.tagFilter = string.EMPTY
+    m.top.filteredOptionsCheckedState = []
+    if not isChainValid(m.filterMenu, "content") then return
+    for i = 0 to m.filterMenu.content.getChildCount() - 1
+        entry = m.filterMenu.content.getChild(i)
+        entry.checkedState = []
+        entry.title = stingrayFilterTitle(entry.name)
+    end for
+    m.filterOptionsMenu.checkedState = []
+end sub

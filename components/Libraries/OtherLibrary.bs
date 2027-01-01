@@ -446,8 +446,8 @@ sub setSelectedOptions(options)
         ' Select selected filter options
         if isValid(o.options) and isValid(m.filterOptions)
             if o.options.Count() > 0 and m.filterOptions.Count() > 0
-                if LCase(o.Name) = LCase(m.filterOptions.keys()[0])
-                    selectedFilterOptions = m.filterOptions[m.filterOptions.keys()[0]].split(o.delimiter)
+                if isValidAndNotEmpty(m.filterOptions.LookupCI(o.Name))
+                    selectedFilterOptions = m.filterOptions.LookupCI(o.Name).split(o.delimiter)
                     checkedState = []
 
                     for each availableFilterOption in o.options
