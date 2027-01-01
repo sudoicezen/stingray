@@ -20,4 +20,12 @@ public class DispatcharrErrorTests
     {
         Assert.Null(DispatcharrClient.ErrorOf(body));
     }
+
+    [Fact]
+    public void ReadsTheSourceAChannelIsPlaying()
+    {
+        Assert.Equal((39358, "active"), Jellyfin.Plugin.ImmichSync.Live.DispatcharrClient.StreamOf("{\"channel_id\":\"x\",\"state\":\"active\",\"stream_id\":39358}"));
+        Assert.Equal(((int?)null, "buffering"), Jellyfin.Plugin.ImmichSync.Live.DispatcharrClient.StreamOf("{\"state\":\"buffering\"}"));
+        Assert.Equal(((int?)null, (string?)null), Jellyfin.Plugin.ImmichSync.Live.DispatcharrClient.StreamOf("not json"));
+    }
 }

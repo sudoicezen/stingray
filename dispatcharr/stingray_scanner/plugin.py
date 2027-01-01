@@ -463,6 +463,72 @@ def _restored_order(ids, sid, orig_index):
     return rest
 
 
+# --------------------------------------------------------------------------- outage cards (pure)
+#
+# Providers fill a source that has nothing to send with a placeholder: "Channel temporarily unavailable" over a still
+# picture, with a silent audio track (measured 2027-01-01: -91 dB, 4-5 kbps audio, ~630 kbps video, against -30 dB,
+# 131 kbps and ~4,800 kbps on a working source). It plays smoothly, so nothing that watches for stalls notices it.
+# A card is: digital silence AND a picture that doesn't change, both across the stretch looked at. No picture
+# needs recognising, so it works for any provider's card (and black or frozen screens with silence).
+
+CARD_SILENCE_DB = -80.0     # digital silence; a real programme's quiet moments sit around -60 dB or louder
+CARD_STILL = 2.0            # mean change (0-255) between keyframes at 32x18; real programmes measured 25+
+CARD_FRAME = 32 * 18
+
+
+def _card_analysis(max_volume, frames):
+    """Judge a stretch of stream. max_volume: the loudest audio level in dB (None: no audio track). frames: keyframes
+    as 32x18 grey byte strings, in order. Returns {"silent", "still", "motion", "frames", "card"}."""
+    silent = max_volume is None or max_volume <= CARD_SILENCE_DB
+    frames = [f for f in frames if len(f) == CARD_FRAME]
+    motion = None
+    if len(frames) >= 2:
+        motion = max(sum(abs(a - b) for a, b in zip(x, y)) / CARD_FRAME for x, y in zip(frames, frames[1:]))
+    still = motion is not None and motion < CARD_STILL
+    return {"silent": silent, "still": still, "motion": motion, "frames": len(frames), "card": bool(silent and still)}
+
+
+def _card_step(prev, verdicts, now_ts, need=2):
+    """One round of live card checks. verdicts: {uuid: {"stream_id", "card"}} for channels just checked.
+    Returns (state, hits): hits are [(uuid, stream_id)] whose current source has shown a card on `need` checks in a
+    row. A new source starts the count again."""
+    state = dict(prev)
+    hits = []
+    for uuid, v in verdicts.items():
+        p = prev.get(uuid) or {}
+        same = p.get("stream_id") == v.get("stream_id")
+        count = (int(p.get("count", 0)) if same else 0) + 1 if v.get("card") else 0
+        state[uuid] = {"stream_id": v.get("stream_id"), "count": count, "checked": now_ts,
+                       "switches": p.get("switches", []) if isinstance(p.get("switches"), list) else []}
+        if count >= need:
+            hits.append((uuid, v.get("stream_id")))
+    return state, hits
+
+
+def _next_source(ids, current, skip=()):
+    """The source to switch to: the next after `current` in the channel's order, passing over ones that showed a
+    card lately, wrapping round. None when every other source is skipped or there is no other."""
+    ids = [int(i) for i in ids]
+    try:
+        cur = int(current)
+    except (TypeError, ValueError):
+        cur = None
+    skip = {int(i) for i in skip if str(i).lstrip("-").isdigit()}
+    start = ids.index(cur) + 1 if cur in ids else 0
+    for k in range(len(ids)):
+        sid = ids[(start + k) % len(ids)]
+        if sid != cur and sid not in skip:
+            return sid
+    return None
+
+
+def _cycle_exhausted(switches, now_ts, sources, window=600, most=6):
+    """Whether card switching should stop for a channel: it has already switched past every other source (or `most`
+    times) in the last `window` seconds. Then every source shows the card: the provider has the channel down."""
+    recent = [t for t in switches if now_ts - t <= window]
+    return len(recent) >= max(1, min(most, sources - 1))
+
+
 # --------------------------------------------------------------------------- Django / probe side
 
 def _tcp_ok(host, port, timeout):
@@ -993,11 +1059,160 @@ def _record_events(events, data_dir, logger):
         _save_json(path, reports)
 
 
+_RAW_REDIS = []
+
+
+def _redis():
+    """A Redis connection like Dispatcharr's own, but returning bytes: its shared client decodes replies as text,
+    which breaks on the video in the buffer."""
+    if not _RAW_REDIS:
+        import redis
+        from core.utils import RedisClient
+        kwargs = dict(RedisClient.get_client().connection_pool.connection_kwargs)
+        kwargs["decode_responses"] = False
+        _RAW_REDIS.append(redis.Redis(connection_pool=redis.ConnectionPool(connection_class=RedisClient.get_client().connection_pool.connection_class, **kwargs)))
+    return _RAW_REDIS[0]
+
+
+def _buffer_tail(uuid, chunks=15):
+    """The last few chunks (about 10-20 s) of a playing channel from Dispatcharr's own buffer: no tuner, no extra
+    connection to the provider."""
+    r = _redis()
+    key = "live:channel:%s:input:buffer" % uuid
+    try:
+        idx = int(r.get(key + ":index") or 0)
+    except (TypeError, ValueError):
+        return b""
+    return b"".join((r.get("%s:chunk:%d" % (key, i)) or b"") for i in range(max(1, idx - chunks + 1), idx + 1))
+
+
+def _analyse_ts(data, timeout=25):
+    """Audio level and keyframes of a stretch of MPEG-TS, in one ffmpeg run that decodes keyframes only."""
+    import re
+    if not data:
+        return None
+    cmd = [FFMPEG, "-hide_banner", "-nostats", "-loglevel", "info", "-f", "mpegts", "-skip_frame", "nokey",
+           "-i", "pipe:0",
+           "-map", "0:v:0", "-fps_mode", "passthrough", "-vf", "scale=32:18,format=gray", "-f", "rawvideo", "pipe:1",
+           "-map", "0:a:0?", "-af", "volumedetect", "-f", "null", "-"]
+    try:
+        p = subprocess.run(cmd, input=data, capture_output=True, timeout=timeout)
+    except (subprocess.TimeoutExpired, OSError):
+        return None
+    err = p.stderr.decode("utf-8", "replace")
+    m = re.search(r"max_volume:\s*(-?[\d.]+|-inf) dB", err)
+    vol = None
+    if m:
+        vol = -200.0 if m.group(1) == "-inf" else float(m.group(1))
+    elif "Audio:" in err:
+        vol = -200.0  # an audio track that never produced a level: treat as silence
+    raw = p.stdout or b""
+    frames = [raw[i:i + CARD_FRAME] for i in range(0, len(raw) - CARD_FRAME + 1, CARD_FRAME)]
+    return _card_analysis(vol, frames)
+
+
+def _card_probe(url, seconds=20, timeout=60):
+    """Back-end: record a short stretch of a source on a free tuner and judge it. True = card, False = real
+    programme, None = couldn't read it."""
+    try:
+        p = subprocess.run([FFMPEG, "-hide_banner", "-loglevel", "error", "-rw_timeout", str(int(timeout * 1e6)),
+                            "-i", url, "-t", str(seconds), "-map", "0:v:0", "-map", "0:a:0?", "-c", "copy",
+                            "-f", "mpegts", "pipe:1"], capture_output=True, timeout=seconds + timeout)
+    except (subprocess.TimeoutExpired, OSError):
+        return None
+    a = _analyse_ts(p.stdout)
+    if not a or a["frames"] < 2:
+        return None
+    return a["card"]
+
+
+def _switch_channel(uuid, to_stream_id):
+    """Switch a playing channel to another of its sources, the way Dispatcharr's own "next stream" does."""
+    from apps.proxy.live_proxy.url_utils import get_stream_info_for_switch
+    from apps.proxy.live_proxy.services.channel_service import ChannelService
+    info = get_stream_info_for_switch(uuid, to_stream_id)
+    if "error" in info:
+        return False, info["error"]
+    result = ChannelService.change_stream_url(uuid, info["url"], info["user_agent"], to_stream_id,
+                                              info.get("m3u_profile_id"), stream_name=info.get("stream_name"))
+    if result.get("status") == "error" or result.get("success") is False:
+        return False, result.get("message") or result.get("error") or "switch failed"
+    return True, None
+
+
+CARD_FILE = "cards.json"
+
+
+def _card_round(state, samples, settings, logger, now_ts):
+    """Look at every channel being watched for an outage card (at most every card_check_seconds each) and switch a
+    confirmed one to its next source. Returns the new state."""
+    from apps.channels.models import Channel
+    every = _int(settings, "card_check_seconds", 20, 10, 600)
+    due = {u: s for u, s in samples.items() if s.get("state") == "active" and s.get("stream_id")
+           and now_ts - float((state.get(u) or {}).get("checked") or 0) >= every}
+    if not due:
+        return state
+    verdicts = {}
+    for uuid, s in due.items():
+        a = _analyse_ts(_buffer_tail(uuid))
+        if a and a["frames"] >= 2:
+            verdicts[uuid] = {"stream_id": s["stream_id"], "card": a["card"], "motion": a["motion"]}
+    if not verdicts:
+        return state
+    # Every watched channel on a card at once: the provider is down (or the account lapsed), not the sources
+    active = [u for u, s in samples.items() if s.get("state") == "active"]
+    if len(active) >= 2 and all(verdicts.get(u, {}).get("card") for u in active):
+        logger.info("Stingray Scanner: every watched channel shows an outage card \u2014 provider outage, not switching")
+        for u in verdicts:
+            verdicts[u]["card"] = False
+    state, hits = _card_step(state, verdicts, now_ts)
+    for uuid, sid in hits:
+        ch = Channel.objects.filter(uuid=uuid).first()
+        if not ch:
+            continue
+        ids = list(ch.streams.all().order_by("channelstream__order").values_list("id", flat=True))
+        e = state[uuid]
+        e["cards"] = sorted(set(int(x) for x in e.get("cards", []) if str(x).isdigit()) | {int(sid)})
+        e["cards_at"] = now_ts
+        _record_events([{"uuid": uuid, "stream_id": sid, "reason": "outage card while watched"}], _data_dir(), logger)
+        if _cycle_exhausted(e["switches"], now_ts, len(ids)):
+            if not e.get("gave_up"):
+                logger.info("Stingray Scanner: %s shows an outage card on every source \u2014 the provider has it down; "
+                            "leaving it", ch.name)
+            e["gave_up"] = True
+            continue
+        if not _bool(settings, "card_switch", True):
+            logger.info("Stingray Scanner: outage card on %s (source %s) \u2014 switching is off", ch.name, sid)
+            continue
+        to = _next_source(ids, sid, e["cards"])
+        if to is None:
+            logger.info("Stingray Scanner: outage card on %s \u2014 no other source left to try", ch.name)
+            e["gave_up"] = True
+            continue
+        ok, why = _switch_channel(uuid, to)
+        if ok:
+            e["switches"] = [t for t in e["switches"] if now_ts - t <= 600] + [now_ts]
+            e["count"] = 0
+            logger.info("Stingray Scanner: outage card on %s (source %s) \u2014 switched to source %s", ch.name, sid, to)
+        else:
+            logger.warning("Stingray Scanner: outage card on %s \u2014 couldn't switch: %s", ch.name, why)
+    # Forget channels nobody watches, and cards older than an hour
+    for uuid in list(state):
+        if uuid not in samples:
+            state.pop(uuid, None)
+        elif now_ts - float(state[uuid].get("cards_at") or now_ts) > 3600:
+            state[uuid]["cards"] = []
+            state[uuid]["gave_up"] = False
+            state[uuid].pop("cards_at", None)
+    return state
+
+
 def _sensor_loop(stop_event, logger):
     """Watch live playback every few seconds and turn sources that struggle in front of a viewer into
     reports for the back-end check. Runs beside the scan loop, stops with it."""
     from django.db import close_old_connections
     prev = {}
+    cards = {}
     stop_event.wait(20)
     while not stop_event.is_set():
         try:
@@ -1018,8 +1233,17 @@ def _sensor_loop(stop_event, logger):
                     events = []
                 if events:
                     _record_events(events, _data_dir(), logger)
+                if _bool(settings, "card_enabled", True) and samples:
+                    if _bool(settings, "health_gate_enabled", True) and not _wan_ok():
+                        cards = {}
+                    else:
+                        cards = _card_round(cards, samples, settings, logger, time.time())
+                    _save_json(os.path.join(_data_dir(), CARD_FILE),
+                               {"last": _now().isoformat(),
+                                "channels": {u: {k: v for k, v in e.items() if k != "checked"} for u, e in cards.items()}})
             else:
                 prev = {}
+                cards = {}
         except Exception:
             logger.exception("Stingray Scanner: viewer sensor poll failed")
         stop_event.wait(5)
@@ -1116,14 +1340,21 @@ def _report_phase(settings, data_dir, budget, prof_by_account, now, logger, gate
                 break  # no free tuner left this tick
             budget[pid] -= 1
             reports[sid]["last"] = now.isoformat()
-            claimed.append((sid, stream.url, reports[sid].get("channel_id")))
+            claimed.append((sid, stream.url, reports[sid].get("channel_id"), reports[sid].get("reason") or ""))
         if claimed:
             _save_json(path, reports)
 
-    for sid, url, cid in claimed:
+    for sid, url, cid, reason in claimed:
         checked += 1
-        verdict = _stream_verdict(settings, data_dir, url, seconds, ratio, timeout,
-                                  gate_enabled, st_degraded, {cid} if cid else set())
+        if reason.startswith("outage card"):
+            # A card plays smoothly, so the stutter test would pass it: look for the card itself. If no healthy
+            # channel plays either, it's an outage, so no verdict.
+            verdict = _card_probe(url, timeout=timeout)
+            if verdict is True and gate_enabled and not _canary_alive(settings, data_dir, {cid} if cid else set(), timeout):
+                verdict = None
+        else:
+            verdict = _stream_verdict(settings, data_dir, url, seconds, ratio, timeout,
+                                      gate_enabled, st_degraded, {cid} if cid else set())
         results[sid] = (verdict, None)
 
     with _reports_lock(data_dir):  # re-read: the sensor may have added reports while we measured
@@ -1466,6 +1697,18 @@ def _status(settings, data_dir):
                 + (" (" + "; ".join(e.get("name", "?") for e in bad[:5]) + ")" if bad else "")
                 + (f", would move {len(would_demote)} to the back" if dry_run and would_demote else "")
                 + ".")
+        if _bool(settings, "card_enabled", True):
+            cardinfo = _load_json(os.path.join(data_dir, CARD_FILE), {})
+            chans = (cardinfo.get("channels") if isinstance(cardinfo, dict) else None) or {}
+            on_card = sum(1 for e in chans.values() if int(e.get("count", 0) or 0) > 0)
+            switched = sum(len(e.get("switches") or []) for e in chans.values())
+            gave_up = sum(1 for e in chans.values() if e.get("gave_up"))
+            rmsg += (f" Outage-card check: {len(chans)} watched channel(s) looked at"
+                     + (f", {on_card} showing a card now" if on_card else "")
+                     + (f", {switched} switch(es) away from a card in the last 10 min" if switched else "")
+                     + (f", {gave_up} down at the provider (card on every source)" if gave_up else "")
+                     + ("" if _bool(settings, "card_switch", True) else " (switching off: reports only)")
+                     + ".")
     names = ", ".join(s["name"] for s in list(suspects.values())[:10])
     bnames = ", ".join(e.get("name", "?") for e in buffered[:8])
     lp = _load_json(os.path.join(data_dir, LAST_PASS_FILE), {})

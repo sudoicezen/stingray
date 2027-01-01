@@ -9,6 +9,8 @@ using Jellyfin.Data.Enums;
 using Jellyfin.Database.Implementations.Entities;
 using MediaBrowser.Common.Configuration;
 using MediaBrowser.Controller.Entities;
+using MediaBrowser.Controller.Entities.Movies;
+using MediaBrowser.Controller.LiveTv;
 using MediaBrowser.Controller.Entities.TV;
 using MediaBrowser.Controller.Library;
 using MediaBrowser.Model.Entities;
@@ -23,7 +25,7 @@ namespace Jellyfin.Plugin.ImmichSync.Stations;
 /// published programmes are never changed, except that changing a station's rules replans it from the end of what is
 /// on now.
 /// </summary>
-public sealed class StationService(ILibraryManager library, IApplicationPaths paths, MediaBrowser.Controller.IServerApplicationHost host, ILogger<StationService> logger) : BackgroundService
+public sealed class StationService(ILibraryManager library, IUserManager users, IApplicationPaths paths, MediaBrowser.Controller.IServerApplicationHost host, ILogger<StationService> logger) : BackgroundService
 {
     private static readonly TimeSpan Tick = TimeSpan.FromMinutes(30);
     private static readonly TimeSpan TitlesFor = TimeSpan.FromHours(6);
@@ -153,14 +155,43 @@ public sealed class StationService(ILibraryManager library, IApplicationPaths pa
         await PlanAsync(false, ct).ConfigureAwait(false);
     }
 
-    /// <summary>Starter stations for this library (not saved).</summary>
+    /// <summary>Starter stations for this library (not saved): none named after a network the live line-up carries, and
+    /// numbered clear of live channels and saved stations.</summary>
     /// <returns>The proposals.</returns>
     public List<StationChannel> Propose()
     {
         var c = Plugin.Instance?.Configuration;
         var list = List();
+        var live = Live();
+        var taken = live.Select(l => l.Number).OfType<int>().Concat(Channels().Select(x => x.Number)).ToHashSet();
         var first = Math.Max(c?.StationsNumberStart ?? 900, list.Channels.Count > 0 ? list.Channels.Max(x => x.Number) + 1 : 0);
-        return StationStarters.Propose(Titles(true), Math.Clamp(c?.StationsMinHours ?? 40, 1, 1000), first, DateTime.UtcNow, list, host.FriendlyName);
+        return StationStarters.Propose(Titles(true), Math.Clamp(c?.StationsMinHours ?? 40, 1, 1000), first, DateTime.UtcNow, list, host.FriendlyName, [.. live.Select(l => l.Name)], taken);
+    }
+
+    /// <summary>The live channels' names and whole guide numbers.</summary>
+    /// <returns>Name and number (null when it has none).</returns>
+    public List<(string Name, int? Number)> Live() =>
+        [.. library.GetItemList(new InternalItemsQuery { IncludeItemTypes = [BaseItemKind.LiveTvChannel] })
+            .OfType<LiveTvChannel>().Select(ch => (ch.Name ?? string.Empty, StationRules.Whole(ch.Number)))];
+
+    /// <summary>Where stations' numbers stand against the live line-up: whether the first station number's block of a
+    /// hundred is clear, the first free block otherwise, and any saved station sharing a live channel's number.</summary>
+    /// <returns>The numbers.</returns>
+    public object Numbers()
+    {
+        var used = Live().Select(l => l.Number).OfType<int>().ToHashSet();
+        var start = Plugin.Instance?.Configuration.StationsNumberStart ?? 900;
+        var clashes = List().Channels.Where(c => used.Contains(c.Number)).Select(c => c.Number).OrderBy(n => n).ToList();
+        return new
+        {
+            Start = start,
+            Clear = StationRules.Clear(used, start),
+            Suggested = StationRules.FreeBlock(used),
+            LiveCount = used.Count,
+            LiveLowest = used.Count > 0 ? used.Min() : (int?)null,
+            LiveHighest = used.Count > 0 ? used.Max() : (int?)null,
+            Clashes = clashes
+        };
     }
 
     /// <summary>How many hours of content a station's rules find.</summary>
@@ -303,11 +334,13 @@ public sealed class StationService(ILibraryManager library, IApplicationPaths pa
         }
 
         var titles = new List<StationTitle>();
+        var played = Played();
+        var collections = Collections();
         foreach (var item in library.GetItemList(new InternalItemsQuery { IncludeItemTypes = [BaseItemKind.Movie], IsVirtualItem = false, Recursive = true }))
         {
             if (Playable(item))
             {
-                titles.Add(Title(item, null));
+                titles.Add(Title(item, null) with { Played = played.Contains(item.Id), Collections = collections.GetValueOrDefault(item.Id), People = People(item) });
             }
         }
 
@@ -317,13 +350,74 @@ public sealed class StationService(ILibraryManager library, IApplicationPaths pa
         {
             if (Playable(episode))
             {
-                titles.Add(Title(episode, series.GetValueOrDefault(episode.SeriesId)));
+                titles.Add(Title(episode, series.GetValueOrDefault(episode.SeriesId)) with { Played = played.Contains(episode.Id) });
             }
         }
 
         _titles = titles;
         _titlesAt = DateTime.UtcNow;
         return titles;
+    }
+
+    // Everything anyone on the server has played (one query a person)
+    private HashSet<Guid> Played()
+    {
+        var played = new HashSet<Guid>();
+        foreach (var user in users.GetUsers())
+        {
+            try
+            {
+                played.UnionWith(library.GetItemIds(new InternalItemsQuery(user) { IncludeItemTypes = [BaseItemKind.Movie, BaseItemKind.Episode], IsPlayed = true, Recursive = true }));
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                logger.LogDebug(ex, "Stingray: stations couldn't read what {User} has played", user.Username);
+            }
+        }
+
+        return played;
+    }
+
+    // Each film's collections ("James Bond Collection"), by film
+    private Dictionary<Guid, List<string>> Collections()
+    {
+        var map = new Dictionary<Guid, List<string>>();
+        foreach (var box in library.GetItemList(new InternalItemsQuery { IncludeItemTypes = [BaseItemKind.BoxSet], Recursive = true }).OfType<BoxSet>())
+        {
+            var name = box.Name?.Trim();
+            if (string.IsNullOrEmpty(name))
+            {
+                continue;
+            }
+
+            foreach (var child in box.GetLinkedChildren().Where(x => x is MediaBrowser.Controller.Entities.Movies.Movie))
+            {
+                if (!map.TryGetValue(child.Id, out var names))
+                {
+                    map[child.Id] = names = [];
+                }
+
+                names.Add(name);
+            }
+        }
+
+        return map;
+    }
+
+    // A film's director(s) and its first three actors
+    private List<string> People(BaseItem item)
+    {
+        try
+        {
+            var people = library.GetPeople(item);
+            return [.. people.Where(p => p.Type == PersonKind.Director).Select(p => p.Name)
+                .Concat(people.Where(p => p.Type == PersonKind.Actor).OrderBy(p => p.SortOrder ?? int.MaxValue).Take(3).Select(p => p.Name))
+                .Where(n => !string.IsNullOrWhiteSpace(n)).Distinct(StringComparer.OrdinalIgnoreCase)];
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            return [];
+        }
     }
 
     private static bool Playable(BaseItem item) =>
@@ -360,7 +454,7 @@ public sealed class StationService(ILibraryManager library, IApplicationPaths pa
 
     private static string Fingerprint(StationChannel c) => JsonSerializer.Serialize(new
     {
-        c.Kind, c.Template, c.Genres, c.AnyGenre, c.Shows, c.Decades, c.MaxRating, c.Studios, c.Words, c.NewlyAddedDays, c.Season
+        c.Kind, c.Template, c.Genres, c.AnyGenre, c.Shows, c.Decades, c.MaxRating, c.Studios, c.Words, c.NewlyAddedDays, c.Season, c.UnplayedOnly, c.TopPercent, c.RotateBy
     });
 
     private T? Load<T>(string file)

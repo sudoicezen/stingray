@@ -1,8 +1,8 @@
 {
   "manifest_version": 2,
   "name": "Stingray Scanner",
-  "version": "0.2.0",
-  "description": "Keeps your channels on their best working source. The deep stream-checker flags channels that look dead; this confirms them on tuners nobody is using before moving them to a reversible \"Graveyard\" group. It also watches live playback (no extra tuner): when a source struggles in front of a viewer it is re-tested in the background and, if the problem reproduces, moved behind the channel's other sources. Chronically stuttering channels can be switched to a delay-buffer profile. Never acts during an internet or provider outage, so a lapsed subscription can't cost you channels.",
+  "version": "0.3.0",
+  "description": "Keeps your channels on their best working source. The deep stream-checker flags channels that look dead; this confirms them on tuners nobody is using before moving them to a reversible \"Graveyard\" group. It also watches live playback (no extra tuner): when a source struggles in front of a viewer it is re-tested in the background and, if the problem reproduces, moved behind the channel's other sources. It also spots the provider's \"channel temporarily unavailable\" cards (silent audio over a still picture) on channels being watched, switches to the next source and moves the card source to the back. Chronically stuttering channels can be switched to a delay-buffer profile. Never acts during an internet or provider outage, so a lapsed subscription can't cost you channels.",
   "author": "Stingray",
   "license": "GPL-2.0",
   "repo_url": "https://github.com/sudoicezen/stingray",
@@ -158,6 +158,33 @@
       "type": "number",
       "default": 20,
       "help_text": "A watched source must be buffering (or have almost no buffer left) this long before it's reported. Healthy streams dip briefly all the time."
+    },
+    {
+      "id": "card_about",
+      "label": "Outage cards",
+      "type": "info",
+      "description": "A source with nothing to send often plays the provider's \"channel temporarily unavailable\" card instead: it plays smoothly, so nothing else notices. Every few seconds the scanner looks at the last seconds of each channel being watched, straight from Dispatcharr's own buffer (no tuner): silent audio over a picture that doesn't change, twice in a row, is a card. It switches to the next source (passing over ones that showed a card lately) and files the card source for a back-end check, which moves it behind the channel's other sources once confirmed (that part follows Dry run). If every source shows the card, the provider has the channel down and it stops trying."
+    },
+    {
+      "id": "card_enabled",
+      "label": "Watch for outage cards",
+      "type": "boolean",
+      "default": true,
+      "help_text": "Turn off to stop looking for outage cards."
+    },
+    {
+      "id": "card_switch",
+      "label": "Switch away from an outage card right away",
+      "type": "boolean",
+      "default": true,
+      "help_text": "Like pressing the switch-source button for the viewer. Works even in Dry run (it only changes what is playing, not the channel's source order). Turn off to only report cards."
+    },
+    {
+      "id": "card_check_seconds",
+      "label": "Seconds between card checks on a watched channel",
+      "type": "number",
+      "default": 20,
+      "help_text": "Each check decodes a few keyframes of the last seconds of the channel; two checks in a row must see the card."
     },
     {
       "id": "report_confirm_passes",

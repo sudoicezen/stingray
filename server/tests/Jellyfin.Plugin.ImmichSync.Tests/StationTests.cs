@@ -181,7 +181,8 @@ public class StationTests
         var titles = Enumerable.Range(0, 40).Select(i => Movie($"Comedy {i}", ["Comedy"], 6)).ToList();
         titles.AddRange(Enumerable.Range(0, 3).Select(i => Movie($"Western {i}", ["Western"], 6)));
         var proposals = StationStarters.Propose(titles, 40, 900, Now, server: "THOR");
-        Assert.Contains(proposals, p => p.Name == "THOR Laughs" && p.Number == 900);
+        Assert.Contains(proposals, p => p.Name == "THOR Laughs");
+        Assert.Contains(proposals, p => p.Name == "THOR Haven't Seen It" && p.Number == 900);
         Assert.DoesNotContain(proposals, p => p.Genres.Contains("Western"));
         Assert.Equal(proposals.Count, proposals.Select(p => p.Number).Distinct().Count());
     }
@@ -221,7 +222,7 @@ public class StationTests
     public void HarryPotterSlipsIntoStationsItFitsInTheEveningButNeverHorror()
     {
         var titles = Potter();
-        titles.AddRange(Enumerable.Range(0, 60).Select(i => Movie($"Quest {i}", ["Adventure", "Fantasy"], 6, "PG")));
+        titles.AddRange(Enumerable.Range(0, 60).Select(i => Movie($"Quest {i}", ["Adventure", "Fantasy"], 8, "PG"))); // rated above Harry Potter, so it only arrives by slipping in
         titles.AddRange(Enumerable.Range(0, 60).Select(i => Movie($"Slasher {i}", ["Horror"], 6, "R")));
         var nov = new DateTime(2027, 11, 10, 0, 0, 0, DateTimeKind.Utc);
 
@@ -231,6 +232,8 @@ public class StationTests
         var slipped = f.Slots.Where(s => s.Seasonal == "harry-potter").ToList();
         Assert.NotEmpty(slipped);
         Assert.All(slipped, s => Assert.InRange(s.Start.Hour, 17, 22));
+        // and only as evening slip-ins: never at random in the day or late at night
+        Assert.All(f.Slots.Where(s => s.Title.StartsWith("Harry Potter", StringComparison.Ordinal)), s => Assert.Equal("harry-potter", s.Seasonal));
 
         var horror = new StationChannel { Name = "Fright Night", Kind = StationKind.Movies, Template = StationTemplate.Movies, Genres = ["Horror"] };
         var h = new StationSchedule();
@@ -266,5 +269,137 @@ public class StationTests
 
         var proposals = StationStarters.Propose(titles, 40, 900, Now);
         Assert.Single(proposals, p => p.Studios.Count > 0);
+    }
+
+    [Fact]
+    public void NoStationForANetworkTheLiveLineUpCarries()
+    {
+        var titles = new List<StationTitle>();
+        foreach (var network in new[] { "FOX (US)", "Cartoon Network", "Obscure Films TV" })
+        {
+            for (var i = 0; i < 15; i++)
+            {
+                var series = Guid.NewGuid();
+                titles.AddRange(Enumerable.Range(1, 10).Select(e => new StationTitle(Guid.NewGuid(), $"E{e}", true, series, $"{network} {i}", 1, e, 22, [i % 2 == 0 ? "Drama" : "Comedy"], 7, null, "TV-PG", 2005, [network], [], null, Now.AddDays(-400), null)));
+            }
+        }
+
+        var proposals = StationStarters.Propose(titles, 40, 900, Now, live: ["FOX 7 (KTBC)", "Cartoon Network", "CNN"], most: 30);
+        Assert.DoesNotContain(proposals, p => p.Studios.Contains("FOX (US)") || p.Studios.Contains("Cartoon Network"));
+        Assert.Contains(proposals, p => p.Studios.Contains("Obscure Films TV"));
+    }
+
+    [Theory]
+    [InlineData("FOX", true)]
+    [InlineData("FOX (US)", true)]
+    [InlineData("Cartoon Network", true)]
+    [InlineData("20th Television", false)]
+    [InlineData("HBO", true)]
+    [InlineData("Foxtel", false)]
+    public void LiveLineUpMatching(string network, bool carried) =>
+        Assert.Equal(carried, StationRules.OnLive(network, ["FOX 7 (KTBC)", "Cartoon Network", "HBO Comedy (West)", "AMC"]));
+
+    [Fact]
+    public void AFreeNumberBlockClearOfTheLiveLineUp()
+    {
+        int[] used = [2, 4, 5, 100, 101, 205, 250, 399, 700];
+        Assert.Equal(500, StationRules.FreeBlock(used)); // 400 has 399 just below it
+        Assert.True(StationRules.Clear(used, 600));
+        Assert.False(StationRules.Clear(used, 700));
+        Assert.True(StationRules.Clear([2, 4, 5], 900));
+        Assert.False(StationRules.Clear([899], 900)); // the built-in station sits just below
+        Assert.Equal(5, StationRules.Whole("5.1"));
+        Assert.Null(StationRules.Whole("abc"));
+    }
+
+    [Fact]
+    public void SuggestionsSkipTakenNumbersAndStopAtTen()
+    {
+        var titles = new List<StationTitle>();
+        foreach (var genre in new[] { "Comedy", "Drama", "Action", "Thriller", "Crime", "Horror", "Romance", "Western", "Mystery", "War", "Music", "History" })
+        {
+            titles.AddRange(Enumerable.Range(0, 30).Select(i => Movie($"{genre} {i}", [genre], 6, year: 1950 + (i * 2))));
+        }
+
+        var proposals = StationStarters.Propose(titles, 40, 900, Now, taken: [901, 902]);
+        Assert.True(proposals.Count(p => p.Season is null) <= 10);
+        Assert.DoesNotContain(proposals, p => p.Number is 901 or 902);
+        Assert.Equal(proposals.Count, proposals.Select(p => p.Number).Distinct().Count());
+    }
+
+    [Fact]
+    public void TvAndFilmSpellingsOfAGenreAreOneStation()
+    {
+        var titles = Enumerable.Range(0, 20).Select(i => Movie($"Film {i}", ["Science Fiction"], 6)).ToList();
+        titles.AddRange(Show("Space Show", 60, ["Sci-Fi & Fantasy"], minutes: 44));
+        var proposals = StationStarters.Propose(titles, 40, 900, Now, most: 30);
+        var scifi = Assert.Single(proposals, p => p.Genres.Contains("Science Fiction"));
+        Assert.Contains("Sci-Fi & Fantasy", scifi.Genres);
+        Assert.True(scifi.AnyGenre);
+    }
+
+    [Fact]
+    public void HavenTSeenItLeavesOutAnythingPlayed()
+    {
+        var channel = new StationChannel { Kind = StationKind.Both, UnplayedOnly = true };
+        Assert.True(StationRules.Fits(channel, Movie("New", ["Drama"]), Now));
+        Assert.False(StationRules.Fits(channel, Movie("Seen", ["Drama"]) with { Played = true }, Now));
+    }
+
+    [Fact]
+    public void FranchiseNightPlaysEachCollectionInOrderThenTheNext()
+    {
+        var titles = new List<StationTitle>();
+        foreach (var franchise in new[] { "Bond", "Alien", "Rocky" })
+        {
+            titles.AddRange(Enumerable.Range(0, 4).Select(i => Movie($"{franchise} {i}", ["Action"], 7, year: 1980 + (i * 3)) with { Collections = [$"{franchise} Collection"] }));
+        }
+
+        titles.Add(Movie("Alone", ["Action"], 9));
+        var channel = new StationChannel { Kind = StationKind.Movies, Template = StationTemplate.Marathon, RotateBy = "collection" };
+        var schedule = new StationSchedule();
+        StationPlanner.Extend(channel, titles, schedule, Now, Now.AddHours(100), new PlannerSettings(), TimeZoneInfo.Utc);
+        var first12 = schedule.Slots.Take(12).ToList();
+        Assert.DoesNotContain(first12, s => s.Title == "Alone");
+        // each collection's four films together, in year order, with the collection named
+        for (var block = 0; block < 3; block++)
+        {
+            var films = first12.Skip(block * 4).Take(4).ToList();
+            var franchise = films[0].Title.Split(' ')[0];
+            Assert.All(films, f => Assert.StartsWith(franchise, f.Title));
+            Assert.Equal(films.Select(f => f.Title).OrderBy(t => t), films.Select(f => f.Title));
+            Assert.All(films, f => Assert.StartsWith($"{franchise} Collection · ", f.Subtitle));
+        }
+    }
+
+    [Fact]
+    public void BingeDayIsOneShowAllDayAndADifferentShowTomorrow()
+    {
+        var titles = new List<StationTitle>();
+        for (var i = 0; i < 4; i++)
+        {
+            titles.AddRange(Show($"Show {i}", 40, ["Comedy"], minutes: 30));
+        }
+
+        var channel = new StationChannel { Kind = StationKind.Episodes, Template = StationTemplate.Binge };
+        var schedule = new StationSchedule();
+        var midnight = new DateTime(2027, 3, 10, 0, 0, 0, DateTimeKind.Utc);
+        StationPlanner.Extend(channel, titles, schedule, midnight, midnight.AddDays(2), new PlannerSettings(), TimeZoneInfo.Utc);
+        var today = schedule.Slots.Where(s => s.Start.Date == midnight.Date).ToList();
+        var tomorrow = schedule.Slots.Where(s => s.Start.Date == midnight.Date.AddDays(1)).ToList();
+        Assert.Single(today.Select(s => s.Title).Distinct());
+        Assert.Single(tomorrow.Select(s => s.Title).Distinct());
+        Assert.NotEqual(today[0].Title, tomorrow[0].Title);
+        Assert.StartsWith("S1 E1 ·", today[0].Subtitle);
+        Assert.StartsWith("S1 E2 ·", today[1].Subtitle);
+    }
+
+    [Fact]
+    public void TheBestOfKeepsOnlyTheTopTenth()
+    {
+        var titles = Enumerable.Range(0, 100).Select(i => Movie($"Film {i}", ["Drama"], i / 10f)).ToList();
+        var pool = StationPlanner.Pool(new StationChannel { Kind = StationKind.Both, TopPercent = 10 }, titles, Now);
+        Assert.Equal(10, pool.Count);
+        Assert.All(pool, u => Assert.True(u.Items[0].Rating >= 9));
     }
 }

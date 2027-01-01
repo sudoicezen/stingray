@@ -16,6 +16,9 @@ public sealed record PlannerSettings(double PrimeShare = 0.25, int RepeatDays = 
 /// </summary>
 public static class StationPlanner
 {
+    /// <summary>Days before a tradition's title slips onto the same station again.</summary>
+    public const int TraditionRepeatDays = 4;
+
     /// <summary>A part of the broadcast day.</summary>
     public enum Part
     {
@@ -47,7 +50,7 @@ public static class StationPlanner
     /// <returns>The part.</returns>
     public static Part PartAt(StationTemplate template, int hour)
     {
-        if (template == StationTemplate.Marathon)
+        if (template is StationTemplate.Marathon or StationTemplate.Binge)
         {
             return Part.Any;
         }
@@ -91,6 +94,7 @@ public static class StationPlanner
             return 0;
         }
 
+        var groups = pool.Where(u => u.Label is not null).GroupBy(u => u.Key).ToDictionary(g => g.Key, g => g.First().Label!);
         var added = 0;
         var t = schedule.PlannedUntil is { } end && end > now ? end : now;
         var rng = new Random(Seed(channel.Id, t));
@@ -105,7 +109,8 @@ public static class StationPlanner
 
             foreach (var (item, seasonal, advance) in picked)
             {
-                var slot = new StationSlot(item.Id, t, t.AddMinutes(item.Minutes), item.IsEpisode ? item.SeriesName ?? item.Name : item.Name, Subtitle(item), seasonal);
+                var subtitle = groups.TryGetValue(item.Id, out var group) ? $"{group} · {item.Year}".TrimEnd(' ', '·') : Subtitle(item);
+                var slot = new StationSlot(item.Id, t, t.AddMinutes(item.Minutes), item.IsEpisode ? item.SeriesName ?? item.Name : item.Name, subtitle, seasonal);
                 schedule.Slots.Add(slot);
                 t = slot.End;
                 added++;
@@ -165,6 +170,41 @@ public static class StationPlanner
             }
         }
 
+        // The best of the library: only the top share by rating
+        if (channel.TopPercent > 0 && units.Count > 0)
+        {
+            var keep = Math.Max(1, (int)Math.Ceiling(units.Count * Math.Clamp(channel.TopPercent, 1, 100) / 100.0));
+            units = [.. units.OrderByDescending(u => u.Score).Take(keep)];
+        }
+
+        // A rotating marathon: one collection (or one person's films) in order by year, then the next, in an order of
+        // its own so two servers' stations differ; each film plays once a cycle
+        if (channel.Template == StationTemplate.Marathon && RotateKey(channel) is { } key)
+        {
+            var films = units.Where(u => !u.IsSeries).ToList();
+            var min = key == "person" ? 4 : 2;
+            var seen = new HashSet<Guid>();
+            var rotated = new List<Unit>();
+            var named = films.SelectMany(u => (key == "person" ? u.Items[0].People : u.Items[0].Collections) ?? [], (u, name) => (Name: name, Unit: u))
+                .GroupBy(x => x.Name, StringComparer.OrdinalIgnoreCase)
+                .Where(g => g.Count() >= min)
+                .OrderBy(g => Seed(channel.Id + g.Key, DateTime.MinValue));
+            foreach (var g in named)
+            {
+                var fresh = g.Select(x => x.Unit).Where(u => seen.Add(u.Key)).OrderBy(u => u.Items[0].Year ?? 0).ToList();
+                if (fresh.Count >= min)
+                {
+                    rotated.AddRange(fresh.Select(u => u with { Label = g.Key }));
+                }
+                else
+                {
+                    fresh.ForEach(u => seen.Remove(u.Key));
+                }
+            }
+
+            return rotated;
+        }
+
         // A marathon runs in order: films by year, then each series
         return channel.Template == StationTemplate.Marathon
             ? [.. units.OrderBy(u => u.IsSeries).ThenBy(u => u.Items[0].Year ?? 0).ThenBy(u => u.Items[0].Name, StringComparer.OrdinalIgnoreCase)]
@@ -175,7 +215,7 @@ public static class StationPlanner
     {
         // The time of year: now and then a seasonal film or a show's seasonal episode, as a share that builds
         // towards the day. It still has to fit the station's rules (a kids station never gets horror).
-        if (settings.Seasonal && channel.Season is null && channel.Template != StationTemplate.Marathon)
+        if (settings.Seasonal && channel.Season is null && channel.Template is not (StationTemplate.Marathon or StationTemplate.Binge))
         {
             var (season, share) = StationRules.SeasonAt(local);
             if (season is not null && rng.NextDouble() < share)
@@ -191,7 +231,7 @@ public static class StationPlanner
         }
 
         // Traditions: in their dates, now and then in the evening, on a station whose rules they fit
-        if (channel.Tradition is null && channel.Template != StationTemplate.Marathon && local.Hour is >= 17 and < 23)
+        if (channel.Tradition is null && channel.Template is not (StationTemplate.Marathon or StationTemplate.Binge) && local.Hour is >= 17 and < 23)
         {
             foreach (var tradition in StationRules.Traditions.Where(x => StationRules.InTradition(x, local)))
             {
@@ -200,7 +240,7 @@ public static class StationPlanner
                     continue;
                 }
 
-                var theirs = pool.SelectMany(u => u.Items).Where(i => StationRules.Belongs(tradition, i) && Fresh(schedule, i.Id, t, settings.RepeatDays))
+                var theirs = pool.SelectMany(u => u.Items).Where(i => StationRules.Belongs(tradition, i) && Fresh(schedule, i.Id, t, Math.Min(settings.RepeatDays, TraditionRepeatDays)))
                     .OrderBy(i => schedule.LastPlayed.GetValueOrDefault(i.Id)).ThenBy(i => i.Year ?? 0).ToList();
                 if (theirs.Count > 0)
                 {
@@ -212,6 +252,25 @@ public static class StationPlanner
         if (channel.Template == StationTemplate.Marathon)
         {
             return Marathon(channel, pool, schedule);
+        }
+
+        if (channel.Template == StationTemplate.Binge)
+        {
+            return Binge(channel, pool, schedule, local);
+        }
+
+        // In a tradition's dates, its titles reach other stations only as the evening slip-ins above
+        if (channel.Tradition is null)
+        {
+            var active = StationRules.Traditions.Where(x => StationRules.InTradition(x, local)).ToList();
+            if (active.Count > 0)
+            {
+                var others = pool.Where(u => !active.Any(x => StationRules.Belongs(x, u.Items[0]))).ToList();
+                if (others.Count > 0)
+                {
+                    pool = others;
+                }
+            }
         }
 
         var part = PartAt(channel.Template, local.Hour);
@@ -272,6 +331,31 @@ public static class StationPlanner
 
         return [(unit.Items[next], label, true)];
     }
+
+    // Binge day: one show all day, in order from where that show last stopped (its first episode the first time); a
+    // different show each day, in an order of the station's own. Shows with a day's worth of episodes come first.
+    private static List<(StationTitle Item, string? Seasonal, bool Advance)> Binge(StationChannel channel, List<Unit> pool, StationSchedule schedule, DateTime local)
+    {
+        var shows = pool.Where(u => u.IsSeries).ToList();
+        if (shows.Count == 0)
+        {
+            return [];
+        }
+
+        var lengthy = shows.Where(u => u.Items.Sum(i => i.Minutes) >= 8 * 60).ToList();
+        var order = (lengthy.Count > 0 ? lengthy : shows).OrderBy(u => Seed(channel.Id + u.Key.ToString("N"), DateTime.MinValue)).ToList();
+        var day = (int)(local.Date - new DateTime(2000, 1, 1)).TotalDays;
+        var unit = order[day % order.Count];
+        var next = schedule.SeriesNext.GetValueOrDefault(unit.Key) % unit.Items.Count;
+        return [(unit.Items[next], channel.Season, true)];
+    }
+
+    private static string? RotateKey(StationChannel channel) => channel.RotateBy?.Trim().ToLowerInvariant() switch
+    {
+        "collection" => "collection",
+        "person" => "person",
+        _ => null
+    };
 
     // Whether a unit suits the day part (a preference: the planner falls back to any fresh unit)
     private static bool Suits(Unit u, Part part, HashSet<Guid> top, StationSchedule schedule, DateTime t) => part switch
@@ -334,5 +418,6 @@ public static class StationPlanner
     /// <param name="Items">The film, or the episodes in order.</param>
     /// <param name="Score">Its standing in the pool.</param>
     /// <param name="Minutes">Its running time (a series: its typical episode).</param>
-    public sealed record Unit(Guid Key, bool IsSeries, List<StationTitle> Items, double Score, int Minutes);
+    /// <param name="Label">The group it plays in, on a rotating marathon ("James Bond Collection").</param>
+    public sealed record Unit(Guid Key, bool IsSeries, List<StationTitle> Items, double Score, int Minutes, string? Label = null);
 }

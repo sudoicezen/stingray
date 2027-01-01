@@ -1,5 +1,33 @@
 # Changelog
 
+## 0.20.107 / Stingray Server 0.57.1
+
+- **Station suggestions that don't copy your live channels.** Suggestions now start with what only your own library
+  can do: **Haven't Seen It** (films and shows nobody on the server has played yet), **Just Added**, **The Best of**
+  your server (the top tenth by rating), **Franchise Night** (one film series after another, each in order),
+  **Binge Day** (one show back to back all day, a different one each day) and **Spotlight** (one director's or
+  actor's films after another). Then a few genre stations, films and episodes together (TV's "Sci-Fi & Fantasy" and
+  films' "Science Fiction" are one station). A network your live line-up already carries gets no station of its
+  own, and suggestions stop at ten, seasonal ones aside.
+- **Station numbers clear of your live channels.** The Stations tab shows which numbers your live TV uses, whether
+  your stations' range is clear, and a free range with **Use this range**, which moves your stations there in one
+  press. Suggested stations skip any number a live channel or a saved station has.
+- **Outage cards (Stingray Scanner 0.3.0).** Some sources play the provider's "channel temporarily unavailable" card
+  instead of the channel: smooth video with silent audio, so nothing that watches for stalls noticed it. The scanner
+  now looks at the last seconds of every channel being watched, straight from Dispatcharr's buffer (no tuner), every
+  20 seconds: silent audio over a picture that doesn't change, twice in a row, is a card. It switches the channel to
+  its next source (passing over sources that showed a card lately), and the card source is re-checked on a free
+  tuner and moved behind the channel's other sources once confirmed. If every source shows the card, the provider has
+  the channel down and it stops trying. Switching away works even in Dry run; reordering follows Dry run.
+- Fixed: when a channel's source stalled, **Stingray Server switched to the next source on top of Dispatcharr's own
+  switch**, skipping a good backup. It now checks which source Dispatcharr is playing and leaves the switching to it
+  when it has already moved (or is about to).
+- Harry Potter in November and December reaches other stations only as evening slip-ins (never at random during the
+  day), and can slip onto the same station again after four days.
+- The guide's **Local** filter is now called **My local TV**.
+- Saved stations replan once from the programme on now, since stations gained new rules.
+- Requires **Stingray Server 0.57.1** for the new suggestions.
+
 ## 0.20.106 / Stingray Server 0.56.0
 
 - New: **Stations, TV channels made from your own films and shows.** Off until the server's owner turns them on

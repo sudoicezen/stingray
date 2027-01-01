@@ -1135,7 +1135,7 @@ sub showOverlayMenu(filtersOnly = false as boolean)
     filters = [
         { name: "All", title: tr("All channels") },
         { name: "Favorites", title: tr("Favorites") },
-        { name: "Local", title: tr("Local") },
+        { name: "Local", title: tr("My local TV") },
         { name: "Sports", title: tr("Sports") },
         { name: "MyTeams", title: tr("My teams") },
         { name: "Movies", title: tr("Films") },

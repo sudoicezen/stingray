@@ -235,6 +235,62 @@ public sealed partial class DispatcharrClient(IHttpClientFactory httpClientFacto
         }
     }
 
+    /// <summary>The source a running channel is playing now and its state ("active", "buffering"), or nulls when
+    /// Dispatcharr can't say. Needs an administrator's key.</summary>
+    /// <param name="dispatcharrChannelId">Dispatcharr's channel id.</param>
+    /// <param name="cancellationToken">Cancellation.</param>
+    /// <returns>The stream id and state.</returns>
+    public async Task<(int? StreamId, string? State)> CurrentStreamAsync(string dispatcharrChannelId, CancellationToken cancellationToken)
+    {
+        try
+        {
+            using var client = httpClientFactory.CreateClient();
+            client.Timeout = TimeSpan.FromSeconds(10);
+            using var request = new HttpRequestMessage(HttpMethod.Get, $"{BaseUrl}/proxy/ts/status/{Uri.EscapeDataString(dispatcharrChannelId)}");
+            request.Headers.Add("X-API-Key", ApiKey);
+            using var response = await client.SendAsync(request, cancellationToken).ConfigureAwait(false);
+            if (!response.IsSuccessStatusCode)
+            {
+                return (null, null);
+            }
+
+            return StreamOf(await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false));
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or InvalidOperationException or UriFormatException)
+        {
+            return (null, null);
+        }
+    }
+
+    /// <summary>The stream id and state in a Dispatcharr channel status reply (public for tests).</summary>
+    /// <param name="body">The reply.</param>
+    /// <returns>The stream id and state, either possibly null.</returns>
+    public static (int? StreamId, string? State) StreamOf(string? body)
+    {
+        if (string.IsNullOrWhiteSpace(body))
+        {
+            return (null, null);
+        }
+
+        try
+        {
+            using var doc = JsonDocument.Parse(body);
+            var root = doc.RootElement;
+            if (root.ValueKind != JsonValueKind.Object)
+            {
+                return (null, null);
+            }
+
+            int? id = root.TryGetProperty("stream_id", out var sid) && sid.ValueKind == JsonValueKind.Number && sid.TryGetInt32(out var n) ? n : null;
+            var state = root.TryGetProperty("state", out var st) && st.ValueKind == JsonValueKind.String ? st.GetString() : null;
+            return (id, state);
+        }
+        catch (JsonException)
+        {
+            return (null, null);
+        }
+    }
+
     /// <summary>The "error" text in a Dispatcharr reply, or null (public for tests).</summary>
     public static string? ErrorOf(string? body)
     {

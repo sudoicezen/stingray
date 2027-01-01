@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 
 namespace Jellyfin.Plugin.ImmichSync.Stations;
@@ -120,8 +121,78 @@ public static class StationRules
             return false;
         }
 
+        if (channel.UnplayedOnly && title.Played)
+        {
+            return false;
+        }
+
+        if (string.Equals(channel.RotateBy, "collection", StringComparison.OrdinalIgnoreCase) && title.Collections is not { Count: > 0 })
+        {
+            return false;
+        }
+
+        if (string.Equals(channel.RotateBy, "person", StringComparison.OrdinalIgnoreCase) && title.People is not { Count: > 0 })
+        {
+            return false;
+        }
+
         return channel.NewlyAddedDays <= 0 || title.Added >= now.AddDays(-channel.NewlyAddedDays);
     }
+
+    /// <summary>A channel name reduced for comparing: lower case, no bracketed parts, letters and digits only.</summary>
+    /// <param name="name">The name.</param>
+    /// <returns>The plain form.</returns>
+    public static string Plain(string? name)
+    {
+        var text = System.Text.RegularExpressions.Regex.Replace(name ?? string.Empty, @"\([^)]*\)|\[[^\]]*\]", " ");
+        text = System.Text.RegularExpressions.Regex.Replace(text.ToLowerInvariant(), "[^a-z0-9]+", " ");
+        return text.Trim();
+    }
+
+    /// <summary>Whether the live line-up already carries a network (FOX, Cartoon Network): a station named after it
+    /// would only be a weaker copy of the real channel.</summary>
+    /// <param name="network">The network or studio.</param>
+    /// <param name="live">The live channels' names.</param>
+    /// <returns>True when a live channel carries its name.</returns>
+    public static bool OnLive(string network, IEnumerable<string> live)
+    {
+        var net = Plain(network);
+        return net.Length > 0 && live.Select(Plain).Any(l => l.Length > 0 && (l == net || l.StartsWith(net + " ", StringComparison.Ordinal) || net.StartsWith(l + " ", StringComparison.Ordinal)));
+    }
+
+    /// <summary>A guide number's whole part ("5.1" is 5), or null.</summary>
+    /// <param name="number">The live channel's number.</param>
+    /// <returns>The number.</returns>
+    public static int? Whole(string? number)
+    {
+        var digits = new string((number ?? string.Empty).Trim().TakeWhile(char.IsDigit).ToArray());
+        return digits.Length is > 0 and < 9 ? int.Parse(digits, CultureInfo.InvariantCulture) : null;
+    }
+
+    /// <summary>The first free block of a hundred guide numbers (100, 200, ...), with the number just below it free too
+    /// (a built-in station sits there).</summary>
+    /// <param name="used">Numbers the live channels use.</param>
+    /// <param name="size">How many numbers the block needs.</param>
+    /// <returns>The block's first number.</returns>
+    public static int FreeBlock(IReadOnlyCollection<int> used, int size = 100)
+    {
+        for (var start = 100; start < 100000; start += 100)
+        {
+            if (Clear(used, start, size))
+            {
+                return start;
+            }
+        }
+
+        return 100000;
+    }
+
+    /// <summary>Whether a block of guide numbers, and the one just below it, is free of live channels.</summary>
+    /// <param name="used">Numbers the live channels use.</param>
+    /// <param name="start">The block's first number.</param>
+    /// <param name="size">The block's size.</param>
+    /// <returns>True when it is.</returns>
+    public static bool Clear(IReadOnlyCollection<int> used, int start, int size = 100) => !used.Any(n => n >= start - 1 && n < start + size);
 
     /// <summary>Whether a word appears in a title's tags, name, series name or summary.</summary>
     /// <param name="title">The title.</param>

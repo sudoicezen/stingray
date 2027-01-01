@@ -106,6 +106,12 @@ public class StationsController(StationService stations, IUserManager users) : C
         });
     }
 
+    /// <summary>Administrators: station numbers against the live line-up (clear, or a free block to use).</summary>
+    /// <returns>Start, Clear, Suggested, LiveCount, LiveLowest, LiveHighest, Clashes.</returns>
+    [HttpGet("Admin/Numbers")]
+    [Authorize(Policy = "RequiresElevation")]
+    public ActionResult Numbers() => Ok(stations.Numbers());
+
     /// <summary>Administrators: starter stations for this library (not saved).</summary>
     /// <returns>The proposals with their hours of content.</returns>
     [HttpPost("Admin/Propose")]

@@ -96,6 +96,10 @@ public sealed class PooledChannel
     /// <summary>Gets or sets restarts since the channel was last healthy: when this climbs, the source itself is dead and it's time to switch to a backup feed.</summary>
     public int UnrecoveredRestarts { get; set; }
 
+    /// <summary>Gets or sets the source Dispatcharr was playing when this run of trouble began, to tell whether it has
+    /// since switched by itself.</summary>
+    public int? StreamAtTrouble { get; set; }
+
     /// <summary>Gets or sets when the channel was last switched to a backup feed (so it doesn't thrash through sources).</summary>
     public DateTimeOffset? LastSwitchAt { get; set; }
 }
@@ -777,6 +781,7 @@ public sealed class ChannelPool : IDisposable
         channel.BadSegments = 0;
         // A healthy segment: the feed is working again, so forget the restart streak that could trip a backup switch
         channel.UnrecoveredRestarts = 0;
+        channel.StreamAtTrouble = null;
         channel.UsualRate = SegmentHealth.Learn(channel.UsualRate, rate);
     }
 
@@ -789,12 +794,28 @@ public sealed class ChannelPool : IDisposable
     {
         channel.UnrecoveredRestarts++;
         var config = Plugin.Instance?.Configuration;
-        if (config?.LiveFailoverStreams != false
-            && _dispatcharr.IsConfigured
-            && channel.UnrecoveredRestarts >= SegmentHealth.FailoverAfter
-            && (channel.LastSwitchAt is not { } last || DateTimeOffset.UtcNow - last >= SegmentHealth.FailoverCooldown)
-            && DispatcharrClient.ChannelIdOf(channel.Url) is { } dispatcharrId)
+        var dispatcharrId = _dispatcharr.IsConfigured ? DispatcharrClient.ChannelIdOf(channel.Url) : null;
+        if (dispatcharrId is not null && channel.UnrecoveredRestarts == 1)
         {
+            channel.StreamAtTrouble = (await _dispatcharr.CurrentStreamAsync(dispatcharrId, CancellationToken.None).ConfigureAwait(false)).StreamId;
+        }
+
+        if (config?.LiveFailoverStreams != false
+            && dispatcharrId is not null
+            && channel.UnrecoveredRestarts >= SegmentHealth.FailoverAfter
+            && (channel.LastSwitchAt is not { } last || DateTimeOffset.UtcNow - last >= SegmentHealth.FailoverCooldown))
+        {
+            // Dispatcharr switches a stalling source by itself; switching on top of it skips a good backup. So only
+            // switch when it hasn't moved off the source the trouble began on, and isn't in the middle of doing so.
+            if (await DispatcharrMovedAsync(channel, dispatcharrId).ConfigureAwait(false))
+            {
+                channel.LastSwitchAt = DateTimeOffset.UtcNow;
+                channel.UnrecoveredRestarts = 0;
+                _logger.LogInformation("Live channel {Channel}: Dispatcharr already switched to another source; not switching again", channel.Name);
+                await RestartAsync(channel, reason).ConfigureAwait(false);
+                return;
+            }
+
             var (switched, switchReason) = await _dispatcharr.NextStreamAsync(dispatcharrId, CancellationToken.None).ConfigureAwait(false);
             if (switched)
             {
@@ -812,6 +833,29 @@ public sealed class ChannelPool : IDisposable
         }
 
         await RestartAsync(channel, reason).ConfigureAwait(false);
+    }
+
+    // Whether Dispatcharr has left the source the trouble began on. While it is buffering it may be about to switch
+    // by itself (it does after about half a minute), so give it up to 15 seconds first.
+    private async Task<bool> DispatcharrMovedAsync(PooledChannel channel, string dispatcharrId)
+    {
+        for (var i = 0; i < 4; i++)
+        {
+            var (now, state) = await _dispatcharr.CurrentStreamAsync(dispatcharrId, CancellationToken.None).ConfigureAwait(false);
+            if (now is { } id && channel.StreamAtTrouble is { } before && id != before)
+            {
+                return true;
+            }
+
+            if (!string.Equals(state, "buffering", StringComparison.OrdinalIgnoreCase) || i == 3)
+            {
+                return false;
+            }
+
+            await Task.Delay(TimeSpan.FromSeconds(5)).ConfigureAwait(false);
+        }
+
+        return false;
     }
 
     private async Task RestartAsync(PooledChannel channel, string reason)

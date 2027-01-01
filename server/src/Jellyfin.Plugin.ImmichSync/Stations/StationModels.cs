@@ -26,7 +26,10 @@ public enum StationTemplate
     Marathon,
 
     /// <summary>Films, the best in prime time.</summary>
-    Movies
+    Movies,
+
+    /// <summary>One show back to back all day, a different show each day.</summary>
+    Binge
 }
 
 /// <summary>
@@ -77,6 +80,16 @@ public sealed class StationChannel
     /// <summary>Gets or sets a limit to titles added in this many days (0 for no limit).</summary>
     public int NewlyAddedDays { get; set; }
 
+    /// <summary>Gets or sets a value indicating whether only titles nobody on the server has played yet are played.</summary>
+    public bool UnplayedOnly { get; set; }
+
+    /// <summary>Gets or sets a limit to the best percent of the titles the rules find, by rating (0 for no limit).</summary>
+    public int TopPercent { get; set; }
+
+    /// <summary>Gets or sets what a marathon station works through, group after group: "collection" (a film series such
+    /// as every Bond film, in order) or "person" (a director's or actor's films); empty for a plain marathon.</summary>
+    public string? RotateBy { get; set; }
+
     /// <summary>Gets or sets a season key: a seasonal station, on only in its season.</summary>
     public string? Season { get; set; }
 
@@ -106,6 +119,9 @@ public sealed class StationChannel
 /// <param name="Overview">Its summary.</param>
 /// <param name="Added">When it was added to the library (UTC).</param>
 /// <param name="Tmdb">Its movie-database id, if known.</param>
+/// <param name="Played">Whether anyone on the server has played it.</param>
+/// <param name="Collections">The film collections it is in ("James Bond Collection").</param>
+/// <param name="People">Its director and leading actors.</param>
 public sealed record StationTitle(
     Guid Id,
     string Name,
@@ -124,7 +140,10 @@ public sealed record StationTitle(
     IReadOnlyList<string> Tags,
     string? Overview,
     DateTime Added,
-    string? Tmdb);
+    string? Tmdb,
+    bool Played = false,
+    IReadOnlyList<string>? Collections = null,
+    IReadOnlyList<string>? People = null);
 
 /// <summary>One programme on a station's schedule.</summary>
 /// <param name="ItemId">The film or episode played.</param>

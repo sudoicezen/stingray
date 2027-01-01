@@ -449,3 +449,50 @@ class ReportsLockTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class OutageCardTests(unittest.TestCase):
+    STILL = bytes([20] * S.CARD_FRAME)
+
+    @staticmethod
+    def frame(seed):
+        return bytes(((i * 37 + seed * 91) % 256) for i in range(S.CARD_FRAME))
+
+    def test_silence_over_a_still_picture_is_a_card(self):
+        a = S._card_analysis(-91.0, [self.STILL, self.STILL, self.STILL])
+        self.assertTrue(a["card"])
+
+    def test_sound_or_movement_is_not_a_card(self):
+        self.assertFalse(S._card_analysis(-30.0, [self.STILL, self.STILL])["card"])      # a still scene with sound
+        self.assertFalse(S._card_analysis(-91.0, [self.frame(1), self.frame(2)])["card"])  # silent but moving
+        self.assertFalse(S._card_analysis(-65.0, [self.STILL, self.STILL])["card"])      # quiet, not digital silence
+
+    def test_one_keyframe_is_not_enough_to_judge(self):
+        self.assertFalse(S._card_analysis(-91.0, [self.STILL])["card"])
+
+    def test_two_checks_in_a_row_on_the_same_source(self):
+        st, hits = S._card_step({}, {"c": {"stream_id": "7", "card": True}}, 0)
+        self.assertEqual(hits, [])
+        st, hits = S._card_step(st, {"c": {"stream_id": "7", "card": True}}, 20)
+        self.assertEqual(hits, [("c", "7")])
+
+    def test_a_new_source_or_a_good_check_starts_again(self):
+        st, _ = S._card_step({}, {"c": {"stream_id": "7", "card": True}}, 0)
+        st, hits = S._card_step(st, {"c": {"stream_id": "8", "card": True}}, 20)
+        self.assertEqual(hits, [])
+        st, _ = S._card_step(st, {"c": {"stream_id": "8", "card": False}}, 40)
+        st, hits = S._card_step(st, {"c": {"stream_id": "8", "card": True}}, 60)
+        self.assertEqual(hits, [])
+
+    def test_next_source_passes_over_recent_cards_and_wraps(self):
+        self.assertEqual(S._next_source([1, 2, 3, 4], 2), 3)
+        self.assertEqual(S._next_source([1, 2, 3, 4], 2, skip=[3]), 4)
+        self.assertEqual(S._next_source([1, 2, 3, 4], 4, skip=[1]), 2)
+        self.assertIsNone(S._next_source([1, 2], 1, skip=[2]))
+        self.assertIsNone(S._next_source([5], 5))
+
+    def test_stops_after_trying_every_source(self):
+        self.assertFalse(S._cycle_exhausted([100, 200], 300, sources=4))
+        self.assertTrue(S._cycle_exhausted([100, 200, 250], 300, sources=4))
+        self.assertFalse(S._cycle_exhausted([1, 2, 3], 900, sources=4))   # old switches don't count
+        self.assertTrue(S._cycle_exhausted([1, 2, 3, 4, 5, 6], 10, sources=20))  # at most six tries

@@ -498,7 +498,9 @@
         <div class="fieldDescription checkboxFieldDescription">Regular stations mix in seasonal titles as a small share that builds towards the day: horror and Halloween films in October, Christmas films from the day after Thanksgiving to December 26 (Die Hard counts), a little for Thanksgiving and Valentine's. Each station's rules still apply: a kids station never gets horror.</div>
       </div>
       <div class="inputContainer"><input id="StationsTimeZone" type="text" is="emby-input" label="Time zone stations follow" /><div class="fieldDescription">Prime time and the seasons follow this clock, for example America/Chicago. Filled in from this browser when empty; Jellyfin in Docker often runs on UTC, which would put prime time in the afternoon.</div></div>
-      <div class="inputContainer"><input id="StationsNumberStart" type="number" min="1" max="99999" is="emby-input" label="First station number" /><div class="fieldDescription">Stations are numbered from here, clear of your live channels.</div></div>
+      <div class="inputContainer"><input id="StationsNumberStart" type="number" min="1" max="99999" is="emby-input" label="First station number" /><div class="fieldDescription">Stations are numbered from here, clear of your live channels.</div>
+        <div id="StationsNumbers" class="fieldDescription" style="margin-top:.4em;white-space:pre-line;"></div>
+        <button is="emby-button" type="button" id="StationsUseRange" class="raised" style="display:none;"><span>Use this range</span></button></div>
       <div class="inputContainer"><input id="StationsPrimeSharePercent" type="number" min="5" max="100" is="emby-input" label="Prime time: the best percent of each station's titles" /></div>
       <div class="inputContainer"><input id="StationsRepeatDays" type="number" min="1" max="120" is="emby-input" label="Days before a film plays again on the same station" /></div>
       <div class="inputContainer"><input id="StationsMinHours" type="number" min="1" max="1000" is="emby-input" label="Hours of content a starter station needs" /></div>
@@ -1022,6 +1024,12 @@
         if (c.Decades && c.Decades.length) bits.push(c.Decades.map(function (d) { return d + 's'; }).join(', '));
         if (c.Studios && c.Studios.length) bits.push(c.Studios.join(', '));
         if (c.MaxRating) bits.push('up to ' + c.MaxRating);
+        if (c.UnplayedOnly) bits.push('nobody has played yet');
+        if (c.TopPercent) bits.push('best ' + c.TopPercent + '%');
+        if (c.NewlyAddedDays) bits.push('added in the last ' + c.NewlyAddedDays + ' days');
+        if (c.RotateBy === 'collection') bits.push('one film series after another');
+        if (c.RotateBy === 'person') bits.push('one director or actor after another');
+        if (c.Template === 'Binge' || c.Template === 3) bits.push('one show all day');
         var kinds = { Both: 'films and episodes', Movies: 'films', Episodes: 'episodes', 0: 'films and episodes', 1: 'films', 2: 'episodes' };
         bits.push(kinds[c.Template === 'Movies' || c.Template === 2 ? 'Movies' : (c.Kind === undefined ? 0 : c.Kind)] || '');
         return bits.join(' \u00b7 ');
@@ -1061,8 +1069,40 @@
           (r.Channels || []).forEach(function (x) { if (x.BuiltIn) { stationBuiltIn.push(x); return; } stationList.Channels.push(x.Channel); stationHours[x.Channel.Id] = x.Hours; });
           field('StationsStatus').textContent = (r.Enabled ? 'Stations are on. ' : 'Stations are off. ') + (r.Status || '') + (r.Zone ? '\nTimes follow the server\'s time zone: ' + r.Zone + '.' : '');
           showStations();
+          loadNumbers();
         }, function () { field('StationsStatus').textContent = 'Couldn\'t load stations: Stingray Server may need restarting after an update.'; });
       }
+      // Station numbers against the live line-up: clear, or a free block to move to
+      var suggestedStart = 0;
+      function loadNumbers() {
+        ApiClient.getJSON(ApiClient.getUrl('Stingray/Stations/Admin/Numbers')).then(function (n) {
+          var line = n.LiveCount ? 'Your live TV uses ' + n.LiveCount + ' channel numbers, ' + n.LiveLowest + ' to ' + n.LiveHighest + '. ' : 'No live TV channels found. ';
+          var end = n.Start + 99;
+          if (n.Clear && !n.Clashes.length) {
+            line += 'Stations at ' + n.Start + '\u2013' + end + ' are clear of them.';
+            suggestedStart = 0;
+          } else {
+            line += (n.Clashes.length ? 'These stations share a number with a live channel: ' + n.Clashes.join(', ') + '. ' : n.Start + '\u2013' + end + ' overlaps live channels. ')
+              + 'Free range: ' + n.Suggested + '\u2013' + (n.Suggested + 99) + '.';
+            suggestedStart = n.Suggested;
+          }
+          field('StationsNumbers').textContent = line;
+          field('StationsUseRange').style.display = suggestedStart ? '' : 'none';
+        }, function () { field('StationsNumbers').textContent = ''; });
+      }
+      field('StationsUseRange').addEventListener('click', function () {
+        if (!suggestedStart) { return; }
+        var start = suggestedStart;
+        stationList.Channels.sort(function (a, b) { return a.Number - b.Number; }).forEach(function (c, i) { c.Number = start + i; });
+        field('StationsNumberStart').value = start;
+        field('StationsStatus').textContent = 'Moving stations to ' + start + '\u2026';
+        ApiClient.getPluginConfiguration(id).then(function (config) {
+          config.StationsNumberStart = start;
+          return ApiClient.updatePluginConfiguration(id, config);
+        }).then(function () {
+          return ApiClient.ajax({ type: 'POST', url: ApiClient.getUrl('Stingray/Stations/Admin/Channels'), data: JSON.stringify(stationList), contentType: 'application/json' });
+        }).then(function () { loadStations(); }, function () { field('StationsStatus').textContent = 'Couldn\'t move the stations.'; });
+      });
       function previewStation(c) {
         var out = field('StationsPreview');
         out.textContent = 'Loading ' + c.Name + '\u2026';
