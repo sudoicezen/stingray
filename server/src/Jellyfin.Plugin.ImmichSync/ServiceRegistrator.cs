@@ -76,5 +76,7 @@ public class ServiceRegistrator : IPluginServiceRegistrator
         serviceCollection.AddHostedService(provider => provider.GetRequiredService<TeamStations>());
         serviceCollection.AddSingleton<StreamTakeover>();
         serviceCollection.AddSingleton<LiveMultiviewService>();
+        serviceCollection.AddSingleton<Stations.StationService>();
+        serviceCollection.AddHostedService(provider => provider.GetRequiredService<Stations.StationService>());
     }
 }

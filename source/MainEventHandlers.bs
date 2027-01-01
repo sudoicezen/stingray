@@ -841,7 +841,10 @@ sub onSelectedItemEvent(msg)
             if isStringEqual(type(selectedItemType), "rostring") then selectedItemType = LCase(selectedItemType)
         end if
 
-        if isStringEqual(selectedItemType, "stingraymultiview")
+        if isStringEqual(selectedItemType, "stingraystation")
+            ' Stingray: a station plays whatever is on now
+            stingrayPlayStation(selectedItem.json.id, selectedItem.json.name, selectedItem.json.StingrayItemId)
+        else if isStringEqual(selectedItemType, "stingraymultiview")
             ' Stingray: Game Day's "watch at once", or a saved preset
             stopLoadingSpinner()
             m.global.sceneManager.callFunc("startMultiview", selectedItem.stingrayMultiview)

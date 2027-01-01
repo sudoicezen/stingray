@@ -1946,6 +1946,8 @@ end function
 sub ReportPlayback(state = "update" as string)
 
     if m.top.position = invalid then return
+    ' Stingray: watching a station changes nobody's watched marks or resume points
+    if chainLookupReturn(m.global.queueManager.callFunc("getCurrentItem"), "json.StingrayStationId", "") <> "" then return
 
     params = {
         "ItemId": m.top.id,

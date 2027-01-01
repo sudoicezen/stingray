@@ -12,6 +12,7 @@ import "pkg:/source/utils/config.bs"
 import "pkg:/source/utils/deviceCapabilities.bs"
 import "pkg:/source/utils/misc.bs"
 import "pkg:/source/utils/stingrayTrackPrefs.bs"
+import "pkg:/source/utils/stingrayStations.bs"
 
 sub init()
     m.top.filter = "All"
@@ -22,6 +23,10 @@ end sub
 sub loadItems()
     ' Reset intro tracker in case task gets reused
     m.top.isIntro = false
+
+    ' Stingray: a station's entry plays whatever is on now, from the right second
+    station = stingrayResolveStation()
+    if isValid(station) then m.top.itemId = station.itemId
 
     ' Only show preroll once per queue
     if m.global.queueManager.callFunc("isPrerollActive")
@@ -271,7 +276,8 @@ sub LoadItems_AddVideoContent(video as object, mediaSourceId as dynamic, audio_s
         end for
     end if
 
-    if isValid(video.showID)
+    ' Stingray: a station decides what comes next, not the show's next episode
+    if isValid(video.showID) and stingrayStationOf(m.global.queueManager.callFunc("getCurrentItem")) = ""
         if m.global.session.user.Configuration.EnableNextEpisodeAutoPlay
             episodeQueueLimit = chainLookupReturn(m.global.session, "user.settings.episodeQueueLimit", "50")
             episodeQueueLimit = episodeQueueLimit.ToInt()

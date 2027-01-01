@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.20.106 / Stingray Server 0.56.0
+
+- New: **Stations, TV channels made from your own films and shows.** Off until the server's owner turns them on
+  (Stingray Server, Stations tab). The server suggests stations your library can fill, named after your server
+  ("Thor Laughs", "Thor Fright Night", "Thor Rewind '80s"), and plans each one a few days ahead like a network:
+  family-rated titles in the morning, reruns in the day, short episodes in pairs in the early evening, the station's
+  best-rated titles in prime time, comedy and films late, repeats overnight. Shows play in order; films don't repeat
+  on a station within 14 days. Only files on the server play, never on-demand links that would use a tuner.
+- **Time of year:** regular stations mix in seasonal titles as a small share that builds towards the day (horror and
+  Halloween films in October; Christmas films from the day after Thanksgiving to December 26, Die Hard included; a
+  little for Thanksgiving and Valentine's), and seasonal stations come on in their season. A station's rules always
+  win: a kids station never gets horror.
+- **Harry Potter, every November and December:** on any server with Harry Potter films or shows, a Harry Potter
+  station plays them in order from November 1 to December 31, and now and then in the evening they slip onto the
+  stations they fit (never a horror station). This is built in.
+- On the TV: an **On Your Stations** row on Home shows each station's number, name and what is on; picking one
+  joins it partway through, and it moves on to the next programme when one ends. Watching a station marks nothing
+  watched and changes no resume points.
+- Stations follow a time zone set on the Stations tab (filled in from the browser), since Jellyfin in Docker often
+  runs on UTC.
+- Requires **Stingray Server 0.56.0**.
+
 ## 0.20.105
 
 - Fixed: on Home, **On Now and Game Day showed empty boxes for some games.** Many sports feeds have no picture for

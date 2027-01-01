@@ -487,6 +487,29 @@
         <button is="emby-button" type="button" id="LibraryAddRefresh" class="raised"><span>Show the list</span></button></div>
       <div id="LibraryAddResult" class="fieldDescription" style="margin:0.5em 0 1.5em;font-size:1.05em;white-space:pre-line;"></div>
       <div id="LibraryAddQueue" style="margin-bottom:1.5em;"></div>
+      <h2>Stations</h2>
+      <p>TV channels made from your own films and shows, planned like a network: family titles in the morning, reruns in the day, your best-rated titles in prime time, and the time of year woven in (Halloween in October, Christmas in December). Tuning in starts whatever is on at the minute it would be at. Off until you turn it on; while off, nothing is planned and nothing shows.</p>
+      <div class="checkboxContainer checkboxContainer-withDescription">
+        <label><input id="StationsEnabled" type="checkbox" is="emby-checkbox" /><span>Stations on</span></label>
+        <div class="fieldDescription checkboxFieldDescription">Stingray apps show the stations in the guide and on Home. Turning this off keeps your stations and their schedules for later.</div>
+      </div>
+      <div class="checkboxContainer checkboxContainer-withDescription">
+        <label><input id="StationsSeasonal" type="checkbox" is="emby-checkbox" /><span>Lean into the time of year</span></label>
+        <div class="fieldDescription checkboxFieldDescription">Regular stations mix in seasonal titles as a small share that builds towards the day: horror and Halloween films in October, Christmas films from the day after Thanksgiving to December 26 (Die Hard counts), a little for Thanksgiving and Valentine's. Each station's rules still apply: a kids station never gets horror.</div>
+      </div>
+      <div class="inputContainer"><input id="StationsTimeZone" type="text" is="emby-input" label="Time zone stations follow" /><div class="fieldDescription">Prime time and the seasons follow this clock, for example America/Chicago. Filled in from this browser when empty; Jellyfin in Docker often runs on UTC, which would put prime time in the afternoon.</div></div>
+      <div class="inputContainer"><input id="StationsNumberStart" type="number" min="1" max="99999" is="emby-input" label="First station number" /><div class="fieldDescription">Stations are numbered from here, clear of your live channels.</div></div>
+      <div class="inputContainer"><input id="StationsPrimeSharePercent" type="number" min="5" max="100" is="emby-input" label="Prime time: the best percent of each station's titles" /></div>
+      <div class="inputContainer"><input id="StationsRepeatDays" type="number" min="1" max="120" is="emby-input" label="Days before a film plays again on the same station" /></div>
+      <div class="inputContainer"><input id="StationsMinHours" type="number" min="1" max="1000" is="emby-input" label="Hours of content a starter station needs" /></div>
+      <div class="inputContainer"><input id="StationsPlanDays" type="number" min="1" max="7" is="emby-input" label="Days planned ahead" /></div>
+      <div><button is="emby-button" type="button" id="StationsPropose" class="raised"><span>Suggest stations for my library</span></button>
+        <button is="emby-button" type="button" id="StationsSave" class="raised"><span>Save stations</span></button>
+        <button is="emby-button" type="button" id="StationsReplan" class="raised"><span>Plan again now</span></button></div>
+      <div id="StationsStatus" class="fieldDescription" style="margin:0.5em 0;white-space:pre-line;">Save the settings above with Stations on first.</div>
+      <div id="StationsProposals" style="margin-bottom:1em;"></div>
+      <div id="StationsList" style="margin-bottom:1em;"></div>
+      <div id="StationsPreview" class="fieldDescription" style="margin-bottom:1.5em;white-space:pre-line;"></div>
       <button is="emby-button" type="submit" class="raised button-submit block"><span>Save and sync</span></button>
     </form>
     <h2>Photo library (optional)</h2>
@@ -644,6 +667,15 @@
           field('OnThisDayMax').value = config.OnThisDayMax || 60;
           field('ImmichJellyfinUrl').value = config.JellyfinUrl || '';
           field('MultiviewBuffer').value = config.MultiviewBufferMinutes || 30;
+          field('StationsEnabled').checked = config.StationsEnabled === true;
+          field('StationsSeasonal').checked = config.StationsSeasonal !== false;
+          field('StationsNumberStart').value = config.StationsNumberStart || 900;
+          field('StationsPrimeSharePercent').value = config.StationsPrimeSharePercent || 25;
+          field('StationsRepeatDays').value = config.StationsRepeatDays || 14;
+          field('StationsMinHours').value = config.StationsMinHours || 40;
+          field('StationsPlanDays').value = config.StationsPlanDays || 3;
+          var browserZone = ''; try { browserZone = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { }
+          field('StationsTimeZone').value = config.StationsTimeZone || browserZone;
           field('MultiviewCopyVideo').checked = config.MultiviewCopyVideo !== false;
           field('MultiviewHomeOnly').checked = config.MultiviewHomeOnly === true;
           field('LiveShared').checked = config.LiveSharedChannels !== false;
@@ -977,6 +1009,102 @@
         post('Stingray/Rokus/Password', null, 'DELETE').then(loadUpdates, loadUpdates);
       });
 
+
+      // ---- Stations: TV channels made from the library ----
+      var stationList = { Channels: [], SeasonalAdd: {}, SeasonalRemove: {} };
+      var stationHours = {};
+      var stationBuiltIn = [];
+      function el(tag, text, style) { var e = document.createElement(tag); if (text !== undefined && text !== null) e.textContent = text; if (style) e.style.cssText = style; return e; }
+      function stationRules(c) {
+        var bits = [];
+        if (c.Season) bits.push('season: ' + c.Season);
+        if (c.Genres && c.Genres.length) bits.push((c.AnyGenre ? 'any of ' : '') + c.Genres.join(' + '));
+        if (c.Decades && c.Decades.length) bits.push(c.Decades.map(function (d) { return d + 's'; }).join(', '));
+        if (c.Studios && c.Studios.length) bits.push(c.Studios.join(', '));
+        if (c.MaxRating) bits.push('up to ' + c.MaxRating);
+        var kinds = { Both: 'films and episodes', Movies: 'films', Episodes: 'episodes', 0: 'films and episodes', 1: 'films', 2: 'episodes' };
+        bits.push(kinds[c.Template === 'Movies' || c.Template === 2 ? 'Movies' : (c.Kind === undefined ? 0 : c.Kind)] || '');
+        return bits.join(' \u00b7 ');
+      }
+      function showStations() {
+        var box = field('StationsList');
+        box.innerHTML = '';
+        if (!stationList.Channels.length) { box.appendChild(el('div', 'No stations yet. Suggest some for your library, then keep the ones you want.', 'opacity:.8')); return; }
+        stationBuiltIn.forEach(function (x) {
+          var row = el('div', null, 'display:flex;flex-wrap:wrap;gap:.6em;align-items:center;padding:.4em 0;border-bottom:1px solid rgba(255,255,255,.1)');
+          row.appendChild(el('span', x.Channel.Number + '  ' + x.Channel.Name, 'min-width:14em;font-weight:600'));
+          row.appendChild(el('span', (x.Channel.Note || '') + ' \u00b7 ' + x.Hours + ' h', 'opacity:.75;flex:1 1 16em'));
+          var look = el('button', 'Preview'); look.type = 'button'; look.className = 'raised'; look.setAttribute('is', 'emby-button');
+          look.addEventListener('click', function () { previewStation(x.Channel); });
+          row.appendChild(look);
+          box.appendChild(row);
+        });
+        stationList.Channels.sort(function (a, b) { return a.Number - b.Number; }).forEach(function (c, i) {
+          var row = el('div', null, 'display:flex;flex-wrap:wrap;gap:.6em;align-items:center;padding:.4em 0;border-bottom:1px solid rgba(255,255,255,.1)');
+          var on = el('input'); on.type = 'checkbox'; on.checked = c.Enabled !== false; on.title = 'On'; on.addEventListener('change', function () { c.Enabled = on.checked; });
+          var num = el('input'); num.type = 'number'; num.value = c.Number; num.style.width = '5em'; num.addEventListener('change', function () { c.Number = parseInt(num.value, 10) || c.Number; });
+          var name = el('input'); name.type = 'text'; name.value = c.Name; name.style.minWidth = '14em'; name.addEventListener('change', function () { c.Name = name.value; });
+          var info = el('span', stationRules(c) + (stationHours[c.Id] !== undefined ? ' \u00b7 ' + stationHours[c.Id] + ' h' : ''), 'opacity:.75;flex:1 1 16em');
+          var look = el('button', 'Preview'); look.type = 'button'; look.className = 'raised'; look.setAttribute('is', 'emby-button');
+          look.addEventListener('click', function () { previewStation(c); });
+          var drop = el('button', 'Remove'); drop.type = 'button'; drop.className = 'raised'; drop.setAttribute('is', 'emby-button');
+          drop.addEventListener('click', function () { stationList.Channels.splice(stationList.Channels.indexOf(c), 1); showStations(); });
+          [on, num, name, info, look, drop].forEach(function (x) { row.appendChild(x); });
+          box.appendChild(row);
+        });
+      }
+      function loadStations() {
+        ApiClient.getJSON(ApiClient.getUrl('Stingray/Stations/Admin')).then(function (r) {
+          stationList = { Channels: [], SeasonalAdd: r.SeasonalAdd || {}, SeasonalRemove: r.SeasonalRemove || {} };
+          stationHours = {};
+          stationBuiltIn = [];
+          (r.Channels || []).forEach(function (x) { if (x.BuiltIn) { stationBuiltIn.push(x); return; } stationList.Channels.push(x.Channel); stationHours[x.Channel.Id] = x.Hours; });
+          field('StationsStatus').textContent = (r.Enabled ? 'Stations are on. ' : 'Stations are off. ') + (r.Status || '') + (r.Zone ? '\nTimes follow the server\'s time zone: ' + r.Zone + '.' : '');
+          showStations();
+        }, function () { field('StationsStatus').textContent = 'Couldn\'t load stations: Stingray Server may need restarting after an update.'; });
+      }
+      function previewStation(c) {
+        var out = field('StationsPreview');
+        out.textContent = 'Loading ' + c.Name + '\u2026';
+        ApiClient.getJSON(ApiClient.getUrl('Stingray/Stations/Admin/' + c.Id + '/Preview', { day: 0 })).then(function (slots) {
+          out.textContent = slots.length ? c.Name + ' today:\n' + slots.map(function (s) { return s.Time + '  ' + s.Title + (s.Subtitle ? ' (' + s.Subtitle + ')' : '') + (s.Seasonal ? '  [' + s.Seasonal + ']' : ''); }).join('\n') : c.Name + ': nothing planned yet. Save stations (with Stations on) to plan it.';
+        }, function () { out.textContent = 'Couldn\'t load the preview.'; });
+      }
+      field('StationsPropose').addEventListener('click', function () {
+        var box = field('StationsProposals');
+        box.textContent = 'Reading your library\u2026';
+        ApiClient.ajax({ type: 'POST', url: ApiClient.getUrl('Stingray/Stations/Admin/Propose'), dataType: 'json' }).then(function (list) {
+          box.innerHTML = '';
+          if (!list.length) { box.textContent = 'Your library doesn\'t have enough of any one kind yet. Lower "Hours of content a starter station needs" and try again.'; return; }
+          box.appendChild(el('div', 'Tick the stations to keep, then Add ticked. Names and numbers can be changed after.', 'margin-bottom:.4em'));
+          var ticks = list.map(function (p) {
+            var row = el('label', null, 'display:block;padding:.2em 0');
+            var t = el('input'); t.type = 'checkbox'; t.checked = true;
+            row.appendChild(t); row.appendChild(el('span', ' ' + p.Number + '  ' + p.Name + '  \u2014 ' + (p.Note || stationRules(p)), ''));
+            box.appendChild(row);
+            return t;
+          });
+          var add = el('button', 'Add ticked'); add.type = 'button'; add.className = 'raised'; add.setAttribute('is', 'emby-button');
+          add.addEventListener('click', function () {
+            list.forEach(function (p, i) { if (ticks[i].checked && !stationList.Channels.some(function (c) { return c.Number === p.Number; })) stationList.Channels.push(p); });
+            box.innerHTML = '';
+            showStations();
+            field('StationsStatus').textContent = 'Added. Save stations to plan them.';
+          });
+          box.appendChild(add);
+        }, function () { box.textContent = 'Couldn\'t read the library. Stingray Server may need restarting after an update.'; });
+      });
+      field('StationsSave').addEventListener('click', function () {
+        field('StationsStatus').textContent = 'Saving and planning\u2026';
+        ApiClient.ajax({ type: 'POST', url: ApiClient.getUrl('Stingray/Stations/Admin/Channels'), data: JSON.stringify(stationList), contentType: 'application/json' })
+          .then(loadStations, function (err) { field('StationsStatus').textContent = 'Couldn\'t save: two stations may share a number.'; });
+      });
+      field('StationsReplan').addEventListener('click', function () {
+        field('StationsStatus').textContent = 'Planning\u2026';
+        ApiClient.ajax({ type: 'POST', url: ApiClient.getUrl('Stingray/Stations/Admin/Replan'), dataType: 'json' }).then(loadStations, loadStations);
+      });
+      loadStations();
+
       // ---- Tabs: each heading's section belongs to one tab ----
       (function () {
         var tabs = [
@@ -985,7 +1113,8 @@
           ['Photos', ['Immich albums', 'Photo library (optional)']],
           ['Requests', ['Seerr (optional)', 'On Demand to your library (optional)']],
           ['Web', ['Web app look', 'Stingray Web']],
-          ['Users', ['Wizarr (optional)', 'New accounts']]
+          ['Users', ['Wizarr (optional)', 'New accounts']],
+          ['Stations', ['Stations']]
         ];
         var owner = {};
         tabs.forEach(function (t) { t[1].forEach(function (h) { owner[h] = t[0]; }); });
@@ -1025,6 +1154,14 @@
           config.OnThisDayMax = Math.min(500, Math.max(1, parseInt(field('OnThisDayMax').value, 10) || 60));
           config.JellyfinUrl = field('ImmichJellyfinUrl').value;
           config.MultiviewBufferMinutes = parseInt(field('MultiviewBuffer').value, 10) || 30;
+          config.StationsEnabled = field('StationsEnabled').checked;
+          config.StationsSeasonal = field('StationsSeasonal').checked;
+          config.StationsNumberStart = parseInt(field('StationsNumberStart').value, 10) || 900;
+          config.StationsPrimeSharePercent = parseInt(field('StationsPrimeSharePercent').value, 10) || 25;
+          config.StationsRepeatDays = parseInt(field('StationsRepeatDays').value, 10) || 14;
+          config.StationsMinHours = parseInt(field('StationsMinHours').value, 10) || 40;
+          config.StationsPlanDays = parseInt(field('StationsPlanDays').value, 10) || 3;
+          config.StationsTimeZone = field('StationsTimeZone').value.trim();
           config.MultiviewCopyVideo = field('MultiviewCopyVideo').checked;
           config.MultiviewHomeOnly = field('MultiviewHomeOnly').checked;
           config.LiveSharedChannels = field('LiveShared').checked;

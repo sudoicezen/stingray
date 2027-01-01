@@ -258,6 +258,18 @@ sub showItemContent()
         return
     end if
 
+    ' Stingray: a station: its name and number, what is on now
+    if itemDataType = "stingraystation"
+        number = chainLookupReturn(m.itemJson, "StingrayNumber", invalid)
+        m.itemText.text = isValid(number) ? `${number} · ${itemData.name}` : itemData.name
+        nowTitle = chainLookupReturn(m.itemJson, "StingrayNow", "") ?? ""
+        detail = chainLookupReturn(m.itemJson, "StingrayNowDetail", "") ?? ""
+        m.itemTextExtra.text = detail <> "" ? `${nowTitle} · ${detail}` : nowTitle
+        m.itemPoster.loadDisplayMode = "scaleToZoom"
+        m.itemPoster.uri = itemData.thumbnailURL
+        return
+    end if
+
     ' Stingray: On This Day (Immich)
     if itemDataType = "stingrayphoto"
         m.itemText.text = itemData.name
@@ -629,6 +641,17 @@ sub onPosterLoadStatusChanged()
             return
         end if
 
+        ' Stingray: a station's film with no backdrop: its poster; nothing at all: what is on, written on the card
+        if isStringEqual(thisItemType, "StingrayStation")
+            if m.itemPoster.uri.instr("/Images/Backdrop") > 0
+                m.itemPoster.uri = m.itemPoster.uri.replace("/Images/Backdrop", "/Images/Primary")
+                return
+            end if
+            m.backdrop.visible = true
+            stingrayShowNoArt()
+            return
+        end if
+
         ' Stingray: a programme whose picture won't load (sports often have none, or a dead link in the guide data)
         ' shows its channel's logo instead of an empty box
         if isStringEqual(thisItemType, ItemType.PROGRAM)
@@ -736,7 +759,8 @@ end function
 sub stingrayShowNoArt()
     noArt = m.top.findNode("noArtText")
     if not isValid(noArt) then return
-    if not isStringEqual(chainLookupReturn(m.itemJson, "type", string.EMPTY), ItemType.PROGRAM)
+    kind = chainLookupReturn(m.itemJson, "type", string.EMPTY)
+    if not isStringEqual(kind, ItemType.PROGRAM) and not isStringEqual(kind, "StingrayStation")
         noArt.visible = false
         return
     end if
@@ -753,6 +777,8 @@ sub stingrayShowNoArt()
         noArt.maxLines = 3
     end if
     noArt.text = chainLookupReturn(m.itemJson, "name", string.EMPTY) ?? ""
+    ' a station's card names what is on
+    if isStringEqual(kind, "StingrayStation") then noArt.text = chainLookupReturn(m.itemJson, "StingrayNow", noArt.text) ?? noArt.text
     noArt.visible = true
     m.itemIcon.visible = false
 end sub

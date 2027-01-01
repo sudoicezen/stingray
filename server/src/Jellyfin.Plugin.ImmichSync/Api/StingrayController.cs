@@ -41,6 +41,12 @@ public partial class StingrayController(LiveMultiviewService live, StreamTakeove
             }
         }
 
+        // Stations: TV channels made from the library (Stingray/Stations)
+        if (config?.StationsEnabled == true)
+        {
+            features.Add("stations");
+        }
+
         // Networks page and Wishlists: the guide grouped into shows (Stingray/Shows)
         features.Add("shows");
         // The control room in Stingray Web (administrators)

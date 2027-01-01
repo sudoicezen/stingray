@@ -516,7 +516,7 @@ sub showRowsFor(entry)
                 if types.count() > 0 then copy = copyRow(row, types)
             else if isStringEqual(title, tr("Next Up"))
                 if collectionType = "tvshows" then copy = copyRow(row, invalid)
-            else if inArray([tr("On Now"), tr("Tuned In"), tr("Game Day"), tr("Pay-per-view"), tr("Multiview Presets")], title)
+            else if inArray([tr("On Now"), tr("Tuned In"), tr("Game Day"), tr("Pay-per-view"), tr("Multiview Presets"), tr("On Your Stations")], title)
                 if collectionType = "livetv" then copy = copyRow(row, invalid)
             else if title.instr(tr("Because you watched {0}").replace("{0}", "")) = 0 and row.getChildCount() > 0
                 ' Stingray: the film row under Movies, the show row under Shows

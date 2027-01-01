@@ -640,6 +640,36 @@ function stingrayWhen(start as object, now as object) as string
     return text
 end function
 
+' Stingray: Stations (Stingray Server), one tile each with what is on now
+function loadStations() as object
+    results = []
+    if not inArray(m.global.stingrayFeatures ?? [], "stations") then return results
+    stations = getJson(APIRequest("/Stingray/Stations"))
+    if type(stations) <> "roArray" then return results
+    for each station in stations
+        now = station.LookupCI("Now")
+        if isValid(now)
+            subtitle = now.LookupCI("Subtitle") ?? ""
+            episode = Left(subtitle, 1) = "S" and subtitle.instr(" E") > 0
+            tile = CreateObject("roSGNode", "HomeData")
+            tile.json = {
+                id: station.LookupCI("Id"),
+                name: station.LookupCI("Name") ?? "",
+                Type: "StingrayStation",
+                StingrayNumber: station.LookupCI("Number"),
+                StingrayItemId: now.LookupCI("ItemId"),
+                StingrayNow: now.LookupCI("Title") ?? "",
+                StingrayNowDetail: subtitle
+            }
+            tile.type = "StingrayStation"
+            tile.name = tile.json.name
+            tile.thumbnailURL = ImageURL(now.LookupCI("ItemId"), episode ? "Primary" : "Backdrop", { maxHeight: 261, maxWidth: 464 })
+            results.push(tile)
+        end if
+    end for
+    return results
+end function
+
 ' Stingray: saved Multiview line-ups (Stingray Server), one tile each
 function loadPresets() as object
     results = []
@@ -1499,6 +1529,11 @@ sub loadItems()
 
     if isStringEqual(which, "presets")
         m.top.content = loadPresets()
+        return
+    end if
+
+    if isStringEqual(which, "stations")
+        m.top.content = loadStations()
         return
     end if
 

@@ -1,0 +1,62 @@
+import "pkg:/source/api/baserequest.bs"
+import "pkg:/source/utils/misc.bs"
+
+' Stingray: Stations, TV channels made from the library (Stingray Server). A station plays as a run of queue
+' entries; each one, as it starts, asks the server what is on now and from which second, so the station keeps to its
+' schedule after a pause and moves on when a programme ends early. Nothing is reported to Jellyfin while on a station,
+' so nobody's watched marks or resume points change.
+
+' The station a queue entry belongs to, or ""
+function stingrayStationOf(item as dynamic) as string
+    return chainLookupReturn(item, "json.StingrayStationId", "") ?? ""
+end function
+
+' Starts a station: a day's worth of entries, resolved one by one as they start
+sub stingrayPlayStation(stationId as string, name as string, firstItemId as string)
+    queue = m.global.queueManager
+    queue.callFunc("clear")
+    ' No trailers or intros before a station
+    queue.callFunc("setPrerollStatus", false)
+    for i = 1 to 48
+        entry = CreateObject("roSGNode", "HomeData")
+        entry.id = firstItemId
+        entry.type = "Video"
+        entry.name = name
+        entry.json = { Id: firstItemId, Name: name, Type: "Video", StingrayStationId: stationId, UserData: { Played: false, PlaybackPositionTicks: 0 } }
+        queue.callFunc("push", entry)
+    end for
+    queue.callFunc("playQueue")
+end sub
+
+' For the video loader: when the entry starting is a station's, the programme on now and the second to start from.
+' If the programme played just before is still "on" (it ended early), the next one starts from its beginning.
+' Returns invalid for an ordinary video, or { itemId, startTicks }.
+function stingrayResolveStation() as dynamic
+    queue = m.global.queueManager
+    current = queue.callFunc("getCurrentItem")
+    stationId = stingrayStationOf(current)
+    if stationId = "" then return invalid
+
+    data = getJson(APIRequest("/Stingray/Stations/" + stationId + "/Now"))
+    if not isChainValid(data, "Now.ItemId") then return invalid
+
+    itemId = data.Now.ItemId
+    offset = data.Now.LookupCI("OffsetSeconds") ?? 0
+    position = queue.callFunc("getPosition")
+    if position > 0
+        previous = queue.callFunc("getItemByIndex", position - 1)
+        played = chainLookupReturn(previous, "json.StingrayResolved", "") ?? ""
+        if played <> "" and LCase(played) = LCase(itemId) and isChainValid(data, "Next.ItemId")
+            itemId = data.Next.ItemId
+            offset = 0
+        end if
+    end if
+
+    ' Remember what this entry played, for the entry after it
+    json = current.json
+    json.StingrayResolved = itemId
+    current.json = json
+    current.id = itemId
+    current.startingPoint = offset * 10000000&
+    return { itemId: itemId, startTicks: offset * 10000000& }
+end function

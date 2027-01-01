@@ -267,6 +267,31 @@ public class PluginConfiguration : BasePluginConfiguration
     /// <summary>Gets or sets a value indicating whether Stingray Server runs the nightly jobs in order (the night plan).</summary>
     public bool NightPlanEnabled { get; set; }
 
+    /// <summary>Gets or sets a value indicating whether Stations (TV channels made from the library) are on.</summary>
+    public bool StationsEnabled { get; set; }
+
+    /// <summary>Gets or sets the first guide number for stations.</summary>
+    public int StationsNumberStart { get; set; } = 900;
+
+    /// <summary>Gets or sets the days before a film plays again on the same station.</summary>
+    public int StationsRepeatDays { get; set; } = 14;
+
+    /// <summary>Gets or sets the share of a station's titles, in percent, that count as its best for prime time.</summary>
+    public int StationsPrimeSharePercent { get; set; } = 25;
+
+    /// <summary>Gets or sets the least content, in hours, a starter station needs.</summary>
+    public int StationsMinHours { get; set; } = 40;
+
+    /// <summary>Gets or sets how many days ahead stations are planned.</summary>
+    public int StationsPlanDays { get; set; } = 3;
+
+    /// <summary>Gets or sets a value indicating whether regular stations lean into the time of year.</summary>
+    public bool StationsSeasonal { get; set; } = true;
+
+    /// <summary>Gets or sets the time zone stations follow (for example America/Chicago); empty for the server's own,
+    /// which in Docker is often UTC.</summary>
+    public string StationsTimeZone { get; set; } = string.Empty;
+
     /// <summary>Gets or sets a value indicating whether alerts from Dispatcharr's Guide Watchdog and Stream Guard show on administrators' TVs.</summary>
     public bool DispatcharrAlertsToTvs { get; set; }
 
