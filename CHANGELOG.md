@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.20.109 / Stingray Server 0.58.1
+
+- **Get page: a GitHub route for Android TV.** On some networks Downloader on a Google TV never reaches a server at
+  home (it sits on "Connecting…"), even when the TV itself can. The Get page now says so and gives the GitHub
+  address to type instead: the same app, and it still updates itself from your server afterwards.
+- **Install links answer size checks.** The server's install links (`/tv`, the Android app and the Roku app) refused
+  the quick "how big is it?" request some download apps make before fetching. They answer it now.
+- The Roku app itself is unchanged in this release.
+
 ## 0.20.108 / Stingray Server 0.58.0
 
 - **Stations are real Live TV channels.** Stingray Server adds your stations to Jellyfin's Live TV as a tuner of their

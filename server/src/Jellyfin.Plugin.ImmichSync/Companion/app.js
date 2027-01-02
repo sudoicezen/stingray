@@ -1281,6 +1281,7 @@
       el('h3', { text: '2. Open this address in Downloader' }),
       el('p', null, 'In Downloader’s address box, type this with the remote and press ', kbd('Go'), ':'),
       el('p', null, el('code', { class: 'big', text: a.Short || (g.Address + '/tv') })),
+      el('p', { class: 'sub' }, 'If Downloader just says ', el('b', { text: 'Connecting…' }), ' and never loads (some TVs won’t let it reach a server at home), get it from GitHub instead: type ', el('code', { text: 'github.com/sudoicezen/stingray-androidtv/releases' }), ', press ', kbd('Go'), ', and select ', el('b', { text: 'stingray-androidtv.apk' }), ' under the newest release. It’s the same app.'),
       steps([
         ['Downloader fetches Stingray ' + (a.Version || '') + ' from this server. Press ', el('b', { text: 'Install' }), '.'],
         ['If the TV says it isn’t allowed to install apps from Downloader, choose ', el('b', { text: 'Settings' }), ', turn Downloader on, press ', kbd('Back'), ' and Install again. (If it doesn’t offer to: ', el('b', { text: 'Settings > Apps > Security & restrictions > Unknown sources' }), ', or ', el('b', { text: 'Settings > Privacy > Security & restrictions' }), ', depending on the TV.)'],

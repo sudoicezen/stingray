@@ -107,6 +107,7 @@ public class GetStingrayController(UpdateService updates, IServerApplicationHost
     /// </summary>
     /// <returns>The app, or 404.</returns>
     [HttpGet("stingray-androidtv.apk")]
+    [HttpHead("stingray-androidtv.apk")]
     [AllowAnonymous]
     public async Task<ActionResult> AndroidPackage()
     {
@@ -127,6 +128,7 @@ public class GetStingrayController(UpdateService updates, IServerApplicationHost
     /// <summary>The short address to type into Downloader on a TV (this server's address and /tv).</summary>
     /// <returns>A redirect to the Android app.</returns>
     [HttpGet("/tv")]
+    [HttpHead("/tv")]
     [AllowAnonymous]
     public ActionResult AndroidShort() =>
         DownloadEnabled ? Redirect($"{Request.PathBase}/Stingray/Get/stingray-androidtv.apk") : NotFound();
@@ -143,6 +145,7 @@ public class GetStingrayController(UpdateService updates, IServerApplicationHost
     /// <summary>Stingray, opening on this server the first time.</summary>
     /// <returns>The zip, or 404.</returns>
     [HttpGet("stingray.zip")]
+    [HttpHead("stingray.zip")]
     [AllowAnonymous]
     public async Task<ActionResult> Package()
     {
